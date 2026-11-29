@@ -53,7 +53,8 @@
    "step": "launch-preparations",
    "programs": [
     "ranger-3",
-    "lunar-orbiter"
+    "lunar-orbiter",
+    "mariner-5"
    ],
    "clip": "atlas-agena-launch-preparations"
   },
@@ -61,7 +62,8 @@
    "step": "countdown",
    "programs": [
     "ranger-3",
-    "lunar-orbiter"
+    "lunar-orbiter",
+    "mariner-5"
    ],
    "clip": "atlas-agena-countdown"
   },
@@ -69,7 +71,8 @@
    "step": "launch",
    "programs": [
     "ranger-3",
-    "lunar-orbiter"
+    "lunar-orbiter",
+    "mariner-5"
    ],
    "clip": "atlas-agena-launch"
   },

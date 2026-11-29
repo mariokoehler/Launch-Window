@@ -1,0 +1,70 @@
+"""Mariner 4 and 5 (1964, Mars; 1967, Venus): an octagonal bus about 1.27 m across and 0.46 m deep; four solar
+panels in a cross, each about 1.8 by 0.9 m (Mariner 4's with solar-pressure vanes at their tips; Mariner 5's
+without); an elliptical high-gain dish on top; the low-gain antenna on a mast about 2.2 m tall; Mariner 4's TV
+camera on a scan platform under the bus, Mariner 5's a sunshade instead (Wikipedia's Mariner 4 and Mariner 5;
+NASA's NSSDCA pages) *(check the proportions)*.
+
+`build(col, parent=None, name="m4", kind="mariner-5")` returns the root at the bus's bottom, +Z through the bus.
+`set_open(u)`: the panels folded up along +Z for the shroud (0) or out flat (1).
+"""
+import math
+
+import bmesh
+import bpy
+
+import common
+
+BUS_R = 0.64
+BUS_H = 0.46
+
+
+def build(col, parent=None, name="m4", kind="mariner-5"):
+    bus_m = common.material(f"{name}-bus", (0.6, 0.6, 0.58), roughness=0.35, metallic=0.9)
+    black = common.material(f"{name}-black", (0.05, 0.05, 0.06), roughness=0.4)
+    cells = common.material(f"{name}-cells", (0.04, 0.06, 0.2), roughness=0.25, metallic=0.6)
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    frame = common.material(f"{name}-frame", (0.7, 0.7, 0.68), roughness=0.35, metallic=1.0)
+    root = common.empty(name, col, parent)
+    common.mesh_object(f"{name}-bus", common.lathe([(0.0, 0.0), (BUS_R, 0.0), (BUS_R, BUS_H), (0.0, BUS_H)], 8), col, bus_m, root)
+    for k in range(4):
+        a = math.pi / 8 + k * math.pi / 2
+        h = common.empty(f"{name}-panel{k}", col, root, (BUS_R * 0.92 * math.cos(a), BUS_R * 0.92 * math.sin(a), BUS_H))
+        h.rotation_euler = (0, 0, a)
+        common.mesh_object(f"{name}-panel{k}-cells", common.box((1.8, 0.9, 0.03), (0.9, 0, 0)), col, cells, h)
+        if kind == "mariner-4":                                  # the solar-pressure vane at the tip
+            common.mesh_object(f"{name}-panel{k}-vane", common.box((0.5, 0.6, 0.01), (2.05, 0, 0)), col, white, h)
+    # the elliptical dish on top, the low-gain mast beside it
+    dish = common.mesh_object(f"{name}-hga", common.lathe([(0.0, 0.0), (0.3, 0.02), (0.58, 0.1), (0.58, 0.12), (0.0, 0.02)], 40), col, white,
+                              root, smooth_angle=50)
+    dish.location = (0, 0, BUS_H + 0.15)
+    dish.scale = (1.0, 0.46, 1.0)
+    b = bmesh.new()
+    common.beam((0.0, 0.0, BUS_H), (0.0, 0.0, BUS_H + 0.15), 0.04, b)
+    common.beam((0.35, 0.3, BUS_H), (0.35, 0.3, BUS_H + 2.2), 0.025, b)
+    common.mesh_object(f"{name}-masts", b, col, frame, root)
+    common.mesh_object(f"{name}-lga", common.lathe([(0.0, 0.0), (0.1, 0.0), (0.1, 0.25), (0.0, 0.25)], 16), col, white, root,
+                       smooth_angle=40).location = (0.35, 0.3, BUS_H + 2.2)
+    if kind == "mariner-4":
+        cam = common.mesh_object(f"{name}-tv", common.lathe([(0.0, 0.0), (0.1, 0.0), (0.1, 0.4), (0.0, 0.4)], 20), col, black, root,
+                                 smooth_angle=40)
+        cam.location = (0.2, 0, 0.0)
+        cam.rotation_euler = (0, math.radians(180 - 20), 0)
+    else:                                                        # the sunshade under the bus
+        common.mesh_object(f"{name}-shade", common.lathe([(0.0, -0.05), (0.75, -0.05), (0.75, -0.02), (0.0, -0.02)], 8), col, white, root)
+    set_open(0.0, name)
+    return root
+
+
+def set_open(u, name="m4"):
+    for k in range(4):
+        bpy.data.objects[f"{name}-panel{k}"].rotation_euler.y = math.radians(-90) * (1 - u)     # folded up (0), out flat (1)
+
+
+def key_open(f, u, name="m4"):
+    set_open(u, name)
+    for k in range(4):
+        bpy.data.objects[f"{name}-panel{k}"].keyframe_insert("rotation_euler", frame=f)
+
+
+if __name__ == "__main__":
+    build(common.collection("m4"))
