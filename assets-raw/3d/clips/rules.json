@@ -52,21 +52,24 @@
   {
    "step": "launch-preparations",
    "programs": [
-    "ranger-3"
+    "ranger-3",
+    "lunar-orbiter"
    ],
    "clip": "atlas-agena-launch-preparations"
   },
   {
    "step": "countdown",
    "programs": [
-    "ranger-3"
+    "ranger-3",
+    "lunar-orbiter"
    ],
    "clip": "atlas-agena-countdown"
   },
   {
    "step": "launch",
    "programs": [
-    "ranger-3"
+    "ranger-3",
+    "lunar-orbiter"
    ],
    "clip": "atlas-agena-launch"
   },

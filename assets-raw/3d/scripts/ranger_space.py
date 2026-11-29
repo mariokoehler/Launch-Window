@@ -205,8 +205,10 @@ def parted(variant, t):
 
 def stack(with_ranger=True, boosters=False):
     """The Atlas's core (or none) with the Agena and shroud, along +X, the adapter's top near the origin."""
-    root = atlas.build(common.collection("atlas"))
-    if with_ranger:
+    root = atlas.build(common.collection("atlas"), shroud_r=PAYLOAD["shroud_r"] if PAYLOAD else None)
+    if with_ranger and PAYLOAD:
+        PAYLOAD["build"](common.collection("ranger"), bpy.data.objects["atlas-payload"])
+    elif with_ranger:
         r = ranger.build(common.collection("ranger"), bpy.data.objects["atlas-payload"])
         ranger.set_open(0.0, 0.0)
     if not boosters:
@@ -307,7 +309,7 @@ def build_tpi(variant, n):
         push = 0.5 * 2.5 * b * b + (2.5 * (end - TP_FIRE) * max(0.0, t - end) if fired and t > end else 0.0)
         keyed(root, f, Matrix.Translation((push * 0.3, 0, 0)) @ r0)
         earth.key_moved(globe, air, Vector((0, 0, -1.6e4 * b * b)), f, base)
-    rg = bpy.data.objects["ranger"]
+    rg = bpy.data.objects[PAYLOAD["root"] if PAYLOAD else "ranger"]
     if variant != "failure":
         # let go after the burn: springs push it ahead of the Agena, which coasts on at the burn's speed
         sc = bpy.context.scene
@@ -325,10 +327,13 @@ def build_tpi(variant, n):
             else:
                 m = Matrix.Translation(((v_stack + 1.2) * (t - (fl - 1) / FPS), 0, 0)) @ let_m
             keyed(rg, f, m)
-        for p in ranger.panels():
+        for p in ([] if PAYLOAD else ranger.panels()):
             for f in range(n + 1):
                 p.rotation_euler.y = ranger.OPEN * smooth((f / FPS - TP_OPEN) / 1.2)
                 p.keyframe_insert("rotation_euler", frame=f)
+        if PAYLOAD:
+            for f in range(n + 1):
+                PAYLOAD["key_open"](f, smooth((f / FPS - TP_OPEN) / 1.2))
         space_fx.gas(pcol, "let", let_m.translation, fl, n, count=6, reach=0.6, size=0.12)
     x0 = r0.translation.x
     for f in range(n + 1):
@@ -345,6 +350,8 @@ FORK = 2.9
 
 
 SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
+PAYLOAD = None   # another probe on the Agena (deployment, TPI): dict(build=(col, parent) -> root, folded; root=its name;
+                 # key_open=(f, u) unfolding it after it's let go; shroud_r=the shroud's radius, or None)
 VIEW = 1.0       # the coast's and approach's camera distance, for a probe smaller or bigger than Ranger (3 m)
 
 

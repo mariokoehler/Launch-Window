@@ -1,0 +1,24 @@
+# Shot list: Lunar Orbiter (written and built 2026-11-29 night, defaults chosen alone)
+
+Missions: `lunar-orbiter-mapping`. Clips: `lunar-orbiter-ascent`, `-deployment`, `-tpi`, `-trans-lunar-coast`,
+`-lunar-approach`, `-lunar-orbit`; the pad clips through the look's rules as the Atlas-Agena's
+(`atlas-agena-*`, Ranger's: their shroud is Ranger's slim one, Lunar Orbiter's was wider).
+
+**What happened** (from recall, not checked tonight: Wikipedia's Lunar Orbiter program): five flights,
+1966-67, on the Atlas-Agena D from LC-13; a parking orbit, the Agena's second burn to the Moon, the
+spacecraft's own engine braking it into lunar orbit; it photographed the near side's candidate Apollo
+sites (and nearly all of the Moon) on film, developed aboard and scanned for transmission.
+
+## Steps (defaults, to review)
+
+1-3. **Pad:** the Atlas-Agena's (Ranger's).
+4-7. **Ascent, deployment, TPI, coast, approach:** Ranger's clips with Lunar Orbiter on the Agena under a
+   wider shroud; it unfolds its four panels, dish and antenna boom after it's let go.
+8. **Lunar orbit:** over the Moon, holding its attitude, the lenses down. Glitch: it drifts off and the
+   jets bring it back (safe mode). Failure: it tumbles into the Moon's shadow (data lost).
+
+## As built (2026-11-29 night)
+
+`lunar_orbiter.py`, `lunar_orbiter_space.py` (+ `lo_ascent`, `_deploy`, `_tpi`, `_coast`, `_approach`,
+`_orbit`); `ranger_space.py`'s `PAYLOAD` and `SHIP` hooks; `atlas.build(shroud_r=...)`. The drawn sidecars
+kept (the deployment's with its separation cues, as Ranger's).

@@ -44,7 +44,8 @@ def _materials():
                 nozzle=common.material("atlas-nozzle", (0.07, 0.06, 0.05), roughness=0.4, metallic=0.9))
 
 
-def build(col, name="atlas"):
+def build(col, name="atlas", shroud_r=None):
+    """`shroud_r`: a wider shroud for a wider payload (Lunar Orbiter's), its cylinder that radius."""
     m = _materials()
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
@@ -82,8 +83,9 @@ def build(col, name="atlas"):
     e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
     e.location = (0, 0, AGENA[0] - 1.1)
     common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
-    prof = [(0.0, SHROUD[0]), (AGENA_R + 0.03, SHROUD[0]), (AGENA_R + 0.03, SHROUD[1] - 2.6), (0.62, SHROUD[1] - 1.2),
-            (0.3, SHROUD[1] - 0.3), (0.0, SHROUD[1])]
+    sr = shroud_r or AGENA_R + 0.03
+    prof = [(0.0, SHROUD[0]), (AGENA_R + 0.03, SHROUD[0]), (sr, SHROUD[0] + (0.3 if sr > AGENA_R + 0.05 else 0.0)),
+            (sr, SHROUD[1] - 2.6), (min(0.62, sr), SHROUD[1] - 1.2), (0.3, SHROUD[1] - 0.3), (0.0, SHROUD[1])]
     for side, half in ((1, "a"), (-1, "b")):
         bm = common.lathe(prof, 64)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
