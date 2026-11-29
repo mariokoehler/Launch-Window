@@ -116,7 +116,7 @@ def build_deploy(variant, n):
     space_fx.gas(pcol, "springs", Vector((0.2, 0, 0)), int(round(FAIR * FPS)), n, count=8, reach=1.5, size=0.3)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 2.6) / (DEP_D[variant] - 2.6))
+        u = smooth((t - 2.6) / (DEP_D["success"] - 2.6))
         cam_keys(cam, f, Vector((2.5, -9.5, 1.6)).lerp(Vector((0.0, -18.0, 4.0)), u), Vector((1.6, 0, 0.0)).lerp(Vector((0.0, 0, -0.5)), u))
     vostok_flight.blur()
 

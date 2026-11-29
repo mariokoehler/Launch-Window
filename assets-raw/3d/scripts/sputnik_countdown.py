@@ -64,7 +64,7 @@ def build(variant):
     sc.frame_start, sc.frame_end = 0, n
     countdown_clip.SHOTS = SHOTS
     countdown_clip.DURATION = DURATION
-    countdown_clip.camera(cam, variant, n)
+    countdown_clip.camera_shared(cam, variant, n)
     site1.lower_masts(site1.masts(), MASTS[0], MASTS[1], hold=HOLD if variant == "glitch" else None, n=n)
 
     rest = root.matrix_world.copy()

@@ -200,6 +200,35 @@ def write_sidecars():
         print("wrote", path)
 
 
+
+def camera_shared(cam, variant, n):
+    """`camera`, but a shot the variant shares with the success (the same start and framing) drifts over the
+    success's length of it, whatever comes after: the variants' frames stay identical until a variant cuts
+    away (a glitch cutting early otherwise hurried the shared shot's drift, forking it seconds before its reveal)."""
+    ok = SHOTS["success"]
+    ends = {}
+    for i, (t0, poses) in enumerate(ok):
+        ends[(t0, id(poses))] = ok[i + 1][0] if i + 1 < len(ok) else DURATION["success"]
+    shots = SHOTS[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        i = max(k for k, (t0, _) in enumerate(shots) if t0 <= t + 1e-6)
+        t0, (a, b) = shots[i]
+        t1 = ends.get((t0, id(shots[i][1])), shots[i + 1][0] if i + 1 < len(shots) else DURATION[variant])
+        u = smooth((t - t0) / max(t1 - t0, 1e-3))
+        loc = a[0].lerp(b[0], u)
+        aim = a[1].lerp(b[1], u)
+        cam.location = loc
+        cam.rotation_euler = (aim - loc).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = a[2] + (b[2] - a[2]) * u
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+        cam.data.keyframe_insert("lens", frame=f)
+    for owner in (cam, cam.data):
+        for fc in puffs._fcurves(owner):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
+
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--sidecars" in argv:

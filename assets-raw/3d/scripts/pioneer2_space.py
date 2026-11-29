@@ -66,7 +66,7 @@ def flame_at(col, obj_name, r, length, name):
     return e
 
 
-DP_SEP, DP_FAIR, DP_LATE, DP_HIT = 1.0, 1.6, 2.3, 2.3
+DP_SEP, DP_FAIR, DP_LATE, DP_HIT = 1.0, rs.FORK_D, 2.3, 2.3
 
 
 def build_deploy(variant, n):
@@ -90,13 +90,14 @@ def build_deploy(variant, n):
         t = f / FPS
         key_flame(e, f, (min(1.0, (t - DP_SEP) / 0.12) * (1 + 0.05 * math.sin(f * 3.3))) if t >= DP_SEP else 0.0, 1.4)
         u = max(0.0, t - DP_SEP)
-        if hit:
-            uh = DP_HIT - DP_SEP
-            back = -0.15 * u + 0.75 * u * u / uh if t < DP_HIT else -0.15 * uh + 0.75 * uh - 0.35 * (t - DP_HIT)
-            spin = math.radians(2) * u + (math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0)
-        else:
-            back = -0.35 * u - 0.5 * u * u
-            spin = math.radians(6) * u
+        back = -0.35 * u - 0.5 * u * u
+        spin = math.radians(6) * u
+        if hit:                                                  # the Thor, venting, lurches after the Able and catches it
+            def ok(tt):
+                uu = max(0.0, tt - DP_SEP)
+                return -0.35 * uu - 0.5 * uu * uu
+            back = rs.closing(ok, lambda tt: 0.45 * max(0.0, tt - DP_SEP) ** 2, t, after=-0.35)
+            spin += math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0
         pivot = Vector((-9.0, 0, 0))
         keyed(thor, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
               @ Matrix.Translation(-pivot) @ c0)
@@ -110,7 +111,7 @@ def build_deploy(variant, n):
     bpy.context.scene.frame_set(0)
     for k, h in enumerate([bpy.data.objects["delta-fairing-a"], bpy.data.objects["delta-fairing-b"]]):
         h0 = h.matrix_basis.copy()
-        when = DP_FAIR if variant != "glitch" else (DP_FAIR + 0.2 if k == 0 else DP_LATE)
+        when = DP_FAIR if variant != "glitch" or k == 0 else DP_LATE
         side = 1 if k == 0 else -1
         base_z = delta.ABLE_FAIRING[0]
         h.rotation_mode = "QUATERNION"
@@ -131,7 +132,7 @@ def build_deploy(variant, n):
     blur()
 
 
-TP_FIRE, TP_SHORT, TP_END, TP_LET = 0.6, 2.9, 3.8, 4.4
+TP_FIRE, TP_SHORT, TP_END, TP_LET = 1.5, 2.9, 3.8, 4.4     # the burn from 0.5 s before the first reveal (2.0 s)
 
 
 def build_tpi(variant, n):
@@ -323,7 +324,7 @@ def build_ascent(variant, n, shot):
                              speed=(3.0, 7.0), flash=0.5)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - rs.A_CUT) / (rs.D(f"{PREFIX}-ascent")[variant] - rs.A_CUT))
+        u = smooth((t - rs.A_CUT) / (rs.D(f"{PREFIX}-ascent")["success"] - rs.A_CUT))
         cam_keys(cam, f, Vector((-8.0, -40.0, 8.0)) + Vector((4.0, 3.0, 1.2)) * u, Vector((5.0, 0, 3.0)) + Vector((3.0, 0, 1.5)) * u)
     rs.constant(cam, cam.data)
     sc.render.use_motion_blur = True

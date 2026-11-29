@@ -640,7 +640,8 @@ def build_orbit(variant, n, shot):
         sc.render.use_motion_blur = True
         return cam
     launch_clip.VOLUME_RANGE = (0.3, 120.0)
-    low = variant == "failure"
+    low = False         # the failure's opening as the others' (a lower, glowing orbit gave it away from the first frame):
+                        # the data's loss shows at the station
     cam = style_tests.camera(location=(2.2, -4.6, 0.8), target=(0.0, 0, 0.4), lens=30)
     globe = earth.build(common.collection("orbit"), SUN, altitude=1.3e5 if low else 5.0e5, clouds=0.7, over=(40.0, -20.0))
     style_tests.render_settings(samples=24)
@@ -702,8 +703,10 @@ def build(which, variant, shot, n):
 def write_sidecars():
     CLIPS.mkdir(parents=True, exist_ok=True)
     for v in ("success", "glitch", "failure"):
+        orbit = earth_orbit_clip.sidecar(v)
+        orbit["cues"] = [c for c in orbit["cues"] if c["sound"] != "reentry-plasma"]     # no re-entry: see build_orbit
         for which, d in (("prep", prep_sidecar(v)), ("countdown", countdown_sidecar(v)), ("ascent", ascent_sidecar(v)),
-                         ("deploy", deploy_sidecar(v)), ("orbit", earth_orbit_clip.sidecar(v))):
+                         ("deploy", deploy_sidecar(v)), ("orbit", orbit)):
             p = CLIPS / f"{CLIP_OF[which]}-{v}.json"
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)

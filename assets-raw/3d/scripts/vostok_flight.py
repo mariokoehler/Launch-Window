@@ -149,7 +149,7 @@ def build_deploy(variant, n, shot):
         space_fx.gas(pcol, "knock", Vector((0.1, 0, 0)), int(round(DEP_HIT * FPS)), n, count=10, reach=1.2, size=0.35, seed=7)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 2.0) / (DEP_D[variant] - 2.0))
+        u = smooth((t - 2.0) / (DEP_D["success"] - 2.0))
         cam_keys(cam, f, Vector((3.5, -11.0, 1.4)).lerp(Vector((3.0, -24.0, 4.0)), u), Vector((2.0, 0, 0.6)).lerp(Vector((1.5, 0, -0.5)), u))
     blur()
 

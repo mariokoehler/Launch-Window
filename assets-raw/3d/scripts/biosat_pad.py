@@ -139,7 +139,7 @@ def build_countdown(variant):
                             "glitch": [(0.0, VENT_SHOT), (2.6, TAIL_SHOT), (3.4, VENT_SHOT), (5.8, WIDE_SHOT)],
                             "failure": [(0.0, VENT_SHOT), (2.6, TAIL_SHOT), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
-    countdown_clip.camera(cam, variant, n)
+    countdown_clip.camera_shared(cam, variant, n)
     lc17.roll_gantry(0.0, 1.0, n, from_pad=False)
     rest = root.matrix_world.copy()
     pcol = common.collection("puffs")

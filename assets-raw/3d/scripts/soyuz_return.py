@@ -81,7 +81,7 @@ SP_D = {"success": 6.4, "glitch": 6.4, "failure": 6.4}
 SP_R = {"success": 2.4, "glitch": 3.4, "failure": 2.6}
 SPLASH = {"success": 4.433, "glitch": 4.733, "failure": 3.633}
 CUT = {"success": 3.2, "glitch": 3.7, "failure": 3.0}
-DROGUE, MAIN, FILLED = 0.3, 1.1, 1.9
+DROGUE, MAIN, FILLED = 0.3, 1.9, 2.6       # the main from 0.5 s before the first reveal (2.4 s): the variants part there
 MAIN_R = 11.0
 HIGH_Z = 900.0
 

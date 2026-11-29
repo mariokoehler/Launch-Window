@@ -63,7 +63,7 @@ def blocke_flame(col, length=4.5):
     return e
 
 
-DP_SEP, DP_CONE, DP_LATE, DP_HIT = 1.0, 1.6, 2.3, 2.3
+DP_SEP, DP_CONE, DP_LATE, DP_HIT = 1.0, rs.FORK_D, 2.3, 2.3
 
 
 def build_deploy(variant, n):
@@ -91,13 +91,14 @@ def build_deploy(variant, n):
         t = f / FPS
         key_flame(e, f, (min(1.0, (t - (DP_SEP - 0.3)) / 0.15) * (1 + 0.05 * math.sin(f * 3.3))) if t >= DP_SEP - 0.3 else 0.0, 1.6)
         u = max(0.0, t - DP_SEP)
-        if hit:
-            uh = DP_HIT - DP_SEP
-            back = 0.0 if t < DP_SEP else (-0.2 * u + 0.9 * u * u / uh if t < DP_HIT else -0.2 * uh + 0.9 * uh - 0.4 * (t - DP_HIT))
-            spin = math.radians(2) * u + (math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0)
-        else:
-            back = -0.4 * u - 0.6 * u * u                        # the Block E's flame shoves the spent core back
-            spin = math.radians(6) * u
+        back = -0.4 * u - 0.6 * u * u                            # the Block E's flame shoves the spent core back
+        spin = math.radians(6) * u
+        if hit:                                                  # the core, venting, lurches after it and catches it
+            def ok(tt):
+                uu = max(0.0, tt - DP_SEP)
+                return -0.4 * uu - 0.6 * uu * uu
+            back = rs.closing(ok, lambda tt: 0.5 * max(0.0, tt - DP_SEP) ** 2, t, after=-0.4)
+            spin += math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0
         pivot = Vector((-12.0, 0, 0))
         keyed(core, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
               @ Matrix.Translation(-pivot) @ c0)
@@ -111,7 +112,7 @@ def build_deploy(variant, n):
     bpy.context.scene.frame_set(0)
     for k, h in enumerate([bpy.data.objects["r7-lfairing-a"], bpy.data.objects["r7-lfairing-b"]]):
         h0 = h.matrix_basis.copy()
-        when = DP_CONE if variant != "glitch" else (DP_CONE + 0.2 if k == 0 else DP_LATE)
+        when = DP_CONE if variant != "glitch" or k == 0 else DP_LATE
         side = 1 if k == 0 else -1
         base_z = r7.LFAIRING[0] - r7.FAIRING_BASE
         h.rotation_mode = "QUATERNION"
@@ -133,7 +134,7 @@ def build_deploy(variant, n):
     blur()
 
 
-TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 0.3, 2.9, 3.8, 4.4, 4.8
+TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.5, 2.9, 3.8, 4.4, 4.8     # the burn from 0.5 s before the first reveal
 
 
 def build_tpi(variant, n):
@@ -215,15 +216,30 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(rs.D(clip)[variant] * FPS))
-    sc.frame_start, sc.frame_end = 0, n
-    BUILD[which](variant, n)
-    sc.frame_start, sc.frame_end = 0, n
+    shots = rs.shots_of(which, variant)
+
+    def build(shot):
+        sc.frame_start, sc.frame_end = 0, n
+        if which == "impact":
+            rs.build_impact(variant, n, shot)
+        else:
+            BUILD[which](variant, n)
+        sc.frame_start, sc.frame_end = 0, n
+
     if "--still" in argv:
         t = float(argv[argv.index("--still") + 1])
+        build([s for s, f0 in shots if f0 <= int(round(t * FPS))][-1])
         launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
-    else:
-        nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
-        launch_clip.render_frames(variant, *(nums + [None, None])[:2], clip=clip)
+        return
+    nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+    first = nums[0] if nums else 0
+    last = nums[1] if len(nums) > 1 else n
+    for i, (shot, f0) in enumerate(shots):
+        f1 = shots[i + 1][1] - 1 if i + 1 < len(shots) else n
+        lo, hi = max(first, f0), min(last, f1)
+        if lo <= hi:
+            build(shot)
+            launch_clip.render_frames(variant, lo, hi, clip=clip)
 
 
 if __name__ == "__main__":

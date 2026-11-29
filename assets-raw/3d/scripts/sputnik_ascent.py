@@ -279,7 +279,7 @@ def camera_high(variant, cam, n):
     """Beside and behind the stack; a slow drift; in the failure it widens to keep the pieces."""
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - CUT_HIGH) / (DURATION[variant] - CUT_HIGH))
+        u = smooth((t - CUT_HIGH) / (DURATION["success"] - CUT_HIGH))
         loc = CAM[0] + Vector((1.5, 1.0, 0.6)) * u
         aim = CAM[1] + Vector((-3.0, 0.0, -1.0)) * smooth((t - SEPARATE) / 1.5)
         lens = CAM[2]

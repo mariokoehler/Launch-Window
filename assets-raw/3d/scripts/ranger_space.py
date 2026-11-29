@@ -171,7 +171,7 @@ def build_ascent(variant, n, shot):
         space_fx.break_apart(groups, rest @ Vector((0, 0, 6.0)), int(round(A_BREAK * FPS)), n, excol, pcol, speed=(4.0, 9.0), flash=0.6)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - A_CUT) / (D("ranger-ascent")[variant] - A_CUT))
+        u = smooth((t - A_CUT) / (D("ranger-ascent")["success"] - A_CUT))
         cam_keys(cam, f, Vector((-10.0, -52.0, 10.0)) + Vector((5.0, 4.0, 1.5)) * u, Vector((6.0, 0, 3.0)) + Vector((2.0, 0, 1.0)) * u)
     constant(cam, cam.data)
     sc.render.use_motion_blur = True
@@ -179,7 +179,19 @@ def build_ascent(variant, n, shot):
 
 # --- deployment: the Agena off the Atlas, the shroud off ---------------------------------------------
 
-DP_SEP, DP_SHROUD, DP_LATE, DP_HIT = 1.0, 1.6, 2.3, 2.3
+DP_SEP, DP_SHROUD, DP_LATE, DP_HIT = 1.0, 1.8, 2.3, 2.3
+FORK_D = 1.8        # the deployments' variants part here: 0.5 s before the failure's reveal (2.3 s)
+
+
+def closing(back_ok, ahead, t, hit=DP_HIT, fork=FORK_D, after=-0.3):
+    """A deployment failure's spent stage: the success's path (`back_ok(t)`, its offset along the axis) until
+    `fork`, then closing on the upper stage (`ahead(t)`, its offset) to touch it at `hit`, then backing off."""
+    if t < fork:
+        return back_ok(t)
+    b0 = back_ok(fork)
+    if t < hit:
+        return b0 + (ahead(hit) - b0) * ((t - fork) / (hit - fork)) ** 2
+    return ahead(hit) + after * (t - hit)
 
 
 def stack(with_ranger=True, boosters=False):
@@ -219,10 +231,12 @@ def build_deploy(variant, n):
         back = -0.5 * u - 0.15 * u * u
         spin = math.radians(9) * u
         if hit:
-            # its retro rockets don't fire: the spent Atlas, still thrusting a little, catches the Agena's tail
-            uh = DP_HIT - DP_SEP
-            back = 0.35 * u * u / uh if t < DP_HIT else 0.35 * uh - 0.3 * (t - DP_HIT)
-            spin = math.radians(2) * u + (math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0)
+            # its tanks venting, the spent Atlas lurches forward and catches the Agena's tail
+            def ok(tt):
+                uu = max(0.0, tt - DP_SEP)
+                return -0.5 * uu - 0.15 * uu * uu
+            back = closing(ok, lambda tt: 0.35 * max(0.0, tt - DP_SEP), t)
+            spin += math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0
         pivot = Vector((-10.0, 0, 0))                    # about its middle
         cm = Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4() \
             @ Matrix.Translation(-pivot) @ c0
@@ -240,7 +254,7 @@ def build_deploy(variant, n):
     bpy.context.view_layer.update()
     for k, h in enumerate(halves):
         h0 = h.matrix_local.copy()
-        when = DP_SHROUD if variant != "glitch" else (DP_SHROUD + 0.2 if k == 0 else DP_LATE)
+        when = DP_SHROUD if variant != "glitch" or k == 0 else DP_LATE
         side = 1 if k == 0 else -1
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
@@ -265,7 +279,7 @@ def build_deploy(variant, n):
 
 # --- TPI: the Agena's second burn, the Ranger let go ---------------------------------------------------
 
-TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.0, 2.9, 3.8, 4.4, 4.9
+TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.5, 2.9, 3.8, 4.4, 4.9     # the burn from 0.5 s before the first reveal (2.0 s)
 
 
 def build_tpi(variant, n):
@@ -432,12 +446,17 @@ DIVE = Vector((0.0, math.cos(math.radians(60)), -math.sin(math.radians(60))))
 SPEED = 1500.0
 
 
-def build_impact(variant, n):
+MISS_CUT = 1.7     # the failure cuts from the shared dive to the miss here (0.5 s before the success's reveal, 2.2 s)
+
+
+def build_impact(variant, n, shot="dive"):
     fresh()
     sc = bpy.context.scene
     launch_clip.VOLUME_RANGE = (1.0, 2000.0)
-    if variant == "failure":
+    if shot == "miss":
         return build_miss(n)
+    if variant == "failure":
+        variant = "success"                  # its dive shot is the success's, cut before anything differs
     black_space(sun_elev=22, sun_rot=120)
     ground = lunar_ground.build(common.collection("ground"))
     h0 = lunar_ground.height(0.0, 0.0)
@@ -453,8 +472,8 @@ def build_impact(variant, n):
         t = f / FPS
         s = SPEED * (IMPACT - t)                                    # metres to go
         at = hit - DIVE * s
-        if variant == "glitch" and t < JETS:
-            at += Vector((60.0, 0, 0)) * (JETS - t) / JETS         # the last correction takes out a sideways drift
+        if variant == "glitch":                # a sideways drift from the shared opening on, taken out by the last correction
+            at += Vector((25.0, 0, 0)) * smooth((t - MISS_CUT) / 0.8) * (1 - smooth((t - JETS) / 0.7))
         keyed(rg, f, Matrix.Translation(at) @ r0)
         rg.hide_render = f >= fi
         rg.keyframe_insert("hide_render", frame=f)
@@ -535,6 +554,14 @@ CLIPS_OF = {"ascent": "ranger-ascent", "deploy": "ranger-deployment", "tpi": "ra
 BUILD = {"deploy": build_deploy, "tpi": build_tpi, "coast": build_coast, "approach": build_approach, "impact": build_impact}
 
 
+def shots_of(which, variant):
+    if which == "ascent":
+        return [("ground", 0), ("high", int(round(A_CUT * FPS)))]
+    if which == "impact":
+        return [("dive", 0)] + ([("miss", int(round(MISS_CUT * FPS)))] if variant == "failure" else [])
+    return [("one", 0)]
+
+
 def write_sidecars():
     CLIPS.mkdir(parents=True, exist_ok=True)
     for which, clip in CLIPS_OF.items():
@@ -551,12 +578,14 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(D(clip)[variant] * FPS))
-    shots = [("ground", 0), ("high", int(round(A_CUT * FPS)))] if which == "ascent" else [("one", 0)]
+    shots = shots_of(which, variant)
 
     def build(shot):
         sc.frame_start, sc.frame_end = 0, n
         if which == "ascent":
             build_ascent(variant, n, shot)
+        elif which == "impact":
+            build_impact(variant, n, shot)
         else:
             BUILD[which](variant, n)
         sc.frame_start, sc.frame_end = 0, n

@@ -189,7 +189,7 @@ def build_countdown(variant, n):
                             "glitch": [(0.0, MAST_SHOT), (2.6, ENGINES), (3.6, MAST_SHOT), (5.8, WIDE_SHOT)],
                             "failure": [(0.0, MAST_SHOT), (2.6, ENGINES), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
-    countdown_clip.camera(cam, variant, n)
+    countdown_clip.camera_shared(cam, variant, n)
     site81.swing_mast(MAST[0], MAST[1], n, hold=HOLD if variant == "glitch" else None)
     rest = root.matrix_world.copy()
     pcol = common.collection("puffs")

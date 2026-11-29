@@ -6,7 +6,7 @@
    "at": 0.0,
    "sound": "rocket-roar",
    "loop": true,
-   "until": 4.1,
+   "until": 4.4,
    "fade": 0.25
   },
   {
@@ -14,14 +14,14 @@
    "sound": "radio-max-q"
   },
   {
-   "at": 4.1,
+   "at": 4.4,
    "sound": "rocket-roar",
    "loop": true,
    "until": 7.0,
    "fade": 0.6
   },
   {
-   "at": 4.4,
+   "at": 4.6,
    "sound": "decoupler"
   },
   {

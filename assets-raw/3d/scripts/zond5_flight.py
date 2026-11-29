@@ -73,7 +73,7 @@ def key_flame(e, f, k, width=1.0):
 
 A_D = {"success": 7.0, "glitch": 7.2, "failure": 7.2}
 A_R = {"success": 5.0, "glitch": 5.2, "failure": 4.9}
-A_CUT, A_LIGHT, A_SEP, A_LATE, A_FAIR, A_BREAK = 2.6, 4.1, 4.4, 0.6, 5.2, 4.8
+A_CUT, A_LIGHT, A_SEP, A_LATE, A_FAIR, A_BREAK = 2.6, 4.4, 4.6, 0.6, 5.2, 4.8    # the light 0.5 s before the first reveal (4.9 s)
 A_AXIS = Vector((math.cos(math.radians(26)), 0.0, math.sin(math.radians(26))))
 
 
@@ -178,7 +178,7 @@ def build_ascent(variant, n, shot):
         space_fx.break_apart(groups, rest @ Vector((0, 0, proton.S2[0])), fb, n, excol, pcol, speed=(4.0, 8.0), flash=1.2)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - A_CUT) / (A_D[variant] - A_CUT))
+        u = smooth((t - A_CUT) / (A_D["success"] - A_CUT))
         cam_keys(cam, f, Vector((-12.0, -70.0, 12.0)) + Vector((6.0, 4.0, 2.0)) * u,
                  Vector((8.0, 0, 4.0)) + Vector((8.0, 0, 3.0)) * smooth((t - lit) / 2.0))
     for owner in (cam, cam.data):
@@ -256,7 +256,7 @@ def build_deploy(variant, n):
     space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(start * FPS)), n, count=8, reach=1.6, size=0.4)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 2.0) / (DS_D[variant] - 2.0))
+        u = smooth((t - 2.0) / (DS_D["success"] - 2.0))
         cam_keys(cam, f, Vector((4.0, -16.0, 2.0)).lerp(Vector((3.0, -30.0, 5.0)), u), Vector((3.0, 0, 0.4)).lerp(Vector((2.0, 0, -0.6)), u))
     blur()
 

@@ -130,7 +130,7 @@ def build_countdown(variant):
                             "glitch": [(0.0, ARMS_SHOT), (2.6, VENT_SHOT), (3.4, ARMS_SHOT), (5.8, WIDE_SHOT)],
                             "failure": [(0.0, ARMS_SHOT), (2.6, VENT_SHOT), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
-    countdown_clip.camera(cam, variant, n)
+    countdown_clip.camera_shared(cam, variant, n)
     lc37.roll_service(bpy.data.objects["lc37-service"], -10.0, 1.0, n)        # long gone
     arms = lc37.arms()
     for k, (p, when) in enumerate(zip(arms, ARMS)):
