@@ -105,8 +105,9 @@ def build_orbit(variant, n, shot):
     for f in range(n + 1):
         t = f / FPS
         a = math.radians(-62 + 9 * t)
-        cam.location = Vector((4.6 * math.cos(a), 4.6 * math.sin(a), 1.0 + 0.06 * t))
-        cam.rotation_euler = (Vector((0.0, 0, 0.6)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.location = Vector((4.6 * math.cos(a), 4.6 * math.sin(a), 0.5 + 0.06 * t))
+        # on the craft (it sat half out of frame at the bottom, aimed 1.5 m above it: user, 2026-11-29)
+        cam.rotation_euler = (Vector((0.1, 0, -0.6)) - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
     bpy.context.scene.render.use_motion_blur = True
@@ -179,10 +180,12 @@ def build_deorbit(variant, n):
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - SEP)
-        root.matrix_world = Matrix.Translation((-0.25 * u, 0, 0)) @ r0          # the adapter left behind
+        root.matrix_world = Matrix.Translation((-0.25 * u, 0.55 * u, 0.3 * u)) @ r0     # the adapter, left behind,
+        # drifts aside and up out of the capsule's way (after the burn the capsule falls back past it)
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_quaternion", frame=f)
-        pitch = math.radians(35) * smooth((t - TURN[0]) / (TURN[1] - TURN[0]))
+        pitch = math.radians(15) * smooth((t - TURN[0]) / (TURN[1] - TURN[0]))      # its retro attitude: the
+        # motor's thrust forward and a little up, slowing it and pushing it down (35 degrees looked odd: user)
         wob = 0.0
         if variant == "glitch" and t > FIRE:
             wob = math.radians(9) * math.sin(2 * math.pi * 1.6 * (t - FIRE)) * min(1.0, (t - FIRE) / 0.4) * math.exp(-max(0.0, t - FIRE - BURN) / 0.8)
@@ -197,12 +200,28 @@ def build_deorbit(variant, n):
         rv.keyframe_insert("rotation_quaternion", frame=f)
     # the spent motor thrown off
     if fired:
+        # released at DROP: it keeps the capsule's speed, a spring adds a little ahead, and it tumbles about
+        # its own middle, drifting away in a straight line (it circled the capsule as its child: user)
+        sc = bpy.context.scene
+        local = retro.matrix_local.copy()
+        retro.parent = None
         retro.rotation_mode = "QUATERNION"
         fd = int(round(DROP * FPS))
+        sc.frame_set(fd)
+        m_drop = rv.matrix_world @ local
+        sc.frame_set(fd + 1)
+        v = (rv.matrix_world.translation - m_drop.translation) * FPS + m_drop.to_3x3() @ Vector((0, 0, 0.7))
+        mid = Vector((0, 0, 0.25))
+        tumble = Vector((1.0, 0.3, 0.0)).normalized()
         for f in range(n + 1):
-            u = max(0.0, (f - fd) / FPS)
-            retro.matrix_basis = Matrix.Translation((0.3 * u, 0, 0.9 * u)) @ Matrix.Rotation(math.radians(140) * u, 4, "X") \
-                @ Matrix.Translation((0, 0, biosat.RV_LEN - 0.04))
+            if f < fd:
+                sc.frame_set(f)
+                m = rv.matrix_world @ local
+            else:
+                u = (f - fd) / FPS
+                m = Matrix.Translation(v * u) @ m_drop @ Matrix.Translation(mid) \
+                    @ Matrix.Rotation(math.radians(90) * u, 4, tumble) @ Matrix.Translation(-mid)
+            retro.matrix_world = m
             retro.keyframe_insert("location", frame=f)
             retro.keyframe_insert("rotation_quaternion", frame=f)
     space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(SEP * FPS)), n, count=8, reach=1.0, size=0.25)

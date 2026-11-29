@@ -8,8 +8,8 @@ CSM separates from the spent S-IV and drifts off; Pegasus, folded in its place o
 its two wings, a motor driving them out panel by panel to 96 ft; the camera pulls back to take in the
 span. Pegasus stays on the S-IV.
 - glitch: one wing stalls half open, then completes.
-- failure: the wings jam part way open and buckle (the boilerplate drifting back into them, as
-  planned, showed long before the reveal).
+- failure: the wings jam part way open, binding on themselves, the outer panels skewed (nothing hits
+  them: user, 2026-11-29; the boilerplate leaves fast enough to be clear of the wings in every variant).
 In a frame that falls with the stage: no gravity, the Earth turning slowly beneath.
 """
 import json
@@ -39,7 +39,7 @@ REVEAL = {"success": 3.6, "glitch": 3.6, "failure": 3.5}
 SHROUD = 0.6             # the boilerplate separates
 OPEN = (2.0, 3.6)        # the wings start, and take this long
 STALL = (2.9, 4.3)       # the glitch: the -X wing stops, and goes on
-BACK = 3.0               # the failure: the wings jam
+BACK = 3.0               # the failure: the wings jam on themselves
 ALTITUDE = 5.0e5
 SUN = Vector((0.3, -0.5, 0.82))
 ORBIT_RATE = math.radians(0.06)
@@ -88,8 +88,8 @@ def build(variant):
             o.keyframe_insert("location", frame=f)
             o.keyframe_insert("rotation_euler", frame=f)
 
-    # the boilerplate: springs push it off along the stage's way, turning a little; in the failure it
-    # slows, stops and drifts back into the wings
+    # the boilerplate: springs push it off along the stage's way, turning a little, fast enough to be
+    # well clear before the wings open (it was caught by them at 1.4 m/s)
     csm.parent = None
     c0 = csm.matrix_world.copy() if False else (Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -saturn1.ADAPTER[1])))
     csm.matrix_world = c0
@@ -99,7 +99,7 @@ def build(variant):
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - SHROUD)
-        x = 1.4 * u
+        x = 3.5 * u + 0.6 * u * u
         ang = math.radians(8) * u
         csm.matrix_world = Matrix.Translation((x, 0, 0.12 * u)) @ Matrix.Translation((saturn1.SM[0] - saturn1.ADAPTER[1] + 2.0, 0, 0)) \
             @ Matrix.Rotation(ang, 4, turn_axis) @ Matrix.Translation(-Vector((saturn1.SM[0] - saturn1.ADAPTER[1] + 2.0, 0, 0))) @ c0
@@ -124,28 +124,21 @@ def build(variant):
             t2 = STALL[0] if t < STALL[1] else t - (STALL[1] - STALL[0])
             u = smooth((t2 - OPEN[0]) / OPEN[1])
         if variant == "failure":
-            u = min(u, smooth((BACK + 0.1 - OPEN[0]) / OPEN[1]))       # jammed where they were hit
+            u = min(u, smooth((BACK + 0.1 - OPEN[0]) / OPEN[1]))       # jammed part way
         return u
 
     for f in range(n + 1):
         t = f / FPS
         pegasus_sat.unfold(wings, lambda w, t=t: u_of(w, t), f)
     if variant == "failure":
-        # buckled: the hit panels bent out of line
+        # bound on themselves: the motor strains, the outer panels skew a little out of line and shudder
         for w, pivots in enumerate(wings):
             for i, p in enumerate(pivots[:3]):
                 for f in range(fb, n + 1):
-                    bend = math.radians(18 + 9 * i) * smooth((f - fb) / (0.5 * FPS)) * (1 if w == 0 else -1)
+                    shudder = 0.25 * math.sin((f - fb) * 1.9 + i) * math.exp(-(f - fb) / (0.6 * FPS))
+                    bend = math.radians(6 + 4 * i) * (smooth((f - fb) / (0.4 * FPS)) + shudder) * (1 if w == 0 else -1)
                     p.rotation_euler.x = bend
                     p.keyframe_insert("rotation_euler", frame=f)
-        bits = puffs.material("puff-bits", density=3.0, white=(0.8, 0.8, 0.78))
-        at = Vector((0.5, 0.0, 2.5))
-        for k in range(12):
-            d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
-            puffs.emit(pcol, bits, f"knock-{k}", fb, range(fb, n + 1),
-                       lambda age, d=d: at + d * (2.5 * (1 - math.exp(-age / 0.3))),
-                       lambda age: 0.08 + 0.5 * math.sqrt(min(age, 0.6) / 0.6),
-                       lambda age: min(1.0, age / 0.02) * max(0.0, 0.4 * (1 - age / 0.7)))
     camera(cam, variant, n)
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.3
@@ -157,7 +150,7 @@ def camera(cam, variant, n):
     b = (Vector((-14.0, -58.0, 8.0)), Vector((-1.0, 0.0, 0.0)), 30.0)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 1.6) / (DURATION[variant] - 1.6))
+        u = smooth((t - 1.6) / (DURATION["success"] - 1.6))
         if variant == "failure":
             u = min(u, 0.5)
         cam.location = a[0].lerp(b[0], u)

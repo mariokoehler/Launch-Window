@@ -68,7 +68,7 @@ def build(variant):
     rest = root.matrix_world.copy()
     for socket, (bottom, top) in r7_fx.frost_levels():
         for f in range(n + 1):
-            socket.default_value = bottom - 0.4 + (top - bottom + 0.4) * fill(variant, f / FPS)
+            socket.default_value = launch_prep_clip.frost_at(bottom, top, fill(variant, f / FPS))
             socket.keyframe_insert("default_value", frame=f)
 
     pcol = common.collection("puffs")
@@ -80,7 +80,7 @@ def build(variant):
     rnd = random.Random(21)
     wind = Vector((0.7, 0.25, 0.0))
     gone = (lambda t: t >= BURST) if variant == "failure" else (lambda t: False)
-    r7_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else fill(variant, t), PATH[0][0])
+    r7_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else 0.75 + 0.25 * fill(variant, t), PATH[0][0])
     vs = vent_start(variant)
     r7_fx.vents(rest, pcol, vapour, n, lambda t: 0.0 if vs is None or t < vs or gone(t) else min(1.0, (t - vs) / 0.6))
 

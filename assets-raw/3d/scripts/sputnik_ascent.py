@@ -110,7 +110,7 @@ def build_high(variant, n):
         socket.default_value = bottom - 1.0
     cam = style_tests.camera(location=tuple(CAM[0]), target=tuple(CAM[1]), lens=CAM[2])
     sc = bpy.context.scene
-    earth.build(common.collection("orbit"), SUN, altitude=6.0e4, clouds=0.7, over=(47.0, 66.0))
+    earth.build(common.collection("orbit"), SUN, altitude=6.0e4, clouds=0.7, over=(10.0, 80.0))          # over the Indian Ocean: the steppe's brown didn't read as the Earth (user)
     style_tests.render_settings(samples=24)
     sc.view_settings.exposure = -0.3
     rest = Matrix.Translation(-AXIS * r7.CG) @ upright(AXIS)

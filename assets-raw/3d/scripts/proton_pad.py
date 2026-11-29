@@ -175,7 +175,7 @@ def prep_sidecar(v):
 # --- countdown -----------------------------------------------------------------------------------
 
 DURATION_C, REVEAL_C = countdown_clip.DURATION, countdown_clip.REVEAL
-MAST = (0.5, 3.4)
+MAST = (0.5, 4.6)                 # slow enough that the glitch's stall (3.4 s) catches it at about 70%
 HOLD = (3.4, 1.8)
 EARLY, HARD = countdown_clip.EARLY, countdown_clip.HARD
 MAST_SHOT = ((Vector((20.0, -20.0, 6.0)), Vector((6.0, -4.0, 30.0)), 28.0), (Vector((20.5, -20.5, 6.2)), Vector((5.5, -4.0, 30.0)), 30.0))

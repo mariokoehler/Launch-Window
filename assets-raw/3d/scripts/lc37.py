@@ -125,15 +125,17 @@ def _service(col, m):
     return s
 
 
-def roll_service(service, start, seconds, n, fps=30, distance=170.0):
+def roll_service(service, start, seconds, n, fps=30, distance=170.0, last=None):
     """Keys the service structure rolling back `distance` metres along its rails (it stands at the
-    pad until `start`)."""
+    pad until `start`). `last`: the clip opens with it that many metres short of its park, already
+    rolling, and it eases in over `seconds` (a structure this size moves slowly: user, 2026-11-29)."""
     park = SERVICE_PARK.copy()
-    near = park - Vector((0.0, distance, 0.0))
+    near = park - Vector((0.0, last if last is not None else distance, 0.0))
     for f in range(n + 1):
         t = f / fps
         u = max(0.0, min(1.0, (t - start) / seconds))
-        service.location = near.lerp(park, u * u * (3 - 2 * u))
+        ease = 1 - (1 - u) ** 2 if last is not None else u * u * (3 - 2 * u)
+        service.location = near.lerp(park, ease)
         service.keyframe_insert("location", frame=f)
 
 

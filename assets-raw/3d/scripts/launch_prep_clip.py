@@ -77,6 +77,13 @@ def fill(variant, t):
     return min(1.0, at_leak + (t - RESUME) * rate)
 
 
+def frost_at(bottom, top, u, start=0.75):
+    """The frost line for a tank filled `u` (0..1) of the clip's filling: the clip opens with the tank already
+    `start` full (the frost that far up), so the line creeps over the last stretch at a believable pace (the
+    whole tank in three seconds was too fast, user, 2026-11-29)."""
+    return bottom + (top - bottom) * (start + (1.0 - start) * u)
+
+
 def vent_start(variant):
     t = 0.0
     while fill(variant, t) < VENT_AT and t < 20:

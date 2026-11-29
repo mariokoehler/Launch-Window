@@ -176,7 +176,7 @@ def build_orbit(variant, n, shot):
     launch_clip.VOLUME_RANGE = (0.3, 150.0)
     low = variant == "failure"
     cam = style_tests.camera(location=(4.0, -7.0, 1.2), target=(1.6, 0, 0.6), lens=30)
-    globe, air = space(2.5e5, (45.0, 60.0))
+    globe, air = space(2.5e5, (15.0, 65.0))
     earth_turn(globe, air, n, math.radians(0.065) * (14 if low else 9))
     root, sphere, module = ship(common.collection("vostok"))
     r0 = root.matrix_world.copy()
@@ -328,7 +328,7 @@ def build_separate(variant, n, shot):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 150.0)
     cam = style_tests.camera(location=(2.5, -8.0, 1.6), target=(2.0, 0, 0.3), lens=30)
-    globe, air = space(1.6e5, (45.0, 66.0))
+    globe, air = space(1.6e5, (10.0, 70.0))
     earth_turn(globe, air, n, math.radians(0.065) * 6)
     root, sphere, module = ship(common.collection("vostok"))
     bpy.context.view_layer.update()

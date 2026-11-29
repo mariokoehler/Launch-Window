@@ -156,9 +156,9 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=18.0, r
                 out = out.normalized() if out.length > 0.1 else Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0.3)).normalized()
                 out.z = max(-0.4, min(out.z, rise))
                 out.normalize()
-                kick = out * (rnd.uniform(10, 18) if small else rnd.uniform(3, 6)) + Vector(
+                kick = out * (rnd.uniform(5, 9) if small else rnd.uniform(1.5, 3.5)) + Vector(
                     (rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), rnd.uniform(0, 1.5)))
-                spin = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * (6.0 if small else 1.0)
+                spin = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * (2.5 if small else 0.5)
                 m = Matrix.Translation(kick / fps) @ m
                 m = Matrix.Translation(m.translation) @ (Matrix.Rotation(spin.length / fps, 3, spin.normalized()) @ m.to_3x3()).to_4x4()
             obj.matrix_world = m

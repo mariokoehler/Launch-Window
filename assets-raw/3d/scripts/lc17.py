@@ -75,13 +75,18 @@ def build(col):
     return STAND_TOP
 
 
-def roll_gantry(start, seconds, n, fps=30, from_pad=True):
-    """Keys the service tower rolling back from round the rocket to its park (or keeps it parked)."""
+def roll_gantry(start, seconds, n, fps=30, from_pad=True, last=None):
+    """Keys the service tower rolling back from round the rocket to its park (or keeps it parked). `last`:
+    the clip opens with it that many metres short of its park, already rolling, and it eases in over
+    `seconds` (a tower this size moves slowly: user, 2026-11-29)."""
     g = bpy.data.objects["lc17-gantry"]
     for f in range(n + 1):
         t = f / fps
         u = 1.0 if not from_pad else max(0.0, min(1.0, (t - start) / seconds))
-        g.location = RAILS * (PARK * (u * u * (3 - 2 * u)))
+        if last is not None:
+            g.location = RAILS * (PARK - last * (1 - u) ** 2)
+        else:
+            g.location = RAILS * (PARK * (u * u * (3 - 2 * u)))
         g.keyframe_insert("location", frame=f)
 
 

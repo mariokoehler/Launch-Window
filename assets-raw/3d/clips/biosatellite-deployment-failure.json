@@ -18,12 +18,8 @@
    "sound": "deploy"
   },
   {
-   "at": 3.4,
-   "sound": "decoupler"
-  },
-  {
    "at": 3.55,
-   "sound": "radio-collision"
+   "sound": "radio-separation-failed"
   }
  ]
 }

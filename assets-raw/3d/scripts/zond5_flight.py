@@ -113,7 +113,7 @@ def build_ascent(variant, n, shot):
         if o.name.startswith("soyuz-panel") or o.name.startswith("soyuz-dish"):
             o.hide_render = True
     cam = style_tests.camera(location=(-12.0, -70.0, 12.0), target=(8.0, 0, 4.0), lens=30)
-    space(9.0e4, (47.0, 66.0))
+    space(9.0e4, (10.0, 80.0))
     rest = Matrix.Translation(-A_AXIS * 25.0) @ sputnik_ascent.upright(A_AXIS)
     root.matrix_world = rest
     bpy.context.view_layer.update()
@@ -225,7 +225,7 @@ def build_deploy(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     cam = style_tests.camera(location=(4.0, -16.0, 2.0), target=(3.0, 0, 0.4), lens=30)
-    globe, air = space(2.0e5, (45.0, 70.0))
+    globe, air = space(2.0e5, (5.0, 90.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     root = orbit_stack()
     bd = bpy.data.objects["proton-blockd"]
@@ -279,7 +279,7 @@ def build_tli(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     cam = style_tests.camera(location=(-4.0, -14.0, 3.0), target=(3.0, 0, 0.0), lens=30)
-    globe, air = space(2.0e5, (40.0, 90.0))
+    globe, air = space(2.0e5, (0.0, 100.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     root = orbit_stack()
     for o in list(bpy.data.objects):

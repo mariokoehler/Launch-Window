@@ -8,9 +8,9 @@ cut off; the nose fairing springs apart in two halves; pushers send the sphere a
 its four antennas swing back into their sweep; the core drifts behind (the two flew on together).
 The radio's first beep is the call-out.
 - glitch: the push is weak: the sphere clears slowly, and one antenna swings out late.
-- failure: the core, still pushed by its engines' tail-off, catches the sphere up: a knock, and the
-  sphere tumbles off, an antenna bent (a stuck fairing half was planned, but it would show before
-  the reveal).
+- failure: the sphere never leaves the core: the pushers puff, its antennas swing out, and it stays
+  where it is (the collision first built had the sphere pass through the core; user, 2026-11-29:
+  "sometimes failures are just anti-climactic").
 In a frame that falls with the core: no gravity, the Earth turning slowly beneath.
 """
 import json
@@ -142,9 +142,9 @@ def build(variant):
         t = f / FPS
         u = max(0.0, t - PUSH)
         back = -0.18 * u if variant != "glitch" else -0.06 * u
-        if variant == "failure":
-            back = 0.5 * CORE_PUSH * u * u if t < HIT else 0.5 * CORE_PUSH * (HIT - PUSH) ** 2 - 0.3 * (t - HIT)
         rot = Quaternion(Vector((0, 0.4, 1)).normalized(), math.radians(2.0) * max(0.0, t - PUSH)).to_matrix().to_4x4()
+        if variant == "failure":                   # still joined: the two move as one
+            back, rot = 0.0, Matrix()
         root.matrix_world = Matrix.Translation((back, 0, 0)) @ rot @ r0
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_quaternion", frame=f)
@@ -178,21 +178,14 @@ def build(variant):
     # the sphere: pushed ahead, spinning gently; its antennas swing back into their sweep
     sat.rotation_mode = "QUATERNION"
     whips = [bpy.data.objects[f"r7-sputnik-whip{k}"] for k in range(4)]
-    speed = 0.55 if variant != "glitch" else 0.18
+    speed = {"success": 0.55, "glitch": 0.18, "failure": 0.0}[variant]
     fh = int(round(HIT * FPS))
     tumble = Vector((0.3, 1.0, 0.4)).normalized()
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - PUSH)
-        roll = Quaternion(Vector((1, 0, 0)), math.radians(15) * u).to_matrix().to_4x4()
-        if variant == "failure" and f >= fh:
-            uh = t - HIT
-            x = speed * (HIT - PUSH) + 0.15 * uh
-            att = Quaternion(tumble, math.radians(110) * uh).to_matrix().to_4x4()
-            pos = Vector((x, 0.5 * uh, 0.7 * uh))
-            m = Matrix.Translation(pos) @ Matrix.Translation(sat_rest.translation) @ att @ Matrix.Translation(-sat_rest.translation) @ sat_rest @ roll
-        else:
-            m = Matrix.Translation((speed * u, 0, 0)) @ sat_rest @ roll
+        roll = Quaternion(Vector((1, 0, 0)), math.radians(15) * u).to_matrix().to_4x4() if variant != "failure" else Matrix()
+        m = Matrix.Translation((speed * u, 0, 0)) @ sat_rest @ roll
         sat.matrix_world = m
         sat.keyframe_insert("location", frame=f)
         sat.keyframe_insert("rotation_quaternion", frame=f)
@@ -204,16 +197,13 @@ def build(variant):
             out = smooth(v)
             ring = 0.08 * math.sin(max(0.0, v - 0.7) * 14.0) * math.exp(-max(0.0, v - 0.7) * 3.0) if v > 0.7 else 0.0
             ang = FOLDED + (SWEPT - FOLDED) * out - ring
-            bent = 0.0
-            if variant == "failure" and k == 2 and f >= fh:
-                bent = math.radians(40) * min(1.0, (t - HIT) / 0.15)
-            w.rotation_euler = (bent, ang, k * math.pi / 2 + math.pi / 4)
+            w.rotation_euler = (0.0, ang, k * math.pi / 2 + math.pi / 4)
             w.keyframe_insert("rotation_euler", frame=f)
-    if variant == "failure":
+    if variant == "failure":                       # the pushers fire, and nothing moves
         bits = puffs.material("puff-bits", density=3.0, white=(0.8, 0.8, 0.78))
-        bpy.context.scene.frame_set(fh)
-        at = sat.matrix_world.translation.copy()
-        for k in range(10):
+        fh = int(round(PUSH * FPS))
+        at = sat_rest.translation.copy() + Vector((-0.3, 0, 0))
+        for k in range(6):
             d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
             puffs.emit(pcol, bits, f"knock-{k}", fh, range(fh, n + 1),
                        lambda age, d=d: at + d * (1.4 * (1 - math.exp(-age / 0.3))),
@@ -232,12 +222,9 @@ def camera(cam, variant, n, sat):
     b = (Vector((2.5, -19.0, 4.5)), Vector((1.2, 0.0, -0.4)), 32.0)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 2.6) / (DURATION[variant] - 2.6))
+        u = smooth((t - 2.6) / (DURATION["success"] - 2.6))
         loc = a[0].lerp(b[0], u)
         aim = a[1].lerp(b[1], u)
-        if variant == "failure" and t > HIT:
-            bpy.context.scene.frame_set(f)
-            aim = aim.lerp(sat.matrix_world.translation, 0.5 * smooth((t - HIT) / 0.6))
         cam.location = loc
         cam.rotation_euler = (aim - loc).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = a[2] + (b[2] - a[2]) * u
@@ -254,8 +241,7 @@ def sidecar(variant):
     if variant == "glitch":
         cues.append(dict(at=REVEAL["glitch"] + 0.05, sound="radio-attitude-drift"))
     if variant == "failure":
-        cues.append(dict(at=HIT, sound="decoupler"))
-        cues.append(dict(at=REVEAL["failure"] + 0.05, sound="radio-collision"))
+        cues.append(dict(at=REVEAL["failure"] + 0.05, sound="radio-separation-failed"))
     cues.sort(key=lambda c: c["at"])
     return dict(duration=DURATION[variant], revealAt=REVEAL[variant], cues=cues)
 

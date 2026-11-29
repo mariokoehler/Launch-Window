@@ -68,7 +68,7 @@ def build_deploy(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 150.0)
     cam = style_tests.camera(location=(2.5, -9.5, 1.6), target=(1.6, 0, 0.0), lens=30)
-    globe, air = space(2.3e5, (50.0, 75.0))
+    globe, air = space(2.3e5, (15.0, 85.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     root = stack()
     excol = common.collection("exhaust")

@@ -137,7 +137,9 @@ P_FIRE, P_LIGHT = 3.3, 4.7
 def build_prep(variant, n):
     pivot, root, cam = pad_scene(PREP_PATH[0])
     launch_prep_clip.PATH = PREP_PATH
-    launch_prep_clip.camera(cam, variant, n)
+    # the glitch's camera keeps moving through the boom's stall (the shared camera holds for a leak, and
+    # everything stopping at once read as the video buffering: user, 2026-11-29)
+    launch_prep_clip.camera(cam, "success" if variant == "glitch" else variant, n)
     wallops.roll_shelter(SHED[0], SHED[1], n, parked=False)
     wallops.raise_boom(pivot, RAISE[0], RAISE[1], n, hold=STALL if variant == "glitch" else None)
     if variant == "failure":
@@ -271,10 +273,17 @@ def l_states(variant, n):
         if variant == "failure" and t > L_FORK:
             spin += math.radians(140) / FPS
             tilt += spin / FPS
+        wob = 0.0
+        if variant == "glitch" and t > GLITCH_L[0] + 0.25:
+            # the chuff knocks it off its line; it swings back (made plain: the dip alone didn't show: user)
+            u = t - GLITCH_L[0] - 0.25
+            wob = math.radians(6) * math.sin(2 * math.pi * 1.2 * u) * math.exp(-u / 0.9)
+        if variant == "glitch" and GLITCH_L[0] + 0.05 <= t < GLITCH_L[0] + 0.3:
+            thrust = 0.05                                   # the flame drops out
         a = (ACCEL_L * thrust * (1 - 0.6 * rough)) if t >= L_RELEASE else 0.0
         v += a / FPS
         s += v / FPS
-        out.append((s, tilt, thrust, rough))
+        out.append((s, tilt + wob, thrust, rough))
     return out
 
 
@@ -331,6 +340,17 @@ def build_launch(variant, n):
                    lambda age, d=d: Vector((0, 0, 1.0)) + d * (14.0 * (1 - math.exp(-age / 0.8))) + Vector((0, 0, 0.8 * age)),
                    lambda age: 2.0 + 3.5 * math.sqrt(min(age, 3.0) / 3.0),
                    lambda age: min(1.0, age / 0.1) * max(0.0, 0.85 * (1 - age / 6.0)))
+    if variant == "glitch":
+        # the relight: a puff of dark smoke out of the nozzle
+        fr = int(round((GLITCH_L[0] + 0.3) * FPS))
+        bpy.context.scene.frame_set(fr)
+        at = noz.matrix_world.translation.copy()
+        for j in range(10):
+            d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 0.2))).normalized()
+            puffs.emit(pcol, smoke, f"chuff-{j}", fr, range(fr, n + 1),
+                       lambda age, d=d: at + d * (3.0 * (1 - math.exp(-age / 0.3))) + Vector((0, 0, 0.5 * age)),
+                       lambda age: 1.2 + 3.0 * math.sqrt(min(age, 1.5) / 1.5),
+                       lambda age: min(1.0, age / 0.04) * max(0.0, 0.75 * (1 - age / 1.8)))
     if variant == "failure":
         wreck.break_up(root, GROUPS, bpy.data.materials["scout-white"], wallops.COLLIDERS,
                        lambda f: pivot.matrix_world @ pose(f), fb, n, col, pcol, smoke, fire, blast_z=8.0, fireball=0.8,
@@ -687,7 +707,8 @@ def shots(which, variant):
     if which == "ascent":
         return [("ground", 0), ("high", int(round(A_CUT * FPS)))]
     if which == "orbit":
-        return [("orbit", 0), ("inside", int(round(INSIDE * FPS))), ("station", int(round(earth_orbit_clip.CUT[variant] * FPS)))]
+        # (the cutaway inside, the frogs' centrifuge, is cut: it didn't read: user, 2026-11-29)
+        return [("orbit", 0), ("station", int(round(earth_orbit_clip.CUT[variant] * FPS)))]
     return [("one", 0)]
 
 

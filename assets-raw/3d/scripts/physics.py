@@ -125,7 +125,7 @@ def simulate(pieces, release, last, colliders, fps=30, gravity=True):
         _rigid(c, "PASSIVE", collision_shape="MESH", friction=0.8, restitution=0.15)
     for obj, mass in pieces:
         rb = _rigid(obj, "ACTIVE", collision_shape="CONVEX_HULL", mass=mass, friction=0.7,
-                    restitution=0.25, linear_damping=0.04, angular_damping=0.08)
+                    restitution=0.08, linear_damping=0.04, angular_damping=0.25)     # dead landings: heavy metal, not toys
         for f, kin in ((start, True), (release - 1, True), (release, False)):
             rb.kinematic = kin
             rb.keyframe_insert("kinematic", frame=f)

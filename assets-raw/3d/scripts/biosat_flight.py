@@ -287,41 +287,36 @@ def build_deploy(variant, n):
         t = f / FPS
         start = RETRY if variant == "glitch" else PUSH
         u = max(0.0, t - start)
-        spin = Quaternion(Vector((1, 0, 0)), math.radians(20) * u).to_matrix().to_4x4()
-        if variant == "failure" and t >= HIT:
-            uh = t - HIT
-            x = 0.5 * (HIT - PUSH) + 0.2 * uh
-            att = Quaternion(tumble, math.radians(120) * uh).to_matrix().to_4x4()
-            sat.matrix_world = Matrix.Translation((x, 0.4 * uh, 0.5 * uh)) @ att @ s0 @ spin
+        # the success leaves straight ahead in line with the stage, rolling slowly about its own axis; the
+        # glitch, late, with a small tumble; the failure never leaves (user, 2026-11-29)
+        if variant == "glitch":
+            spin = Quaternion(Vector((1, 0, 0)), math.radians(20) * u).to_matrix().to_4x4()
+        else:
+            spin = Quaternion(Vector((0, 0, 1)), math.radians(12) * u).to_matrix().to_4x4()
+        if variant == "failure":
+            sat.matrix_world = s0
         else:
             sat.matrix_world = Matrix.Translation((0.5 * u, 0, 0)) @ s0 @ spin
         sat.keyframe_insert("location", frame=f)
         sat.keyframe_insert("rotation_quaternion", frame=f)
         b = max(0.0, t - (start + 0.6))
-        if variant == "failure":
-            back = 0.5 * 0.7 * b * b if t < HIT else 0.5 * 0.7 * max(0.0, HIT - start - 0.6) ** 2 - 0.2 * (t - HIT)
-        else:
-            back = -0.25 * b
+        back = 0.0 if variant == "failure" else -0.25 * b           # (the failure: still joined)
         root.matrix_world = Matrix.Translation((back, 0, 0)) @ r0
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_quaternion", frame=f)
     space_fx.gas(pcol, "springs", Vector((0.1, 0, 0)), int(round((RETRY if variant == "glitch" else PUSH) * FPS)), n)
     if variant == "glitch":
         space_fx.gas(pcol, "springs-first", Vector((0.1, 0, 0)), int(round(PUSH * FPS)), n, count=5, seed=9)
-    space_fx.gas(pcol, "thruster", Vector((-1.6, 0.6, 0.6)), int(round((PUSH + 0.6) * FPS)), n, count=6, reach=1.8,
-                 along=Vector((1, 0.3, 0.3)) if variant == "failure" else Vector((-0.2, 1, 0.5)), seed=5)
-    if variant == "failure":
-        space_fx.gas(pcol, "knock", Vector((0.0, 0, 0)), fh, n, count=10, reach=1.2, size=0.35, seed=7, opacity=0.4)
+    if variant != "failure":
+        space_fx.gas(pcol, "thruster", Vector((-1.6, 0.6, 0.6)), int(round((PUSH + 0.6) * FPS)), n, count=6, reach=1.8,
+                     along=Vector((-0.2, 1, 0.5)), seed=5)
     a = (Vector((1.5, -6.5, 1.8)), Vector((0.3, 0.0, 0.0)), 30.0)
     b = (Vector((0.0, -16.0, 5.0)), Vector((0.0, 0.0, -0.3)), 32.0)
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 2.0) / (D_DURATION[variant] - 2.0))
+        u = smooth((t - 2.0) / (D_DURATION["success"] - 2.0))
         cam.location = a[0].lerp(b[0], u)
         aim = a[1].lerp(b[1], u)
-        if variant == "failure" and t > HIT:
-            sc.frame_set(f)
-            aim = aim.lerp(sat.matrix_world.translation, 0.5 * smooth((t - HIT) / 0.6))
         cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = a[2] + (b[2] - a[2]) * u
         cam.keyframe_insert("location", frame=f)
@@ -341,8 +336,7 @@ def deploy_sidecar(variant):
         cues.append(dict(at=D_REVEAL["glitch"] + 0.05, sound="radio-separation-late"))
         cues.append(dict(at=RETRY, sound="deploy"))
     if variant == "failure":
-        cues.append(dict(at=HIT, sound="decoupler"))
-        cues.append(dict(at=D_REVEAL["failure"] + 0.05, sound="radio-collision"))
+        cues.append(dict(at=D_REVEAL["failure"] + 0.05, sound="radio-separation-failed"))
     cues.sort(key=lambda c: c["at"])
     return dict(duration=D_DURATION[variant], revealAt=D_REVEAL[variant], cues=cues)
 

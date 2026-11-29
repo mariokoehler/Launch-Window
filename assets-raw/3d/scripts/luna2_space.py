@@ -69,7 +69,7 @@ DP_SEP, DP_CONE, DP_LATE, DP_HIT = 1.0, rs.FORK_D, 2.3, 2.3
 def build_deploy(variant, n):
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
-    globe, air = rs.space(1.5e5, (47.0, 75.0))
+    globe, air = rs.space(1.5e5, (10.0, 85.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     cam = style_tests.camera(location=(0.5, -15.0, 3.0), target=(1.5, 0, 0.0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7
@@ -140,7 +140,7 @@ TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.5, 2.9, 3.8, 4.4, 4.8     # the b
 def build_tpi(variant, n):
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
-    globe, air = rs.space(2.5e5, (40.0, 95.0))
+    globe, air = rs.space(2.5e5, (5.0, 110.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     cam = style_tests.camera(location=(0.0, -12.0, 2.5), target=(3.0, 0, 0.0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7

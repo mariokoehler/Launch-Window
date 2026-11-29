@@ -65,8 +65,13 @@ def build(col):
     common.mesh_object("wallops-jack", jack, col, m["steel"])
     # the shelter, rolled back on its rails
     shelter = common.empty("wallops-shelter", col, None, tuple(SHELTER_PARK))
+    # a shell open towards the rocket's side (-Y) and the ground: it rolls off over the rocket (a closed
+    # box passed through it: user, 2026-11-29)
     sb = bmesh.new()
-    sb.from_mesh(_m(common.box((30.0, 9.0, 8.5), (0, 0, 4.25))))
+    for size, at in (((30.0, 9.0, 0.3), (0, 0, 8.35)),                  # the roof
+                     ((30.0, 0.3, 8.5), (0, 4.35, 4.25)),                 # the back wall
+                     ((0.3, 9.0, 8.5), (-14.85, 0, 4.25)), ((0.3, 9.0, 8.5), (14.85, 0, 4.25))):   # the ends
+        sb.from_mesh(_m(common.box(size, at)))
     common.mesh_object("wallops-shelter-body", sb, col, pad._corrugated("wallops-shelter-skin", (0.7, 0.68, 0.62)), shelter)
     rails = bmesh.new()
     for x in (-3.5, 25.5):

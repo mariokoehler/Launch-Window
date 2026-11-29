@@ -58,11 +58,12 @@ def build_prep(variant):
     sc.frame_start, sc.frame_end = 0, n
     launch_prep_clip.PATH = PREP_PATH
     launch_prep_clip.camera(cam, variant, n)
-    lc37.roll_service(bpy.data.objects["lc37-service"], ROLL[0], ROLL[1], n)
+    lc37.roll_service(bpy.data.objects["lc37-service"], 0.0, 6.0, n, last=14.0)
     fill = launch_prep_clip.fill
     for socket, (bottom, top) in saturn1.lox_levels():
         for f in range(n + 1):
-            socket.default_value = bottom - 0.4 + (top - bottom + 0.4) * fill(variant, f / FPS)
+            start = 0.75 if (bottom, top) != tuple(saturn1.TANKS) else (saturn1.TANKS[1] - 6.0 - bottom) / (top - bottom)
+            socket.default_value = launch_prep_clip.frost_at(bottom, top, fill(variant, f / FPS), start)
             socket.keyframe_insert("default_value", frame=f)
     rest = root.matrix_world.copy()
     pcol = common.collection("puffs")
@@ -73,7 +74,7 @@ def build_prep(variant):
                           heat=9.0, heat_color=(1.0, 0.3, 0.03))
     burst = launch_prep_clip.BURST
     gone = (lambda t: t >= burst) if variant == "failure" else (lambda t: False)
-    sat1_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else fill(variant, t), PREP_PATH[0][0])
+    sat1_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else 0.75 + 0.25 * fill(variant, t), PREP_PATH[0][0])
     vs = launch_prep_clip.vent_start(variant)
     sat1_fx.vents(rest, pcol, vapour, n, lambda t: 0.0 if vs is None or t < vs or gone(t) else min(1.0, (t - vs) / 0.6))
     rnd = random.Random(21)

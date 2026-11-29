@@ -76,6 +76,57 @@ def turn(root, n, rate=math.radians(3.5), axis=Vector((0.3, 0.2, 1.0))):
         root.keyframe_insert("rotation_quaternion", frame=f)
 
 
+def wing_heating(hinges, n):
+    """Explorer's heating (earth_orbit_clip.heating) on the wings: the panels burn away one at a time, as
+    there, but the glow and its streaming plasma sit on the panel that's going, so the fire climbs the
+    wings with the break-up (Explorer's stayed at the stack's centre, between the wings: user, 2026-11-29)."""
+    pcol = common.collection("puffs")
+    fire = puffs.material("puff-plasma", density=3.0, white=(0.9, 0.5, 0.25), dark=(0.2, 0.1, 0.06),
+                          heat=10.0, heat_color=(1.0, 0.45, 0.12))
+    light = bpy.data.lights.new("plasma-light", "POINT")
+    light.color = (1.0, 0.5, 0.2)
+    lo = bpy.data.objects.new("plasma-light", light)
+    common.collection("orbit-sat", clear=False).objects.link(lo)
+    rnd = random.Random(12)
+    sc = bpy.context.scene
+    f0 = int(round(earth_orbit_clip.HEAT * FPS))
+    gone = [f0 + int((0.7 + 0.35 * i) * FPS) for i in range(len(hinges))]
+    for i, h in enumerate(hinges):
+        for o in [h] + list(h.children):
+            for f, hide in ((0, False), (gone[i] - 1, False), (gone[i], True)):
+                o.hide_render = hide
+                o.keyframe_insert("hide_render", frame=f)
+
+    def middle(h):
+        pts = []
+        for c in h.children:
+            if c.type == "MESH":
+                pts += [c.matrix_world @ Vector(b) for b in c.bound_box]
+        return sum(pts, Vector()) / len(pts) if pts else h.matrix_world.translation.copy()
+
+    for f in range(n + 1):
+        t = f / FPS
+        k = max(0.0, min(1.0, (t - earth_orbit_clip.HEAT) / 1.6))
+        nxt = next((i for i, g in enumerate(gone) if g > f), None)
+        if f < f0 or nxt is None:
+            light.energy = 0.0
+            light.keyframe_insert("energy", frame=f)
+            continue
+        sc.frame_set(f)
+        at = middle(hinges[nxt])
+        lo.location = at
+        lo.keyframe_insert("location", frame=f)
+        light.energy = 900 * k * (0.85 + 0.3 * rnd.random())
+        light.keyframe_insert("energy", frame=f)
+        for j in range(1 + int(3 * k)):
+            a = at + Vector((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6)))
+            puffs.emit(pcol, fire, f"plasma-{f:03d}-{j}", f, range(f, n + 1),
+                       lambda age, a=a: a + Vector((-9.0 * age, 0.0, 0.0)),
+                       lambda age, k=k: 0.15 + (0.4 + 0.8 * k) * math.sqrt(min(age, 0.5) / 0.5),
+                       lambda age, k=k: min(1.0, age / 0.02) * max(0.0, (0.3 + 0.6 * k) * (1 - age / 0.5)),
+                       None, lambda age, k=k: max(0.0, k * (1.0 - age / 0.45)))
+
+
 def build_orbit(variant, n):
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -100,10 +151,7 @@ def build_orbit(variant, n):
     turn(root, n)
     if low:
         # the upper air: plasma off the nose of the stack, the wings torn away one panel at a time
-        earth_orbit_clip.heating(root, [p for w in wings for p in w[::-1]], n)
-        for o in bpy.data.objects:
-            if o.name.startswith("plasma-light"):
-                o.location = (3.0, 0, 0)
+        wing_heating([p for w in wings for p in w[::-1]], n)
     for f in range(n + 1):
         t = f / FPS
         a = math.radians(-112 + 6 * t)
