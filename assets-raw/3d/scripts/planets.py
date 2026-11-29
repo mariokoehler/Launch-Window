@@ -148,6 +148,138 @@ def mars(col, centre, radius):
     o.rotation_euler = (math.radians(25), 0, 0)
     return o
 
+
+def banded_material(name, colours, spot=None, bands=9.0):
+    """A gas giant's bands: noise stretched along its axis (generated coordinates), so the bands vary in width and their
+    edges waver; `colours` four (r, g, b) from dark to light; `spot` an (r, g, b) for Jupiter's red spot, south of the
+    equator on the side the clips see (-Y)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 1.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (0.35, 0.35, bands)
+    nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 1.2
+    nz.inputs["Detail"].default_value = 5.0
+    nz.inputs["Distortion"].default_value = 0.4
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.32, (*colours[0], 1)
+    els[1].position, els[1].color = 0.68, (*colours[3], 1)
+    e = els.new(0.45)
+    e.color = (*colours[1], 1)
+    e = els.new(0.56)
+    e.color = (*colours[2], 1)
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    col_out = ramp.outputs["Color"]
+    if spot:
+        d = nt.nodes.new("ShaderNodeVectorMath")
+        d.operation = "DISTANCE"
+        sm = nt.nodes.new("ShaderNodeMapping")
+        sm.inputs["Scale"].default_value = (1.0, 1.0, 2.0)                 # an oval, long along the bands
+        nt.links.new(tc.outputs["Generated"], sm.inputs["Vector"])
+        nt.links.new(sm.outputs["Vector"], d.inputs[0])
+        d.inputs[1].default_value = (0.4, 0.04, 0.36 * 2.0)
+        cut = nt.nodes.new("ShaderNodeMapRange")
+        cut.inputs["From Min"].default_value = 0.0
+        cut.inputs["From Max"].default_value = 0.12
+        cut.inputs["To Min"].default_value = 1.0
+        cut.inputs["To Max"].default_value = 0.0
+        nt.links.new(d.outputs["Value"], cut.inputs["Value"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.inputs["B"].default_value = (*spot, 1)
+        nt.links.new(cut.outputs["Result"], mix.inputs["Factor"])
+        nt.links.new(col_out, mix.inputs["A"])
+        col_out = mix.outputs["Result"]
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+    return m
+
+
+def _sphere(name, col, centre, radius, mat, tilt=0.0):
+    o = bpy.data.objects.new(name, bpy.data.meshes.new(name))
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=radius)
+    bm.to_mesh(o.data)
+    bm.free()
+    for p in o.data.polygons:
+        p.use_smooth = True
+    o.data.materials.append(mat)
+    col.objects.link(o)
+    o.visible_shadow = False
+    o.location = centre
+    o.rotation_euler = (math.radians(tilt), 0, 0)
+    return o
+
+
+def jupiter(col, centre, radius):
+    mat = banded_material("jupiter", [(0.36, 0.23, 0.14), (0.62, 0.45, 0.3), (0.86, 0.76, 0.6), (0.96, 0.93, 0.86)], spot=(0.66, 0.28, 0.14))
+    return _sphere("jupiter", col, centre, radius, mat, tilt=8.0)
+
+
+def saturn(col, centre, radius):
+    """Saturn, pale and softly banded, its rings (an annulus from 1.24 to 2.27 radii, banded and partly clear, the
+    Cassini division dark) round its equator; the globe the root."""
+    mat = banded_material("saturn", [(0.62, 0.52, 0.36), (0.78, 0.69, 0.5), (0.88, 0.81, 0.62), (0.95, 0.91, 0.78)], bands=6.0)
+    o = _sphere("saturn", col, centre, radius, mat, tilt=25.0)
+    o.rotation_euler = (math.radians(25), math.radians(-25), 0)        # the rings open to the clips' cameras (they look along +X)
+    ring = bpy.data.objects.new("saturn-rings", bpy.data.meshes.new("saturn-rings"))
+    bm = bmesh.new()
+    segs, r0, r1 = 192, 1.24 * radius, 2.27 * radius
+    inner = [bm.verts.new((r0 * math.cos(2 * math.pi * k / segs), r0 * math.sin(2 * math.pi * k / segs), 0)) for k in range(segs)]
+    outer = [bm.verts.new((r1 * math.cos(2 * math.pi * k / segs), r1 * math.sin(2 * math.pi * k / segs), 0)) for k in range(segs)]
+    for k in range(segs):
+        bm.faces.new((inner[k], inner[(k + 1) % segs], outer[(k + 1) % segs], outer[k]))
+    bm.to_mesh(ring.data)
+    bm.free()
+    rm = bpy.data.materials.new("saturn-rings")
+    rm.use_nodes = True
+    try:
+        rm.surface_render_method = "DITHERED"
+    except (AttributeError, TypeError):
+        pass
+    nt = rm.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(tc.outputs["Object"], ln.inputs[0])
+    nrm = nt.nodes.new("ShaderNodeMapRange")
+    nrm.inputs["From Min"].default_value = r0
+    nrm.inputs["From Max"].default_value = r1
+    nt.links.new(ln.outputs["Value"], nrm.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")                  # the rings' density out from the planet (alpha)
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.0, (0.15, 0.15, 0.15, 1)       # the faint C ring
+    els[1].position, els[1].color = 1.0, (0.0, 0.0, 0.0, 1)
+    for pos, v in ((0.2, 0.25), (0.25, 0.85), (0.55, 0.95), (0.58, 0.05), (0.62, 0.05), (0.66, 0.7), (0.92, 0.6), (0.96, 0.0)):
+        e = els.new(pos)
+        e.color = (v, v, v, 1)
+    nt.links.new(nrm.outputs["Result"], ramp.inputs["Fac"])
+    bsdf.inputs["Base Color"].default_value = (0.85, 0.78, 0.62, 1)
+    bsdf.inputs["Roughness"].default_value = 1.0
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(ramp.outputs["Color"], mix.inputs["Fac"])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(bsdf.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    ring.data.materials.append(rm)
+    col.objects.link(ring)
+    ring.parent = o
+    ring.visible_shadow = False
+    return o
+
+
+BODIES = {"venus": lambda col, c, r: venus(col, c, r), "mars": lambda col, c, r: mars(col, c, r),
+          "jupiter": lambda col, c, r: jupiter(col, c, r), "saturn": lambda col, c, r: saturn(col, c, r)}
+
 def mercury(col, centre, toward, scale):
     m = moon.build(col, centre, toward, turn=180.0)          # the Moon's far side: craters, hardly any maria
     m.scale = (scale,) * 3
@@ -173,6 +305,10 @@ def build_flyby(variant, n, planet, ship, view=1.0):
         body = venus(common.collection("planet"), centre, 6.0e4)
     elif planet == "mars":
         body = mars(common.collection("planet"), centre, 3.4e4)
+    elif planet == "jupiter":
+        body = jupiter(common.collection("planet"), centre, 9.0e4)
+    elif planet == "saturn":
+        body = saturn(common.collection("planet"), centre, 5.0e4)
     else:
         body = mercury(common.collection("planet"), centre, Vector((-1, -0.25, 0)).normalized(), 0.035)
     bpy.context.view_layer.update()                  # (a new object's matrix_world is stale until then)
@@ -202,12 +338,13 @@ def build_flyby(variant, n, planet, ship, view=1.0):
     rs.blur(0.2)
 
 
-def venus_behind():
-    """After Ranger's coast: Venus where the Earth was (a cloud ball the globe's size, carried by the globe's keys)."""
+def venus_behind(planet="venus"):
+    """After Ranger's coast: Venus (or Jupiter, `planet`) where the Earth was (carried by the globe's keys)."""
     globe = next(o for o in bpy.data.objects if o.name.startswith("earth") and o.type == "MESH" and "atmos" not in o.name)
-    v = venus(common.collection("planet"), Vector(), earth.R * 0.95)
+    v = BODIES[planet](common.collection("planet"), Vector(), earth.R * (0.95 if planet == "venus" else 1.6))
     v.parent = globe
-    v.matrix_parent_inverse = Matrix()
+    bpy.context.view_layer.update()
+    v.matrix_parent_inverse = globe.matrix_world.to_quaternion().inverted().to_matrix().to_4x4()   # its own axis up, not the Earth's
     v.location = (0, 0, 0)
     for o in bpy.data.objects:
         if o.type == "MESH" and o.name.startswith("earth"):
@@ -222,10 +359,11 @@ def build_venus_approach(variant, n, planet="venus"):
     rs.build_approach(variant, n)
     meshes = [o for o in bpy.data.collections["moona"].all_objects if o.type == "MESH"]
     root = next(o for o in bpy.data.collections["moona"].all_objects if o.parent is None)
-    v = venus(common.collection("planet"), Vector(), moon.R * 1.5) if planet == "venus" else \
-        mars(common.collection("planet"), Vector(), moon.R * 1.1)
+    size = {"venus": 1.5, "mars": 1.1, "jupiter": 2.6, "saturn": 1.0}[planet]
+    v = BODIES[planet](common.collection("planet"), Vector(), moon.R * size)
     v.parent = root
-    v.matrix_parent_inverse = Matrix()
+    bpy.context.view_layer.update()
+    v.matrix_parent_inverse = root.matrix_world.to_quaternion().inverted().to_matrix().to_4x4()     # its own axis up, not the Moon's
     v.location = (0, 0, 0)
     for o in meshes:
         o.hide_render = True
@@ -871,3 +1009,8 @@ def build_separation(variant, n, craft, capsule, view=1.0):
         t = f / FPS
         cam_keys(cam, f, c0v + Vector((0.3, 0.1, 0.0)) * t * view, a0 + Vector((0.45, 0, 0)) * t * view)
     rs.blur(0.2)
+
+
+def build_planet_approach(variant, n, planet):
+    build_venus_approach(variant, n, planet=planet)
+
