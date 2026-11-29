@@ -132,7 +132,7 @@ def build_splash(variant, n, shot):
     rv, dm = descent_module(common.collection("ship"))
     rv.rotation_mode = "QUATERNION"
     drogue_root, drogue = recovery.parachute(col, "drogue", 2.0)
-    main_root, main = recovery.parachute(col, "main", MAIN_R)
+    main_root, main, sim = recovery.cloth_canopy(col, "main", MAIN_R)      # cloth (the rigid dome looked like a toy: user)
     cam = style_tests.camera(location=(30.0, -60.0, HIGH_Z), target=(0, 0, HIGH_Z), lens=30)
     cam.data.clip_end = 40000
     pcol = common.collection("puffs")
@@ -175,11 +175,12 @@ def build_splash(variant, n, shot):
                 on = False
         slump = smooth((t - SPLASH[variant]) / 1.4) if afloat and variant != "failure" else 0.0   # it lies down on the sea downwind
         main_root.location = top
-        main.scale = (max(fill * (1 - 0.4 * slump), 0.02), max(fill * (1 - 0.4 * slump), 0.02), (1.0 + 1.2 * (1 - fill)) * (1 - 0.7 * slump))
+        hem = recovery.key_fill(sim, f, fill)                                   # the cloth opens as far as `fill`
+        main.scale = (1 - 0.4 * slump, 1 - 0.4 * slump, 1 - 0.7 * slump)
         main.rotation_euler = (0.0, -math.radians(105) * slump, 0.0)          # the dome itself flat on the water
         main.keyframe_insert("rotation_euler", frame=f)
         lines = bpy.data.objects["main-lines"]                                 # the rigging meets the canopy's hem
-        lines.scale = (main.scale.x * (1 - 0.6 * slump), main.scale.y * (1 - 0.6 * slump), 1.0)
+        lines.scale = (hem * (1 - 0.6 * slump), hem * (1 - 0.6 * slump), 1.0)
         lines.keyframe_insert("scale", frame=f)
         main_root.scale = (1.0, 1.0, 1.0 - 0.5 * slump)
         tilt = Vector((math.sin(math.radians(105) * slump), 0.0, math.cos(math.radians(105) * slump)))
@@ -217,6 +218,7 @@ def build_splash(variant, n, shot):
         cam.rotation_euler = (aim - loc).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
+    recovery.preroll(n)                                                         # the cloth's cache, every frame
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.4
 

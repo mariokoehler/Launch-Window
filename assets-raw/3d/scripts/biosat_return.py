@@ -444,7 +444,8 @@ def build_descent(variant, n, shot):
             bpy.data.objects.remove(o, do_unlink=True)
     rv.parent = None
     rv.rotation_mode = "QUATERNION"
-    drogue_root, drogue, main_root, main = _chutes(col)
+    drogue_root, drogue = recovery.parachute(col, "drogue", 1.2, colors=((0.95, 0.4, 0.08), (0.95, 0.95, 0.9)))
+    main_root, main, sim = recovery.cloth_canopy(col, "main", 5.5)          # cloth (the rigid dome looked like a toy: user)
     cam = style_tests.camera(location=(14.0, -30.0, HIGH_Z + 2.0), target=(0, 0, HIGH_Z), lens=30)
     cam.data.clip_end = 40000
     plane = recovery.aircraft(col) if shot == "high" else None
@@ -507,7 +508,8 @@ def build_descent(variant, n, shot):
         if shot == "high" and variant == "success" and f >= fc:
             fill = max(0.05, 1 - smooth((t - CATCH) / 0.4))       # snagged and collapsing
         main_root.location = top
-        main.scale = (max(fill, 0.02), max(fill, 0.02), stretch)
+        hem = recovery.key_fill(sim, f, fill)                                   # the cloth opens as far as `fill`
+        main.scale = (1.0, 1.0, 1.0)
         mtilt = Vector((0, 0, 1))
         if shot == "high" and variant == "success" and f >= fc:
             mtilt = Vector((-1.0, 0, 0.5)).normalized()
@@ -516,7 +518,7 @@ def build_descent(variant, n, shot):
         main_root.keyframe_insert("rotation_euler", frame=f)
         main.keyframe_insert("scale", frame=f)
         lines = bpy.data.objects["main-lines"]                  # the rigging meets the canopy's hem as it fills or collapses
-        lines.scale = (main.scale.x, main.scale.y, 1.0)
+        lines.scale = (hem, hem, 1.0)
         lines.keyframe_insert("scale", frame=f)
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = not main_on
@@ -570,6 +572,7 @@ def build_descent(variant, n, shot):
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
         cam.data.keyframe_insert("lens", frame=f)
+    recovery.preroll(n)                                                         # the cloth's cache, every frame
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.4
     return cam

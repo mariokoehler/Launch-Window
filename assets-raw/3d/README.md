@@ -188,6 +188,12 @@ same rocket, time of day, where it is in its flight), not the framing.
   the globe's position before it put the Earth at the origin (the camera inside it, the Earth's
   inside filling every frame); reading a coupling's before it misplaced a leak. Update first.
 - **Bmeshes are single-use:** `common.mesh_object` frees its bmesh; build one per object.
+- **Cloth parachutes** (`recovery.cloth_canopy`): Blender's cloth with the hem and vent rim pinned, a
+  shape key opening it from a gathered bag, "dynamic mesh" on (else its rest shape stays the bag's and
+  the fabric stretches taut), a wind from below to fill it (pressure does nothing on an open canopy).
+  Cloth simulates in world space, so it runs on a still copy 60 km below and the canopy seen takes its
+  shape through geometry nodes (Object Info, original space). `recovery.preroll(n)` steps every frame
+  once the keys are set: each render process starts part way through the clip.
 - **The far Earth** (above `earth.FAR`, 2,000 km): EEVEE's depth buffer can't resolve a globe
   tens of thousands of km off; its screen-space passes drew the sphere's facets as hexagons, then a
   seam with the far hemisphere's city lights showing through. `earth.build` draws it a thousandth

@@ -126,6 +126,120 @@ def parachute(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.
     return root, canopy
 
 
+# --- a cloth canopy -------------------------------------------------------------------------------
+#
+# The rigid dome (`parachute`) scaled to show it filling looked like a toy (user, 2026-11-29). This one is
+# Blender's cloth: a dome of fabric whose hem and vent rim are held (the rigging), opening from a gathered
+# bag to the full canopy as `key_fill` says, pushed up by a wind from below so it billows and breathes.
+# Cloth simulates in world space, and the canopy falls at up to 60 m/s: the simulation runs on a still
+# copy far below the scene (out of the cameras' sight), and the canopy that's seen takes its shape through
+# geometry nodes (Object Info), riding with the rigging. Call `preroll(n)` once every key is set: it steps
+# the clip's frames so the cache holds them all (each render process starts part way through).
+
+CLOTH_AT = (0.0, 0.0, -60000.0)
+CLOSED = 0.12                # the gathered hem's radius, of the full one
+
+
+def cloth_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.92, 0.92, 0.88)), gores=24, rings=14):
+    """A parachute whose canopy is cloth. Returns (root, canopy, sim): `root` at the rigging's foot (place
+    it like `parachute`'s), `canopy` the shown canopy's empty (`lines_down` above the root; tilt or squash
+    it as before), `sim` the simulated copy (key its opening with `key_fill`)."""
+    lines_down = lines_down if lines_down is not None else 1.3 * radius
+    mat = _canopy_material(f"{name}-cloth", colors)
+    bm = bmesh.new()
+    rows = []
+    hem_z = radius * 0.6 * math.cos(math.radians(80))
+    for i in range(rings + 1):
+        th = math.radians(10 + 70 * i / rings)               # from the vent's rim to the hem
+        rows.append([bm.verts.new((radius * math.sin(th) * math.cos(2 * math.pi * j / (2 * gores)),
+                                   radius * math.sin(th) * math.sin(2 * math.pi * j / (2 * gores)),
+                                   radius * 0.6 * math.cos(th) - hem_z)) for j in range(2 * gores)])
+    for i in range(rings):
+        for j in range(2 * gores):
+            j1 = (j + 1) % (2 * gores)
+            bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j1], rows[i][j1]))
+    me = bpy.data.meshes.new(f"{name}-sim")
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    me.materials.append(mat)
+    sim = bpy.data.objects.new(f"{name}-sim", me)
+    col.objects.link(sim)
+    sim.location = CLOTH_AT
+    sim.visible_camera = sim.visible_shadow = False
+    pin = sim.vertex_groups.new(name="pin")
+    held = [v.index for v in me.vertices if v.index < 2 * gores or v.index >= rings * 2 * gores]
+    pin.add(held, 1.0, "REPLACE")
+    sim.shape_key_add(name="Basis")
+    closed = sim.shape_key_add(name="closed")
+    for v in me.vertices:
+        c = v.co
+        closed.data[v.index].co = Vector((c.x * CLOSED, c.y * CLOSED, c.z * 2.5))      # (the hem stays on the rigging)
+    mod = sim.modifiers.new("cloth", "CLOTH")
+    st = mod.settings
+    st.quality = 6
+    st.mass = 0.08
+    st.air_damping = 2.0
+    st.tension_stiffness = st.compression_stiffness = 15
+    st.shear_stiffness = 5
+    st.bending_stiffness = 0.05
+    st.vertex_group_mass = "pin"
+    st.use_dynamic_mesh = True                 # its rest shape follows the opening (else the gathered bag's)
+    st.effector_weights.gravity = 0.0
+    mod.point_cache.frame_start = 0
+    mod.point_cache.frame_end = 1000
+    # the air from below
+    bpy.ops.object.effector_add(type="WIND", location=(CLOTH_AT[0], CLOTH_AT[1], CLOTH_AT[2] - radius))
+    wind = bpy.context.active_object               # (an empty made through bpy.data has no field)
+    wind.name = f"{name}-wind"
+    for c in list(wind.users_collection):
+        c.objects.unlink(wind)
+    col.objects.link(wind)
+    wind.field.strength = 60.0 * radius / 5.5
+    wind.field.flow = 0.0
+    wind.field.noise = 2.0
+    # what's seen: the simulated shape through geometry nodes, on the rigging
+    root = common.empty(name, col)
+    canopy = common.empty(f"{name}-canopy", col, root, (0, 0, lines_down))
+    show = bpy.data.objects.new(f"{name}-dome", bpy.data.meshes.new(f"{name}-dome"))
+    col.objects.link(show)
+    show.parent = canopy
+    show.data.materials.append(mat)
+    gn = show.modifiers.new("cloth-shape", "NODES")
+    tree = bpy.data.node_groups.new(f"{name}-cloth-shape", "GeometryNodeTree")
+    tree.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    out = tree.nodes.new("NodeGroupOutput")
+    info = tree.nodes.new("GeometryNodeObjectInfo")
+    info.transform_space = "ORIGINAL"
+    info.inputs["Object"].default_value = sim
+    tree.links.new(info.outputs["Geometry"], out.inputs[0])
+    gn.node_group = tree
+    lines = bmesh.new()
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        common.beam((0, 0, 0), (radius * 0.98 * math.cos(a), radius * 0.98 * math.sin(a), lines_down + 0.02), 0.01 * radius ** 0.5, lines)
+    common.mesh_object(f"{name}-lines", lines, col, common.material("chute-line", (0.85, 0.85, 0.8), roughness=0.7), root)
+    return root, canopy, sim
+
+
+def key_fill(sim, f, fill):
+    """The canopy `fill` open (0 gathered, 1 full) at frame f; returns the hem's radius as a share of the full
+    one (scale the rigging's lines by it)."""
+    k = sim.data.shape_keys.key_blocks["closed"]
+    k.value = max(0.0, min(1.0, 1.0 - fill))
+    k.keyframe_insert("value", frame=f)
+    return CLOSED + (1.0 - CLOSED) * (1.0 - k.value)
+
+
+def preroll(n):
+    """Steps the clip's frames in order, so every cloth cache holds them (call it last)."""
+    sc = bpy.context.scene
+    for f in range(0, n + 1):
+        sc.frame_set(f)
+    sc.frame_set(0)
+
+
 def aircraft(col, name="aircraft"):
     """A four-engine high-wing transport, about 30 m long and 40 m across, grey, ramp down, trailing
     the catch rig: two long poles from the ramp holding a nylon loop, the winch line behind."""

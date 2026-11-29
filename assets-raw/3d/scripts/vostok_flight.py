@@ -486,7 +486,10 @@ def build_landing(variant, n, shot):
         bpy.data.objects.remove(o, do_unlink=True)
     sphere.parent = None
     hatch = bpy.data.objects["vostok-hatch"]
-    drogue_root, drogue, main_root, main = biosat_return._chutes(common.collection("chutes"))
+    chutes = common.collection("chutes")
+    drogue_root, drogue = recovery.parachute(chutes, "drogue", 1.2, colors=((0.95, 0.4, 0.08), (0.95, 0.95, 0.9)))
+    main_root, main, sim = recovery.cloth_canopy(chutes, "main", 5.5)       # cloth (the rigid dome looked like a toy: user)
+    lines = bpy.data.objects["main-lines"]
     land_t = LD_LAND[variant]
     z_land = _ld_fall(variant, land_t, 0.0)
     z0 = -z_land + 1.15                                    # the fall ends with the sphere's bottom on the ground
@@ -532,9 +535,10 @@ def build_landing(variant, n, shot):
             main_root.location = top + Vector((4.0 * smooth((t - land_t) / 1.0), 0, -6.0 * smooth((t - land_t) / 1.0)))
         else:
             main_root.location = top
-        main.scale = (max(fill, 0.02), max(fill, 0.02), 1.0 + 0.8 * (1 - fill))
+        hem = recovery.key_fill(sim, f, fill)
+        lines.scale = (hem, hem, 1.0)
+        lines.keyframe_insert("scale", frame=f)
         main_root.keyframe_insert("location", frame=f)
-        main.keyframe_insert("scale", frame=f)
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = t < LD_MAIN
             obj.keyframe_insert("hide_render", frame=f)
@@ -578,6 +582,7 @@ def build_landing(variant, n, shot):
     for fc in puffs._fcurves(cam):
         for kp in fc.keyframe_points:
             kp.interpolation = "CONSTANT"
+    recovery.preroll(n)                                    # the cloth's cache, every frame
     blur(0.4)
 
 
