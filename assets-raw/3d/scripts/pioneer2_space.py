@@ -66,7 +66,7 @@ def flame_at(col, obj_name, r, length, name):
     return e
 
 
-DP_SEP, DP_FAIR, DP_LATE, DP_HIT = 1.0, rs.FORK_D, 2.3, 2.3
+DP_FAIR = rs.DP_SHROUD          # the fairing opens; the stages part at rs.SEPARATE (never in the failure)
 
 
 def build_deploy(variant, n):
@@ -84,34 +84,23 @@ def build_deploy(variant, n):
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     e = flame_at(excol, "delta-stage2-chamber", 0.3, 3.0, "able-flame")
-    hit = variant == "failure"
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
+    sep = rs.SEPARATE[variant]
     for f in range(n + 1):
         t = f / FPS
-        key_flame(e, f, (min(1.0, (t - DP_SEP) / 0.12) * (1 + 0.05 * math.sin(f * 3.3))) if t >= DP_SEP else 0.0, 1.4)
-        u = max(0.0, t - DP_SEP)
+        lit = sep is not None and t >= sep                       # the Able lights as it parts (never in the failure)
+        key_flame(e, f, (min(1.0, (t - sep) / 0.12) * (1 + 0.05 * math.sin(f * 3.3))) if lit else 0.0, 1.4)
+        u = rs.parted(variant, t)
         back = -0.35 * u - 0.5 * u * u
         spin = math.radians(6) * u
-        if hit:                                                  # the Thor, venting, lurches after the Able and catches it
-            def ok(tt):
-                uu = max(0.0, tt - DP_SEP)
-                return -0.35 * uu - 0.5 * uu * uu
-            back = rs.closing(ok, lambda tt: 0.45 * max(0.0, tt - DP_SEP) ** 2, t, after=-0.35)
-            spin += math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0
         pivot = Vector((-9.0, 0, 0))
         keyed(thor, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
               @ Matrix.Translation(-pivot) @ c0)
-        am = Matrix.Translation((0.45 * u * u, 0, 0)) @ a0
-        if hit and t >= DP_HIT:
-            uh = t - DP_HIT
-            p = a0.translation + Vector((1.5, 0, 0))
-            am = Matrix.Translation((0.45 * u * u, 0.2 * uh, 0.25 * uh)) @ Matrix.Translation(p) \
-                @ Quaternion(Vector((0.1, 0.4, 1.0)).normalized(), math.radians(30) * uh).to_matrix().to_4x4() @ Matrix.Translation(-p) @ a0
-        keyed(able, f, am)
+        keyed(able, f, Matrix.Translation((0.45 * u * u, 0, 0)) @ a0)
     bpy.context.scene.frame_set(0)
     for k, h in enumerate([bpy.data.objects["delta-fairing-a"], bpy.data.objects["delta-fairing-b"]]):
         h0 = h.matrix_basis.copy()
-        when = DP_FAIR if variant != "glitch" or k == 0 else DP_LATE
+        when = DP_FAIR
         side = 1 if k == 0 else -1
         base_z = delta.ABLE_FAIRING[0]
         h.rotation_mode = "QUATERNION"
@@ -122,9 +111,8 @@ def build_deploy(variant, n):
                 @ Matrix.Translation((0, 0, -base_z)) @ h0
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
-    space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(DP_SEP * FPS)), n, count=8, reach=1.0, size=0.25)
-    if hit:
-        space_fx.gas(pcol, "knock", Vector((0.4, 0, 0)), int(round(DP_HIT * FPS)), n, count=8, reach=0.8, size=0.2, seed=7)
+    space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round((sep if sep is not None else rs.SEPARATE["success"]) * FPS)), n,
+                 count=8 if sep is not None else 3, reach=1.0 if sep is not None else 0.4, size=0.25)
     for f in range(n + 1):
         bpy.context.scene.frame_set(f)
         dx = able.matrix_world.translation.x - a0.translation.x
@@ -340,7 +328,8 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = rs.deploy_sidecar(clip, v) if which == "deploy" else rs.drawn(clip, v)
+            p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 

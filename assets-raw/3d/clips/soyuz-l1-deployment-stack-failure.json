@@ -11,12 +11,8 @@
    "sound": "decoupler"
   },
   {
-   "at": 3.5,
-   "sound": "decoupler"
-  },
-  {
    "at": 3.65,
-   "sound": "radio-collision"
+   "sound": "radio-separation-failed"
   }
  ]
 }

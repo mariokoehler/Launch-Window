@@ -179,19 +179,28 @@ def build_ascent(variant, n, shot):
 
 # --- deployment: the Agena off the Atlas, the shroud off ---------------------------------------------
 
-DP_SEP, DP_SHROUD, DP_LATE, DP_HIT = 1.0, 1.8, 2.3, 2.3
-FORK_D = 1.8        # the deployments' variants part here: 0.5 s before the failure's reveal (2.3 s)
+DP_SHROUD = 1.0     # the shroud opens (the drawn clips' decoupler cue), in every variant
+SEPARATE = {"success": 1.8, "glitch": 2.3, "failure": None}   # the stages part; the glitch late (its second
+# decoupler cue); the failure never (user, 2026-11-29: failures may be anti-climactic, and a collision clipped).
+# 1.8 s: 0.5 s before the failure's reveal (2.3 s), where the variants may part.
 
 
-def closing(back_ok, ahead, t, hit=DP_HIT, fork=FORK_D, after=-0.3):
-    """A deployment failure's spent stage: the success's path (`back_ok(t)`, its offset along the axis) until
-    `fork`, then closing on the upper stage (`ahead(t)`, its offset) to touch it at `hit`, then backing off."""
-    if t < fork:
-        return back_ok(t)
-    b0 = back_ok(fork)
-    if t < hit:
-        return b0 + (ahead(hit) - b0) * ((t - fork) / (hit - fork)) ** 2
-    return ahead(hit) + after * (t - hit)
+def deploy_sidecar(clip, v):
+    """The drawn deployment sidecar, with the success's separation cue and the failure's own ending."""
+    d = drawn(clip, v)
+    cues = [c for c in d["cues"] if c["sound"] != "radio-collision"]
+    if v == "success":
+        cues.append(dict(at=SEPARATE["success"], sound="decoupler"))
+    if v == "failure":
+        cues.append(dict(at=SEPARATE["success"], sound="hold-click"))
+        cues.append(dict(at=d["revealAt"] + 0.05, sound="radio-separation-failed"))
+    return dict(d, cues=sorted(cues, key=lambda c: c["at"]))
+
+
+def parted(variant, t):
+    """Seconds since the stages parted (0 before, and always in the failure)."""
+    sep = SEPARATE[variant]
+    return 0.0 if sep is None else max(0.0, t - sep)
 
 
 def stack(with_ranger=True, boosters=False):
@@ -224,37 +233,22 @@ def build_deploy(variant, n):
     halves = [bpy.data.objects["atlas-shroud-a"], bpy.data.objects["atlas-shroud-b"]]
     pcol = common.collection("puffs")
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
-    hit = variant == "failure"
     for f in range(n + 1):
         t = f / FPS
-        u = max(0.0, t - DP_SEP)
-        back = -0.5 * u - 0.15 * u * u
+        u = parted(variant, t)
+        back = -0.5 * u - 0.15 * u * u                   # its retro rockets push the spent Atlas back
         spin = math.radians(9) * u
-        if hit:
-            # its tanks venting, the spent Atlas lurches forward and catches the Agena's tail
-            def ok(tt):
-                uu = max(0.0, tt - DP_SEP)
-                return -0.5 * uu - 0.15 * uu * uu
-            back = closing(ok, lambda tt: 0.35 * max(0.0, tt - DP_SEP), t)
-            spin += math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0
         pivot = Vector((-10.0, 0, 0))                    # about its middle
         cm = Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4() \
             @ Matrix.Translation(-pivot) @ c0
         keyed(core, f, cm)
-        am = Matrix.Translation((0.35 * u, 0, 0)) @ a0
-        if hit and t >= DP_HIT:
-            uh = t - DP_HIT
-            p = a0.translation + Vector((0.35 * u + 3.0, 0, 0))
-            am = Matrix.Translation((0.35 * u + 0.4 * uh, 0.25 * uh, 0.3 * uh)) @ Matrix.Translation(p) \
-                @ Quaternion(Vector((0.1, 0.4, 1.0)).normalized(), math.radians(35) * uh).to_matrix().to_4x4() \
-                @ Matrix.Translation(-p) @ a0
-        keyed(ag, f, am)
-    # the shroud's halves: hinged open and away (late in the glitch: one hangs on)
+        keyed(ag, f, Matrix.Translation((0.35 * u, 0, 0)) @ a0)
+    # the shroud's halves: hinged open and away, in every variant
     bpy.context.scene.frame_set(0)
     bpy.context.view_layer.update()
     for k, h in enumerate(halves):
         h0 = h.matrix_local.copy()
-        when = DP_SHROUD if variant != "glitch" or k == 0 else DP_LATE
+        when = DP_SHROUD
         side = 1 if k == 0 else -1
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
@@ -267,9 +261,10 @@ def build_deploy(variant, n):
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
     sep_at = (Matrix.Rotation(math.radians(90), 4, "Y") @ Vector((0, 0, 0)))
-    space_fx.gas(pcol, "sep", sep_at, int(round(DP_SEP * FPS)), n, count=10, reach=1.6, size=0.35)
-    if variant == "failure":
-        space_fx.gas(pcol, "knock", sep_at + Vector((1.2, 0, 0)), int(round(DP_HIT * FPS)), n, count=8, reach=1.2, size=0.3, seed=7)
+    sep = SEPARATE[variant]
+    space_fx.gas(pcol, "sep", sep_at, int(round((sep if sep is not None else SEPARATE["success"]) * FPS)), n,
+                 count=10 if sep is not None else 4, reach=1.6 if sep is not None else 0.6, size=0.35)   # (the failure: the
+    # bolts fire, a wisp, and nothing parts)
     for f in range(n + 1):
         t = f / FPS
         u = smooth((t - 0.5) / 5.0)
@@ -567,7 +562,8 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = deploy_sidecar(clip, v) if which == "deploy" else drawn(clip, v)
+            p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 

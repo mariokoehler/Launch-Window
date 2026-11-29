@@ -240,20 +240,13 @@ def build_deploy(variant, n):
     tumble = Vector((0.2, 1.0, 0.4)).normalized()
     for f in range(n + 1):
         t = f / FPS
-        u = max(0.0, t - start)
-        if variant == "failure" and t >= DS_HIT:
-            uh = t - DS_HIT
-            c = b0.translation + Vector((3.0, 0, 0))
-            m = Matrix.Translation((0.45 * (DS_HIT - start) + 0.15 * uh, 0.3 * uh, 0.4 * uh)) @ Matrix.Translation(c) \
-                @ Quaternion(tumble, math.radians(40) * uh).to_matrix().to_4x4() @ Matrix.Translation(-c) @ b0
-        else:
-            m = Matrix.Translation((0.45 * u, 0, 0)) @ b0
-        keyed(bd, f, m)
-        b = max(0.0, t - (start + 0.5))
-        back = (0.5 * 0.9 * b * b if t < DS_HIT else 0.5 * 0.9 * max(0.0, DS_HIT - start - 0.5) ** 2 - 0.2 * (t - DS_HIT)) \
-            if variant == "failure" else -0.22 * b
-        keyed(s3, f, Matrix.Translation((back, 0, 0)) @ s30)
-    space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(start * FPS)), n, count=8, reach=1.6, size=0.4)
+        # the failure never parts: the bolts fire and nothing moves (user, 2026-11-29: no collisions)
+        u = 0.0 if variant == "failure" else max(0.0, t - start)
+        keyed(bd, f, Matrix.Translation((0.45 * u, 0, 0)) @ b0)
+        b = 0.0 if variant == "failure" else max(0.0, t - (start + 0.5))
+        keyed(s3, f, Matrix.Translation((-0.22 * b, 0, 0)) @ s30)
+    space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(start * FPS)), n, count=8 if variant != "failure" else 3,
+                 reach=1.6 if variant != "failure" else 0.5, size=0.4)
     for f in range(n + 1):
         t = f / FPS
         u = smooth((t - 2.0) / (DS_D["success"] - 2.0))
@@ -264,9 +257,7 @@ def build_deploy(variant, n):
 def deploy_sidecar(v):
     cues = [dict(at=0.2, sound="radio-watching"), dict(at=DS_RETRY if v == "glitch" else DS_SEP, sound="decoupler")]
     cues.append(dict(at=DS_R[v] + 0.05, sound={"success": "radio-payload-separation", "glitch": "radio-separation-late",
-                                               "failure": "radio-collision"}[v]))
-    if v == "failure":
-        cues.append(dict(at=DS_HIT, sound="decoupler"))
+                                               "failure": "radio-separation-failed"}[v]))
     return dict(duration=DS_D[v], revealAt=DS_R[v], cues=sorted(cues, key=lambda c: c["at"]))
 
 
