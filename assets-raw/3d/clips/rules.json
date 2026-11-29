@@ -162,6 +162,27 @@
     "luna-17"
    ],
    "clip": "proton-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "pioneer-sun-orbiter"
+   ],
+   "clip": "biosatellite-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "pioneer-sun-orbiter"
+   ],
+   "clip": "biosatellite-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "pioneer-sun-orbiter"
+   ],
+   "clip": "biosatellite-launch"
   }
  ],
  "vehicles": []

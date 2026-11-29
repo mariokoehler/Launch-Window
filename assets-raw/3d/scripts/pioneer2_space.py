@@ -18,7 +18,7 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.setdefault("LW_DELTA", "thor-able")
+os.environ.setdefault("LW_DELTA", "thor-able")       # or "delta-e" (Pioneer 6, pioneer6_space.py)
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
@@ -37,25 +37,37 @@ import space_fx  # noqa: E402
 import style_tests  # noqa: E402
 
 FPS = 30
-PREFIX = "pioneer-2"
+PREFIX = os.environ.get("LW_PREFIX", "pioneer-2")
 MOON_SCALE = 0.05
 smooth = launch_clip.smooth
 keyed, cam_keys, blur, unparent, key_flame = rs.keyed, rs.cam_keys, rs.blur, rs.unparent, rs.key_flame
 
 
 def probe(col):
-    return able_probe.build(col)
+    return PROBE(col)
 
 
+PROBE = able_probe.build                          # pioneer6_space.py swaps it (built with the name "p2")
 rs.SHIP = probe
 rs.VIEW = 0.32
+ABLE_KIND = delta.KIND == "thor-able"
+S2_BASE = delta.ABLE[0] if ABLE_KIND else delta.STAGE2[0]           # the second stage's base
+FAIR_BASE = delta.ABLE_FAIRING[0] if ABLE_KIND else delta.FAIRING[0]
+
+
+def hide_castors():
+    """The Delta's Castors: dropped long before the second stage's flight (hidden, not deleted: no parents to lose)."""
+    for o in bpy.data.objects:
+        if o.name.startswith("delta-castor"):
+            o.hide_render = True
 
 
 def stack():
     """The Thor's top with the Able, the third stage and the probe under the fairing, along +X, the Able's base at the origin."""
-    root = delta.build(common.collection("delta"), kind="thor-able")
-    able_probe.build(common.collection("p2"), bpy.data.objects["delta-payload"])
-    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -delta.ABLE[0]))
+    root = delta.build(common.collection("delta"), kind=delta.KIND)
+    PROBE(common.collection("p2"), bpy.data.objects["delta-payload"])
+    hide_castors()
+    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -S2_BASE))
     bpy.context.view_layer.update()
     return root
 
@@ -102,7 +114,7 @@ def build_deploy(variant, n):
         h0 = h.matrix_basis.copy()
         when = DP_FAIR
         side = 1 if k == 0 else -1
-        base_z = delta.ABLE_FAIRING[0]
+        base_z = FAIR_BASE
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
             u = max(0.0, f / FPS - when)
@@ -242,14 +254,14 @@ def build_ascent(variant, n, shot):
     if shot == "ground":
         launch_clip.VOLUME_RANGE = (25.0, 140.0)
         lc17.build(common.collection("lc17"))
-        root = delta.build(common.collection("delta"), kind="thor-able")
+        root = delta.build(common.collection("delta"), kind=delta.KIND)
         style_tests.look_clean()
         o = bpy.data.objects.get("lox-vent")
         if o:
             bpy.data.objects.remove(o, do_unlink=True)
         cam = style_tests.camera(location=tuple(ascent_clip.GROUND_CAM), target=tuple(ascent_clip.path(0)), lens=400)
         cam.data.clip_end = 40000
-        main, _ = delta_fx.flames(excol, castors=False)
+        main, solids = delta_fx.flames(excol, castors=not ABLE_KIND)     # the Castors burn for the first minute
         for e in main:
             e.scale = (1.6, 1.6, 1.0)
         for f in range(n + 1):
@@ -264,7 +276,8 @@ def build_ascent(variant, n, shot):
         sc.render.use_motion_blur = True
         return
     launch_clip.VOLUME_RANGE = (1.0, 300.0)
-    root = delta.build(common.collection("delta"), kind="thor-able")
+    root = delta.build(common.collection("delta"), kind=delta.KIND)
+    hide_castors()
     for socket, (bottom, top) in delta.lox_levels():
         socket.default_value = bottom - 1.0
     rs.space(8.5e4, (26.0, -72.0))
@@ -296,11 +309,11 @@ def build_ascent(variant, n, shot):
         wob = Matrix()
         if variant == "glitch" and t > rs.A_DRIFT:
             ang = math.radians(7) * smooth((t - rs.A_DRIFT) / 0.7) * (1 - smooth((t - 4.6) / 1.2))
-            wob = Matrix.Translation((0, 0, delta.ABLE[0] + 3.0)) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((0, 0, -delta.ABLE[0] - 3.0))
+            wob = Matrix.Translation((0, 0, S2_BASE + 3.0)) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((0, 0, -S2_BASE - 3.0))
         able.matrix_basis = Matrix.Translation((0, 0, 0.5 * 3.0 * w * w)) @ wob
         able.keyframe_insert("location", frame=f)
         able.keyframe_insert("rotation_quaternion", frame=f)
-    space_fx.gas(pcol, "staging", rest @ Vector((0, 0, delta.ABLE[0])), int(round(rs.A_STAGE * FPS)), n, count=8, reach=2.5, size=0.5,
+    space_fx.gas(pcol, "staging", rest @ Vector((0, 0, S2_BASE)), int(round(rs.A_STAGE * FPS)), n, count=8, reach=2.5, size=0.5,
                  opacity=0.35)
     if failed:
         meshes = [o for o in root.children_recursive if o.type == "MESH"]
@@ -308,7 +321,7 @@ def build_ascent(variant, n, shot):
                            or o.name.startswith("delta-vernier")],
                   "able": [o for o in meshes if o.name.startswith("delta-stage2")],
                   "top": [o for o in meshes if o.name.startswith("delta-stage3") or o.name.startswith("delta-fairing")]}
-        space_fx.break_apart(groups, rest @ Vector((0, 0, delta.ABLE[0])), int(round(rs.A_BREAK * FPS)), n, excol, pcol,
+        space_fx.break_apart(groups, rest @ Vector((0, 0, S2_BASE)), int(round(rs.A_BREAK * FPS)), n, excol, pcol,
                              speed=(3.0, 7.0), flash=0.5)
     for f in range(n + 1):
         t = f / FPS

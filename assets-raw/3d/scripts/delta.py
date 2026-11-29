@@ -16,6 +16,10 @@ the same Thor without the Castors, the Able second stage (0.84 m across, about 6
 from the Vanguard's second stage), the solid third stage `delta-stage3` (0.46 m, about 1.8 m) with the
 probe on it, under a slim fairing *(check the fairing's length)*; about 27 m. Its names are the Delta's
 (`delta-stage2` the Able), so the Delta's clips work it as they are.
+
+"delta-e" builds the Delta E (1965-71, Pioneer 6-9): the Delta's Thor, Castors and fairing, with a spinning
+solid third stage (the X-258, `delta-stage3`, about 0.46 m by 1.5 m) on the second stage's top inside the
+fairing, the probe on it *(check the third stage's size)*.
 """
 import math
 
@@ -41,6 +45,7 @@ KIND = os.environ.get("LW_DELTA", "delta")
 ABLE = (18.2, 24.1)       # the Thor-Able's second stage
 ABLE_R = 0.42
 STAGE3 = (24.6, 26.4)
+X258 = 1.5                # the Delta E's third stage's length
 ABLE_FAIRING = (23.9, 27.6)
 
 
@@ -73,7 +78,7 @@ def build(col, name="delta", kind=None):
         v = common.mesh_object(f"{name}-vernier{k}", r7._chamber(0.12, 0.45), col, m["nozzle"], thor, smooth_angle=50)
         v.location = (1.05 * math.cos(a), 1.05 * math.sin(a), 0.7)
     # three Castors round the Thor's foot, their nozzles canted out
-    for k in range(3 if kind == "delta" else 0):
+    for k in range(3 if kind in ("delta", "delta-e") else 0):
         a = math.radians(30 + 120 * k)
         c = common.empty(f"{name}-castor{k}", col, root, (CASTOR_AT * math.cos(a), CASTOR_AT * math.sin(a), 0.0))
         c.rotation_euler = (0, 0, a)
@@ -96,7 +101,17 @@ def build(col, name="delta", kind=None):
                        m["black"], s2, smooth_angle=30)
     e2 = common.mesh_object(f"{name}-stage2-chamber", r7._chamber(0.35, 1.0), col, m["nozzle"], s2, smooth_angle=50)
     e2.location = (0, 0, STAGE2[0] - 0.6)
-    common.empty(f"{name}-payload", col, s2, (0, 0, STAGE2[1]))
+    if kind == "delta-e":
+        s3 = common.empty(f"{name}-stage3", col, s2, (0, 0, STAGE2[1] + 0.25))
+        common.mesh_object(f"{name}-stage3-body", common.lathe([(0.0, 0.0), (0.23, 0.0), (0.23, X258), (0.0, X258)], 40), col,
+                           m["castor"], s3, smooth_angle=35)
+        e3 = common.mesh_object(f"{name}-stage3-chamber", r7._chamber(0.14, 0.35), col, m["nozzle"], s3, smooth_angle=50)
+        e3.location = (0, 0, -0.3)
+        common.mesh_object(f"{name}-stage2-table", common.lathe([(0.0, -0.25), (0.35, -0.25), (0.35, -0.05), (0.0, -0.05)], 40), col,
+                           m["metal"], s2, smooth_angle=35).location = (0, 0, STAGE2[1] + 0.25)
+        common.empty(f"{name}-payload", col, s3, (0, 0, X258))
+    else:
+        common.empty(f"{name}-payload", col, s2, (0, 0, STAGE2[1]))
     fair = [(0.0, FAIRING[0]), (0.83, FAIRING[0]), (0.83, FAIRING[1] - 2.0), (0.62, FAIRING[1] - 0.9),
             (0.3, FAIRING[1] - 0.2), (0.0, FAIRING[1])]
     for side, half in ((1, "a"), (-1, "b")):
