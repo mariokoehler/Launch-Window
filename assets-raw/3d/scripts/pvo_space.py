@@ -16,12 +16,7 @@ from pathlib import Path
 os.environ["LW_ATLAS"] = "centaur"
 PREFIX = "pioneer-venus-orbiter"
 
-import bpy
-from mathutils import Matrix, Vector
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import common  # noqa: E402
-import moon  # noqa: E402
 import pioneer_venus  # noqa: E402
 import planets  # noqa: E402
 import ranger_space as rs  # noqa: E402
@@ -43,19 +38,6 @@ rs.SHIP = _open
 rs.VIEW = 1.3
 
 
-def build_approach(variant, n):
-    """Ranger's approach with Venus ahead where the Moon was."""
-    rs.build_approach(variant, n)
-    meshes = [o for o in bpy.data.collections["moona"].all_objects if o.type == "MESH"]
-    root = next(o for o in bpy.data.collections["moona"].all_objects if o.parent is None)
-    v = planets.venus(common.collection("planet"), Vector(), moon.R * 1.5)
-    v.parent = root
-    v.matrix_parent_inverse = Matrix()
-    v.location = (0, 0, 0)
-    for o in meshes:
-        o.hide_render = True
-
-
 CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi": f"{PREFIX}-tpi",
             "departure": f"{PREFIX}-earth-departure", "evt": f"{PREFIX}-earth-venus-transit", "approach": f"{PREFIX}-venus-approach",
             "orbit": f"{PREFIX}-venus-orbit"}
@@ -63,7 +45,7 @@ surveyor_space.CLIPS_OF.clear()
 surveyor_space.CLIPS_OF.update(CLIPS_OF)
 surveyor_space.BUILD.update({
     "departure": lambda v, n: planets.build_departure(v, n, _folded, pioneer_venus.key_open, spin=0.25),
-    "evt": rs.build_coast, "approach": build_approach,
+    "evt": rs.build_coast, "approach": planets.build_venus_approach,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, _open, spin=0.25)})
 
 

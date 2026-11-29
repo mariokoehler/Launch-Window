@@ -6,16 +6,18 @@ flyby sidecars) with any probe; `venus_behind()` swaps the Earth of Ranger's coa
 mariner10_space.py and mariner5_space.py.
 """
 import math
+import random
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 import biosat_return
 import common
 import earth
 import launch_clip
 import moon
+import puffs
 import r7
 import ranger_space as rs
 import space_fx
@@ -147,6 +149,19 @@ def venus_behind():
     return v
 
 
+
+def build_venus_approach(variant, n):
+    """Ranger's approach with Venus ahead where the Moon was (a cloud ball half again the drawn Moon's size)."""
+    rs.build_approach(variant, n)
+    meshes = [o for o in bpy.data.collections["moona"].all_objects if o.type == "MESH"]
+    root = next(o for o in bpy.data.collections["moona"].all_objects if o.parent is None)
+    v = venus(common.collection("planet"), Vector(), moon.R * 1.5)
+    v.parent = root
+    v.matrix_parent_inverse = Matrix()
+    v.location = (0, 0, 0)
+    for o in meshes:
+        o.hide_render = True
+
 # --- Earth departure: the probe parts from its upper stage, high over the Earth, and unfolds -------------
 
 DP_PUFF, DP_SEP, DP_OPEN, DP_LATCH, DP_LATE, DP_JAM = 0.633, 1.2, 2.2, 2.5, 3.1, 3.0
@@ -255,4 +270,208 @@ def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None):
         keyed(p, f, Matrix.Translation(drift) @ nut @ p0 @ Matrix.Rotation(rot, 4, "Z"))
         cam_keys(cam, f, c0 + Vector((-0.05, 0.04, 0.0)) * t, a0)
     rs.blur(0.15)
+
+
+# --- into Venus's air: the entry, then down through the clouds ---------------------------------------
+
+EN_GLOW = (1.167, 2.0, 3.0, 3.8)     # the glow starts, its peak from, to, gone (the drawn sidecars' plasma)
+EN_OSC, EN_BREAK = 2.75, 3.2         # the variants part 0.45 s before the failure's reveal; it bursts at 3.2 s
+
+
+def _sheath_material():
+    mat = bpy.data.materials.get("sheath") or bpy.data.materials.new("sheath")
+    mat.use_nodes = True
+    try:
+        mat.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        pass
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1.0, 0.33, 0.06, 1)
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.4
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(lw.outputs["Facing"], mul.inputs[0])
+    strength = nt.nodes.new("ShaderNodeValue")
+    strength.outputs[0].default_value = 0.0
+    nt.links.new(strength.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], em.inputs["Strength"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(tr.outputs[0], add.inputs[0])
+    nt.links.new(em.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs["Surface"])
+    return mat, strength.outputs[0]
+
+
+def build_venus_entry(variant, n, probe, radius, front, view=1.0):
+    """High over Venus's clouds, the probe (`probe(col)`: its heat shield along +Z, `front` metres ahead of its
+    origin, `radius` across) plunging in heat shield first: the glow and the plasma trail (1.17-3.8 s). Glitch: it
+    oscillates (2.75 s) and steadies. Failure: the oscillation grows and it bursts (3.2 s)."""
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 150.0)
+    rs.black_space(sun_elev=35, sun_rot=150)
+    r = 6.05e6 * VENUS_SCALE
+    c = Vector((0, 0, -(r + 1.2e3)))
+    venus(common.collection("planet"), c, r)
+    rv = probe(common.collection("probe"))
+    way = Vector((math.cos(math.radians(-25)), 0, math.sin(math.radians(-25))))
+    base = Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4()
+    rv.rotation_mode = "QUATERNION"
+    pcol = common.collection("puffs")
+    excol = common.collection("exhaust")
+    mat, sheath = _sheath_material()
+    cap = [(0.0, front + 0.05 * radius), (radius * 0.6, front - 0.05 * radius), (radius * 1.05, front - 0.3 * radius),
+           (radius * 1.08, front - 0.45 * radius)]
+    common.mesh_object("sheath", common.lathe(cap, 48), excol, mat, rv, smooth_angle=60)
+    plasma = puffs.material("puff-plasma", density=3.0, white=(0.9, 0.5, 0.25), dark=(0.2, 0.1, 0.06), heat=10.0, heat_color=(1.0, 0.45, 0.12))
+    light = bpy.data.lights.new("plasma-light", "POINT")
+    light.color = (1.0, 0.5, 0.2)
+    lo = bpy.data.objects.new("plasma-light", light)
+    excol.objects.link(lo)
+    lo.location = way * (front + 0.5)
+    rnd = random.Random(12)
+    fb = int(round(EN_BREAK * FPS))
+    for f in range(n + 1):
+        t = f / FPS
+        g = smooth((t - EN_GLOW[0]) / (EN_GLOW[1] - EN_GLOW[0])) * (1 - smooth((t - EN_GLOW[2]) / (EN_GLOW[3] - EN_GLOW[2])))
+        osc = 0.0
+        if variant != "success" and t > EN_OSC:
+            amp = math.radians(14) * smooth((t - EN_OSC) / 0.3)
+            if variant == "glitch":
+                amp *= 1 - smooth((t - 3.6) / 0.8)
+            else:
+                amp = math.radians(14 + 40 * smooth((t - 2.95) / 0.25))
+            osc = amp * math.sin(2 * math.pi * 1.8 * (t - EN_OSC))
+        rv.matrix_world = Quaternion(Vector((0, 1, 0)), osc).to_matrix().to_4x4() @ base
+        rv.keyframe_insert("location", frame=f)
+        rv.keyframe_insert("rotation_quaternion", frame=f)
+        live = variant != "failure" or f < fb
+        sheath.default_value = 3.0 * g * (0.85 + 0.3 * rnd.random()) if live else 0.0
+        sheath.keyframe_insert("default_value", frame=f)
+        light.energy = 900 * g * radius if live else 0.0
+        light.keyframe_insert("energy", frame=f)
+        if g < 0.05 or not live:
+            continue
+        for j in range(1 + int(3 * g)):
+            side = Vector((0, rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5))) + Vector((0, 0, 0.6 * math.sin(osc)))
+            at = way * front + side * 0.6 * radius
+            puffs.emit(pcol, plasma, f"plasma-{f:03d}-{j}", f, range(f, n + 1),
+                       lambda age, at=at: at - way * (12.0 * age),
+                       lambda age, g=g: (0.08 + (0.18 + 0.3 * g) * math.sqrt(min(age, 0.5) / 0.5)) * radius / 0.6,
+                       lambda age, g=g: min(1.0, age / 0.02) * max(0.0, (0.2 + 0.4 * g) * (1 - age / 0.5)),
+                       None, lambda age, g=g: max(0.0, g * (1.0 - age / 0.45)))
+    if variant == "failure":
+        parts = [o for o in rv.children_recursive if o.type == "MESH" and o.name != "sheath"]
+        space_fx.break_apart({o.name: [o] for o in parts}, Vector((0, 0, 0)), fb, n, excol, pcol, speed=(1.5, 4.0), flash=0.1)
+        bpy.data.objects["sheath"].hide_render = True
+        bpy.data.objects["sheath"].keyframe_insert("hide_render", frame=fb)
+        bpy.data.objects["sheath"].hide_render = False
+        bpy.data.objects["sheath"].keyframe_insert("hide_render", frame=fb - 1)
+    cam = style_tests.camera(location=(3.4, -7.5, -0.6), target=(0.0, 0, -0.7), lens=32)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
+    for f in range(n + 1):
+        t = f / FPS
+        loc = (Vector((3.4, -7.5, -0.6)) + Vector((0.3, 0.2, 0.05)) * t) * view
+        cam_keys(cam, f, loc, Vector((0.0, 0, -0.7)) * view)
+    bpy.context.scene.render.use_motion_blur = True
+    bpy.context.scene.render.motion_blur_shutter = 0.3
+
+
+DS_FORK = 2.85        # 0.5 s before the first reveal (3.35 s; the success's 3.2 shows nothing new)
+
+
+def clouds_world(colour=(0.78, 0.6, 0.32), strength=1.2, name="venus-clouds"):
+    """Inside Venus's clouds: a sulphur-yellow murk, brighter above, darker below."""
+    world = bpy.data.worlds.get(name) or bpy.data.worlds.new(name)
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (colour[0] * 0.35, colour[1] * 0.3, colour[2] * 0.25, 1.0)
+    ramp.color_ramp.elements[1].color = (min(1.0, colour[0] * 1.25), min(1.0, colour[1] * 1.25), min(1.0, colour[2] * 1.2), 1.0)
+    mapr = nt.nodes.new("ShaderNodeMapRange")
+    mapr.inputs["From Min"].default_value = -1.0
+    mapr.inputs["From Max"].default_value = 1.0
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], mapr.inputs["Value"])
+    nt.links.new(mapr.outputs["Result"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = strength
+    nt.links.new(bg.outputs[0], out.inputs["Surface"])
+    return world
+
+
+def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True):
+    """Down through Venus's clouds with the probe (`probe(col)`, its top +Z), under a canopy (`chute`: its radius, or
+    None for a probe that falls free), cloud wisps streaming up past it. Glitch: it swings hard (2.85 s) and the
+    signal drops for a moment. Failure: it sinks away from the camera into the darker murk below (data lost). `flip`:
+    the probe built nose (heat shield) up is hung the other way, its shield down."""
+    rs.fresh()
+    sc = bpy.context.scene
+    style_tests.render_settings(samples=24)
+    style_tests.clear_lights()
+    clouds_world()
+    style_tests.sun(elevation=70, rotation=150, strength=1.6)
+    sc.view_settings.exposure = -0.2
+    launch_clip.VOLUME_RANGE = (0.2, 80.0)
+    root = common.empty("descender", common.collection("descender"))     # (a second collection("probe") call would empty it)
+    p = probe(common.collection("probe"))
+    p.parent = root
+    if flip:
+        p.rotation_euler = (math.pi, 0, 0)
+        p.location = (0, 0, 0.8 * size)
+    canopy_col = common.collection("chute")
+    if chute:
+        white = common.material("chute-cloth", (0.88, 0.86, 0.82), roughness=0.8)
+        dome = common.lathe([(0.0, 0.0), (chute * 0.6, -0.12 * chute), (chute, -0.45 * chute)], 32)
+        c = common.mesh_object("chute", dome, canopy_col, white, root, smooth_angle=60)
+        c.location = (0, 0, 3.2 * chute)
+        c.modifiers.new("solid", "SOLIDIFY").thickness = 0.02
+        lines = bmesh.new()
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            common.beam((0, 0, 0.5 * size), (chute * math.cos(a), chute * math.sin(a), 3.2 * chute - 0.45 * chute), 0.006, lines)
+        common.mesh_object("chute-lines", lines, canopy_col, white, root)
+    mist = puffs.material("puff-venus", density=1.2, white=(0.95, 0.78, 0.45), dark=(0.5, 0.36, 0.16), noise_scale=0.6)
+    rnd = random.Random(23)
+    pcol = common.collection("puffs")
+    for j in range(70):                        # wisps rising past (the probe falling through them)
+        x, y = rnd.uniform(-25, 25) * size, rnd.uniform(-20, 30) * size
+        z0 = rnd.uniform(-40, 10) * size
+        born = rnd.randint(-int(4 * FPS), n)
+        rise = rnd.uniform(5.0, 9.0) * size
+        big = rnd.uniform(2.0, 6.0) * size
+        puffs.emit(pcol, mist, f"wisp-{j}", max(0, born), range(max(0, born), n + 1),
+                   lambda age, x=x, y=y, z0=z0, rise=rise, born=born: Vector((x, y, z0 + rise * (age + max(0, -born) / FPS))),
+                   lambda age, big=big: big,
+                   lambda age: 0.35)
+    for f in range(n + 1):
+        t = f / FPS
+        sway = math.radians(6) * math.sin(2 * math.pi * 0.35 * t)
+        drop = 0.0
+        if variant == "glitch" and t > DS_FORK:
+            sway += math.radians(35) * smooth((t - DS_FORK) / 0.3) * (1 - smooth((t - 4.2) / 1.2)) * math.sin(2 * math.pi * 0.9 * (t - DS_FORK))
+        if variant == "failure" and t > DS_FORK:
+            drop = 1.6 * (t - DS_FORK) ** 2 * size
+        m = Matrix.Translation((0, 0, -drop)) @ Matrix.Rotation(sway, 4, Vector((1, 0.3, 0)).normalized()) \
+            @ Matrix.Rotation(2 * math.pi * 0.08 * t, 4, "Z")
+        keyed(root, f, m)
+    reach = 1.0 if chute else 0.45                                   # the camera nearer a probe without a canopy
+    c0 = Vector((7.0, -11.0, 3.2)) * size * reach
+    a0 = Vector((0, 0, 2.4 if chute else 0.5)) * size
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=35)
+    cam.data.clip_start, cam.data.clip_end = 0.05, 2000.0
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, c0 + Vector((-0.1, 0.06, 0.0)) * t * size * reach, a0)
+    rs.blur(0.2)
 

@@ -14,14 +14,9 @@ import json
 import sys
 from pathlib import Path
 
-import bpy
-from mathutils import Matrix, Vector
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import common  # noqa: E402
 import lunar_orbiter_space as los  # noqa: E402
 import mariner4  # noqa: E402
-import moon  # noqa: E402
 import planets  # noqa: E402
 import ranger_space as rs  # noqa: E402
 
@@ -43,24 +38,11 @@ rs.SHIP = _open
 rs.VIEW = 1.0
 
 
-def build_approach(variant, n):
-    """Ranger's approach with Venus ahead where the Moon was (a cloud ball half again the drawn Moon's size)."""
-    rs.build_approach(variant, n)
-    meshes = [o for o in bpy.data.collections["moona"].all_objects if o.type == "MESH"]
-    root = next(o for o in bpy.data.collections["moona"].all_objects if o.parent is None)
-    v = planets.venus(common.collection("planet"), Vector(), moon.R * 1.5)
-    v.parent = root
-    v.matrix_parent_inverse = Matrix()
-    v.location = (0, 0, 0)
-    for o in meshes:
-        o.hide_render = True
-
-
 CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi": f"{PREFIX}-tpi",
             "evt": f"{PREFIX}-earth-venus-transit", "approach": f"{PREFIX}-venus-approach", "flyby": f"{PREFIX}-venus-flyby"}
 los.CLIPS_OF.clear()
 los.CLIPS_OF.update(CLIPS_OF)
-los.BUILD.update({"evt": rs.build_coast, "approach": build_approach, "flyby": lambda v, n: planets.build_flyby(v, n, "venus", _open)})
+los.BUILD.update({"evt": rs.build_coast, "approach": planets.build_venus_approach, "flyby": lambda v, n: planets.build_flyby(v, n, "venus", _open)})
 
 
 def write_sidecars():

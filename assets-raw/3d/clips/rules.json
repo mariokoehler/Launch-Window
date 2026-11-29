@@ -126,7 +126,8 @@
    "programs": [
     "surveyor",
     "mariner-10",
-    "pioneer-venus-orbiter"
+    "pioneer-venus-orbiter",
+    "pioneer-venus-multiprobe"
    ],
    "clip": "atlas-centaur-launch-preparations"
   },
@@ -135,7 +136,8 @@
    "programs": [
     "surveyor",
     "mariner-10",
-    "pioneer-venus-orbiter"
+    "pioneer-venus-orbiter",
+    "pioneer-venus-multiprobe"
    ],
    "clip": "atlas-centaur-countdown"
   },
@@ -144,7 +146,8 @@
    "programs": [
     "surveyor",
     "mariner-10",
-    "pioneer-venus-orbiter"
+    "pioneer-venus-orbiter",
+    "pioneer-venus-multiprobe"
    ],
    "clip": "atlas-centaur-launch"
   },
