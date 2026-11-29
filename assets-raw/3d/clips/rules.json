@@ -198,6 +198,27 @@
     "pioneer-sun-orbiter"
    ],
    "clip": "biosatellite-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "venera-7"
+   ],
+   "clip": "r7-molniya-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "venera-7"
+   ],
+   "clip": "r7-molniya-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "venera-7"
+   ],
+   "clip": "r7-molniya-launch"
   }
  ],
  "vehicles": []

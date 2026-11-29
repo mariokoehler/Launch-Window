@@ -23,7 +23,11 @@ Block E upper stage on its open truss, `r7-blocke`, the Vostok spacecraft, `r7-v
 over its sphere, `r7-vfairing-a/-b`; about 38 m), or "sputnik2" (Sputnik 2 on its frame on the core,
 `r7-sp2`, which never left it, under a longer fairing, `r7-sp2fairing-a/-b`), or "luna" (the 8K72 Luna:
 the Block E as the Vostok's, the E-1 probe on it, `r7-luna`, under a cone in two halves,
-`r7-lfairing-a/-b`; about 34 m). A clip script sets it before building.
+`r7-lfairing-a/-b`; about 34 m), or "molniya" (the 8K78 Molniya: the Block I on the Block E's truss, as `r7-blocke`,
+and over it a long fairing, `r7-lfairing-a/-b`, round the Block L and the probe, `r7-luna`; about 43 m), or
+"molniya-l" (the Block L alone on the core's top as `r7-blocke`, the probe on it: for the burn out of parking
+orbit, the Block I long gone). The Molniya's probe is `LW_R7_PROBE`'s (venera.py's "venera-7"). A clip script sets
+it before building.
 """
 import math
 import os
@@ -162,6 +166,8 @@ def build(col, name="r7", upper=None):
         _sputnik2_upper(col, name, m, core)
     if upper == "luna":
         _luna_upper(col, name, m, core)
+    if upper in ("molniya", "molniya-l"):
+        _molniya_upper(col, name, m, core, upper == "molniya-l")
     # the fairing and the satellite under it (the Sputnik's)
     fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
             (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
@@ -181,7 +187,7 @@ def build(col, name="r7", upper=None):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
-    if upper in ("vostok", "sputnik2", "luna"):
+    if upper in ("vostok", "sputnik2", "luna", "molniya", "molniya-l"):
         for o in [fairing, sat] + list(sat.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
@@ -290,7 +296,8 @@ def strapons(name="r7"):
 
 def chamber_exits(name="r7"):
     """Every main chamber's exit object (for flames): the core's four and each strap-on's four."""
-    return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name and "-blocke" not in o.name]
+    return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name and "-blocke" not in o.name
+            and "-blockl" not in o.name]
 
 
 
@@ -322,6 +329,64 @@ def _luna_upper(col, name, m, core):
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-lfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
 
+
+
+BLOCKI = (28.2, 34.9)       # the Molniya's Block I (2.66 m across, about 6.7 m)
+BLOCKL = 1.2                # the Block L's radius, about 2.4 m across *(check)*, about 3 m long
+MFAIRING = (34.9, 42.5)     # the fairing over the Block L and the probe *(check its length)*
+
+
+def _probe_on(col, parent, name, z):
+    import venera
+    kind = os.environ.get("LW_R7_PROBE", "venera-7")
+    probe = venera.build(col, parent, name=f"{name}-luna", kind=kind)
+    probe.location = (0, 0, z)
+    return probe
+
+
+def _blockl(col, name, m, parent, z0, as_blocke):
+    """The Block L: a short cylinder on its truss, its engine under it; the probe's adapter on top."""
+    root = common.empty(f"{name}-blocke" if as_blocke else f"{name}-blockl", col, parent, (0, 0, z0))
+    common.mesh_object(f"{name}-blockl-body", common.lathe([(0.0, 0.6), (BLOCKL, 0.6), (BLOCKL, 3.0), (0.6, 3.4), (0.0, 3.4)], 48), col,
+                       m["core"], root, smooth_angle=30)
+    t = bmesh.new()
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        common.beam((1.1 * math.cos(a), 1.1 * math.sin(a), 0.0), (0.9 * math.cos(a), 0.9 * math.sin(a), 0.6), 0.05, t)
+    common.mesh_object(f"{name}-blockl-truss", t, col, m["tail"], root)
+    ch = common.mesh_object(f"{name}-blocke-chamber" if as_blocke else f"{name}-blockl-chamber", _chamber(0.3, 0.7), col, m["nozzle"], root,
+                            smooth_angle=50)
+    ch.location = (0, 0, 0.05)
+    return root
+
+
+def _molniya_upper(col, name, m, core, l_only):
+    if l_only:
+        bl = _blockl(col, name, m, core, FAIRING_BASE + 0.3, True)
+        _probe_on(col, bl, name, 3.45)
+        return
+    blocke = common.empty(f"{name}-blocke", col, core, (0, 0, FAIRING_BASE))
+    truss = bmesh.new()
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        b = a + math.pi / 8
+        common.beam((1.0 * math.cos(a), 1.0 * math.sin(a), 0.0), (1.15 * math.cos(b), 1.15 * math.sin(b), BLOCKI[0] - FAIRING_BASE), 0.07, truss)
+    common.mesh_object(f"{name}-blocke-truss", truss, col, m["tail"], blocke)
+    z0, z1 = BLOCKI[0] - FAIRING_BASE, BLOCKI[1] - FAIRING_BASE
+    common.mesh_object(f"{name}-blocke-body", common.lathe([(0.0, z0), (1.18, z0), (1.33, z0 + 0.4), (1.33, z1), (0.0, z1)], 64), col, m["core"],
+                       blocke, smooth_angle=30)
+    common.mesh_object(f"{name}-blocke-band", common.lathe([(1.34, z1 - 0.35), (1.34, z1 - 0.1)], 64), col, m["dark"], blocke, smooth_angle=30)
+    ch = common.mesh_object(f"{name}-blocke-chamber", _chamber(0.42, 0.9), col, m["nozzle"], blocke, smooth_angle=50)
+    ch.location = (0, 0, z0 - 0.75)
+    bl = _blockl(col, name, m, blocke, z1, False)
+    _probe_on(col, bl, name, 3.45)
+    fz0, fz1 = MFAIRING[0] - FAIRING_BASE, MFAIRING[1] - FAIRING_BASE
+    prof = [(0.0, fz0), (1.36, fz0), (1.36, fz1 - 2.2), (0.9, fz1 - 0.8), (0.35, fz1 - 0.15), (0.0, fz1)]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(prof, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-lfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
 
 if __name__ == "__main__":
     col = common.collection("r7")

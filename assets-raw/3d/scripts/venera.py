@@ -27,7 +27,6 @@ def build(col, parent=None, name="vn", kind="4v2"):
     alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
     cells = common.material(f"{name}-cells", (0.04, 0.06, 0.18), roughness=0.25, metallic=0.6)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
-    shield = common.material(f"{name}-shield", (0.42, 0.36, 0.3), roughness=0.6)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
     root = common.empty(name, col, parent)
     e = common.mesh_object(f"{name}-engine", r7._chamber(0.25 * s, 0.5 * s), col, nozzle, root, smooth_angle=50)
@@ -74,12 +73,8 @@ def build(col, parent=None, name="vn", kind="4v2"):
         common.mesh_object(f"{name}-radar-mast", b, col, alu, root)
     else:
         # the lander inside its heat shield (a sphere), on a truss on top
-        rr = (1.2 if kind == "4v1" else 0.5) * (1 if kind == "4v1" else 1)
-        lander = common.empty(f"{name}-lander", col, root, (0, 0, top + 0.2 + rr))
-        b = bmesh.new()
-        bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=rr)
-        common.mesh_object(f"{name}-lander-shell", b, col, shield, lander, smooth_angle=60)
-        common.mesh_object(f"{name}-lander-band", common.lathe([(rr + 0.01, -0.05), (rr + 0.01, 0.05)], 48), col, alu, lander)
+        rr = lander_r(kind)
+        lander(col, root, f"{name}-lander", kind).location = (0, 0, top + 0.2 + rr)
         b = bmesh.new()
         for k in range(4):
             a = math.pi / 4 + k * math.pi / 2
@@ -89,6 +84,24 @@ def build(col, parent=None, name="vn", kind="4v2"):
     set_open(0.0, name)
     return root
 
+
+
+def lander_r(kind):
+    return 1.2 if kind == "4v1" else 0.5
+
+
+def lander(col, parent=None, name="vl", kind="venera-7"):
+    """The lander inside its heat shield: a sphere (Venera 7's about 1 m across, the 4V-1's 2.4 m), a band round it;
+    the root at its middle."""
+    rr = lander_r(kind)
+    shield = common.material(f"{name}-shield", (0.42, 0.36, 0.3), roughness=0.6)
+    alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
+    root = common.empty(name, col, parent)
+    b = bmesh.new()
+    bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=rr)
+    common.mesh_object(f"{name}-shell", b, col, shield, root, smooth_angle=60)
+    common.mesh_object(f"{name}-band", common.lathe([(rr + 0.01, -0.05), (rr + 0.01, 0.05)], 48), col, alu, root)
+    return root
 
 def set_open(u, name="vn"):
     for k in range(2):

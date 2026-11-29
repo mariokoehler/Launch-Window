@@ -45,9 +45,14 @@ def probe(col):
 rs.SHIP = probe
 
 
+STACK_UPPER = "luna"     # r7.py's upper for the deployment and TPI (venera7_space.py: the Molniya's)
+CONE_BASE = r7.LFAIRING[0]   # where the cone's halves hinge
+WHIPS = os.environ.get("LW_LUNA_PROBE") != "e2a"     # the E-1's whips unfold after it is let go
+
+
 def stack():
     """The core's top with the Block E, the probe and the cone, along +X, the truss's foot at the origin."""
-    root = r7.build(common.collection("r7"), upper="luna")
+    root = r7.build(common.collection("r7"), upper=STACK_UPPER)
     for o in list(bpy.data.objects):
         if o.name.startswith("r7-strapon"):
             bpy.data.objects.remove(o, do_unlink=True)
@@ -103,7 +108,7 @@ def build_deploy(variant, n):
         h0 = h.matrix_basis.copy()
         when = DP_CONE
         side = 1 if k == 0 else -1
-        base_z = r7.LFAIRING[0] - r7.FAIRING_BASE
+        base_z = CONE_BASE - r7.FAIRING_BASE
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
             u = max(0.0, f / FPS - when)
@@ -169,7 +174,7 @@ def build_tpi(variant, n):
             else:
                 m = Matrix.Translation(((v_stack + 1.0) * (t - (fl - 1) / FPS), 0, 0)) @ let_m @ Matrix.Rotation(math.radians(20) * (t - TP_LET), 4, "Z")
             keyed(lp, f, m)
-        for w in ([] if os.environ.get("LW_LUNA_PROBE") == "e2a" else luna_probe.whips("r7-luna")):
+        for w in (luna_probe.whips("r7-luna") if WHIPS else []):
             for f in range(n + 1):
                 u = smooth((f / FPS - TP_OPEN) / 1.0)
                 w.rotation_euler.y = luna_probe.FOLDED * (1 - u) + luna_probe.OPEN * u
