@@ -1,0 +1,29 @@
+# Shot list: Gemini (written and built 2026-11-30 night, defaults chosen alone)
+
+Missions: `gemini-uncrewed-suborbital` ... `gemini-orbital-duration-3` (program `gemini`). Clips so far: the pad's (`gemini-launch-
+preparations`, `-countdown`, `-launch`), `gemini-ascent`, `-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-ii`,
+`-reentry-trim`, `-reentry-preparations`, `-retrofire`, `-retrofire-jettison`, `-reentry`, `-descent-and-splashdown`, `-recovery`.
+Still to do: the spacewalks, the rendezvous and docking with the Agena target (and its launch), the insertion.
+
+**What happened** (from recall, not checked tonight: Wikipedia's Project Gemini): 1964-66, the Titan II GLV from LC-19; two
+uncrewed flights, then ten crewed: the first American spacewalk (Gemini 4), two weeks in orbit (Gemini 7), the first
+rendezvous (6A and 7) and docking (Gemini 8, with an Agena target), high orbits on the Agena's engine (10, 11). In orbit
+the equipment section was dropped before the retrofire, the retro section after it; the capsule came down under one main
+parachute into the sea, a flotation collar fitted by swimmers, a helicopter picking up the crew.
+
+## Steps (defaults, to review)
+
+1-3. **Pad:** the Atlas pad's clips with the Gemini-Titan II (`atlas.py`'s "gemini" kind: white, its two stages, no frost,
+   vapour or venting: storable propellants), LC-12's pad standing in for LC-19 (its erector not drawn).
+4-5. **Ascent, deployment:** Ranger's: the first stage drops at the staging cue (the second lit already: hot staging).
+6-12. Mercury's capsule clips (mercury_space.py) with Gemini: the retrofire's four retrorockets fire in turn; the trims let
+   the equipment section go (3.6 s; the glitch 4.6 s; the failure never); the retro jettison drops the retro section.
+13. **Re-entry, splashdown:** Mercury's (Biosatellite's and the Soyuz's), the re-entry module alone.
+14. **Recovery:** the capsule afloat, leaning, in its orange flotation collar, a helicopter over it. Glitch: it lists. Failure:
+    it sinks (Mercury 4's fate, drawn for any capsule).
+
+## As built (2026-11-30 night)
+
+`gemini.py` (the spacecraft, `capsule_only`, the Agena target), `atlas.py`'s "gemini" kind, `atlas_pad.py`'s `STORABLE`,
+`gt_*.py` (the pads), `mercury_space.py`'s hooks (`RETROS`, `PACK`, `RV_CRAFT`, `RV_TOP`, `SHIELD_R`), `gemini_space.py`
+(+ `gx_*.py`; a helicopter). The drawn sidecars kept.

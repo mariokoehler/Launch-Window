@@ -1,0 +1,85 @@
+"""The Gemini spacecraft (1964-66): the re-entry module (a dark cone 2.3 m across at its heat shield, its nose the cylindrical
+rendezvous-and-recovery section with the docking bar), and behind it the white adapter (the retro section with four
+retrorockets, then the equipment section, flaring to 3.05 m), about 5.8 m in all (Wikipedia's Project Gemini, Gemini
+spacecraft) *(check the proportions)*.
+
+`build(col, parent=None, name="gm")` returns the root at the adapter's base, +Z forward through the nose. Names:
+`gm-capsule` (the re-entry module, its heat shield at its base), `gm-retro` (the retro section, dropped after the retrofire),
+`gm-equipment` (the equipment section, dropped before it), `gm-retro0..3` (the retrorockets' nozzles), `gm-nose` (the docking
+end). `CAPSULE_AT` the heat shield's height above the root.
+"""
+import math
+
+import bmesh
+import bpy
+
+import common
+import r7
+
+EQUIP = (0.0, 1.5)           # the equipment section (white, flaring to 3.05 m at its base)
+RETRO = (1.5, 2.3)           # the retro section
+CAPSULE_AT = 2.3
+CAP_H = 3.4                  # the re-entry module to the nose's end
+
+
+def build(col, parent=None, name="gm"):
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45, metallic=0.4)
+    shield = common.material(f"{name}-shield", (0.42, 0.33, 0.22), roughness=0.6)
+    silver = common.material(f"{name}-silver", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    eq = common.empty(f"{name}-equipment", col, root)
+    common.mesh_object(f"{name}-equipment-shell", common.lathe([(0.0, EQUIP[0]), (1.525, EQUIP[0]), (1.25, EQUIP[1]), (0.0, EQUIP[1])], 64),
+                       col, white, eq, smooth_angle=30)
+    rt = common.empty(f"{name}-retro", col, root)
+    common.mesh_object(f"{name}-retro-shell", common.lathe([(1.25, RETRO[0]), (1.15, RETRO[1]), (0.0, RETRO[1]), (0.0, RETRO[0])], 64), col,
+                       white, rt, smooth_angle=30)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        n = common.mesh_object(f"{name}-retro{k}", r7._chamber(0.08, 0.15), col, nozzle, rt, smooth_angle=50)
+        n.location = (0.5 * math.cos(a), 0.5 * math.sin(a), RETRO[0] + 0.05)
+    cap = common.empty(f"{name}-capsule", col, root, (0, 0, CAPSULE_AT))
+    common.mesh_object(f"{name}-shield", common.lathe([(0.0, -0.1), (0.8, -0.08), (1.15, -0.02), (1.15, 0.02), (0.0, 0.02)], 64), col, shield,
+                       cap, smooth_angle=35)
+    common.mesh_object(f"{name}-cabin", common.lathe([(1.13, 0.02), (0.55, 1.7), (0.0, 1.7)], 64), col, dark, cap, smooth_angle=20)
+    common.mesh_object(f"{name}-nose", common.lathe([(0.5, 1.7), (0.45, 3.2), (0.38, 3.4), (0.0, 3.4)], 48), col, dark, cap, smooth_angle=20)
+    for k, y in enumerate((-0.3, 0.3)):                    # the two hatches' windows
+        w = common.mesh_object(f"{name}-window{k}", common.box((0.06, 0.22, 0.3), (0.0, 0.0, 0.0)), col, silver, cap)
+        w.location = (0.75, y, 1.1)
+        w.rotation_euler = (0, math.radians(-19), 0)
+    bar = bmesh.new()
+    common.beam((0.0, 0.0, 3.4), (0.0, 0.0, 3.62), 0.03, bar)
+    common.mesh_object(f"{name}-docking-bar", bar, col, silver, cap)
+    return root
+
+
+def capsule_only(col, name="gm"):
+    """The re-entry module alone (the adapter gone), its root at its heat shield."""
+    root = build(col, name=name)
+    for nm in (f"{name}-equipment", f"{name}-retro"):
+        o = bpy.data.objects[nm]
+        for x in [o] + list(o.children_recursive):
+            x.hide_render = True
+    return root
+
+
+def agena_target(col, parent=None, name="tv"):
+    """The Agena target vehicle (the Agena D, 1.52 m across, about 7 m, with the target docking adapter: a cone with its
+    latches, a ring of lights *(check)*), its root at its engine's end, +Z to the docking cone."""
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.45)
+    silver = common.material(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.3, metallic=1.0)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    common.mesh_object(f"{name}-body", common.lathe([(0.0, 0.6), (0.76, 0.6), (0.76, 6.2), (0.0, 6.2)], 48), col, white, root, smooth_angle=30)
+    common.mesh_object(f"{name}-aft", common.lathe([(0.77, 0.6), (0.77, 2.0)], 48), col, dark, root, smooth_angle=30)
+    e = common.mesh_object(f"{name}-engine", r7._chamber(0.4, 1.0), col, nozzle, root, smooth_angle=50)
+    e.location = (0, 0, 0.6)
+    common.mesh_object(f"{name}-tda", common.lathe([(0.76, 6.2), (0.7, 6.6), (0.55, 6.6), (0.35, 6.75), (0.6, 7.2), (0.62, 7.25), (0.0, 7.25)], 48),
+                       col, silver, root, smooth_angle=30)
+    return root
+
+
+if __name__ == "__main__":
+    build(common.collection("gm"))

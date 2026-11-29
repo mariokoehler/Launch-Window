@@ -1,0 +1,17 @@
+"""`gemini-countdown`: atlas_pad.py's clip with the Gemini-Titan II (atlas.py's "gemini" kind; LC-12's pad, a stand-in for LC-19), as its own
+script for render_parallel.py; the look's rules give it to Gemini (shots/gemini.md).
+
+    blender -b --python assets-raw/3d/scripts/titan_countdown.py -- <variant> [first last] [--still t] | --sidecars
+"""
+import os
+import sys
+from pathlib import Path
+
+os.environ["LW_ATLAS"] = "gemini"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atlas_pad  # noqa: E402
+
+if "--sidecars" in sys.argv:
+    atlas_pad.write_sidecars(prefix="gemini")
+else:
+    atlas_pad.main("countdown", prefix="gemini")

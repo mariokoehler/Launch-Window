@@ -40,6 +40,23 @@ rs.VIEW = 0.6
 CRAFT = lambda col, name="mc": mercury.build(col, name=name, tower=False)          # noqa: E731  (vostok_extra.py: the Vostok)
 JET_AT = Vector((0.3, 0.0, mercury.H_CONE + 0.3))       # a thruster's place on the craft (its x mirrored for the other side)
 CAM_SCALE = 1.0                                         # the orbit clips' camera distance (a bigger craft further)
+RETROS = ["mc-retro0", "mc-retro1", "mc-retro2"]        # the retrorockets' nozzles (Gemini's four)
+PACK = "mc-retropack"                                   # what the retro jettison lets go (Gemini's retro section)
+
+
+def rv_craft(col, rv):
+    """The capsule for the re-entry and the splashdown, on `rv`: its heat shield 1.3 m out along the rv's +Z."""
+    cap = mercury.build(col, rv, tower=False)
+    cap.location = (0, 0, 1.3)
+    cap.rotation_euler = (math.pi, 0, 0)
+    for o in [bpy.data.objects["mc-retropack"]] + list(bpy.data.objects["mc-retropack"].children_recursive):
+        o.hide_render = True                                       # long gone by now
+    return cap
+
+
+RV_CRAFT = rv_craft
+RV_TOP = mercury.HEIGHT                                 # the capsule's height above its heat shield (the chute's attachment)
+SHIELD_R = mercury.R_BASE                               # the heat shield's radius (the re-entry's glowing sheath)
 
 
 # --- the ascent (the tower jettisoned) and the deployment ---------------------------------------------
@@ -108,7 +125,7 @@ def jets_at(pcol, cap, t, f, n, side, seed):
     vostok_flight.jets(pcol, f"jet-{f:03d}-{seed}", at, f, n, d, seed)
 
 
-def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=None, alt=1.6e5, cam=None):
+def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=None, alt=1.6e5, cam=None, jettison_obj=None):
     """`attitude(variant, t)`: the capsule's rotation; `puffs_at[variant]`: when its thrusters puff; `retro`: (variant ->
     [(start, end)] per retrorocket) or None; `jettison`: variant -> the retropack's let-go time or None; `extra(cap, pcol)`:
     anything more."""
@@ -117,8 +134,8 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
     excol = common.collection("exhaust")
     flames = []
     if retro:
-        for k in range(3):
-            e = common.empty(f"retro-exit{k}", excol, bpy.data.objects[f"mc-retro{k}"], (0, 0, 0))
+        for k, nm in enumerate(RETROS):
+            e = common.empty(f"retro-exit{k}", excol, bpy.data.objects[nm], (0, 0, 0))
             exhaust.flame(e, excol, nozzle_r=0.06, length=1.6, name=f"retro-flame{k}")
             flames.append(e)
     rel = None
@@ -131,7 +148,7 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
                 on = any(a <= t < b for a, b in retro(variant)[k])
                 key_flame(e, f, (1.0 + 0.08 * math.sin(f * 3.3 + k)) if on else 0.0, 1.0)
     if let is not None:
-        pack = bpy.data.objects["mc-retropack"]
+        pack = bpy.data.objects[jettison_obj or PACK]
         sc = bpy.context.scene
         sc.frame_set(0)
         p0 = unparent(pack)
@@ -187,11 +204,21 @@ def build_suborbital(variant, n):
 
 
 def _retro_burn(variant):
-    if variant == "success":
-        return [[(1.0, 3.2)], [(1.3, 3.6)], [(1.6, 4.2)]]
-    if variant == "glitch":                                          # one lights late and burns long
-        return [[(1.0, 3.2)], [(1.3, 3.6)], [(2.3, 4.8)]]
-    return [[(1.0, 2.6)], [(1.3, 2.6)], [(1.6, 2.6)]]
+    """Each retrorocket's burn in turn (the last's end the drawn roar's, less a little); the glitch's last lights late and
+    burns long; the failure's all cut out at 2.6 s."""
+    k = len(RETROS)
+    step = 0.6 / max(1, k - 1)
+    last = 4.2 if k == 3 else 4.4
+    out = []
+    for i in range(k):
+        a = 1.0 + step * i
+        b = last - (k - 1 - i) * 0.5
+        if variant == "glitch" and i == k - 1:
+            a, b = a + 0.7, b + 0.6
+        if variant == "failure":
+            b = 2.6
+        out.append([(a, b)])
+    return out
 
 
 def build_retrofire(variant, n):
@@ -298,13 +325,9 @@ def build_rendezvous(variant, n):
 
 def capsule_rv(col):
     """The capsule wrapped as biosat_return's and soyuz_return's `rv`: its heat shield toward the empty's +Z, about 1.3 m
-    out; the capsule behind."""
+    out; the capsule behind (`RV_CRAFT`)."""
     rv = common.empty("mc-rv", col)
-    cap = mercury.build(col, rv, tower=False)
-    cap.location = (0, 0, 1.3)
-    cap.rotation_euler = (math.pi, 0, 0)
-    for o in [bpy.data.objects["mc-retropack"]] + list(bpy.data.objects["mc-retropack"].children_recursive):
-        o.hide_render = True                                       # long gone by now
+    cap = RV_CRAFT(col, rv)
     return rv, cap
 
 
@@ -317,8 +340,11 @@ def build_reentry(variant, n):
         return rv, rv
 
     def shell(col, rv, mat):
-        prof = [(0.0, -0.17), (0.5, -0.14), (0.95, -0.06), (1.0, 0.04)]
-        common.mesh_object("sheath", common.lathe(prof, 64), col, mat, bpy.data.objects["mc"], smooth_angle=60)
+        r = SHIELD_R
+        prof = [(0.0, -0.17), (0.5 * r, -0.14), (0.95 * r, -0.06), (1.0 * r + 0.05, 0.04)]
+        sh = common.mesh_object("sheath", common.lathe(prof, 64), col, mat, rv, smooth_angle=60)
+        sh.location = (0, 0, 1.3)
+        sh.rotation_euler = (math.pi, 0, 0)
 
     old = biosat_return.SHEATH, biosat_return.FRONT
     biosat_return.biosat.build = cap_only
@@ -335,13 +361,13 @@ def build_splash(variant, n, shot):
     import soyuz_return
     old_dm, old_h = soyuz_return.descent_module, soyuz.DM_H
     soyuz_return.descent_module = capsule_rv
-    soyuz.DM_H = mercury.HEIGHT
+    soyuz.DM_H = RV_TOP
     try:
         soyuz_return.build_splash(variant, n, shot)
     finally:
         soyuz_return.descent_module, soyuz.DM_H = old_dm, old_h
-    bag = bpy.data.objects["mc-bag"]                               # the landing bag let down under the main
-    for f in range(n + 1):
+    bag = bpy.data.objects.get("mc-bag")                           # the landing bag let down under the main (Mercury's)
+    for f in range(n + 1 if bag is not None else 0):
         u = smooth((f / FPS - (soyuz_return.FILLED + 0.4)) / 0.6)
         bag.scale = (1, 1, max(0.02, u))
         bag.keyframe_insert("scale", frame=f)

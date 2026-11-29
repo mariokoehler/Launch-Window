@@ -30,7 +30,12 @@ the shroud.
 "redstone" the Mercury-Redstone (1960-61): the Redstone (1.78 m across, about 17.7 m, four fins at its tail, its engine's
 oxygen tank frosting), the capsule and tower on it; about 25 m. In both `atlas-agena` holds the capsule (it parts from the
 booster at the deployment), the shroud's halves are empties (nothing to open). *(check the Redstone's paint and the
-adapters)*"""
+adapters)*
+
+"gemini" builds the Gemini-Titan II (the GLV, 1964-66): the Titan II's two stages (3.05 m across, storable propellants: no
+frost, no venting), the Gemini spacecraft on top; about 33 m. `atlas-boosters` is its first stage with its two engines (it
+drops at staging), `atlas-core` the second stage (its engine `atlas-sustainer`, lit through the interstage as the first
+burns out: hot staging), `atlas-agena` holds the spacecraft."""
 import math
 import os
 
@@ -76,6 +81,15 @@ if KIND == "redstone":
     LOX = (9.0, 16.5)            # the forward tank, oxygen, frosting *(check which tank)*
     CG = 7.0
     VENT = (R, 16.6)
+if KIND == "gemini":
+    TANK = (0.0, 28.3)
+    TAPER_TOP = 28.3
+    ADAPTER = (27.6, 28.3)
+    AGENA = (28.3, 28.3)
+    SHROUD = (28.3, 33.0)
+    LOX = (40.0, 41.0)           # (none: storable propellants)
+    CG = 11.0
+    VENT = (R, 27.0)
 if KIND == "titan":
     TANK = (0.0, 29.3)       # the Titan core, its two stages
     TAPER_TOP = 29.3
@@ -110,6 +124,8 @@ def build(col, name="atlas", shroud_r=None):
         return _titan(col, name)
     if KIND == "redstone":
         return _redstone(col, name)
+    if KIND == "gemini":
+        return _titan2(col, name)
     m = _materials()
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
@@ -225,6 +241,35 @@ def _redstone(col, name):
     return root
 
 
+def _titan2(col, name):
+    """The Gemini-Titan II: the first stage as the boosters, the second as the core, the spacecraft on top."""
+    import gemini
+    m = _materials()
+    root = common.empty(name, col)
+    s1 = common.empty(f"{name}-boosters", col, root)
+    common.mesh_object(f"{name}-boosters-body", common.lathe([(0.0, 0.9), (R, 0.9), (R, 21.4), (0.0, 21.4)], 96), col, m["white"], s1,
+                       smooth_angle=30)
+    common.mesh_object(f"{name}-boosters-band", common.lathe([(R + 0.006, 1.0), (R + 0.006, 3.6)], 96), col, m["black"], s1, smooth_angle=30)
+    for k, x in enumerate((0.55, -0.55)):                  # the LR87's two chambers
+        e = common.mesh_object(f"{name}-booster{k}", r7._chamber(0.5, 1.3), col, m["nozzle"], s1, smooth_angle=50)
+        e.location = (x, 0, 0.0)
+    core = common.empty(f"{name}-core", col, root)
+    common.mesh_object(f"{name}-core-body", common.lathe([(0.0, 21.4), (R, 21.4), (R, TANK[1]), (0.0, TANK[1])], 96), col, m["white"], core,
+                       smooth_angle=30)
+    common.mesh_object(f"{name}-core-seam", common.lathe([(R + 0.006, 21.4), (R + 0.006, 22.6)], 96), col, m["black"], core, smooth_angle=30)
+    s = common.mesh_object(f"{name}-sustainer", r7._chamber(0.45, 1.0), col, m["nozzle"], core, smooth_angle=50)
+    s.location = (0, 0, 21.0)
+    ag = common.empty(f"{name}-agena", col, root)
+    pay = common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
+    gemini.build(col, pay)
+    for half in ("a", "b"):
+        common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
+    e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)
+    e.location = (0, 0, AGENA[0] - 0.05)
+    e.hide_render = True
+    return root
+
+
 def _titan(col, name):
     m = _materials()
     root = common.empty(name, col)
@@ -277,7 +322,7 @@ def engine_exits(name="atlas"):
     if KIND == "redstone":
         return bpy.data.objects[f"{name}-sustainer"], [], []
     return (bpy.data.objects[f"{name}-sustainer"], [bpy.data.objects[f"{name}-booster{k}"] for k in range(2)],
-            [bpy.data.objects[f"{name}-vernier{k}"] for k in range(2)] if KIND != "titan" else [])
+            [bpy.data.objects[f"{name}-vernier{k}"] for k in range(2)] if KIND not in ("titan", "gemini") else [])
 
 
 if __name__ == "__main__":

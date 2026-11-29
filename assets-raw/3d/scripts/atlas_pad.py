@@ -74,7 +74,7 @@ def build_prep(variant):
     launch_prep_clip.camera(cam, variant, n)
     lc12.roll_gantry(0.0, 6.0, n, last=8.0)
     fill = launch_prep_clip.fill
-    for socket, (bottom, top) in atlas.lox_levels():
+    for socket, (bottom, top) in ([] if STORABLE else atlas.lox_levels()):
         for f in range(n + 1):
             socket.default_value = launch_prep_clip.frost_at(bottom, top, fill(variant, f / FPS))
             socket.keyframe_insert("default_value", frame=f)
@@ -83,9 +83,10 @@ def build_prep(variant):
     vapour, jet, smoke, fire = _materials()
     burst = launch_prep_clip.BURST
     gone = (lambda t: t >= burst) if variant == "failure" else (lambda t: False)
-    atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else 0.75 + 0.25 * fill(variant, t), PREP_PATH[0][0])
     vs = launch_prep_clip.vent_start(variant)
-    atlas_fx.vents(rest, pcol, vapour, n, lambda t: 0.0 if vs is None or t < vs or gone(t) else min(1.0, (t - vs) / 0.6))
+    if not STORABLE:
+        atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if gone(t) else 0.75 + 0.25 * fill(variant, t), PREP_PATH[0][0])
+        atlas_fx.vents(rest, pcol, vapour, n, lambda t: 0.0 if vs is None or t < vs or gone(t) else min(1.0, (t - vs) / 0.6))
     at = COUPLING + Vector((0, 0, lift + 0.4))
     away = Vector((-0.6, -0.8, 0.0)).normalized()
     rnd = random.Random(21)
@@ -133,6 +134,7 @@ TAIL_SHOT = ((Vector((-7.0, -10.5, 2.2)), Vector((0.4, 0.0, 4.8)), 30.0),
              (Vector((-7.3, -10.9, 2.3)), Vector((0.4, 0.0, 4.9)), 32.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
+STORABLE = atlas.KIND == "gemini"               # the Titan II: no frost, no vapour, no venting
 if atlas.KIND == "redstone":                    # the Redstone's oxygen vent lower down, its finned tail
     VENT_SHOT = ((Vector((-6.0, -11.0, 17.0)), Vector((0.4, -0.8, 16.4)), 40.0),
                  (Vector((-6.4, -11.4, 17.3)), Vector((0.4, -0.8, 16.5)), 42.0))
@@ -162,10 +164,11 @@ def build_countdown(variant):
     vapour, jet, smoke, fire = _materials()
     blown = (lambda t: t >= HARD) if variant == "failure" else (lambda t: False)
     held = (lambda t: HOLD[0] + 0.2 <= t < HOLD[1]) if variant == "glitch" else (lambda t: False)
-    atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if blown(t) else 1.0, WIDE[0])
-    atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if blown(t) else 1.0, VENT_SHOT[0][0], seed=22, name="atlas-skin-near")
-    atlas_fx.vents(rest, pcol, vapour, n,
-                   lambda t: 0.0 if blown(t) or held(t) else 1.0 + 0.35 * launch_clip.smooth((t - 2.6) / 1.5))
+    if not STORABLE:
+        atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if blown(t) else 1.0, WIDE[0])
+        atlas_fx.skin_vapour(rest, pcol, vapour, n, lambda t: None if blown(t) else 1.0, VENT_SHOT[0][0], seed=22, name="atlas-skin-near")
+        atlas_fx.vents(rest, pcol, vapour, n,
+                       lambda t: 0.0 if blown(t) or held(t) else 1.0 + 0.35 * launch_clip.smooth((t - 2.6) / 1.5))
     if variant == "failure":
         col = common.collection("exhaust")
         main, solids = atlas_fx.flames(col)
@@ -191,7 +194,9 @@ def build_countdown(variant):
 def countdown_sidecar(variant):
     """The vent (stopped through the glitch's hold), the call-outs; nothing turns, so no servo."""
     rev = countdown_clip.REVEAL
-    if variant == "glitch":
+    if STORABLE:
+        cues = []
+    elif variant == "glitch":
         cues = [dict(at=0.0, sound="vent", loop=True, until=HOLD[0] + 0.2, fade=0.2), dict(at=HOLD[1], sound="vent", loop=True)]
     else:
         cues = [dict(at=0.0, sound="vent", loop=True)]
@@ -239,7 +244,8 @@ def build_launch(variant):
     steam = puffs.material("puff-steam", density=5.0)
     pcol = common.collection("puffs")
     rest = flight.matrix(0, lift)
-    atlas_fx.vents(rest, pcol, vapour, n, lambda t: 1.0 if t < 0.9 else 0.0)
+    if not STORABLE:
+        atlas_fx.vents(rest, pcol, vapour, n, lambda t: 1.0 if t < 0.9 else 0.0)
     rnd = random.Random(7)
     for f in range(n + 1):
         s = flight.states[f]
@@ -293,7 +299,10 @@ def build_launch(variant):
 def write_sidecars(prefix=PREFIX):
     CLIPS.mkdir(parents=True, exist_ok=True)
     for v in ("success", "glitch", "failure"):
-        out = {f"{prefix}-launch-preparations": launch_prep_clip.sidecar(v), f"{prefix}-countdown": countdown_sidecar(v)}
+        prep = launch_prep_clip.sidecar(v)
+        if STORABLE:                                              # (nothing vents)
+            prep = dict(prep, cues=[c for c in prep["cues"] if c["sound"] != "vent"])
+        out = {f"{prefix}-launch-preparations": prep, f"{prefix}-countdown": countdown_sidecar(v)}
         generic = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay" / f"launch-{v}.json"     # the launch: the game's own timing
         out[f"{prefix}-launch"] = json.loads(generic.read_text(encoding="utf-8"))
         for name, d in out.items():
