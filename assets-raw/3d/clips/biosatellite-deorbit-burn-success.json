@@ -7,14 +7,14 @@
    "sound": "rcs-puff"
   },
   {
-   "at": 1.4000000000000001,
+   "at": 2.4,
    "sound": "rcs-puff"
   },
   {
-   "at": 2.2,
+   "at": 3.3,
    "sound": "rocket-roar",
    "loop": true,
-   "until": 3.6,
+   "until": 4.699999999999999,
    "fade": 0.2
   },
   {

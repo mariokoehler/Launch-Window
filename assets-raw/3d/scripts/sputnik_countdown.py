@@ -38,7 +38,7 @@ FPS = 30
 DURATION = {"success": 7.0, "glitch": 7.8, "failure": 7.6}
 REVEAL = {"success": 5.0, "glitch": 3.9, "failure": 5.15}
 MASTS = (0.5, 3.4)      # the masts start down, and take this long
-HOLD = (2.0, 2.0)       # the glitch: at 2.0 s they stop, for 2.0 s
+HOLD = (3.4, 1.8)       # the glitch: at 3.4 s they stop (half a second before the reveal), for 1.8 s
 EARLY, HARD = 5.0, 5.45
 launch_clip.VOLUME_RANGE = (3.0, 220.0)
 

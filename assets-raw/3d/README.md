@@ -100,8 +100,49 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
 - `../textures/`: maps and the scripts that draw them (`make_juno1_paint.py`; the "UE" is set in
   Work Sans, the game's own font).
 
+**Batch 1's assets** (2026-11-29 night; their stories in `shots/<program>.md`):
+- The R-7 family: `r7.py` (the 8K71PS: core, four leaning strap-on cones, 20 chambers, frost bands),
+  `site1.py` (Site 1 at Tyuratam: the platform over the flame pit, four trusses that swing back,
+  two masts that lower, the rail line, the steppe), `r7_fx.py` (flames on every chamber, vents, skin
+  vapour, the pit cloud, the R-7's break-up, the scene, a pad fire), `town.py` (a town at dusk with a
+  radio amateur's mast, for ground cutaways).
+- The Saturn I: `saturn1.py`, `lc37.py` (pedestal, umbilical tower with swing arms, rolling service
+  structure), `sat1_fx.py`; `pegasus_sat.py` (the wings that unfold accordion-wise).
+- The Delta: `delta.py`, `lc17.py` (LC-26's parts scaled), `delta_fx.py`; `biosat.py` (the adapter
+  and re-entry vehicle); `recovery.py` (the ocean, parachutes, a recovery aircraft with its catch rig).
+- The Scout: `scout.py`, `wallops.py` (the launcher boom that raises it, the shelter shed, the
+  umbilical, marsh and sea); `ofo.py` (the spacecraft, its booms and yo-yo weights; the centrifuge
+  package for a cutaway).
+- Shared: `space_fx.py` (a stack breaking apart in space; small gas puffs), `wreck.py` (a ground
+  break-up for any vehicle: groups of parts, Bullet, smoke, fires, a fireball).
+- The clips: `sputnik_*.py`, `pegasus_*.py`, `biosat_*.py`, `ofo_*.py`; a module per mission or
+  step group (`pegasus_pad.py`, `biosat_flight.py`, `biosat_return.py`, `ofo_clips.py`) with a
+  three-line entry script per clip for `render_parallel.py`. Explorer's clip modules
+  (`launch_clip`, `launch_prep_clip`, `countdown_clip`, `earth_orbit_clip`, `advanced_clip`,
+  `ascent_clip`, `deployment_clip`) serve the later missions by import and patched globals (their
+  timing, their station, their sunrise): **treat them as frozen**, an edit changes every mission.
+
 A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch success`, then
-`python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes.
+`python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes. Several:
+`python assets-raw/3d/scripts/batch.py <clip>:<script> ... [--variants glitch,failure]` (every
+variant, published, the cue check first, the index refreshed after). `check_cues.py` checks the own
+sidecars' sounds and times against the game's sound list.
+
+**A program's own clip where the game shares another's** (Pegasus's pad clips, which the game takes
+from Apollo's): `../clips/rules.json` holds rules in `replay-clips.json`'s form; `publish_clip.py`
+copies it into the look's folder, and the replayer puts them before the game's
+(`ReplayClips.load(assets, override)`). They join `replay-clips.json` when the 3D clips ship.
+
+**Playing a look in the replayer, unattended** (the smoke test, a frame of a success and a failure):
+from `assets/`, `java --enable-native-access=ALL-UNNAMED -Dreplayer.smoke=<folder>
+-Dreplayer.smoke.mission=<configuration> -Dreplayer.smoke.step=<n> -Dreplayer.smoke.look=1 -cp
+"../dev-tools/target/classes;<dev-tools classpath>" de.mkoehler.launchwindow.devtools.replay.MissionReplayer
+standard O:\Video\LaunchWindow\replay-3d` (the classpath from `mvn -pl dev-tools
+dependency:build-classpath -Dmdep.outputFile=target/cp.txt`).
+
+**Variants fork late:** every variant of a clip runs the same until about half a second before its
+earliest reveal (a stuck part, a missed light, a weak push all show the outcome); batch 1 had several
+forking a second or more early and was re-timed.
 
 **Glitches are realistic, not cartoon** (user, 2026-11-29): no wobbling rocket, but what a real
 anomaly looks like. A launch glitch is a thrust hiccup only: the flame stutters, soot rolls out
@@ -143,6 +184,11 @@ same rocket, time of day, where it is in its flight), not the framing.
   kilometres off take the background's depth and vanish (the sun's disc); 50 cm keeps them
   (`earth.build` sets it). The real half-degree sun is a few pixels: drawn about three times
   larger, as glare shows it. The Earth casts no shadow (its shadow maps can't cover it).
+- **Stale matrices:** an object's `matrix_world` isn't current until `view_layer.update()`. Reading
+  the globe's position before it put the Earth at the origin (the camera inside it, the Earth's
+  inside filling every frame); reading a coupling's before it misplaced a leak. Update first.
+- **Bmeshes are single-use:** `common.mesh_object` frees its bmesh; build one per object.
+- **Python in a Bash heredoc** mangles backslashes: write patch scripts to a file.
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns
   pink unless its colour leans yellow.

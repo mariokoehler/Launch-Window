@@ -8,7 +8,8 @@ CSM separates from the spent S-IV and drifts off; Pegasus, folded in its place o
 its two wings, a motor driving them out panel by panel to 96 ft; the camera pulls back to take in the
 span. Pegasus stays on the S-IV.
 - glitch: one wing stalls half open, then completes.
-- failure: the boilerplate, not clear, drifts back into the opening wings: they jam and buckle.
+- failure: the wings jam part way open and buckle (the boilerplate drifting back into them, as
+  planned, showed long before the reveal).
 In a frame that falls with the stage: no gravity, the Earth turning slowly beneath.
 """
 import json
@@ -34,11 +35,11 @@ CLIP = "pegasus-deployment"
 CLIPS = deployment_clip.CLIPS
 FPS = 30
 DURATION = {"success": 7.2, "glitch": 7.6, "failure": 7.0}
-REVEAL = {"success": 3.6, "glitch": 3.6, "failure": 3.3}
+REVEAL = {"success": 3.6, "glitch": 3.6, "failure": 3.5}
 SHROUD = 0.6             # the boilerplate separates
 OPEN = (2.0, 3.6)        # the wings start, and take this long
 STALL = (2.9, 4.3)       # the glitch: the -X wing stops, and goes on
-BACK = 2.6               # the failure: the boilerplate reaches the wings
+BACK = 3.0               # the failure: the wings jam
 ALTITUDE = 5.0e5
 SUN = Vector((0.3, -0.5, 0.82))
 ORBIT_RATE = math.radians(0.06)
@@ -98,12 +99,8 @@ def build(variant):
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - SHROUD)
-        if variant == "failure":
-            x = 1.4 * u - 0.5 * 0.9 * u * u if t < BACK else 1.4 * (BACK - SHROUD) - 0.45 * (BACK - SHROUD) ** 2 - 0.25 * (t - BACK)
-            ang = math.radians(8) * u + (math.radians(35) * smooth((t - BACK) / 0.8) if t > BACK else 0.0)
-        else:
-            x = 1.4 * u
-            ang = math.radians(8) * u
+        x = 1.4 * u
+        ang = math.radians(8) * u
         csm.matrix_world = Matrix.Translation((x, 0, 0.12 * u)) @ Matrix.Translation((saturn1.SM[0] - saturn1.ADAPTER[1] + 2.0, 0, 0)) \
             @ Matrix.Rotation(ang, 4, turn_axis) @ Matrix.Translation(-Vector((saturn1.SM[0] - saturn1.ADAPTER[1] + 2.0, 0, 0))) @ c0
         csm.keyframe_insert("location", frame=f)
@@ -142,8 +139,7 @@ def build(variant):
                     p.rotation_euler.x = bend
                     p.keyframe_insert("rotation_euler", frame=f)
         bits = puffs.material("puff-bits", density=3.0, white=(0.8, 0.8, 0.78))
-        bpy.context.scene.frame_set(fb)
-        at = csm.matrix_world.translation.copy()
+        at = Vector((0.5, 0.0, 2.5))
         for k in range(12):
             d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
             puffs.emit(pcol, bits, f"knock-{k}", fb, range(fb, n + 1),
@@ -181,8 +177,8 @@ def sidecar(variant):
         cues.append(dict(at=REVEAL["glitch"] + 0.05, sound="radio-separation-late"))
         cues.append(dict(at=STALL[1], sound="deploy"))
     if variant == "failure":
-        cues.append(dict(at=BACK, sound="decoupler"))
-        cues.append(dict(at=REVEAL["failure"] + 0.05, sound="radio-collision"))
+        cues.append(dict(at=BACK, sound="hold-click"))
+        cues.append(dict(at=REVEAL["failure"] + 0.05, sound="radio-separation-failed"))
     cues.sort(key=lambda c: c["at"])
     return dict(duration=DURATION[variant], revealAt=REVEAL[variant], cues=cues)
 

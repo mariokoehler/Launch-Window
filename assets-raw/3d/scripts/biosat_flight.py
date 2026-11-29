@@ -73,14 +73,14 @@ def mount(build_payload=True):
 # --- ascent -------------------------------------------------------------------------------------
 
 A_DURATION = {"success": 6.8, "glitch": 7.0, "failure": 7.0}
-A_REVEAL = {"success": 5.0, "glitch": 5.0, "failure": 4.3}
+A_REVEAL = {"success": 5.3, "glitch": 5.4, "failure": 4.4}
 CUT_HIGH = 2.6
-MECO = 3.0
-STAGE = 3.25
-LIGHT = 3.6
-FAIR = 4.3
+MECO = 3.45
+STAGE = 3.7              # the variants part here
+LIGHT = 4.05
+FAIR = 4.7
 HANG = 0.7
-BREAK = 3.9
+BREAK = 4.3
 ELEVATION = math.radians(22)
 AXIS = Vector((math.cos(ELEVATION), 0.0, math.sin(ELEVATION)))
 A_CAM = (Vector((-6.0, -34.0, 6.0)), Vector((4.0, 0.0, 1.5)), 30.0)
@@ -230,11 +230,11 @@ def ascent_sidecar(variant):
 # --- deployment ---------------------------------------------------------------------------------
 
 D_DURATION = {"success": 6.4, "glitch": 7.0, "failure": 7.0}
-D_REVEAL = {"success": 2.8, "glitch": 3.2, "failure": 3.0}
+D_REVEAL = {"success": 2.8, "glitch": 3.2, "failure": 3.5}
 D_BURNOUT = 0.7
-PUSH = 1.5
-RETRY = 2.9
-HIT = 2.7
+PUSH = 2.3                # the variants part here
+RETRY = 3.4
+HIT = 3.4
 
 
 def build_deploy(variant, n):

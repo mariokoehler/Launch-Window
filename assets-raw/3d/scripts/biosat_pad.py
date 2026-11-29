@@ -172,6 +172,23 @@ def build_countdown(variant):
     sc.render.motion_blur_shutter = 0.5
 
 
+def countdown_sidecar(variant):
+    """The vent (stopped through the glitch's hold), the call-outs; nothing turns, so no servo."""
+    rev = countdown_clip.REVEAL
+    if variant == "glitch":
+        cues = [dict(at=0.0, sound="vent", loop=True, until=HOLD[0] + 0.2, fade=0.2), dict(at=HOLD[1], sound="vent", loop=True)]
+    else:
+        cues = [dict(at=0.0, sound="vent", loop=True)]
+    cues.append(dict(at=0.15, sound="radio-guidance-internal"))
+    if variant == "glitch":
+        cues.append(dict(at=rev["glitch"] + 0.05, sound="radio-countdown-hold"))
+    if variant == "failure":
+        cues.append(dict(at=HARD, sound="explosion-debris"))
+        cues.append(dict(at=HARD + 0.15, sound="radio-cutoff"))
+    cues.sort(key=lambda c: c["at"])
+    return dict(duration=DURATION_C[variant], revealAt=rev[variant], cues=cues)
+
+
 # --- launch -------------------------------------------------------------------------------------
 
 def build_launch(variant):
@@ -260,7 +277,7 @@ def build_launch(variant):
 def write_sidecars(prefix=PREFIX):
     CLIPS.mkdir(parents=True, exist_ok=True)
     for v in ("success", "glitch", "failure"):
-        out = {f"{prefix}-launch-preparations": launch_prep_clip.sidecar(v), f"{prefix}-countdown": countdown_clip.sidecar(v)}
+        out = {f"{prefix}-launch-preparations": launch_prep_clip.sidecar(v), f"{prefix}-countdown": countdown_sidecar(v)}
         for name, d in out.items():
             p = CLIPS / f"{name}-{v}.json"
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")

@@ -5,15 +5,13 @@
   {
    "at": 0.0,
    "sound": "vent",
-   "loop": true
+   "loop": true,
+   "until": 3.6,
+   "fade": 0.2
   },
   {
    "at": 0.15,
    "sound": "radio-guidance-internal"
-  },
-  {
-   "at": 0.4,
-   "sound": "servo"
   },
   {
    "at": 3.9499999999999997,
@@ -21,7 +19,8 @@
   },
   {
    "at": 5.2,
-   "sound": "servo"
+   "sound": "vent",
+   "loop": true
   }
  ]
 }

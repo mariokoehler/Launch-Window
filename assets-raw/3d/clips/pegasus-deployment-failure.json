@@ -1,6 +1,6 @@
 {
  "duration": 7.0,
- "revealAt": 3.3,
+ "revealAt": 3.5,
  "cues": [
   {
    "at": 0.2,
@@ -15,12 +15,12 @@
    "sound": "deploy"
   },
   {
-   "at": 2.6,
-   "sound": "decoupler"
+   "at": 3.0,
+   "sound": "hold-click"
   },
   {
-   "at": 3.3499999999999996,
-   "sound": "radio-collision"
+   "at": 3.55,
+   "sound": "radio-separation-failed"
   }
  ]
 }

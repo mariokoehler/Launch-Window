@@ -16,6 +16,18 @@
    "sound": "servo"
   },
   {
+   "at": 0.9,
+   "sound": "servo"
+  },
+  {
+   "at": 1.4,
+   "sound": "servo"
+  },
+  {
+   "at": 2.6,
+   "sound": "servo"
+  },
+  {
    "at": 5.45,
    "sound": "explosion-debris"
   },

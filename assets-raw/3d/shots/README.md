@@ -53,7 +53,7 @@ Built (scripts in `../scripts/`):
 - **Effects:** flames and pad clouds (`exhaust.py`), volume puffs (`puffs.py`), vents and frost
   (`pad_fx.py`), Bullet debris and break-ups (`physics.py`, `launch_clip.break_up`).
 
-Planned by batch 1 (each a big reuse):
+Built by batch 1 (each a big reuse; scripts listed in `../README.md`):
 - **Site 1 at Tyuratam** and the **R-7** family (Sputnik 1 and 2, Korabl-Sputnik, Vostok,
   Voskhod, Luna; later Soyuz): `sputnik-1.md`.
 - **Launch Complex 37** and the **Saturn I** (Pegasus; its first stage carries over to the

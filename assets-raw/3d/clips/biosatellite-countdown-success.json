@@ -10,10 +10,6 @@
   {
    "at": 0.15,
    "sound": "radio-guidance-internal"
-  },
-  {
-   "at": 0.4,
-   "sound": "servo"
   }
  ]
 }

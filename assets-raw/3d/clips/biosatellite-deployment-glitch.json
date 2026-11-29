@@ -14,16 +14,16 @@
    "sound": "radio-watching"
   },
   {
-   "at": 1.5,
-   "sound": "deploy"
-  },
-  {
-   "at": 2.9,
+   "at": 2.3,
    "sound": "deploy"
   },
   {
    "at": 3.25,
    "sound": "radio-separation-late"
+  },
+  {
+   "at": 3.4,
+   "sound": "deploy"
   }
  ]
 }

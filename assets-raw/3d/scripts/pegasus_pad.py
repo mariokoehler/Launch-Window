@@ -110,8 +110,8 @@ def build_prep(variant):
 COUNT = "pegasus-countdown"
 DURATION_C = countdown_clip.DURATION
 REVEAL_C = countdown_clip.REVEAL
-ARMS = [(0.4, 1.4), (0.9, 1.4), (1.4, 1.4), (1.9, 1.4), None]    # the CSM's arm stays (it goes at lift-off)
-HOLD = (2.1, 2.2)                                               # the glitch: arm 3 stops half way
+ARMS = [(0.4, 1.4), (0.9, 1.4), (1.4, 1.4), (2.6, 1.6), None]    # the CSM's arm stays (it goes at lift-off)
+HOLD = (3.4, 1.8)                                               # the glitch: arm 3 stops half way (0.5 s before the reveal)
 EARLY, HARD = countdown_clip.EARLY, countdown_clip.HARD
 ARMS_SHOT = ((Vector((10.0, -30.0, 30.0)), Vector((-6.0, 0.0, 28.0)), 30.0),
              (Vector((11.0, -31.0, 31.0)), Vector((-6.0, 0.0, 29.0)), 32.0))
@@ -173,6 +173,20 @@ def build_countdown(variant):
         sat1_fx.break_up(root, sat1_fx.Standing(lift), fh, n, col, pcol, smoke, fire, blast_z=4.0, rise=0.9)
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.5
+
+
+def countdown_sidecar(variant):
+    """The arms' servos as they start (and the glitch's held arm going on), the vents, the call-outs."""
+    cues = [dict(at=0.0, sound="vent", loop=True), dict(at=0.15, sound="radio-guidance-internal")]
+    cues += [dict(at=w[0], sound="servo") for w in ARMS if w]
+    if variant == "glitch":
+        cues.append(dict(at=REVEAL_C["glitch"] + 0.05, sound="radio-countdown-hold"))
+        cues.append(dict(at=HOLD[0] + HOLD[1], sound="servo"))
+    if variant == "failure":
+        cues.append(dict(at=HARD, sound="explosion-debris"))
+        cues.append(dict(at=HARD + 0.15, sound="radio-cutoff"))
+    cues.sort(key=lambda c: c["at"])
+    return dict(duration=DURATION_C[variant], revealAt=REVEAL_C[variant], cues=cues)
 
 
 # --- launch -------------------------------------------------------------------------------------
@@ -275,7 +289,7 @@ def write_sidecars():
     CLIPS.mkdir(parents=True, exist_ok=True)
     repo = Path(__file__).resolve().parents[3]
     for v in ("success", "glitch", "failure"):
-        out = {PREP: launch_prep_clip.sidecar(v), COUNT: countdown_clip.sidecar(v)}
+        out = {PREP: launch_prep_clip.sidecar(v), COUNT: countdown_sidecar(v)}
         # the launch keeps the drawn clip's timing: Apollo's launch sidecar, as Pegasus plays it today
         out[LAUNCH] = json.loads((repo / "assets" / "ui" / "replay" / f"apollo-launch-{v}.json").read_text(encoding="utf-8"))
         for name, d in out.items():

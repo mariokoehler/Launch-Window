@@ -1,6 +1,6 @@
 {
  "duration": 7.0,
- "revealAt": 3.6,
+ "revealAt": 3.8,
  "cues": [
   {
    "at": 0.3,
@@ -11,11 +11,11 @@
    "sound": "decoupler"
   },
   {
-   "at": 2.8,
+   "at": 3.3,
    "sound": "deploy"
   },
   {
-   "at": 3.65,
+   "at": 3.8499999999999996,
    "sound": "radio-payload-separation"
   }
  ]

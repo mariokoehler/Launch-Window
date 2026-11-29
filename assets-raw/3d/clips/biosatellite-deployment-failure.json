@@ -1,6 +1,6 @@
 {
  "duration": 7.0,
- "revealAt": 3.0,
+ "revealAt": 3.5,
  "cues": [
   {
    "at": 0.0,
@@ -14,15 +14,15 @@
    "sound": "radio-watching"
   },
   {
-   "at": 1.5,
+   "at": 2.3,
    "sound": "deploy"
   },
   {
-   "at": 2.7,
+   "at": 3.4,
    "sound": "decoupler"
   },
   {
-   "at": 3.05,
+   "at": 3.55,
    "sound": "radio-collision"
   }
  ]

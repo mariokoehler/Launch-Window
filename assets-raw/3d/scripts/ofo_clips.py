@@ -174,8 +174,8 @@ def prep_sidecar(variant):
 
 # --- countdown -----------------------------------------------------------------------------------
 
-DROP = (0.8, 0.9)
-HOLD_C = 4.6
+DROP = (3.4, 0.9)          # the umbilical drops (the glitch keeps it: the variants part here)
+HOLD_C = 4.8
 EARLY_C, BREAK_C = 5.0, 6.3
 PLUG = ((Vector((-7.0, -10.0, 4.0)), Vector((0.0, -1.0, 5.5)), 32.0), (Vector((-7.2, -10.3, 4.1)), Vector((0.0, -1.0, 5.7)), 34.0))
 NOSE = ((Vector((-6.0, -9.0, 22.5)), Vector((3.0, 0.0, 21.0)), 40.0), (Vector((-6.2, -9.3, 22.6)), Vector((3.0, 0.0, 21.2)), 42.0))
@@ -184,9 +184,9 @@ WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 
 def build_countdown(variant, n):
     pivot, root, cam = pad_scene(WIDE)
-    countdown_clip.SHOTS = {"success": [(0.0, PLUG), (2.6, NOSE), (4.6, WIDE_SHOT)],
-                            "glitch": [(0.0, PLUG), (2.6, NOSE), (3.4, PLUG), (5.8, WIDE_SHOT)],
-                            "failure": [(0.0, PLUG), (2.6, NOSE), (4.6, WIDE_SHOT)]}
+    countdown_clip.SHOTS = {"success": [(0.0, NOSE), (2.4, PLUG), (4.6, WIDE_SHOT)],
+                            "glitch": [(0.0, NOSE), (2.4, PLUG), (5.8, WIDE_SHOT)],
+                            "failure": [(0.0, NOSE), (2.4, PLUG), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
     countdown_clip.camera(cam, variant, n)
     wallops.roll_shelter(0, 1, n, parked=True)
@@ -482,8 +482,8 @@ def ascent_sidecar(variant):
 # --- deployment ------------------------------------------------------------------------------------
 
 D_DURATION = {"success": 7.0, "glitch": 7.4, "failure": 7.0}
-D_REVEAL = {"success": 3.6, "glitch": 4.0, "failure": 3.4}
-D_PUSH, D_YOYO, D_LET, D_BOOMS, D_LATE = 0.5, 1.4, 2.4, 2.8, 0.9
+D_REVEAL = {"success": 3.8, "glitch": 4.0, "failure": 3.4}
+D_PUSH, D_YOYO, D_LET, D_BOOMS, D_LATE = 0.5, 1.4, 2.9, 3.3, 0.9     # D_LET: the variants part
 
 
 def build_deploy(variant, n):

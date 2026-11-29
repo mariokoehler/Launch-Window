@@ -141,7 +141,7 @@ def adv_sidecar(variant):
 
 DO_DURATION = {"success": 7.6, "glitch": 7.6, "failure": 7.6}
 DO_REVEAL = {"success": 3.8, "glitch": 4.2, "failure": 4.2}
-SEP, TURN, FIRE, BURN, DROP = 0.3, (0.6, 1.6), 2.2, 1.4, 4.0
+SEP, TURN, FIRE, BURN, DROP = 0.3, (0.8, 2.6), 3.3, 1.4, 5.0     # FIRE: the variants part
 
 
 def build_deorbit(variant, n):
@@ -242,7 +242,7 @@ def deorbit_sidecar(variant):
 RE_DURATION = {"success": 6.4, "glitch": 6.4, "failure": 6.4}
 RE_REVEAL = {"success": 4.0, "glitch": 4.4, "failure": 3.4}
 GLOW = (0.8, 2.2, 3.4, 4.6)       # starts, peak from, peak to, gone
-OSC = (2.4, 3.9)
+OSC = (2.9, 4.3)          # the variants part at its start
 BREAK_RE = 3.433
 
 
@@ -315,7 +315,7 @@ def build_reentry(variant, n):
             if variant == "glitch":
                 amp *= 1 - smooth((t - (OSC[1] - 0.5)) / 0.5)
             else:
-                amp = math.radians(14 + 50 * smooth((t - 2.9) / 0.5))
+                amp = math.radians(14 + 50 * smooth((t - 3.05) / 0.35))
             osc = amp * math.sin(2 * math.pi * 1.8 * (t - OSC[0]))
         att = Quaternion(Vector((0, 1, 0)), osc).to_matrix().to_4x4()
         rv.matrix_world = att @ base
@@ -371,7 +371,7 @@ def reentry_sidecar(variant):
 
 DS_DURATION = {"success": 6.6, "glitch": 6.6, "failure": 6.4}
 DS_REVEAL = {"success": 2.4, "glitch": 3.4, "failure": 2.6}
-DROGUE, MAIN, FILL_LATE, CATCH, MISS = 0.6, 1.5, 3.0, 4.0, 3.7
+DROGUE, MAIN, FILL_LATE, CATCH, MISS = 0.6, 1.9, 3.0, 4.0, 3.7     # MAIN: the variants part
 LOW_CUT = {"glitch": 4.3, "failure": 3.1}
 SPLASH = {"glitch": 4.9, "failure": 3.63}
 HIGH_Z = 3000.0
