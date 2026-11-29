@@ -228,6 +228,12 @@ def build(col, name="juno1"):
            (0.0, z(144) - z(236))]
     common.mesh_object(f"{name}-tub", common.lathe(tub, 96), col, _tub_material(), upper,
                        smooth_angle=35)
+    # the second stage's eleven nozzles in a ring under the tub (hidden by the neck until it fires)
+    for k in range(11):
+        a = 2 * math.pi * k / 11
+        bell = [(0.0, 0.02), (0.045, 0.02), (0.05, 0.0), (0.075, -0.12), (0.066, -0.12), (0.0, -0.02)]
+        nz = common.mesh_object(f"{name}-s2-nozzle{k}", common.lathe(bell, 16), col, m["nozzle"], upper)
+        nz.location = (0.27 * math.cos(a), 0.27 * math.sin(a), 0.0)
     band = [(r(26.4), z(205) - z(236)), (r(26.4), z(190) - z(236))]
     common.mesh_object(f"{name}-tub-band", common.lathe(band, 96), col, m["black"], upper,
                        smooth_angle=35)

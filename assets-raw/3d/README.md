@@ -60,6 +60,19 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   launch's own opening framing); the glitch's hold (the spin winds down and starts again); the
   failure's early start on the stand. `juno1.spin` keys the tub's spin (550 rpm on the pad, JPL;
   the launch clip spins it too).
+- `ascent_clip.py`: `explorer-1-ascent`: a long-lens ground shot of the climb and its trail; cut,
+  high up at burnout (a frame that falls with the rocket: no gravity): bolts and springs part the
+  instrument section from the tanks; closer, the second stage's eleven motors fire. Glitch: one
+  motor dark, the stage coning. Failure: the tanks run into the instrument section (Bullet), which
+  tumbles and fires the wrong way (as on Explorer 5).
+- `deployment_clip.py`: `explorer-1-deployment`: the fourth stage burns out, the spent third stage
+  drifts back, the four whips swing out under the 750 rpm spin. Glitch: the real one, the spin
+  decaying into a widening wobble. Failure: the third stage drifts back into it.
+- `ground_station.py`: a 1958 Microlock station at dusk (helix array on an az-el mount, the
+  instrument van, a generator, hills); `point()` aims the array.
+- `earth_orbit_clip.py`: `explorer-1-earth-orbit`: the satellite over the Earth; cut, the station:
+  the array in profile, then wide with the satellite a point of light. Glitch: the array hunts and
+  locks again. Failure: too low, it glows and burns; from the ground a streak breaking up.
 - `launch_prep_clip.py`: `explorer-1-launch-preparations` (the tank frosting, vapour off the
   skin, the vent; the glitch's leak jet; the failure's pad fire and burst).
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see

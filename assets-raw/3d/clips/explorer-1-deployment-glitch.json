@@ -1,0 +1,25 @@
+{
+ "duration": 7.0,
+ "revealAt": 3.3,
+ "cues": [
+  {
+   "at": 0.0,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 1.1,
+   "fade": 0.3
+  },
+  {
+   "at": 0.3,
+   "sound": "radio-watching"
+  },
+  {
+   "at": 1.3,
+   "sound": "deploy"
+  },
+  {
+   "at": 3.3499999999999996,
+   "sound": "radio-attitude-drift"
+  }
+ ]
+}

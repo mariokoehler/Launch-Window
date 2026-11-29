@@ -105,7 +105,7 @@ def _rigid(obj, kind, **props):
     return rb
 
 
-def simulate(pieces, release, last, colliders, fps=30):
+def simulate(pieces, release, last, colliders, fps=30, gravity=True):
     """`pieces`: (object, mass) already keyed (location and rotation) up to `release`. Runs Bullet
     from a little before `release` to `last` and bakes the result to keyframes."""
     sc = bpy.context.scene
@@ -118,6 +118,9 @@ def simulate(pieces, release, last, colliders, fps=30):
     w.substeps_per_frame = 12
     w.solver_iterations = 25
     w.time_scale = 1.0
+    # in orbit (or anywhere in free fall) the pieces fall together: in a frame that falls with
+    # them, there's no gravity, only their motion relative to each other
+    w.effector_weights.gravity = 1.0 if gravity else 0.0
     for c in colliders:
         _rigid(c, "PASSIVE", collision_shape="MESH", friction=0.8, restitution=0.15)
     for obj, mass in pieces:

@@ -95,14 +95,19 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
     nt.links.new(unit.outputs[0], pos.inputs[2])
     cl = _node(nt, "ShaderNodeTexNoise", Scale=5.0, Detail=12.0, Roughness=0.62, Lacunarity=2.2)
     nt.links.new(pos.outputs[0], cl.inputs["Vector"])
-    fine = _node(nt, "ShaderNodeTexNoise", Scale=40.0, Detail=8.0, Roughness=0.6)
+    # finer cloud fields on top of the weather systems: seen from low orbit, the view spans about
+    # a thousand kilometres, and clouds there show structure down to tens of kilometres
+    fine = _node(nt, "ShaderNodeTexNoise", Scale=60.0, Detail=8.0, Roughness=0.6)
     nt.links.new(pos.outputs[0], fine.inputs["Vector"])
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.25), cl.outputs["Fac"])
+    finer = _node(nt, "ShaderNodeTexNoise", Scale=260.0, Detail=6.0, Roughness=0.55)
+    nt.links.new(pos.outputs[0], finer.inputs["Vector"])
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.45), cl.outputs["Fac"])
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", finer.outputs["Fac"], 0.15), raw)
     belts = _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0))      # +1 at the equator, +-60°
     raw = _math(nt, "ADD", _math(nt, "MULTIPLY", belts, 0.06), raw)
     cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
-    cover.inputs["From Min"].default_value = 0.95 - clouds * 0.5
-    cover.inputs["From Max"].default_value = 0.95 - clouds * 0.5 + 0.12
+    cover.inputs["From Min"].default_value = 1.1 - clouds * 0.5
+    cover.inputs["From Max"].default_value = 1.1 - clouds * 0.5 + 0.12
     nt.links.new(raw, cover.inputs["Value"])
     cloud = cover.outputs[0]
 
@@ -113,7 +118,7 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
     tint.inputs[7].default_value = (0.92, 0.93, 0.95, 1)
     # haze: towards the horizon the air between the eye and the ground turns it blue
     lw = _node(nt, "ShaderNodeLayerWeight", Blend=0.3)
-    haze = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.5), 0.75)
+    haze = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 4.0), 0.55)
     hazed = _node(nt, "ShaderNodeMix", _data_type="RGBA")
     nt.links.new(haze, hazed.inputs["Factor"])
     nt.links.new(tint.outputs[2], hazed.inputs[6])
@@ -245,7 +250,7 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     globe = bpy.data.meshes.new("earth")
     import bmesh
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=R)
+    bmesh.ops.create_uvsphere(bm, u_segments=384, v_segments=192, radius=R)
     bm.to_mesh(globe)
     bm.free()
     for p in globe.polygons:
@@ -255,6 +260,10 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     col.objects.link(earth)
     earth.location = centre
     earth.rotation_euler = rot.to_euler()
+    # no shadow from the globe: its shadow maps can't cover it (EEVEE's buffer overflows and
+    # draws tiles of shade across the ground), and nothing in orbit is in it except at night,
+    # which the sun's direction already handles
+    earth.visible_shadow = False
     shell = bpy.data.meshes.new("earth-atmosphere")
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=R + ATMOSPHERE)
