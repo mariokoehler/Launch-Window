@@ -86,7 +86,7 @@ luna2_space.BUILD.update({
     "release": lambda v, n: planets.build_probe_release(v, n, opened, "vn-lander"),
     "entry": lambda v, n: planets.build_venus_entry(v, n, lander, 0.5, 0.5, view=0.8, **V7_ENTRY),
     "bus_entry": lambda v, n: planets.build_venus_entry(v, n, bus_only, 0.7, 3.4, view=1.4, **V7_BUS),
-    "landing": lambda v, n: planets.build_venus_landing(v, n, lander, chute=1.0, size=0.6)})
+    "landing": lambda v, n: planets.build_venus_landing(v, n, lander, chute=1.0, size=0.6, rest=0.5)})
 
 
 def write_sidecars():

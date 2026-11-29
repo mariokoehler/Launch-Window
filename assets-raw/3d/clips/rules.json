@@ -156,7 +156,8 @@
    "programs": [
     "luna-15",
     "luna-17",
-    "venera-15"
+    "venera-15",
+    "venera-lander"
    ],
    "clip": "proton-launch-preparations"
   },
@@ -165,7 +166,8 @@
    "programs": [
     "luna-15",
     "luna-17",
-    "venera-15"
+    "venera-15",
+    "venera-lander"
    ],
    "clip": "proton-countdown"
   },
@@ -174,7 +176,8 @@
    "programs": [
     "luna-15",
     "luna-17",
-    "venera-15"
+    "venera-15",
+    "venera-lander"
    ],
    "clip": "proton-launch"
   },

@@ -103,6 +103,31 @@ def lander(col, parent=None, name="vl", kind="venera-7"):
     common.mesh_object(f"{name}-band", common.lathe([(rr + 0.01, -0.05), (rr + 0.01, 0.05)], 48), col, alu, root)
     return root
 
+
+def surface_lander(col, parent=None, name="vs"):
+    """The 4V-1's lander out of its shell (Venera 9-14): a pressure sphere about 0.8 m across, a disc-shaped drag brake
+    (about 2.1 m) on a short neck above it, a crushable ring below to land on, the camera ports on the sphere's side
+    *(check the proportions)*. The root at the ring's bottom, +Z up."""
+    shell = common.material(f"{name}-shell", (0.78, 0.78, 0.75), roughness=0.35, metallic=0.8)
+    dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.4)
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    root = common.empty(name, col, parent)
+    ring = bmesh.new()
+    bmesh.ops.create_cone(ring, cap_ends=True, segments=32, radius1=0.9, radius2=0.7, depth=0.35)
+    common.mesh_object(f"{name}-ring", ring, col, shell, root).location = (0, 0, 0.18)
+    b = bmesh.new()
+    bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=20, radius=0.4)
+    sp = common.mesh_object(f"{name}-sphere", b, col, shell, root, smooth_angle=60)
+    sp.location = (0, 0, 0.8)
+    for k in range(2):
+        c = common.mesh_object(f"{name}-port{k}", common.lathe([(0.0, 0.0), (0.06, 0.0), (0.06, 0.08), (0.0, 0.08)], 16), col, dark, root)
+        c.location = (0.38 * math.cos(math.pi * k), 0.38 * math.sin(math.pi * k), 0.75)
+        c.rotation_euler = (0, math.radians(90), math.pi * k)
+    common.mesh_object(f"{name}-neck", common.lathe([(0.0, 1.15), (0.15, 1.15), (0.15, 1.5), (0.0, 1.5)], 24), col, shell, root)
+    common.mesh_object(f"{name}-brake", common.lathe([(0.0, 1.5), (1.05, 1.42), (1.05, 1.46), (0.0, 1.58)], 48), col, white, root,
+                       smooth_angle=30)
+    return root
+
 def set_open(u, name="vn"):
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].rotation_euler.x = math.radians(90) * (1 - u)
