@@ -73,6 +73,10 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
 - `earth_orbit_clip.py`: `explorer-1-earth-orbit`: the satellite over the Earth; cut, the station:
   the array in profile, then wide with the satellite a point of light. Glitch: the array hunts and
   locks again. Failure: too low, it glows and burns; from the ground a streak breaking up.
+- `advanced_clip.py`: `explorer-1-advanced-experiments-earth-orbit` (the extended configuration's
+  later seasons): the satellite in its flat spin over the night side's city lights, the sun
+  rising over the limb (the sun's direction moves, and the Earth's shaders with it). Glitch: a long
+  night pass, low voltage, then sunrise. Failure: a last sunset, the radio silent.
 - `launch_prep_clip.py`: `explorer-1-launch-preparations` (the tank frosting, vapour off the
   skin, the vent; the glitch's leak jet; the failure's pad fire and burst).
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see
@@ -131,6 +135,10 @@ same rocket, time of day, where it is in its flight), not the framing.
   camera moves. Emission in a volume lights empty space too: multiply it by the density's mask. A
   light that rises past a volume can light it up in two frames (a pop): keep moving lights' volume
   factor low. Dark smoke must absorb (`Absorption Color` below white), or it reads as pale haze.
+- **Far away in orbit scenes:** a camera's near clip of 5 cm made solid surfaces thousands of
+  kilometres off take the background's depth and vanish (the sun's disc); 50 cm keeps them
+  (`earth.build` sets it). The real half-degree sun is a few pixels: drawn about three times
+  larger, as glare shows it. The Earth casts no shadow (its shadow maps can't cover it).
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns
   pink unless its colour leans yellow.

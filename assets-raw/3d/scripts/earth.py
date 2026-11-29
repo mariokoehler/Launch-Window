@@ -140,7 +140,22 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
     dark.inputs["From Max"].default_value = -0.12
     nt.links.new(sun.outputs["Value"], dark.inputs["Value"])
     lights = _math(nt, "MULTIPLY", dark.outputs[0], _math(nt, "SUBTRACT", 1.0, cloud))
-    nt.links.new(night.outputs["Color"], bsdf.inputs["Emission Color"])
+    # the night map draws the land and seas dimly blue round the lights: only the lights glow
+    bw = _node(nt, "ShaderNodeRGBToBW")
+    nt.links.new(night.outputs["Color"], bw.inputs[0])
+    only = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    only.inputs["From Min"].default_value = 0.28
+    only.inputs["From Max"].default_value = 0.65
+    nt.links.new(bw.outputs[0], only.inputs["Value"])
+    lit_city = _node(nt, "ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+    lit_city.inputs["Factor"].default_value = 1.0
+    nt.links.new(night.outputs["Color"], lit_city.inputs[6])
+    nt.links.new(only.outputs[0], lit_city.inputs[7])
+    warm = _node(nt, "ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+    warm.inputs["Factor"].default_value = 1.0
+    nt.links.new(lit_city.outputs[2], warm.inputs[6])
+    warm.inputs[7].default_value = (1.0, 0.8, 0.5, 1)            # sodium lamps
+    nt.links.new(warm.outputs[2], bsdf.inputs["Emission Color"])
     nt.links.new(_math(nt, "MULTIPLY", lights, 2.5), bsdf.inputs["Emission Strength"])
     mat.diffuse_color = (0.2, 0.3, 0.5, 1)
     return mat
@@ -295,7 +310,9 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     es = bpy.data.objects.new("earthshine", up)
     es.rotation_euler = Vector((0, 0, 1)).to_track_quat("-Z", "Y").to_euler()
     col.objects.link(es)
+    # the near clip not too near: with 5 cm, solid surfaces thousands of kilometres off got the
+    # background's depth and vanished (the sun's disc); 50 cm keeps them (cameras stay ~3 m off)
     for cam in [o for o in bpy.data.objects if o.type == "CAMERA"]:
-        cam.data.clip_start = 0.05
+        cam.data.clip_start = 0.5
         cam.data.clip_end = 2.0e7
     return earth

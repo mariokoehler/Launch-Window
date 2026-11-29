@@ -1,4 +1,4 @@
-# Shot plan: Explorer 1 in 3D (draft for the user, 2026-11-29)
+# Shot plan: Explorer 1 in 3D (2026-11-29; all built)
 
 The drawn clips solved things the 2D way: a tank's insides tinted to show it filling, a clock on a
 sign for the countdown, dashed paths and radio rings for an orbit, a gauge for a battery, every
@@ -154,3 +154,12 @@ The plan as drafted, and:
 
 Shared assets (the pad, the orbit set, the rocket in flight, the ground station, the explosion) get
 real effort: they pay off in many clips.
+
+## As built (2026-11-29)
+
+Every step above is built (`scripts/*_clip.py`), in all three variants, with its own timing.
+Changes from the plan while building: the deployment's glitch is Explorer 1's real anomaly (the
+spin decaying into a wobble; the whips' doing) rather than a late whip; the orbit's station is a
+Microlock station (helix array) at dusk, shot in profile and then wide; the advanced experiments
+show the flat spin Explorer 1 actually settled into.
+
