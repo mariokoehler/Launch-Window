@@ -3294,7 +3294,7 @@ style rather than 3D, made in EffectCraft and played with gdx-video as WebM, the
   the clean daylight look (not the archival grade); glitches look like real anomalies, never cartoon
   (a launch glitch is a thrust hiccup, no drift); cuts between clips are fine; a clip shows the
   historical rocket, or for a mission never flown the simplest rocket that can fly it. Built:
-  Explorer 1's launch in three variants. Next: a failure driven by physics (proposed).
+  Explorer 1's launch in three variants, the failure's flight and debris by physics (Bullet).
 
 **Sound for the replay** (the user's idea, 2026-10-13, `ui-spec.md` §4.7.3, "Sound"): no audio baked
 into the videos, so ambience can cross from one step to the next. A pool of named sounds

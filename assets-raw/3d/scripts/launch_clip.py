@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import exhaust  # noqa: E402
 import juno1  # noqa: E402
+import physics  # noqa: E402
 import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
@@ -45,6 +46,13 @@ ACCEL = 4.5          # net climb acceleration, m/s^2 (a little brisker than Juno
 G = 9.81
 GLITCH = (3.25, 4.7)  # rough combustion
 BREAKUP = 4.533      # the failure's breakup, on the explosion's cue
+
+# The failing rocket's body: its centre of mass above the base, and its radius of gyration squared
+# (a slender tube: length^2 / 12), so a sideways push at the tail turns it about its middle.
+CG = 8.5
+K2 = 19.5 ** 2 / 12
+VANE = 13.0          # degrees: the failed jet vane's deflection, hard over
+CUTOFF = 3.95        # range safety cuts the engine first, then fires the destruct charge (BREAKUP)
 
 CAM_AT = Vector((-26.0, -67.0, 3.0))
 CAM_AIM = Vector((0.0, 0.0, 12.5))
@@ -64,6 +72,7 @@ class Flight:
         base = Vector((0.0, 0.0, 0.0))
         vel = Vector((0.0, 0.0, 0.0))
         tilt, spin = 0.0, 0.0
+        cg = cgv = None
         n = int(round(DURATION[variant] * FPS)) + 1
         for f in range(n):
             t = f / FPS
@@ -82,10 +91,29 @@ class Flight:
                 if t < FORK + 0.25:
                     thrust *= 0.7 + 0.3 * rnd.random()        # the sputter as the vane goes
                     rough = 0.8
-                spin += math.radians(46) * dt                  # angular acceleration
-                tilt += spin * dt
+                if t >= CUTOFF:
+                    thrust = 0.0                               # engine cut: it coasts, still turning
             whole = not (variant == "failure" and t >= BREAKUP)
-            if t >= RELEASE and whole:
+            if variant == "failure" and t >= FORK and whole:
+                # A body under thrust, the jet deflected by the failed vane: the sideways push at the
+                # tail turns it about its centre of mass (the tail kicks out as the nose goes over),
+                # the thrust follows the body round and the climb curves away.
+                if cg is None:
+                    cg, cgv = base + self.axis(tilt) * CG, vel.copy()
+                push = (ACCEL + G) * thrust
+                vane = math.radians(VANE) * smooth((t - FORK) / 0.2)
+                axis = self.axis(tilt)
+                side = self.side(tilt)
+                alpha = push * math.sin(vane) * CG / K2 - 0.15 * spin * cgv.length
+                spin += alpha * dt
+                tilt += spin * dt
+                acc = axis * (push * math.cos(vane)) - side * (push * math.sin(vane)) - Vector((0, 0, G))
+                cgv += acc * dt
+                cg += cgv * dt
+                base = cg - self.axis(tilt) * CG
+                # the velocity of the base, for the debris: the CG's, less the turn's at the base
+                vel = cgv - side * (spin * CG)
+            elif t >= RELEASE and whole:
                 axis = self.axis(tilt)
                 acc = axis * ((ACCEL + G) * (thrust if thrust > 0 else 0)) - Vector((0, 0, G))
                 if base.z <= 0 and acc.z < 0:
@@ -97,6 +125,10 @@ class Flight:
 
     def axis(self, tilt):
         return Vector((self.across.x * math.sin(tilt), self.across.y * math.sin(tilt), math.cos(tilt)))
+
+    def side(self, tilt):
+        """Across the body, in the plane it turns in, the way its nose goes."""
+        return Vector((self.across.x * math.cos(tilt), self.across.y * math.cos(tilt), -math.sin(tilt)))
 
     def matrix(self, f, lift):
         """The rocket root's world matrix at frame f: `lift` is the root's height on the stand."""
@@ -169,7 +201,7 @@ def build(variant):
     booster = bpy.data.objects["juno1-booster"]
     # the rocket's own parts (not the vent, the flame or its light, which hang off the booster too)
     parts = [booster] + [o for o in booster.children_recursive if o.name.startswith("juno1-")]
-    fragments = make_fragments(booster, col) if variant == "failure" else []
+    fragments = []
 
     rnd = random.Random(7)
     for f in range(n + 1):
@@ -223,7 +255,7 @@ def build(variant):
             for f, hide in ((fb - 1, False), (fb, True)):
                 o.hide_render = hide
                 o.keyframe_insert("hide_render", frame=f)
-        wreck = animate_failure(flight, fragments, root, lift, pcol, smoke, fire, n)
+        wreck = break_up(flight, root, lift, col, pcol, smoke, fire, n)
         follow_wreckage(flight, cam, wreck, n)
 
     trail(flight, exit_, pcol, steam, n)
@@ -246,12 +278,12 @@ def follow_wreckage(flight, cam, wreck, n):
         pts = wreck.get(f)
         if pts:
             mid = sum(pts, Vector()) / len(pts)
-            mid.z = max(mid.z, 7.0)
+            mid.z = min(max(mid.z, 6.0), 14.0)      # keep the ground they fall to in view
             k = smooth((f - fb) / (1.2 * FPS))
             target = held.lerp(mid, k)
             aim = aim.lerp(target, 0.25)
         cam.rotation_euler = (aim - CAM_AT).to_track_quat("-Z", "Y").to_euler()
-        cam.data.lens = lens0 - 16 * smooth((f - fb) / (1.0 * FPS))
+        cam.data.lens = lens0 - 22 * smooth((f - fb) / (1.0 * FPS))
         cam.keyframe_insert("rotation_euler", frame=f)
         cam.data.keyframe_insert("lens", frame=f)
 
@@ -314,15 +346,24 @@ def trail(flight, exit_, col, mat, n):
 CUTS = [juno1.z(1210), juno1.z(790), juno1.z(380)]   # tail | lower tank | upper tank | cone
 
 
-def make_fragments(booster, col):
-    """The booster cut into pieces at its joints, each on a pivot empty at its centre, carrying
-    copies of the parts on it (fins and vanes on the tail, the fairings on the cone). Hidden until
-    the breakup."""
-    bpy.context.view_layer.update()      # the parts' world matrices, fins turned, not stale
-    bounds = [-1.0] + CUTS + [100.0]
-    frags = []
-    others = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")]
+def break_up(flight, root, lift, col, pcol, smoke, fire, n):
+    """The breakup: the rocket cut into pieces at its joints (each with the parts on it), the upper
+    stages, and shards of skin; each rides with the rocket until the breakup, gets the blast's kick,
+    and Bullet takes over: they tumble, fall, hit the pad and the ground, bounce and settle. Smoke
+    trails from each while it falls, a fire where it lands, the fireball where it broke. Returns
+    where the pieces are, frame by frame (the camera follows them)."""
+    fb = int(round(BREAKUP * FPS))
+    rnd = random.Random(5)
+    bpy.context.view_layer.update()
+    booster = bpy.data.objects["juno1-booster"]
+    upper = bpy.data.objects["juno1-upper"]
+    rest = root.matrix_world.copy()          # the rocket's pose while these are built
+    attached = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")]
     inv = booster.matrix_world.inverted()
+
+    pieces = []                              # (object, mass, offset from the root)
+    bounds = [-1.0] + CUTS + [100.0]
+    masses = [3200, 2600, 2400, 1500]
     for i in range(len(bounds) - 1):
         lo, hi = bounds[i], bounds[i + 1]
         bm = bmesh.new()
@@ -331,102 +372,108 @@ def make_fragments(booster, col):
             if zc < 0 or zc > 50:
                 continue
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-            res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, zc),
-                                         plane_no=(0, 0, 1), clear_inner=keep_above,
-                                         clear_outer=not keep_above)
-            cut_edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
-            if cut_edges:
-                bmesh.ops.holes_fill(bm, edges=cut_edges, sides=0)
-        zs = [v.co.z for v in bm.verts]
-        c = Vector((0, 0, (min(zs) + max(zs)) / 2))
-        pivot = common.empty(f"frag{i}", col)
-        me = bpy.data.meshes.new(f"frag{i}-mesh")
+            res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, zc), plane_no=(0, 0, 1),
+                                         clear_inner=keep_above, clear_outer=not keep_above)
+            cut = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+            # a torn edge, not a clean cut: the ring's verts pushed along the axis a little
+            for e in cut:
+                for v in e.verts:
+                    v.co.z += rnd.uniform(-0.18, 0.18) * (1 if keep_above else -1)
+            if cut:
+                bmesh.ops.holes_fill(bm, edges=cut, sides=0)
+        me = bpy.data.meshes.new(f"cut{i}")
         bm.to_mesh(me)
         bm.free()
-        for poly in me.polygons:
-            poly.use_smooth = True
-        me.set_sharp_from_angle(angle=math.radians(35))
         me.materials.append(booster.data.materials[0])
-        piece = bpy.data.objects.new(f"frag{i}-piece", me)
-        col.objects.link(piece)
-        piece.parent = pivot
-        piece.matrix_basis = Matrix.Translation(-c)
-        for o in others:
-            rel = inv @ o.matrix_world
-            corners = [rel @ Vector(cn) for cn in o.bound_box]
-            oz = sum(cn.z for cn in corners) / 8
-            if lo <= oz < hi:
-                cp = bpy.data.objects.new(f"frag{i}-{o.name}", o.data)
-                col.objects.link(cp)
-                cp.parent = pivot
-                cp.matrix_basis = Matrix.Translation(-c) @ rel
-        frags.append(dict(pivot=pivot, center=c, objs=[piece] + [x for x in pivot.children if x is not piece]))
-    return frags
+        tmp = bpy.data.objects.new(f"cut{i}", me)
+        col.objects.link(tmp)
+        tmp.matrix_world = booster.matrix_world
+        on_it = []
+        for o in attached:
+            corners = [inv @ o.matrix_world @ Vector(c) for c in o.bound_box]
+            if lo <= sum(c.z for c in corners) / 8 < hi:
+                on_it.append(o)
+        obj, mid = physics.joined(f"frag{i}", [tmp] + on_it, booster.matrix_world, col)
+        bpy.data.objects.remove(tmp)
+        bpy.data.meshes.remove(me)
+        pieces.append((obj, masses[i], Matrix.Translation(mid)))
+    up_parts = [o for o in upper.children_recursive if o.type == "MESH"]
+    obj, mid = physics.joined("frag-upper", up_parts, rest, col)
+    pieces.append((obj, 700, Matrix.Translation(mid)))
+    skin = bpy.data.materials["juno1-white"]
+    for j in range(8):
+        sh = physics.plate(f"shard{j}", (rnd.uniform(0.6, 1.4), rnd.uniform(0.5, 1.1)), skin, col)
+        z = rnd.uniform(juno1.z(1100), juno1.z(500))
+        a = rnd.uniform(0, 2 * math.pi)
+        pieces.append((sh, 25, Matrix.Translation((0.9 * math.cos(a), 0.9 * math.sin(a), z))
+                       @ Matrix.Rotation(a + math.pi / 2, 4, "Z")))
 
+    # Ride with the rocket, then the kick: the blast throws each piece out from the break and
+    # sets it spinning (in its last two animated frames, which Bullet reads as its velocity).
+    blast = flight.matrix(fb - 1, lift) @ Vector((0, 0, juno1.z(790)))
+    tracks = {}
+    for k, (obj, mass, off) in enumerate(pieces):
+        small = mass < 100
+        obj.rotation_mode = "QUATERNION"     # tumbling: no Euler wrap for the motion blur to smear
+        for f in range(0, fb):
+            m = flight.matrix(min(f, fb - 1), lift) @ off
+            if f == fb - 1:
+                out = (m.translation - blast)
+                out = out.normalized() if out.length > 0.1 else Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0.3)).normalized()
+                # mostly sideways: a heavy section is shoved, a shard flung
+                out.z = max(-0.4, min(out.z, 0.3))
+                out.normalize()
+                kick = out * (rnd.uniform(9, 16) if small else rnd.uniform(3, 6)) + Vector(
+                    (rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), rnd.uniform(0, 1.5)))
+                spin = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * (6.0 if small else 1.6)
+                m = Matrix.Translation(kick / FPS) @ m
+                m = Matrix.Translation(m.translation) @ (Matrix.Rotation(spin.length / FPS, 3, spin.normalized())
+                                                         @ m.to_3x3()).to_4x4()
+            obj.matrix_world = m
+            obj.keyframe_insert("location", frame=f)
+            obj.keyframe_insert("rotation_quaternion", frame=f)
+        for f, hide in ((0, True), (fb - 1, True), (fb, False)):
+            obj.hide_render = hide
+            obj.keyframe_insert("hide_render", frame=f)
+    # the rocket's own parts go at the breakup
+    for o in [booster] + attached + up_parts:
+        for f, hide in ((fb - 1, False), (fb, True)):
+            o.hide_render = hide
+            o.keyframe_insert("hide_render", frame=f)
 
-def animate_failure(flight, frags, root, lift, col, smoke, fire, n):
-    fb = int(round(BREAKUP * FPS))
-    s = flight.states[fb - 1]
-    rocket = flight.matrix(fb - 1, lift)
-    rnd = random.Random(5)
-    upper = bpy.data.objects["juno1-upper"]
-    pieces = [dict(m0=rocket @ Matrix.Translation(fr["center"]), node=fr["pivot"], kind="frag",
-                   hide=fr["objs"]) for fr in frags]
-    pieces.append(dict(m0=rocket @ upper.matrix_basis, node=root, kind="upper", hide=[]))
-    blast_at = (rocket @ Matrix.Translation(Vector((0, 0, juno1.z(790))))).translation
+    colliders = [bpy.data.objects[c] for c in ("pad-ground", "pad-apron", "pad-slab", "pad-stand",
+                                               "pad-stand-ring", "pad-deflector", "pad-mast")
+                 if bpy.data.objects.get(c)]
+    track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders)
+
     wreck = {}
-
-    for k, p in enumerate(pieces):
-        kick = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.4, 0.5))) * rnd.uniform(4, 8)
-        if p["kind"] == "upper":
-            kick = flight.axis(s["tilt"]) * 6
-        vel = s["vel"] + kick
-        axis = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized()
-        rate = rnd.uniform(2.0, 6.0)
-        pos = p["m0"].translation.copy()
-        rot0 = p["m0"].to_3x3()
+    for k, (obj, mass, _) in enumerate(pieces):
+        path = [(f, track[obj.name][f].translation.copy()) for f in range(fb, n + 1)]
+        for f, at in path:
+            if mass >= 1000:                 # the camera follows the heavy sections
+                wreck.setdefault(f, []).append(at)
+        # down: slowed near the ground (the first impact)
         landed = None
-        track = []
-        for f in range(fb, n + 1):
-            age = (f - fb) / FPS
-            if landed is None:
-                pos = p["m0"].translation + vel * age + Vector((0, 0, -0.5 * G * age * age))
-                ang = rate * age
-                if pos.z < 0.6:
-                    pos.z = 0.6
-                    landed = (f, ang)
-            else:
-                ang = landed[1]
-            m = Matrix.Translation(pos) @ (Matrix.Rotation(ang, 3, axis) @ rot0).to_4x4()
-            if p["kind"] == "upper":
-                root.matrix_world = m @ upper.matrix_basis.inverted()
-                root.keyframe_insert("location", frame=f)
-                root.keyframe_insert("rotation_euler", frame=f)
-            else:
-                p["node"].matrix_world = m
-                p["node"].keyframe_insert("location", frame=f)
-                p["node"].keyframe_insert("rotation_euler", frame=f)
-            track.append((f, pos.copy(), landed is not None))
-            wreck.setdefault(f, []).append(pos.copy())
-        for o in p["hide"]:
-            for f, hide in ((0, True), (fb - 1, True), (fb, False)):
-                o.hide_render = hide
-                o.keyframe_insert("hide_render", frame=f)
-        # smoke from each burning piece while it falls, a fire where it lands
-        for f, at, down in track[::2]:
-            if down:
+        for (f0, a0), (f1, a1) in zip(path, path[1:]):
+            if a1.z < 3.0 and (a1 - a0).length * FPS < 6.0 and f1 > fb + 5:
+                landed = (f1, a1)
                 break
-            puffs.emit(col, smoke, f"wake{k}-{f:03d}", f, range(f, n + 1),
+        smoky = mass >= 100 or k % 3 == 0
+        for f, at in path:
+            if landed and f >= landed[0]:
+                break
+            if not smoky:
+                continue
+            puffs.emit(pcol, smoke, f"wake{k}-{f:03d}", f, range(f, n + 1),
                        lambda age, at=at: at + Vector((0.3, 0.1, 0.6)) * age,
-                       lambda age: 0.5 + 1.1 * math.sqrt(min(age, 3) / 3),
+                       lambda age, s=1.0 if mass >= 100 else 0.5: s * (0.75 + 1.1 * math.sqrt(min(age, 3) / 3)),
                        lambda age: min(1.0, age / 0.06) * max(0.0, 0.7 - 0.22 * age),
                        lambda age: min(0.75, 0.35 + 0.5 * age), lambda age: max(0.0, 0.7 - age * 2.5))
-        landing = next((x for x in track if x[2]), None)
-        if landing:
-            lf, lat, _ = landing
+        if landed and mass >= 100:
+            lf, lat = landed
             for j in range(0, n + 1 - lf, 3):
                 f = lf + j
-                puffs.emit(col, fire, f"fire{k}-{f:03d}", f, range(f, n + 1),
+                puffs.emit(pcol, fire, f"fire{k}-{f:03d}", f, range(f, n + 1),
                            lambda age, at=lat: at + Vector((0.5 * age, 0.15 * age, 1.6 * age)),
                            lambda age: 0.8 + 1.4 * math.sqrt(min(age, 2) / 2),
                            lambda age: min(1.0, age / 0.08) * max(0.0, 0.9 - 0.35 * age),
@@ -434,12 +481,13 @@ def animate_failure(flight, frags, root, lift, col, smoke, fire, n):
                            lambda age: max(0.0, 0.9 - age * 1.6))
 
     # the fireball: a cluster of hot puffs bursting out, cooling into dark smoke that rises
+    s = flight.states[fb - 1]
     for j in range(14):
         off = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.6, 1))).normalized()
         reach = rnd.uniform(3.0, 6.5)
         delay = int(rnd.uniform(0, 3))
-        puffs.emit(col, fire, f"blast-{j:02d}", fb + delay, range(fb + delay, n + 1),
-                   lambda age, off=off, reach=reach: blast_at + off * reach * (1 - math.exp(-age / 0.18))
+        puffs.emit(pcol, fire, f"blast-{j:02d}", fb + delay, range(fb + delay, n + 1),
+                   lambda age, off=off, reach=reach: blast + off * reach * (1 - math.exp(-age / 0.18))
                    + Vector((0, 0, 1.2 * age)) + s["vel"] * 0.15 * min(age, 0.5),
                    lambda age, reach=reach: 1.8 + reach * 0.45 * (1 - math.exp(-age / 0.15)) + 0.5 * age,
                    lambda age: min(1.0, 0.7 + age / 0.04) * max(0.0, 1.0 - 0.22 * age),   # there at once

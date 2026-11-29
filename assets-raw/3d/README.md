@@ -42,6 +42,11 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   `lw_heat`): exhaust trails that follow any path, soot, smoke, fireballs.
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see
   its docstring); `-- <variant> --still <t>` renders one moment to `previews\launch\`.
+- `physics.py`: debris by Bullet (Blender's rigid bodies), baked to keyframes: `joined` makes one
+  rigid piece of several parts (origin at its middle, paint maps kept in place), `simulate` hands
+  each piece from its keyed motion to the simulation at the breakup (Bullet takes over the velocity
+  of the last animated frames: that's how the rocket's momentum and the blast's kick get in) and
+  bakes the result, so every frame renders on its own in any process.
 - `render_parallel.py <clip> <variant> [-j 3]`: a clip's frames in three Blender processes at once.
 - `publish_clip.py <clip>-<variant>`: frames to the clean WebM, with the sidecar (scaling spread
   over the CPU's cores).
@@ -53,6 +58,12 @@ A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch succe
 anomaly looks like. A launch glitch is a thrust hiccup only: the flame stutters, soot rolls out
 round the tail, the climb stalls for a moment and recovers; no drift (user, after seeing one). Failures likewise: a turn that grows, breakup and the
 range safety charge, pieces falling trailing smoke.
+
+**Failures follow physics** (user, 2026-11-29): the failing rocket is a body under thrust, turning
+about its centre of mass (`CG`, `K2` in `launch_clip.py`) as the failed vane deflects its jet, so the
+tail swings out and the climb curves away; range safety cuts the engine (`CUTOFF`), it coasts still
+turning, then the destruct charge (`BREAKUP`). The pieces (the booster cut at its joints with torn
+edges, the upper stages, shards of skin) are simulated by Bullet against the pad and the ground.
 
 **Cuts between clips are fine** (user, 2026-11-29): the drawn clips end where the next begins, for
 one continuous film; the 3D clips feel like a film already, and a film has cuts. Each clip picks the
