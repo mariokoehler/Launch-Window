@@ -1,0 +1,27 @@
+{
+ "duration": 7.6,
+ "revealAt": 5.15,
+ "cues": [
+  {
+   "at": 0.0,
+   "sound": "vent",
+   "loop": true
+  },
+  {
+   "at": 0.15,
+   "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 0.4,
+   "sound": "servo"
+  },
+  {
+   "at": 5.45,
+   "sound": "explosion-debris"
+  },
+  {
+   "at": 5.6000000000000005,
+   "sound": "radio-cutoff"
+  }
+ ]
+}

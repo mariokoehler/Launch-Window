@@ -1,0 +1,33 @@
+{
+ "rules": [
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "pegasus"
+   ],
+   "clip": "pegasus-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "pegasus"
+   ],
+   "clip": "pegasus-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "pegasus"
+   ],
+   "clip": "pegasus-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "pegasus"
+   ],
+   "clip": "pegasus-ascent"
+  }
+ ],
+ "vehicles": []
+}

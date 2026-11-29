@@ -1,0 +1,29 @@
+{
+ "duration": 7.2,
+ "revealAt": 4.4,
+ "cues": [
+  {
+   "at": 0.0,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 3.0,
+   "fade": 0.25
+  },
+  {
+   "at": 0.3,
+   "sound": "radio-max-q"
+  },
+  {
+   "at": 3.3,
+   "sound": "decoupler"
+  },
+  {
+   "at": 4.3,
+   "sound": "explosion-debris"
+  },
+  {
+   "at": 4.45,
+   "sound": "radio-tumbling"
+  }
+ ]
+}

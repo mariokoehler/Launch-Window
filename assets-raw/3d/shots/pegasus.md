@@ -102,3 +102,22 @@ and brief.
 ## Decided
 
 Decided (user, 2026-11-29): the defaults: the split, and the flash.
+
+## As built (in progress, 2026-11-29)
+
+New shared assets: `scripts/saturn1.py` (Saturn I Block II: the clustered S-I with its banded oxygen
+tanks, eight H-1s, eight fins; the S-IV, IU, adapter, boilerplate CSM, escape tower), `scripts/lc37.py`
+(pedestal, the umbilical tower with five swing arms, the rolling service structure, the domed
+blockhouse), `scripts/sat1_fx.py` (flames, vents, the S-IV's vapour, the deflector cloud, the cluster's
+break-up), `scripts/pegasus_sat.py` (the centre section and two seven-panel wings that open like an
+accordion).
+- All seven clips scripted: `pegasus_pad.py` (with `pegasus_prep.py`, `pegasus_countdown.py`,
+  `pegasus_launch.py`), `pegasus_ascent.py`, `pegasus_deploy.py`, `pegasus_orbit.py` (+ `pegasus_advanced.py`).
+- The split is in the 3D look only: `clips/rules.json` gives Pegasus `pegasus-launch-preparations`,
+  `-countdown`, `-launch`, `-ascent` (the replayer reads it from the look's folder); the game's
+  `replay-clips.json` gets those rules (and drawn copies or none) only when the 3D clips ship.
+- Decided alone: RL10 flames pale blue; the escape tower fires 1.4 s after staging in the same shot;
+  the deployment's failure keeps the plan (the boilerplate drifts back into the wings); the orbit's
+  station is Explorer's Microlock station standing in (unconfirmed what tracked Pegasus); the
+  meteoroid flashes are 0.1 s sparks on random panels.
+- Unconfirmed: the S-I's paint pattern, LC-37's arms and their order, the wings' panel layout.

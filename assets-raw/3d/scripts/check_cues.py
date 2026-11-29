@@ -16,7 +16,7 @@ def main():
     prefix = sys.argv[1] if len(sys.argv) > 1 else ""
     sounds = {s["id"] for s in json.loads((REPO / "assets/content/replay-sounds.json").read_text(encoding="utf-8"))["sounds"]}
     bad = 0
-    files = sorted((HERE.parent / "clips").glob(f"{prefix}*.json"))
+    files = sorted(p for p in (HERE.parent / "clips").glob(f"{prefix}*.json") if p.name != "rules.json")
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
         for c in d.get("cues", []):
