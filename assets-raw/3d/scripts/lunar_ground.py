@@ -56,13 +56,13 @@ def _craters(radius, seed, smallest=2.0):
     return out
 
 
-def _relief(x, y, radius, seed):
+def _relief(x, y, radius, seed, amp=0.002):
     h = np.zeros_like(x)
     rnd = np.random.default_rng(seed)
     for k in range(6):                       # rolling relief: a few broad waves, small against the craters
         kx, ky = rnd.normal(size=2) * (2 * np.pi / (radius * rnd.uniform(0.05, 0.4)))
         ph = rnd.uniform(0, 2 * np.pi)
-        h += radius * 0.002 * rnd.uniform(0.3, 1.0) * np.sin(kx * x + ky * y + ph)
+        h += radius * amp * rnd.uniform(0.3, 1.0) * np.sin(kx * x + ky * y + ph)
     return h - (x * x + y * y) / (2 * R_MOON)       # the curvature: the ground falls away from the centre
 
 
@@ -76,11 +76,11 @@ def _crater(dx, dy, size, depth, rim):
     return np.where(q < 1.0, size * depth * (q * q - 1.0) + size * rim, out)
 
 
-def _heights(x, y, craters, radius, seed):
+def _heights(x, y, craters, radius, seed, amp=0.002):
     """The ground's heights at the points (x, y): relief, curvature and every crater, each crater
     touching only the points a KD-tree finds within its reach."""
     from mathutils import kdtree
-    h = _relief(x, y, radius, seed)
+    h = _relief(x, y, radius, seed, amp)
     kd = kdtree.KDTree(len(x))
     for i, (a, b) in enumerate(zip(x, y)):
         kd.insert((float(a), float(b), 0.0), i)
@@ -127,11 +127,12 @@ def material(name="regolith"):
     return mat
 
 
-def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground"):
+def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground", relief=0.002):
+    """`relief`: the rolling ground's height, as a share of the radius (a landing site wants it low)."""
     rings = int(math.ceil(math.log(radius / inner) / math.log(1 + 2 * math.pi / segments))) + 1   # square cells
     x, y, rs = _grid(radius, rings, segments, inner)
     craters = _craters(radius, seed)
-    h = _heights(x, y, craters, radius, seed)
+    h = _heights(x, y, craters, radius, seed, relief)
     bm = bmesh.new()
     verts = [bm.verts.new((float(a), float(b), float(c))) for a, b, c in zip(x, y, h)]
     bm.verts.ensure_lookup_table()
@@ -144,14 +145,14 @@ def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground"
             j1 = (j + 1) % segments
             bm.faces.new((verts[base0 + j], verts[base1 + j], verts[base1 + j1], verts[base0 + j1]))
     obj = common.mesh_object(name, bm, col, material(), smooth_angle=80)
-    _STATE.update(craters=craters, radius=radius, seed=seed)
+    _STATE.update(craters=craters, radius=radius, seed=seed, amp=relief)
     return obj
 
 
 def height(px, py):
     """The ground's height at (px, py) (the last `build`'s)."""
     st = _STATE
-    h = float(_relief(np.array([px], float), np.array([py], float), st["radius"], st["seed"])[0])
+    h = float(_relief(np.array([px], float), np.array([py], float), st["radius"], st["seed"], st["amp"])[0])
     for cx, cy, size, depth, rim in st["craters"]:
         if abs(px - cx) < size * 1.25 and abs(py - cy) < size * 1.25:
             h += float(_crater(np.array([px - cx]), np.array([py - cy]), size, depth, rim)[0])

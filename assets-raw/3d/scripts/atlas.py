@@ -10,8 +10,15 @@ oxygen tank above, so its upper part frosts; the Agena storable (no frost).
 verniers), `atlas-boosters` (the booster section, dropped at staging), `atlas-agena` (with its
 engine), the shroud's halves `atlas-shroud-a/-b` (on the Agena), and the payload's mount
 `atlas-payload` (an empty at the Agena's top, inside the shroud).
+
+`KIND` (`LW_ATLAS`, set by a clip script) "centaur" builds the Atlas-Centaur instead (1966-: the Surveyors):
+the Atlas straight to its top (no taper), the Centaur on it, 3.05 m across like the Atlas and about 9.1 m
+long, two RL10 engines, hydrogen and oxygen under white insulation panels; a bulbous fairing over the
+spacecraft; about 38 m *(check the fairing's shape)*. Its names are the Agena's (`atlas-agena` the Centaur,
+`atlas-shroud-a/-b` the fairing), so the Atlas-Agena's clips work it as they are.
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -29,6 +36,18 @@ SHROUD = (27.6, 32.4)
 LOX = (10.5, 19.4)           # the oxygen tank: the upper part, frosting
 NACELLE_AT = 1.45
 CG = 9.0
+VENT = (0.9, 19.1)           # the oxygen boil-off valve: (radius, height)
+KIND = os.environ.get("LW_ATLAS", "agena")
+if KIND == "centaur":
+    TANK = (2.2, 21.0)
+    TAPER_TOP = 21.0
+    ADAPTER = (21.0, 22.0)
+    AGENA = (22.0, 31.1)
+    AGENA_R = R
+    SHROUD = (30.8, 38.0)
+    LOX = (10.5, 20.8)
+    CG = 10.5
+    VENT = (R, 30.4)         # the Centaur's hydrogen vent near its top
 
 
 def _materials():
@@ -49,10 +68,12 @@ def build(col, name="atlas", shroud_r=None):
     m = _materials()
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
-    prof = [(0.0, 1.3), (1.1, 1.3), (R, 1.9), (R, TANK[1]), (1.25, 17.8), (0.95, 19.0), (0.78, TAPER_TOP), (0.0, TAPER_TOP)]
+    prof = [(0.0, 1.3), (1.1, 1.3), (R, 1.9), (R, TANK[1]), (1.25, 17.8), (0.95, 19.0), (0.78, TAPER_TOP), (0.0, TAPER_TOP)] \
+        if KIND != "centaur" else [(0.0, 1.3), (1.1, 1.3), (R, 1.9), (R, TAPER_TOP), (0.0, TAPER_TOP)]
     common.mesh_object(f"{name}-core-body", common.lathe(prof, 96), col, m["steel"], core, smooth_angle=30)
-    common.mesh_object(f"{name}-adapter", common.lathe([(0.0, ADAPTER[0]), (0.8, ADAPTER[0]), (AGENA_R + 0.02, ADAPTER[1]),
-                                                        (0.0, ADAPTER[1])], 64), col, m["white"], core, smooth_angle=30)
+    common.mesh_object(f"{name}-adapter", common.lathe([(0.0, ADAPTER[0]), (0.8 if KIND != "centaur" else R, ADAPTER[0]),
+                                                        (AGENA_R + 0.02, ADAPTER[1]), (0.0, ADAPTER[1])], 64), col, m["white"], core,
+                       smooth_angle=30)
     for zb in (TANK[0] + 0.2, 10.4):      # the tank's seams: the bulkhead between kerosene and oxygen
         common.mesh_object(f"{name}-core-seam{zb}", common.lathe([(R + 0.006, zb), (R + 0.006, zb + 0.08)], 96), col, m["metal"],
                            core, smooth_angle=30)
@@ -82,10 +103,18 @@ def build(col, name="atlas", shroud_r=None):
                        m["black"], ag, smooth_angle=30)
     e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
     e.location = (0, 0, AGENA[0] - 1.1)
+    if KIND == "centaur":                           # two RL10s side by side
+        e.location = (0.55, 0, AGENA[0] - 0.9)
+        e2 = common.mesh_object(f"{name}-agena-chamber2", r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
+        e2.location = (-0.55, 0, AGENA[0] - 0.9)
     common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
     sr = shroud_r or AGENA_R + 0.03
     prof = [(0.0, SHROUD[0]), (AGENA_R + 0.03, SHROUD[0]), (sr, SHROUD[0] + (0.3 if sr > AGENA_R + 0.05 else 0.0)),
             (sr, SHROUD[1] - 2.6), (min(0.62, sr), SHROUD[1] - 1.2), (0.3, SHROUD[1] - 0.3), (0.0, SHROUD[1])]
+    if KIND == "centaur":                           # bulbous over Surveyor, an ogive nose
+        sr = shroud_r or 1.65
+        prof = [(0.0, SHROUD[0]), (R + 0.03, SHROUD[0]), (sr, SHROUD[0] + 0.6), (sr, SHROUD[1] - 3.6), (1.35, SHROUD[1] - 2.2),
+                (0.85, SHROUD[1] - 1.0), (0.35, SHROUD[1] - 0.25), (0.0, SHROUD[1])]
     for side, half in ((1, "a"), (-1, "b")):
         bm = common.lathe(prof, 64)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]

@@ -70,7 +70,8 @@ def key(exits, f, length):
 def vent_points(rest):
     a = math.radians(-70)
     out = Vector((math.cos(a), math.sin(a), 0.35)).normalized()
-    return [(rest @ Vector((0.9 * math.cos(a), 0.9 * math.sin(a), 19.1)), (rest.to_3x3() @ out).normalized())]
+    r, z = atlas.VENT
+    return [(rest @ Vector((r * math.cos(a), r * math.sin(a), z)), (rest.to_3x3() @ out).normalized())]
 
 
 def vents(rest, col, mat, n, strength, fps=30, name="atlas-vent", seed=4):

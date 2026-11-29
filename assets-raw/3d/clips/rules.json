@@ -117,6 +117,27 @@
     "pioneer-2"
    ],
    "clip": "thor-able-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "surveyor"
+   ],
+   "clip": "atlas-centaur-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "surveyor"
+   ],
+   "clip": "atlas-centaur-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "surveyor"
+   ],
+   "clip": "atlas-centaur-launch"
   }
  ],
  "vehicles": []

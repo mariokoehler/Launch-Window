@@ -55,6 +55,9 @@ PREP_PATH = [
     (Vector((-13.0, -21.0, 15.5)), Vector((0.0, 0.0, 16.5)), 38.0),
 ]
 COUPLING = Vector((-1.2, -1.2, 0.6))
+if atlas.KIND == "centaur":                     # six metres taller: the wide shots back a fifth, aimed higher
+    WIDE = (WIDE[0] * 1.2, WIDE[1] + Vector((0, 0, 3.0)), WIDE[2])
+    PREP_PATH = [(p * 1.2, a + Vector((0, 0, 3.0)), lens) for p, a, lens in PREP_PATH]
 
 
 def build_prep(variant):

@@ -1,0 +1,14 @@
+{
+ "duration": 6.0,
+ "revealAt": 2.6,
+ "cues": [
+  {
+   "at": 2.95,
+   "sound": "radio-signal-good"
+  },
+  {
+   "at": 3.133,
+   "sound": "servo"
+  }
+ ]
+}
