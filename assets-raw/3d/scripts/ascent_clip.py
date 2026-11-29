@@ -19,6 +19,7 @@ The high scene is in a frame that falls with the rocket: no gravity, only relati
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ import physics  # noqa: E402
 import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "explorer-1-ascent"
+CLIP = os.environ.get("LW_CLIP", "explorer-1-ascent")      # another Juno mission's: juno2_*.py
 CLIPS = launch_prep_clip.CLIPS
 FPS = 30
 DURATION = {"success": 7.2, "glitch": 7.2, "failure": 7.4}

@@ -17,6 +17,7 @@ Sidecars (length, reveal, cues) are written by `--sidecars` to assets-raw/3d/cli
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -34,7 +35,7 @@ import pad_fx  # noqa: E402
 import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "explorer-1-countdown"
+CLIP = os.environ.get("LW_CLIP", "explorer-1-countdown")      # another Juno mission's: juno2_*.py
 CLIPS = launch_prep_clip.CLIPS
 FPS = 30
 DURATION = {"success": 7.0, "glitch": 7.8, "failure": 7.6}

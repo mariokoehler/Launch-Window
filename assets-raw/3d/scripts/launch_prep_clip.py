@@ -17,6 +17,7 @@ Sidecars (length, reveal, sound cues) are written by `--sidecars` to assets-raw/
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ import pad_fx  # noqa: E402
 import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "explorer-1-launch-preparations"
+CLIP = os.environ.get("LW_CLIP", "explorer-1-launch-preparations")      # another Juno mission's: juno2_*.py
 FRAMES = launch_clip.FRAMES
 CLIPS = Path(__file__).resolve().parents[1] / "clips"
 FPS = 30

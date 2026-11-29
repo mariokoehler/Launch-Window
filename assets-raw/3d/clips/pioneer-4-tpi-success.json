@@ -1,0 +1,21 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.0,
+ "cues": [
+  {
+   "at": 1.5,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 3.9000000000000004,
+   "fade": 0.2
+  },
+  {
+   "at": 2.05,
+   "sound": "radio-burn-good"
+  },
+  {
+   "at": 4.2,
+   "sound": "decoupler"
+  }
+ ]
+}

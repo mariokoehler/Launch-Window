@@ -1,0 +1,40 @@
+# Shot list: Pioneer 4 (written and built 2026-11-29 night, defaults chosen alone)
+
+Missions: `pioneer-4-flyby`. Clips: the pad's three (the game shares `launch-preparations`,
+`countdown`, `launch` among 24 probe programs on eight kinds of rocket: in 3D they are split by rocket
+family through `../clips/rules.json`, here `juno2-launch-preparations`, `-countdown`, `-launch`),
+`pioneer-4-ascent`, `-deployment`, `-tpi`, `-trans-lunar-coast`, `-lunar-flyby`.
+
+**What happened** (Wikipedia's Pioneer 4 and Juno II; checks marked): launched 3 March 1959 from
+Cape Canaveral (LC-5) on a **Juno II**: a Jupiter missile as the first stage (2.67 m across, no fins)
+under the same spinning tub of small solid motors as Juno I (11, 3, 1), the last carrying the probe.
+Pioneer 4 was a small gold-coated cone (about 51 cm tall, 23 cm across) with a probe antenna on top
+*(check)*; it was despun by yo-yo weights after burnout *(check)*, passed the Moon at about 60,000 km
+on 4 March (too far for its photoelectric trigger) and went on into orbit round the Sun: the first
+American craft to escape the Earth.
+
+## Steps
+
+1-3. **Pad (`juno2-*`):** Explorer's pad clips with the Juno II (LC-26's pad standing in for LC-5,
+   its twin): the Jupiter frosting, the tub spinning up, the launch. Same stories.
+4. **Ascent:** Explorer's: the long-lens climb; the instrument section parting, the tub's eleven
+   lighting. Glitch: one dark, coning. Failure: the booster runs into it.
+5. **Deployment:** the last motor burns out; the yo-yo weights unwind and let go; the cone with its
+   antenna drifts free of the spent motor. Glitch: a weight late, a wobble. Failure: the spent motor
+   bumps the probe, tumbling it.
+6. **TPI (the push towards the Moon):** high over the night side, the last stage's burn carries it
+   away; the Earth falls behind. Glitch: the burn's short: a lower path (the call-out). Failure: the
+   motor fails: it falls back.
+7. **Trans-lunar coast:** the tiny cone, spinning, the Earth a disc behind it shrinking, the Moon a
+   far crescent ahead. Glitch: signal fades and returns. Failure: the signal is lost.
+8. **Lunar flyby:** the Moon sliding past, far off (60,000 km: a large disc, not a looming surface),
+   the probe going on. Glitch: it passes further than planned. Failure: it misses entirely, the
+   signal gone.
+
+New assets: `juno1.py`'s Juno II variant (the Jupiter booster, Pioneer 4's cone), a Moon (`moon.py`,
+a public-domain map, like the Earth's).
+
+## Decided
+
+The defaults above (chosen alone, 2026-11-29; to review). Pad clips per rocket family (a general
+rule from here on: the historical rocket, one set of pad clips per family).

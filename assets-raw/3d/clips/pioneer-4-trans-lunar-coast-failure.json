@@ -1,0 +1,17 @@
+{
+ "duration": 6.4,
+ "revealAt": 3.4,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "telemetry-blip",
+   "loop": true,
+   "until": 2.9,
+   "fade": 0.4
+  },
+  {
+   "at": 3.4499999999999997,
+   "sound": "radio-off-trajectory"
+  }
+ ]
+}

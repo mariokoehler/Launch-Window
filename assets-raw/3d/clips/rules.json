@@ -27,6 +27,27 @@
     "pegasus"
    ],
    "clip": "pegasus-ascent"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "pioneer-4"
+   ],
+   "clip": "juno2-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "pioneer-4"
+   ],
+   "clip": "juno2-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "pioneer-4"
+   ],
+   "clip": "juno2-launch"
   }
  ],
  "vehicles": []

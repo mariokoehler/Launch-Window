@@ -92,3 +92,5 @@ assets-raw/archive/originals/
 
 # Earth maps for the 3D clips, fetched by assets-raw/3d/textures/fetch_earth.py
 assets-raw/3d/textures/earth/
+# the Moon's map, fetched by assets-raw/3d/textures/fetch_moon.py
+assets-raw/3d/textures/moon/
