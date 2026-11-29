@@ -188,6 +188,12 @@ same rocket, time of day, where it is in its flight), not the framing.
   the globe's position before it put the Earth at the origin (the camera inside it, the Earth's
   inside filling every frame); reading a coupling's before it misplaced a leak. Update first.
 - **Bmeshes are single-use:** `common.mesh_object` frees its bmesh; build one per object.
+- **The far Earth** (above `earth.FAR`, 2,000 km): EEVEE's depth buffer can't resolve a globe
+  tens of thousands of km off; its screen-space passes drew the sphere's facets as hexagons, then a
+  seam with the far hemisphere's city lights showing through. `earth.build` draws it a thousandth
+  the size and distance (the air shader scales back to true metres), and drops the fine cloud
+  fields, which only alias from there. Moving a globe: `earth.key_moved`, which moves the air
+  shader's centre too.
 - **Python in a Bash heredoc** mangles backslashes: write patch scripts to a file.
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns

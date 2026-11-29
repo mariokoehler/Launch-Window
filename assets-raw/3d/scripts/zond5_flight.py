@@ -342,7 +342,7 @@ def build_coast(variant, n, home=False):
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     cam = style_tests.camera(location=CO_CAM, target=CO_AIM, lens=30)
     globe, air = space(1.2e7 if not home else 0.9e7, (0.0, 60.0 if not home else 75.0))
-    cam.data.clip_end = 6.0e7
+    cam.data.clip_start, cam.data.clip_end = 0.5, 1.0e5             # (the globe is drawn shrunk: earth.FAR)
     ship = lone_ship(common.collection("soyuz"))
     r0 = ship.matrix_world.copy()
     pcol = common.collection("puffs")

@@ -16,6 +16,8 @@ import common
 
 R = 6.371e6
 ATMOSPHERE = 9.0e4              # the glowing shell's height above the surface (metres)
+FAR = 2.0e6                     # above this the globe is drawn shrunk (build) and its clouds coarser
+FAR_SHRINK = 1.0e-3
 SCALE = 1.2e4                   # how fast the glow thins with height (metres): its scale height
 MAPS = common.TEXTURES / "earth"
 
@@ -48,8 +50,10 @@ def _math(nt, op, a, b=None, clamp=False):
     return n.outputs[0]
 
 
-def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
-    """Land and sea from the day map, clouds over them, city lights where it's night."""
+def surface_material(sun_dir, clouds=0.55, name="earth-surface", far=False):
+    """Land and sea from the day map, clouds over them, city lights where it's night. `far`: the
+    whole disc in view (thousands of km off): the fine cloud fields, which only alias into blotches
+    from there, are dropped and the clouds' edges softened."""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -101,13 +105,14 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
     nt.links.new(pos.outputs[0], fine.inputs["Vector"])
     finer = _node(nt, "ShaderNodeTexNoise", Scale=260.0, Detail=6.0, Roughness=0.55)
     nt.links.new(pos.outputs[0], finer.inputs["Vector"])
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.45), cl.outputs["Fac"])
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", finer.outputs["Fac"], 0.15), raw)
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.12 if far else 0.45), cl.outputs["Fac"])
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", finer.outputs["Fac"], 0.0 if far else 0.15), raw)
     belts = _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0))      # +1 at the equator, +-60°
     raw = _math(nt, "ADD", _math(nt, "MULTIPLY", belts, 0.06), raw)
     cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
-    cover.inputs["From Min"].default_value = 1.1 - clouds * 0.5
-    cover.inputs["From Max"].default_value = 1.1 - clouds * 0.5 + 0.12
+    lo = (0.86 if far else 1.1) - clouds * 0.5          # (far: the fine fields' lift is gone, so the threshold drops with it)
+    cover.inputs["From Min"].default_value = lo
+    cover.inputs["From Max"].default_value = lo + (0.3 if far else 0.12)
     nt.links.new(raw, cover.inputs["Value"])
     cloud = cover.outputs[0]
 
@@ -161,7 +166,7 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
     return mat
 
 
-def atmosphere_material(sun_dir, centre, name="earth-atmosphere"):
+def atmosphere_material(sun_dir, centre, name="earth-atmosphere", shrink=1.0):
     """The air seen edge-on. For each line of sight through the shell, how close it passes to the
     Earth's centre gives the height of its lowest point; the air thins with height (scale height
     SCALE), so the glow is brightest just above the limb and fades outward: blue by day,
@@ -181,6 +186,11 @@ def atmosphere_material(sun_dir, centre, name="earth-atmosphere"):
     rel = _node(nt, "ShaderNodeVectorMath", _operation="SUBTRACT")
     nt.links.new(geo.outputs["Position"], rel.inputs[0])
     rel.inputs[1].default_value = tuple(centre)
+    if shrink != 1.0:                   # a globe drawn small and near: back to true metres
+        big = _node(nt, "ShaderNodeVectorMath", _operation="SCALE")
+        nt.links.new(rel.outputs[0], big.inputs[0])
+        big.inputs["Scale"].default_value = 1.0 / shrink
+        rel = big
     cross = _node(nt, "ShaderNodeVectorMath", _operation="CROSS_PRODUCT")
     nt.links.new(rel.outputs[0], cross.inputs[0])
     nt.links.new(geo.outputs["Incoming"], cross.inputs[1])
@@ -258,10 +268,13 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     """The Earth below, the atmosphere, space, the sun and earthshine. `over`: the place (latitude,
     longitude) straight below the origin (Cape Canaveral by default). Returns the Earth."""
     sun_dir = Vector(sun_dir).normalized()
-    centre = earth_at(altitude)
+    # thousands of kilometres off, EEVEE's depth buffer can't resolve the globe (its screen-space
+    # passes draw seams and facets across it): draw it a thousandth the size, a thousandth as far
+    shrink = FAR_SHRINK if altitude > FAR else 1.0
+    centre = earth_at(altitude) * shrink
     rot = turn(over)
     local_sun = rot.transposed() @ sun_dir          # the shaders work in the globe's own space
-    surf = surface_material(local_sun, clouds)
+    surf = surface_material(local_sun, clouds, far=altitude > FAR)
     globe = bpy.data.meshes.new("earth")
     import bmesh
     bm = bmesh.new()
@@ -275,6 +288,7 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     col.objects.link(earth)
     earth.location = centre
     earth.rotation_euler = rot.to_euler()
+    earth.scale = (shrink,) * 3
     # no shadow from the globe: its shadow maps can't cover it (EEVEE's buffer overflows and
     # draws tiles of shade across the ground), and nothing in orbit is in it except at night,
     # which the sun's direction already handles
@@ -286,11 +300,12 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     bm.free()
     for p in shell.polygons:
         p.use_smooth = True
-    shell.materials.append(atmosphere_material(sun_dir, centre))
+    shell.materials.append(atmosphere_material(sun_dir, centre, shrink=shrink))
     air = bpy.data.objects.new("earth-atmosphere", shell)
     col.objects.link(air)
     air.location = centre
     air.rotation_euler = rot.to_euler()
+    air.scale = (shrink,) * 3
     air.visible_shadow = False
     sky()
     for o in list(bpy.data.objects):

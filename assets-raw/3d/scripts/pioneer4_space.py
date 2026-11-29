@@ -224,7 +224,7 @@ def build_coast(variant, n):
     launch_clip.VOLUME_RANGE = (0.05, 60.0)
     cam = style_tests.camera(location=(1.4, -1.6, 0.5), target=(0.0, 0, 0.3), lens=28)
     globe, air = space(1.2e7, (10.0, -40.0))
-    cam.data.clip_end = 4.0e7
+    cam.data.clip_start, cam.data.clip_end = 0.5, 1.0e5             # (the globe is drawn shrunk: earth.FAR)
     stage, cone = probe(common.collection("p4"))
     bpy.context.view_layer.update()
     c0 = cone.matrix_world.copy()
@@ -245,12 +245,11 @@ def build_coast(variant, n):
         if variant == "failure" and t > CO_FORK:
             drift = Vector((0.0, 0.0, -0.4 * (t - CO_FORK) ** 2))
         cam_keys(cam, f, Vector((1.3, -0.7, 2.4)) + Vector((0.03, -0.03, 0.04)) * t, Vector((0.6, 0.2, -1.0)) + drift)
-    for owner in (globe, air):
-        base = owner.matrix_world.copy()
-        for f in range(n + 1):
-            k = 1.0 + 0.04 * f / FPS
-            owner.matrix_world = Matrix.Translation(base.translation * (k - 1.0)) @ base
-            owner.keyframe_insert("location", frame=f)
+    bpy.context.view_layer.update()
+    base = (globe.matrix_world.copy(), air.matrix_world.copy())
+    for f in range(n + 1):
+        k = 1.0 + 0.04 * f / FPS
+        earth.key_moved(globe, air, base[0].translation * (k - 1.0), f, base)       # the air's centre goes with it
     blur(0.15)
 
 
