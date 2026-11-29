@@ -228,6 +228,27 @@
     "venera-7"
    ],
    "clip": "r7-molniya-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "viking"
+   ],
+   "clip": "titan-centaur-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "viking"
+   ],
+   "clip": "titan-centaur-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "viking"
+   ],
+   "clip": "titan-centaur-launch"
   }
  ],
  "vehicles": []

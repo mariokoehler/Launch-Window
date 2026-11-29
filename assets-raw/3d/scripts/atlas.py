@@ -16,7 +16,15 @@ the Atlas straight to its top (no taper), the Centaur on it, 3.05 m across like 
 long, two RL10 engines, hydrogen and oxygen under white insulation panels; a bulbous fairing over the
 spacecraft; about 38 m *(check the fairing's shape)*. Its names are the Agena's (`atlas-agena` the Centaur,
 `atlas-shroud-a/-b` the fairing), so the Atlas-Agena's clips work it as they are.
-"""
+
+"titan" builds the Titan IIIE-Centaur instead (1974-77: Helios, Viking, Voyager): the Titan core (two stages, 3.05 m
+across, storable propellants: no frost) between two five-segment solid boosters (3.05 m across, about 26 m, their
+noses pointed), the Centaur D-1T on top inside the Centaur Standard Shroud (4.3 m across, about 17.7 m, over the
+Centaur and the spacecraft); about 48 m (Wikipedia's Titan IIIE; Encyclopedia Astronautica's Titan 3E) *(check the
+proportions)*. Its names are the Atlas's: `atlas-core` the Titan's two stages (its first stage's engine
+`atlas-sustainer`; drawn lit from liftoff with the solids, though it lit only near their burnout: it is hidden
+between their plumes), `atlas-boosters` the solids (dropped at staging), `atlas-agena` the Centaur, `atlas-shroud-a/-b`
+the shroud."""
 import math
 import os
 
@@ -48,6 +56,19 @@ if KIND == "centaur":
     LOX = (10.5, 20.8)
     CG = 10.5
     VENT = (R, 30.4)         # the Centaur's hydrogen vent near its top
+if KIND == "titan":
+    TANK = (0.0, 29.3)       # the Titan core, its two stages
+    TAPER_TOP = 29.3
+    ADAPTER = (28.6, 29.3)
+    AGENA = (29.3, 38.9)     # the Centaur D-1T
+    AGENA_R = R
+    SHROUD = (29.0, 46.7)    # the Centaur Standard Shroud, over the Centaur and the spacecraft
+    SHROUD_R = 2.135
+    LOX = (31.0, 38.0)       # the Centaur's (inside the shroud: no frost shows)
+    CG = 12.0
+    VENT = (SHROUD_R, 37.5)  # the Centaur's boil-off, through the shroud
+    SRB_AT = 3.2
+    SRB = (-0.6, 25.3)
 
 
 def _materials():
@@ -65,6 +86,8 @@ def _materials():
 
 def build(col, name="atlas", shroud_r=None):
     """`shroud_r`: a wider shroud for a wider payload (Lunar Orbiter's), its cylinder that radius."""
+    if KIND == "titan":
+        return _titan(col, name)
     m = _materials()
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
@@ -123,14 +146,58 @@ def build(col, name="atlas", shroud_r=None):
     return root
 
 
+
+def _titan(col, name):
+    m = _materials()
+    root = common.empty(name, col)
+    core = common.empty(f"{name}-core", col, root)
+    common.mesh_object(f"{name}-core-body", common.lathe([(0.0, 0.9), (R, 0.9), (R, TANK[1]), (0.0, TANK[1])], 96), col, m["white"], core,
+                       smooth_angle=30)
+    for zb in (22.2, 22.5):                              # the interstage's dark band
+        common.mesh_object(f"{name}-core-seam{zb}", common.lathe([(R + 0.006, zb), (R + 0.006, zb + 0.25)], 96), col, m["black"], core,
+                           smooth_angle=30)
+    common.mesh_object(f"{name}-core-band", common.lathe([(R + 0.006, 3.0), (R + 0.006, 6.0)], 96), col, m["black"], core, smooth_angle=30)
+    s = common.mesh_object(f"{name}-sustainer", r7._chamber(0.62, 1.4), col, m["nozzle"], core, smooth_angle=50)
+    s.location = (0, 0, 0.0)
+    bst = common.empty(f"{name}-boosters", col, root)
+    for k, side in enumerate((1, -1)):
+        srb = common.empty(f"{name}-boosters-srb{k}", col, bst, (0, side * SRB_AT, 0))
+        prof = [(0.0, SRB[0] + 0.6), (R, SRB[0] + 0.6), (R, SRB[1] - 3.4), (1.2, SRB[1] - 2.0), (0.6, SRB[1] - 0.6), (0.0, SRB[1])]
+        common.mesh_object(f"{name}-boosters-body{k}", common.lathe(prof, 64), col, m["white"], srb, smooth_angle=30)
+        for zb in (5.0, 9.5, 14.0, 18.5):                # the segments' joints
+            common.mesh_object(f"{name}-boosters-joint{k}-{zb}", common.lathe([(R + 0.01, zb), (R + 0.01, zb + 0.15)], 64), col, m["black"],
+                               srb, smooth_angle=30)
+        e = common.mesh_object(f"{name}-booster{k}", r7._chamber(0.9, 1.6), col, m["nozzle"], srb, smooth_angle=50)
+        e.location = (0, 0, SRB[0])
+        strut = bmesh.new()
+        for z in (4.0, 22.0):
+            common.beam((0, -side * (SRB_AT - R), z), (0, -side * 0.0, z), 0.12, strut)
+        common.mesh_object(f"{name}-boosters-strut{k}", strut, col, m["metal"], srb)
+    ag = common.empty(f"{name}-agena", col, root)
+    common.mesh_object(f"{name}-agena-body", common.lathe([(0.0, AGENA[0]), (AGENA_R, AGENA[0]), (AGENA_R, AGENA[1]), (0.0, AGENA[1])], 64),
+                       col, m["white"], ag, smooth_angle=30)
+    for k, x in enumerate((0.55, -0.55)):
+        e = common.mesh_object(f"{name}-agena-chamber" + ("" if k == 0 else "2"), r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
+        e.location = (x, 0, AGENA[0] - 0.9)
+    common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
+    sr = SHROUD_R
+    prof = [(0.0, SHROUD[0]), (R + 0.03, SHROUD[0]), (sr, SHROUD[0] + 0.8), (sr, SHROUD[1] - 4.5), (1.6, SHROUD[1] - 2.6),
+            (0.9, SHROUD[1] - 1.1), (0.35, SHROUD[1] - 0.25), (0.0, SHROUD[1])]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(prof, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-shroud-{half}", bm, col, m["white"], ag, smooth_angle=35)
+    return root
+
 def lox_levels():
     return [(bpy.data.materials["atlas-steel"].node_tree.nodes["frost_level"].outputs[0], LOX)]
 
 
 def engine_exits(name="atlas"):
-    """(sustainer, boosters, verniers) chamber objects."""
+    """(sustainer, boosters, verniers) chamber objects (the Titan's: its core's engine, the solids, none)."""
     return (bpy.data.objects[f"{name}-sustainer"], [bpy.data.objects[f"{name}-booster{k}"] for k in range(2)],
-            [bpy.data.objects[f"{name}-vernier{k}"] for k in range(2)])
+            [bpy.data.objects[f"{name}-vernier{k}"] for k in range(2)] if KIND != "titan" else [])
 
 
 if __name__ == "__main__":

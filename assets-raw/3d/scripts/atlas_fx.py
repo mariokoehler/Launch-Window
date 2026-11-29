@@ -91,7 +91,7 @@ def vents(rest, col, mat, n, strength, fps=30, name="atlas-vent", seed=4):
 
 
 def _radius(z):
-    if z <= atlas.TANK[1]:
+    if z <= atlas.TANK[1] or atlas.TAPER_TOP <= atlas.TANK[1]:       # (the Titan's core has no taper)
         return atlas.R
     return atlas.R + (0.8 - atlas.R) * min(1.0, (z - atlas.TANK[1]) / (atlas.TAPER_TOP - atlas.TANK[1]))
 

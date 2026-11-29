@@ -107,8 +107,8 @@ def mars_material(name="mars"):
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs[0])
     cap = nt.nodes.new("ShaderNodeMapRange")                                     # 1 near either pole
-    cap.inputs["From Min"].default_value = 0.4
-    cap.inputs["From Max"].default_value = 0.47
+    cap.inputs["From Min"].default_value = 0.478
+    cap.inputs["From Max"].default_value = 0.49
     sub = nt.nodes.new("ShaderNodeMath")
     sub.operation = "SUBTRACT"
     sub.inputs[1].default_value = 0.5
@@ -378,7 +378,7 @@ def _sheath_material():
 
 
 def build_venus_entry(variant, n, probe, radius, front, view=1.0, glow=EN_GLOW, osc=EN_OSC, brk=EN_BREAK, breaks=("failure",),
-                      damp=3.6):
+                      damp=3.6, planet="venus"):
     """High over Venus's clouds, the probe (`probe(col)`: its heat shield along +Z, `front` metres ahead of its
     origin, `radius` across) plunging in heat shield first: the glow and the plasma trail (`glow`: starts, peak from,
     to, gone; the Multiprobe's 1.17-3.8 s). Glitch: it oscillates (`osc`) and steadies (`damp`). Failure: the
@@ -386,9 +386,11 @@ def build_venus_entry(variant, n, probe, radius, front, view=1.0, glow=EN_GLOW, 
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 150.0)
     rs.black_space(sun_elev=35, sun_rot=150)
-    r = 6.05e6 * VENUS_SCALE
+    r = (6.05e6 if planet == "venus" else 3.39e6) * VENUS_SCALE
     c = Vector((0, 0, -(r + 1.2e3)))
-    venus(common.collection("planet"), c, r)
+    body = (venus if planet == "venus" else mars)(common.collection("planet"), c, r)
+    if planet == "mars":
+        body.rotation_euler = (math.radians(75), 0, 0)
     rv = probe(common.collection("probe"))
     way = Vector((math.cos(math.radians(-25)), 0, math.sin(math.radians(-25))))
     base = Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4()
@@ -597,7 +599,7 @@ def surface_world():
 
 
 
-def venus_ground(col, size=400.0, seed=4):
+def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0.22, 0.15), slabs=0.6, stones=40):
     """Venus's plain as the Veneras photographed it: flat, dark basalt slabs and stones, gently undulating (a noise
     displacement), lit orange by the murk overhead."""
     o = bpy.data.objects.new("venus-ground", bpy.data.meshes.new("venus-ground"))
@@ -620,12 +622,12 @@ def venus_ground(col, size=400.0, seed=4):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     vor = nt.nodes.new("ShaderNodeTexVoronoi")                   # slabs: cells, their edges dark
     vor.feature = "DISTANCE_TO_EDGE"
-    vor.inputs["Scale"].default_value = 0.6
+    vor.inputs["Scale"].default_value = slabs
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.12, 0.085, 0.06, 1)
+    ramp.color_ramp.elements[0].color = (*edge, 1)
     ramp.color_ramp.elements[1].position = 0.08
-    ramp.color_ramp.elements[1].color = (0.3, 0.22, 0.15, 1)
+    ramp.color_ramp.elements[1].color = (*face, 1)
     nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
     nt.links.new(vor.outputs["Distance"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
@@ -637,7 +639,7 @@ def venus_ground(col, size=400.0, seed=4):
     for p in o.data.polygons:
         p.use_smooth = True
     rnd = random.Random(seed)
-    for j in range(40):                                          # stones scattered about
+    for j in range(stones):                                      # stones scattered about
         b = bmesh.new()
         bmesh.ops.create_icosphere(b, subdivisions=1, radius=rnd.uniform(0.08, 0.35))
         for v in b.verts:
@@ -788,4 +790,14 @@ def build_orbit_insertion(variant, n, ship, engine, nozzle_r=0.12, planet="mars"
         t = f / FPS
         cam_keys(cam, f, c0 + Vector((-0.05, 0.04, 0.0)) * t * view, a0)
     rs.blur(0.2)
+
+
+def mars_world(name="mars-sky"):
+    """Mars's sky by day: butterscotch, paler toward the horizon."""
+    return clouds_world(colour=(0.66, 0.48, 0.34), strength=1.0, name=name)
+
+
+def mars_ground(col, size=600.0, seed=6):
+    """Mars's plain: rusty soil, the slabs' edges faint, more stones (the Viking landers' rock-strewn sites)."""
+    return venus_ground(col, size=size, seed=seed, edge=(0.28, 0.14, 0.07), face=(0.5, 0.26, 0.13), slabs=0.15, stones=120)
 

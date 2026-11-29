@@ -58,6 +58,10 @@ COUPLING = Vector((-1.2, -1.2, 0.6))
 if atlas.KIND == "centaur":                     # six metres taller: the wide shots back a fifth, aimed higher
     WIDE = (WIDE[0] * 1.2, WIDE[1] + Vector((0, 0, 3.0)), WIDE[2])
     PREP_PATH = [(p * 1.2, a + Vector((0, 0, 3.0)), lens) for p, a, lens in PREP_PATH]
+if atlas.KIND == "titan":                       # the Titan IIIE: half again as tall, and wide with its solids
+    WIDE = (WIDE[0] * 1.55, WIDE[1] + Vector((0, 0, 9.0)), WIDE[2])
+    PREP_PATH = [(p * 1.55, a + Vector((0, 0, 9.0 if i < 2 else 22.0)), lens) for i, (p, a, lens) in enumerate(PREP_PATH)]
+    VENT_SHOT = None                            # (set below, after the defaults)
 
 
 def build_prep(variant):
@@ -129,6 +133,11 @@ TAIL_SHOT = ((Vector((-7.0, -10.5, 2.2)), Vector((0.4, 0.0, 4.8)), 30.0),
              (Vector((-7.3, -10.9, 2.3)), Vector((0.4, 0.0, 4.9)), 32.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
+if atlas.KIND == "titan":                       # the vent high on the shroud, the tail between the solids
+    VENT_SHOT = ((Vector((-14.0, -26.0, 39.0)), Vector((1.0, -1.5, 37.5)), 40.0),
+                 (Vector((-14.5, -26.6, 39.4)), Vector((1.0, -1.5, 37.6)), 42.0))
+    TAIL_SHOT = ((Vector((-11.0, -14.0, 2.5)), Vector((0.4, 0.0, 4.0)), 28.0),
+                 (Vector((-11.4, -14.5, 2.6)), Vector((0.4, 0.0, 4.1)), 30.0))
 
 
 def build_countdown(variant):

@@ -1,0 +1,36 @@
+# Shot list: Viking (written and built 2026-11-29 night, defaults chosen alone)
+
+Missions: `viking-orbiter-and-lander` (program `viking`). Clips: `viking-ascent`, `-deployment`, `-tpi`, `-earth-mars-transit`,
+`-mars-approach`, `viking-separation`, `mars-entry`, `mars-descent`, `mars-landing`, `mars-surface`, `viking-mars-orbit`; the pad
+clips through the look's rules as the Titan IIIE-Centaur's (`titan-centaur-*`: atlas_pad.py with atlas.py's "titan" kind,
+on LC-12's pad as a stand-in for LC-41).
+
+**What happened** (from recall, not checked tonight: Wikipedia's Viking 1): 20 August 1975, a Titan IIIE-Centaur; into Mars
+orbit on 19 June 1976; the lander separated on 20 July 1976, came in behind its aeroshell, under a parachute, then on
+its terminal engines, and landed in Chryse Planitia: the first successful landing on Mars. It worked for over six
+years; its sampler dug the soil for the biology experiments.
+
+## Steps (defaults, to review)
+
+1-3. **Pad:** the Titan IIIE (the core between its two solids, the Centaur Standard Shroud over the Centaur and
+   Viking) at the Atlas's pad clips' places: no frost (storable propellants; the Centaur's is inside the shroud),
+   the Centaur's boil-off through the shroud. *(The core is drawn lit at liftoff with the solids; it lit near their
+   burnout.)*
+4-6. Surveyor's ascent (the solids drop at staging), deployment and TPI on the Titan.
+7-8. **Transit, approach:** Ranger's coast; Mars ahead.
+9. **Separation:** over Mars, the capsule let go of the orbiter (0.8 s), its thrusters firing for the de-orbit burn
+   (2.3 s). Glitch: the burn stops short and goes again (2.97 s). Failure: it puffs once and nothing more.
+10. **Entry** (planets.py's, Venera 7's timings, over Mars): the aeroshell glowing in.
+11. **Descent:** in the butterscotch sky, the lander in its backshell under the parachute; it drops free (2.7 s)
+    and its engines light. Glitch: it drifts off its attitude and comes back. Failure: the engines never light.
+12. **Landing:** down on its engines onto the rock-strewn plain, the dust blowing. Success: it settles (3.3 s).
+    Glitch: the engines cut too high (2.4 s), a hard landing (2.8 s). Failure: a leg finds a rock and it tips over.
+13. **Surface:** the cameras turning (0.4 s), the sampler's boom reaching out (1.7 s) and scooping. Glitch: the boom
+    jams half out. Failure: nothing more moves.
+14. **Orbit** (planets.py's): the orbiter over Mars.
+
+## As built (2026-11-29 night)
+
+`atlas.py`'s "titan" kind (`atlas_fx._radius` guarded), `atlas_pad.py`'s Titan shots, `titan_prep`/`_countdown`/`_launch`,
+`viking.py` (the orbiter, the capsule, the lander), `planets.py`'s `mars_world`, `mars_ground` (the Venus plain recoloured),
+the entry over Mars, `viking_space.py` (+ `vk_*.py`). The drawn sidecars kept.
