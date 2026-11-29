@@ -34,5 +34,6 @@ and tests). Only what rebuilds them is committed here.
 ## Sources
 
 Juno I's shape and paint come from public-domain NASA photos of the Explorer 1 launch and a
-side drawing on Wikimedia Commons (`File:Juno I.svg`), used as reference only. Explorer 1's
+side drawing on Wikimedia Commons (`File:Juno I.svg` by SpectraKo, CC0), whose proportions were
+measured; nothing of either is copied in. Explorer 1's
 skin: NASA's description (sandblasted stainless steel, white stripes on the instrument section).

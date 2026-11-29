@@ -3287,6 +3287,11 @@ style rather than 3D, made in EffectCraft and played with gdx-video as WebM, the
   2026-10-13):** a pass over the mission steps' configuration gives each step a mission time to start
   from (T+ at liftoff, at orbit insertion, ...), so the clock advances from there; until then it's a
   show clock counting the clips played.
+- **Rendered 3D, an experiment (the user's idea, 2026-11-29; `assets-raw/3d/README.md`):** the clips
+  remade in Blender, scripted so they rebuild headless. They replace the drawn clips only once every
+  clip exists in the new style; until then the renders stay outside the repo (`O:\Video\LaunchWindow\`)
+  and the replayer dev tool shows a new clip where one exists (not built yet). First: Juno I with
+  Explorer 1 on its pad in three looks. Open: the look, and whether smoke and exhaust hold up in EEVEE.
 
 **Sound for the replay** (the user's idea, 2026-10-13, `ui-spec.md` §4.7.3, "Sound"): no audio baked
 into the videos, so ambience can cross from one step to the next. A pool of named sounds

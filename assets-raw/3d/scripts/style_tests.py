@@ -45,6 +45,8 @@ def render_settings(samples=64):
     sc.eevee.use_shadows = True
     sc.eevee.use_volumetric_shadows = True
     sc.eevee.volumetric_tile_size = "4"
+    sc.eevee.use_volume_custom_range = False     # haze() narrows it; reset for every look
+    sc.eevee.volumetric_samples = 64
     sc.view_settings.view_transform = "AgX"
     try:
         sc.view_settings.look = "AgX - Medium High Contrast"
