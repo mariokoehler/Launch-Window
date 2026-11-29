@@ -301,6 +301,38 @@
    ],
    "later": "orbital-flight",
    "clip": "mercury-atlas-deployment"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "gemini"
+   ],
+   "vehicle": "atv",
+   "clip": "atlas-agena-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "gemini"
+   ],
+   "vehicle": "atv",
+   "clip": "atlas-agena-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "gemini"
+   ],
+   "vehicle": "atv",
+   "clip": "atlas-agena-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "gemini"
+   ],
+   "vehicle": "atv",
+   "clip": "ranger-3-ascent"
   }
  ],
  "vehicles": []

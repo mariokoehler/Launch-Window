@@ -10,6 +10,7 @@ capsule afloat in its flotation collar, a helicopter over it. Glitch: it lists. 
 import json
 import math
 import os
+import random
 import sys
 from pathlib import Path
 
@@ -26,7 +27,9 @@ import launch_clip  # noqa: E402
 import mercury_space as ms  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import recovery  # noqa: E402
+import space_fx  # noqa: E402
 import style_tests  # noqa: E402
+import vostok_flight  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
@@ -152,14 +155,170 @@ def build_recovery(variant, n):
     rs.blur(0.2)
 
 
+# --- two craft: the rendezvous, the approach to the Agena, the docking, the docked burn ----------------
+
+def pair_scene(target="agena"):
+    """The target at the origin (the Agena, its docking cone toward -X; or a second Gemini, its nose toward -X), the chaser
+    (a Gemini, nose toward +X) placed by the clip."""
+    cap, globe, air = ms.capsule_scene(1.6e5)
+    if target == "agena":
+        tgt = gemini.agena_target(common.collection("tv"))
+        tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")          # its +Z (the cone) along -X
+        front = -7.25
+    else:
+        tgt = gemini.build(common.collection("gb"), name="gb")
+        tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
+        front = -(gemini.CAPSULE_AT + gemini.CAP_H)
+    bpy.context.view_layer.update()
+    return cap, tgt, front
+
+
+NOSE_X = Matrix.Rotation(math.radians(90), 4, "Y")                               # a Gemini's +Z (its nose) along +X
+
+
+def chaser_at(cap, f, x, y=0.0, z=0.0, att=None):
+    keyed(cap, f, Matrix.Translation((x, y, z)) @ (att or Matrix()) @ NOSE_X)
+
+
+def pair_camera(at, aim, n, drift=Vector((0.05, 0.04, 0.0))):
+    camo = style_tests.camera(location=tuple(at), target=tuple(aim), lens=32)
+    camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
+    for f in range(n + 1):
+        cam_keys(camo, f, at + drift * (f / FPS), aim)
+    rs.blur(0.15)
+
+
+def puff(pcol, cap, f, n, toward, seed):
+    """A thruster puff from the Gemini's adapter, `toward` (world) the way the gas goes."""
+    bpy.context.scene.frame_set(f)
+    at = (cap.matrix_world @ Vector((0.0, 1.3 if seed % 2 else -1.3, 1.0))).to_3d()
+    vostok_flight.jets(pcol, f"pf-{f:03d}-{seed}", at, f, n, toward.normalized(), seed)
+
+
+def build_rv_approach(variant, n):
+    """The chaser's burn closing on the other Gemini (200 m to 30 m, drawn nearer). Glitch: the burn short, it stops
+    farther off. Failure: it drifts away."""
+    cap, tgt, front = pair_scene("gemini")
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        u = smooth(t / 2.6)
+        gap = 70.0 - 55.0 * u
+        if variant == "glitch" and t > 2.1:
+            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) - 4.0 * smooth((t - 2.1) / 1.0)
+        if variant == "failure" and t > 2.1:
+            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) + 6.0 * (t - 2.1) ** 1.5
+        chaser_at(cap, f, front - gap, 2.0, 0.5)
+    for k, tp in enumerate((0.3, 0.9, 1.5)):
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 60 + k)
+    pair_camera(Vector((-30.0, -34.0, 8.0)), Vector((-18.0, 0, 0)), n)
+
+
+def build_rendezvous(variant, n):
+    """Station keeping 10 m off the other Gemini, its thrusters puffing (0.2, 1.4 s). Glitch: it drifts and is brought back
+    (3.0 s). Failure: it drifts off and is lost."""
+    cap, tgt, front = pair_scene("gemini")
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        y = 2.0 + 0.2 * math.sin(2 * math.pi * 0.2 * t)
+        x = front - 10.0
+        if variant == "glitch" and t > 1.9:
+            y += 2.5 * smooth((t - 1.9) / 1.0) * (1 - smooth((t - 3.0) / 1.2))
+        if variant == "failure" and t > 1.9:
+            y += 1.2 * (t - 1.9) ** 2
+            x -= 0.8 * (t - 1.9) ** 2
+        chaser_at(cap, f, x, y, 0.5)
+    times = [0.2, 1.4] + ([3.0] if variant != "success" else [])
+    for k, tp in enumerate(times):
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((0, 1 if k % 2 else -1, 0)), 70 + k)
+    pair_camera(Vector((front - 6.0, -22.0, 6.0)), Vector((front - 4.0, 2.0, 0.5)), n)
+
+
+def build_target_approach(variant, n):
+    """Closing on the Agena (40 m to 6 m), braking. Glitch: closing too fast, a hard brake (2.4 s) stops it short. Failure:
+    it can't brake: it slides past the Agena."""
+    cap, tgt, front = pair_scene("agena")
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 6.0 + 34.0 * (1 - smooth(t / 3.2))
+        y = 0.0
+        if variant == "glitch" and t > 1.9:
+            gap = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 14.0 * smooth((t - 1.9) / 0.9)
+            gap = max(gap, 4.0)
+        if variant == "failure" and t > 1.9:
+            g0 = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2))
+            gap = g0 - 9.0 * (t - 1.9)
+            y = 2.5 * smooth((t - 1.9) / 1.0)
+        chaser_at(cap, f, front - gap, y, 0.0)
+    times = [0.2] + ([2.4] if variant != "success" else [])
+    for k, tp in enumerate(times):
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 80 + k)
+    pair_camera(Vector((front - 12.0, -24.0, 6.0)), Vector((front - 6.0, 0, 0.0)), n)
+
+
+def build_docking(variant, n):
+    """Nose into the Agena's docking cone (contact 1.8 s, docked 2.0 s). Glitch: it bounces off and goes in again, the
+    latches at 3.2 s. Failure: contact, then it backs away (the docking aborted)."""
+    cap, tgt, front = pair_scene("agena")
+    pcol = common.collection("puffs")
+    nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 5.0 * (1 - smooth(t / 1.8))
+        if variant == "glitch" and t > 1.8:
+            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0)) if t < 2.8 else 0.6 * (1 - smooth((t - 2.8) / 0.4))
+        if variant == "failure" and t > 1.8:
+            gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
+        chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
+    times = [0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])
+    for k, tp in enumerate(times):
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
+    pair_camera(Vector((front - 4.0, -14.0, 3.5)), Vector((front - 2.0, 0, 0.0)), n)
+
+
+IN_FIRE, IN_CUT, IN_BANG = 1.0, 2.6, 3.267
+
+
+def build_insertion(variant, n):
+    """Docked to the Agena, its engine raising the orbit (lit 1.0 s). Glitch: it cuts out early (2.6 s). Failure: it
+    sputters, a burst at its engine (3.27 s), and quits."""
+    import exhaust
+    cap, tgt, front = pair_scene("agena")
+    nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
+    chaser_at(cap, 0, front - nose)
+    excol = common.collection("exhaust")
+    pcol = common.collection("puffs")
+    e = common.empty("tv-exit", excol, bpy.data.objects["tv-engine"], (0, 0, 0))
+    exhaust.flame(e, excol, nozzle_r=0.4, length=6.0, name="tv-flame")
+    rnd = random.Random(11)
+    for f in range(n + 1):
+        t = f / FPS
+        end = 4.6 if variant == "success" else (IN_CUT if variant == "glitch" else IN_BANG)
+        on = IN_FIRE <= t < end
+        k = min(1.0, (t - IN_FIRE) / 0.12) * (1 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t > 2.5 and on:
+            k *= 0.4 + 0.6 * rnd.random()
+        rs.key_flame(e, f, k, 1.0)
+    if variant == "failure":
+        fb = int(round(IN_BANG * FPS))
+        space_fx.gas(pcol, "bang", Vector((0.8, 0, 0)), fb, n, count=12, reach=1.6, size=0.35, opacity=0.7)
+    pair_camera(Vector((-2.0, -24.0, 5.0)), Vector((front * 0.5, 0, 0.0)), n)
+
+
 CLIPS_OF = {"ascent": "gemini-ascent", "deploy": "gemini-deployment", "suborbital": "gemini-suborbital-flight", "orbit": "gemini-earth-orbit",
             "duration": "gemini-duration-level-ii", "trim": "gemini-reentry-trim", "prep": "gemini-reentry-preparations",
             "retrofire": "gemini-retrofire", "jettison": "gemini-retrofire-jettison", "reentry": "gemini-reentry",
-            "splash": "gemini-descent-and-splashdown", "recovery": "gemini-recovery"}
+            "splash": "gemini-descent-and-splashdown", "recovery": "gemini-recovery",
+            "rv_approach": "gemini-rendezvous-target-approach", "rendezvous": "gemini-rendezvous", "target": "gemini-target-approach",
+            "docking": "gemini-docking", "insertion": "gemini-insertion"}
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update(CLIPS_OF)
 ms.BUILD.update({"suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration, "trim": build_trim,
-                 "prep": build_reentry_prep, "retrofire": ms.build_retrofire, "jettison": ms.build_jettison, "recovery": build_recovery})
+                 "prep": build_reentry_prep, "retrofire": ms.build_retrofire, "jettison": ms.build_jettison, "recovery": build_recovery,
+                 "rv_approach": build_rv_approach, "rendezvous": build_rendezvous, "target": build_target_approach,
+                 "docking": build_docking, "insertion": build_insertion})
 
 
 def main(which):
