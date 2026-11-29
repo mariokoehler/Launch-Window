@@ -1,0 +1,14 @@
+{
+ "duration": 6.0,
+ "revealAt": 2.7,
+ "cues": [
+  {
+   "at": 2.75,
+   "sound": "radio-oscillations"
+  },
+  {
+   "at": 4.0,
+   "sound": "deploy"
+  }
+ ]
+}

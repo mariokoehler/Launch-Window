@@ -16,12 +16,15 @@
   up (2.93 s).
 - landing: gliding in onto the lakebed, the skids, then the nose wheel. Glitch: a hard landing, a bounce. Failure: the
   nose gear gives, it slews and rolls over.
+`LW_PLANE=e154` flies the OKB-MiG E-154 (e154.py) from a Tu-95 over a steppe airfield instead (`e154-takeoff` ... `e154-fast`;
+its descent's late event its gear coming down, not a fin dropped). (shots/mig-e-154.md)
 
     blender -b --python assets-raw/3d/scripts/x15_<which>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/x15_clips.py -- --sidecars
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -43,6 +46,12 @@ import vostok_flight  # noqa: E402
 import x15  # noqa: E402
 
 FPS = 30
+PLANE = os.environ.get("LW_PLANE", "x15")       # "e154": the OKB-MiG E-154 from its Tu-95 over the steppe (e154.py)
+if PLANE == "e154":
+    import e154  # noqa: E402
+    ROCKETPLANE, CARRIER, GROUND = e154.e154, e154.tu95, "steppe"
+else:
+    ROCKETPLANE, CARRIER, GROUND = x15.x15, x15.b52, "lakebed"
 smooth = launch_clip.smooth
 keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.unparent
 
@@ -59,7 +68,7 @@ def ground_scene():
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
     launch_clip.VOLUME_RANGE = (5.0, 3000.0)
-    edwards.build(common.collection("edwards"))
+    edwards.build(common.collection("edwards"), kind=GROUND)
 
 
 def sky_scene():
@@ -70,7 +79,7 @@ def sky_scene():
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
     launch_clip.VOLUME_RANGE = (5.0, 60000.0)
-    floor = edwards.build(common.collection("edwards"), size=4.0e6)     # out past the horizon (the cameras see 5,000 km)
+    floor = edwards.build(common.collection("edwards"), size=4.0e6, kind=GROUND)     # out past the horizon (the cameras see 5,000 km)
     for x in [floor] + [b for b in bpy.data.objects if b.name.startswith("runway")]:
         x.location.z -= 13000.0
     bpy.data.objects["hills"].hide_render = True                    # (from 13 km they'd stand as a ring on the horizon)
@@ -84,9 +93,9 @@ def high_scene(alt, over=(35.0, -117.9)):
 
 
 def carrier(col):
-    b = x15.b52(col)
-    x = x15.x15(col, bpy.data.objects["b52-pylon"])
-    x.location = (0, 0, -1.0)
+    b = CARRIER(col)
+    x = ROCKETPLANE(col, bpy.data.objects["b52-pylon"])
+    x.location = (0, 0, -1.0 if PLANE == "x15" else -0.7)
     bpy.data.objects["x15-gear"].hide_render = True
     for c in bpy.data.objects["x15-gear"].children_recursive:
         c.hide_render = True
@@ -94,7 +103,7 @@ def carrier(col):
 
 
 def lone(col, gear=False):
-    x = x15.x15(col)
+    x = ROCKETPLANE(col)
     if not gear:
         for c in [bpy.data.objects["x15-gear"]] + list(bpy.data.objects["x15-gear"].children_recursive):
             c.hide_render = True
@@ -102,9 +111,25 @@ def lone(col, gear=False):
 
 
 def x15_flame(col, length=9.0):
+    """The rocket's flame (the E-154's four: the first returned, the others keyed with it by `key_rocket`)."""
     e = common.empty("x15-exit", col, bpy.data.objects["x15-nozzle"], (0, 0, 0))
-    exhaust.flame(e, col, nozzle_r=0.45, length=length, name="x15-flame")
+    exhaust.flame(e, col, nozzle_r=0.45 if PLANE == "x15" else 0.26, length=length if PLANE == "x15" else length * 0.7, name="x15-flame")
+    if PLANE == "e154":
+        _EXTRA.clear()
+        for k in range(1, 4):
+            ek = common.empty(f"x15-exit{k}", col, bpy.data.objects[f"x15-nozzle{k}"], (0, 0, 0))
+            exhaust.flame(ek, col, nozzle_r=0.26, length=length * 0.7, name=f"x15-flame{k}")
+            _EXTRA.append(ek)
     return e
+
+
+_EXTRA = []
+
+
+def key_rocket(e, f, k, width=1.0):
+    key_flame(e, f, k, width)
+    for ek in _EXTRA:
+        key_flame(ek, f, k, width)
 
 
 def smoke_mat():
@@ -227,7 +252,7 @@ def build_drop(variant, n):
         keyed(b, f, Matrix())
         if let is None or t < let:
             keyed(x, f, x0)
-            key_flame(e, f, 0.0, 1.0)
+            key_rocket(e, f, 0.0, 1.0)
             continue
         w = t - let
         lit = w > DR_LIGHT
@@ -235,7 +260,7 @@ def build_drop(variant, n):
         ahead = 18.0 * max(0.0, w - DR_LIGHT) ** 2
         nose = math.radians(-4) * smooth(w / 0.6) + (math.radians(14) * smooth((w - DR_LIGHT) / 1.2) if lit else 0.0)
         keyed(x, f, Matrix.Translation((ahead, 0, -fall)) @ x0 @ pitch(nose))
-        key_flame(e, f, (min(1.0, (w - DR_LIGHT) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))) if lit else 0.0, 1.0)
+        key_rocket(e, f, (min(1.0, (w - DR_LIGHT) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))) if lit else 0.0, 1.0)
     if let is not None:
         space_fx.gas(pcol, "let", (x0 @ Vector((0, 0, 0.8))).to_3d(), int(round(let * FPS)), n, count=5, reach=0.5, size=0.3)
     cam = cam_obj()
@@ -269,7 +294,7 @@ def build_climb(variant, n):
             k *= 0.4 + 0.6 * rnd.random()
         if variant == "failure" and t > CL_ROUGH:
             k *= max(0.0, 1 - (t - CL_ROUGH) / 0.3)
-        key_flame(e, f, k, 1.2)
+        key_rocket(e, f, k, 1.2)
     cam = cam_obj(lens=32)
     for f in range(n + 1):
         t = f / FPS
@@ -324,7 +349,7 @@ def build_fast(variant, n):
         t = f / FPS
         keyed(x, f, pitch(math.radians(3)))
         on = not (variant == "failure" and t > FS_OUT)
-        key_flame(e, f, (1.0 + 0.05 * math.sin(f * 3.1)) if on else 0.0, 1.2)
+        key_rocket(e, f, (1.0 + 0.05 * math.sin(f * 3.1)) if on else 0.0, 1.2)
         g = smooth((t - 0.433) / 1.0)
         if variant == "failure" and t > FS_OUT:
             g *= 1 - smooth((t - FS_OUT) / 2.0)
@@ -339,18 +364,27 @@ def build_fast(variant, n):
     rs.blur(0.15)
 
 
-DS_FIN = {"success": 3.633, "glitch": 4.033, "failure": None}
+DS_FIN = {"success": 3.633, "glitch": 4.033, "failure": None}       # the X-15's lower fin dropped; the E-154's gear down
+if PLANE == "e154":
+    DS_FIN = {"success": 3.6, "glitch": 4.0, "failure": None}
 DS_OSC, DS_BREAK = 2.2, 2.933
 
 
 def build_descent(variant, n):
     _CAM.clear()
     high_scene(5.0e4)
-    x = lone(common.collection("x15"))
+    x = lone(common.collection("x15"), gear=PLANE == "e154")
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     fin = bpy.data.objects["x15-ventral"]
     bpy.context.view_layer.update()
+    if PLANE == "e154":                                            # its gear extends (the drawn "deploy" cue)
+        gear = bpy.data.objects["x15-gear"]
+        tf = DS_FIN[variant]
+        for f in range(n + 1):
+            u = smooth((f / FPS - tf) / 0.6) if tf is not None else 0.0
+            gear.scale = (1, 1, max(0.01, u))
+            gear.keyframe_insert("scale", frame=f)
     for f in range(n + 1):
         t = f / FPS
         osc = 0.0
@@ -360,7 +394,7 @@ def build_descent(variant, n):
             osc = math.radians(6 + 20 * smooth((t - DS_OSC) / 0.7)) * math.sin(2 * math.pi * 1.6 * (t - DS_OSC))
         keyed(x, f, Matrix.Translation((0, 0, -2.0 * t)) @ pitch(math.radians(22) + osc))
     tf = DS_FIN[variant]
-    if tf is not None:
+    if tf is not None and PLANE == "x15":
         f0 = unparent(fin)
         for f in range(n + 1):
             t = f / FPS
@@ -411,12 +445,13 @@ def build_landing(variant, n):
     _REL.clear()
     ground_scene()
     x = lone(common.collection("x15"), gear=True)
-    for c in [bpy.data.objects["x15-ventral"]] + list(bpy.data.objects["x15-ventral"].children_recursive):
-        c.hide_render = True                                      # dropped before the landing
+    if PLANE == "x15":
+        for c in [bpy.data.objects["x15-ventral"]] + list(bpy.data.objects["x15-ventral"].children_recursive):
+            c.hide_render = True                                  # dropped before the landing
     pcol = common.collection("puffs")
     dust = puffs.material("puff-ldust", density=1.6, white=(0.7, 0.66, 0.58), dark=(0.35, 0.32, 0.28), noise_scale=1.5)
     rnd = random.Random(15)
-    z_rest = 1.07
+    z_rest = 1.07 if PLANE == "x15" else 1.58                      # (its skids' bottom; the E-154's wheels')
     v0 = 90.0
     pos = -200.0
     skids = LD_SKIDS                                  # every variant touches at 2.1 s (the fork); the glitch bounces
@@ -464,6 +499,8 @@ def build_landing(variant, n):
 
 CLIPS = {"takeoff": "air-takeoff", "cruise": "air-cruise", "drop": "air-drop", "climb": "rocket-climb", "peak": "x15-peak",
          "fast": "x15-fast", "descent": "x15-descent", "landing": "runway-landing"}
+if PLANE == "e154":
+    CLIPS = {k: f"e154-{k}" for k in CLIPS}
 BUILD = {"takeoff": build_takeoff, "cruise": build_cruise, "drop": build_drop, "climb": build_climb, "peak": build_peak,
          "fast": build_fast, "descent": build_descent, "landing": build_landing}
 
