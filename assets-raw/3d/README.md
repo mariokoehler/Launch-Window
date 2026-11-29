@@ -16,7 +16,12 @@ and tests). Only what rebuilds them is committed here.
     21.2 m); parts named for animating (`juno1-booster`, `juno1-upper` spins, `juno1-explorer`).
   - `pad.py`: a 1950s Cape pad, loosely LC-26A.
   - `style_tests.py`: the three looks on the pad (`clean`, `night`; `archival` is `clean`
-    graded by `grade_archival.py`, which runs in the system Python).
+    graded by `grade_archival.py`, which runs in the system Python). **Chosen (user, 2026-11-29):
+    the daytime `archival` look without grain** (`--no-grain`: grain is hard on the codec, 3x
+    the size at the clips' bitrate and smeared; grain at playback, as a shader in the client, is
+    to be tried once a whole mission plays).
+  - `exhaust.py`: the flame (emission cones) and the pad cloud (a volume of noisy lobes, lit
+    orange from inside by emission confined to the cloud); `liftoff_test.py` the lift-off still.
 - `textures/`: maps and the scripts that draw them (`make_juno1_paint.py`; the "UE" is set in
   Work Sans, the game's own font).
 
@@ -28,8 +33,10 @@ and tests). Only what rebuilds them is committed here.
 - **Volumes (smoke, vapour, haze) are EEVEE's weak spot:** it scatters light once, so thin
   steam renders darker than the sky behind it (a sun `volume_factor` of ~3 makes up for it), and
   volumes live in a coarse grid along the view, so detail under a metre comes out blocky (a
-  custom volume range round the subject helps). Launch exhaust and smoke will likely need
-  another way (soft meshes, or Cycles for those layers): open.
+  custom volume range round the subject helps). Large volumes are fine, though: the pad cloud
+  (tens of metres) billows convincingly. Emission in a volume lights empty space too: multiply it
+  by the density's mask. Emission brighter than the view transform's range bleaches to white
+  (the flame's strengths are kept low for that). Open: the flame still reads thin.
 
 ## Sources
 
