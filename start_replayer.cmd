@@ -2,11 +2,13 @@
 rem Local dev helper - runs the mission replayer (dev-tools' MissionReplayer): any
 rem mission's replay with any outcome, without a server or a game to play up to it.
 rem Pass a content pack to use another than the standard one: start_replayer.cmd early-era
+rem The 3D experiment's looks (L cycles them in the replay) are read from LOOKS below.
 setlocal
 cd /d "%~dp0"
 
 set PACK=%~1
 if "%PACK%"=="" set PACK=standard
+set LOOKS=O:\Video\LaunchWindow\replay-3d
 
 rem Always reinstall core fresh, not conditionally: dev-tools resolves core from the
 rem local Maven repository, so a stale install silently runs old core code.
@@ -25,5 +27,5 @@ rem (Maven, then the java it forks). It changes nothing on a 100 % display.
 set __COMPAT_LAYER=DPIUNAWARE
 
 echo Starting the mission replayer (%PACK%)...
-call mvn -pl dev-tools compile exec:exec@replayer -Dreplayer.pack=%PACK%
+call mvn -pl dev-tools compile exec:exec@replayer -Dreplayer.pack=%PACK% "-Dreplayer.looks=%LOOKS%"
 pause

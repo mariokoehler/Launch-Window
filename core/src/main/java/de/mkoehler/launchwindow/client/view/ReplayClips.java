@@ -145,11 +145,17 @@ public final class ReplayClips {
     private final List<String> vehicles;
     private final Function<String, Optional<Sidecar>> sidecars;
     private final Map<String, Optional<Sidecar>> cache = new HashMap<>();
+    private final Function<String, String> videos;
 
     private ReplayClips(Rules file, Function<String, Optional<Sidecar>> sidecars) {
+        this(file, sidecars, name -> FOLDER + name + ".webm");
+    }
+
+    private ReplayClips(Rules file, Function<String, Optional<Sidecar>> sidecars, Function<String, String> videos) {
         this.rules = file.rules() == null ? List.of() : List.copyOf(file.rules());
         this.vehicles = file.vehicles() == null ? List.of() : List.copyOf(file.vehicles());
         this.sidecars = sidecars;
+        this.videos = videos;
     }
 
     /**
@@ -197,6 +203,36 @@ public final class ReplayClips {
      * @return the clips
      */
     public static ReplayClips load(Path assets) {
+        return load(assets, null);
+    }
+
+    /**
+     * Reads the clips from the {@code assets} folder, with a clip and its sidecar taken instead from
+     * {@code override} wherever both are there (named as in {@code ui/replay/}): the dev tools'
+     * replayer plays clips not in the repository yet that way (the 3D experiment's,
+     * {@code assets-raw/3d/README.md}). Such a clip's video is an absolute path.
+     *
+     * @param assets   the {@code assets} folder
+     * @param override a folder of clips that win, or {@code null} for none
+     * @return the clips
+     */
+    public static ReplayClips load(Path assets, Path override) {
+        if (override != null) {
+            ReplayClips base = load(assets, null);
+            Function<String, Boolean> replaced = name -> Files.exists(override.resolve(name + ".webm"))
+                && Files.exists(override.resolve(name + ".json"));
+            return new ReplayClips(new Rules(base.rules, base.vehicles), name -> {
+                if (!replaced.apply(name)) {
+                    return base.sidecar(name);
+                }
+                try {
+                    return Optional.of(JSON.readValue(Files.readString(override.resolve(name + ".json")), Sidecar.class));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }, name -> replaced.apply(name) ? override.resolve(name + ".webm").toAbsolutePath().toString()
+                : FOLDER + name + ".webm");
+        }
         try {
             Rules file = JSON.readValue(Files.readString(assets.resolve("content").resolve(FILE)), Rules.class);
             return new ReplayClips(file, name -> {
@@ -433,7 +469,7 @@ public final class ReplayClips {
         float reveal = s.revealAt() == null ? duration : (float) Math.min(s.revealAt(), s.duration());
         List<Cue> cues = s.cues() == null ? List.of() : s.cues().stream()
             .sorted(java.util.Comparator.comparingDouble(Cue::at)).toList();
-        return new Clip(FOLDER + name.get() + "-" + variant + ".webm", null, duration, reveal,
+        return new Clip(videos.apply(name.get() + "-" + variant), null, duration, reveal,
             Boolean.TRUE.equals(s.loop()), true, cues);
     }
 

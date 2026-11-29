@@ -178,7 +178,9 @@ public final class ReplayMonitor extends WidgetGroup {
         video = false;
         if (player != null) {
             try {
-                video = player.load(Gdx.files.internal(clip.video()));
+                // An absolute path is a clip from outside the game (the dev tools' replayer).
+                video = player.load(new java.io.File(clip.video()).isAbsolute()
+                    ? Gdx.files.absolute(clip.video()) : Gdx.files.internal(clip.video()));
                 if (video) {
                     player.setLooping(clip.loop());
                     player.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);

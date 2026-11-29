@@ -45,8 +45,14 @@ import java.util.function.Consumer;
  * and the sounds are read from {@code assets/} before every replay, so a clip rendered a minute ago
  * plays without a restart.
  *
+ * <p>Looks (the 3D experiment, {@code assets-raw/3d/README.md}): given a folder whose subfolders each
+ * hold clips named as in {@code ui/replay/} ({@code clean/}, {@code archival/}, ...), L cycles the
+ * replay between the game's own clips and each look, which wins wherever it has a clip; the window's
+ * title says which plays.</p>
+ *
  * <p>Run it with {@code mvn -pl dev-tools compile exec:exec@replayer} (core installed first), which
- * runs it from {@code assets/}; {@code -Dreplayer.pack=early-era} for the small pack.</p>
+ * runs it from {@code assets/}; {@code -Dreplayer.pack=early-era} for the small pack,
+ * {@code -Dreplayer.looks=O:\\Video\\LaunchWindow\\replay-3d} for the looks.</p>
  *
  * @author Mario Koehler
  */
@@ -61,6 +67,8 @@ public final class MissionReplayer extends LaunchWindowGame {
 
     private final String pack;
     private final Path assets;
+    private final List<Path> looks;
+    private int look;
     private ReplayChooser chooser;
 
     /**
@@ -78,9 +86,41 @@ public final class MissionReplayer extends LaunchWindowGame {
         }
     }
 
-    private MissionReplayer(String pack, Path assets) {
+    private MissionReplayer(String pack, Path assets, List<Path> looks) {
         this.pack = pack;
         this.assets = assets;
+        this.looks = looks;
+    }
+
+    /**
+     * The looks' folders under a root: each subfolder holding at least one clip, by name.
+     *
+     * @param root the root, or blank for none
+     * @return the folders
+     */
+    static List<Path> looks(String root) {
+        if (root == null || root.isBlank() || !Files.isDirectory(Path.of(root))) {
+            return List.of();
+        }
+        try (var dirs = Files.list(Path.of(root))) {
+            return dirs.filter(Files::isDirectory).filter(dir -> {
+                try (var files = Files.list(dir)) {
+                    return files.anyMatch(file -> file.toString().endsWith(".webm"));
+                } catch (java.io.IOException e) {
+                    return false;
+                }
+            }).sorted().toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private Path lookFolder() {
+        return look == 0 ? null : looks.get(look - 1);
+    }
+
+    private String lookName() {
+        return look == 0 ? "the game's clips" : looks.get(look - 1).getFileName().toString();
     }
 
     /**
@@ -110,12 +150,13 @@ public final class MissionReplayer extends LaunchWindowGame {
 
     private static void launch(String[] args) {
         String pack = args.length > 0 && !args[0].isBlank() ? args[0] : "standard";
+        List<Path> looks = looks(args.length > 1 ? args[1] : null);
         Path assets = findAssets();
         Lwjgl3ApplicationConfiguration configuration = new Lwjgl3ApplicationConfiguration();
         configuration.setTitle("Launch Window · Mission replayer");
         configuration.useVsync(true);
         configuration.setWindowedMode(1600, 900);
-        new Lwjgl3Application(new MissionReplayer(pack, assets), configuration);
+        new Lwjgl3Application(new MissionReplayer(pack, assets, looks), configuration);
     }
 
     private static Path findAssets() {
@@ -226,7 +267,9 @@ public final class MissionReplayer extends LaunchWindowGame {
      */
     void play(Choice choice, int step) {
         chooser.remember(choice);
-        ReplayClips.setStandard(ReplayClips.load(assets));
+        ReplayClips.setStandard(ReplayClips.load(assets, lookFolder()));
+        Gdx.graphics.setTitle("Launch Window · Mission replayer · " + lookName()
+            + (looks.isEmpty() ? "" : " (L: next look)"));
         ReplaySounds.setStandard(ReplaySounds.load(assets));
         TurnReport report = ReviewReport.build(session().catalog(), choice.config(), choice.season(),
             choice.outcome(), choice.target());
@@ -243,6 +286,11 @@ public final class MissionReplayer extends LaunchWindowGame {
                 }
                 if (keycode == Input.Keys.R) {
                     Gdx.app.postRunnable(() -> play(choice, 0));
+                    return true;
+                }
+                if (keycode == Input.Keys.L && !looks.isEmpty()) {
+                    look = (look + 1) % (looks.size() + 1);
+                    Gdx.app.postRunnable(() -> play(choice, replay.step()));
                     return true;
                 }
                 if (keycode == Input.Keys.ESCAPE) {

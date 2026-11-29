@@ -19,6 +19,7 @@
   <properties>
     <mainClass>de.mkoehler.launchwindow.devtools.DevClient</mainClass>
     <replayer.pack>standard</replayer.pack>
+    <replayer.looks></replayer.looks>
   </properties>
 
   <dependencies>
@@ -84,7 +85,7 @@
                  never on this module's classpath, where the bots would pick up the decisions and
                  stories (Decisions.standard()):
                  mvn -pl dev-tools compile exec:exec@replayer (-Dreplayer.pack=early-era for the
-                 small pack). -->
+                 small pack; -Dreplayer.looks=<folder> for the 3D experiment's looks, L in the replay). -->
             <id>replayer</id>
             <configuration>
               <executable>java</executable>
@@ -95,6 +96,7 @@
                 <classpath/>
                 <argument>de.mkoehler.launchwindow.devtools.replay.MissionReplayer</argument>
                 <argument>${replayer.pack}</argument>
+                <argument>${replayer.looks}</argument>
               </arguments>
             </configuration>
           </execution>

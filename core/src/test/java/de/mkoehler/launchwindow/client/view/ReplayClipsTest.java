@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.mkoehler.launchwindow.rules.MissionStepOutcome;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -212,5 +213,27 @@ class ReplayClipsTest {
             ids.add("02-" + rule.after());
         }
         return ids;
+    }
+
+    /**
+     * An override folder's clip wins where both its video and its sidecar are there, as an absolute
+     * path with the override's timing; a video without its sidecar is ignored, and every other clip
+     * stays the game's own.
+     */
+    @Test
+    void anOverrideFolderWinsWhereItHasAClip(@TempDir Path looks) throws IOException {
+        Files.writeString(looks.resolve("launch-success.webm"), "");
+        Files.writeString(looks.resolve("launch-success.json"), "{\"duration\": 9.5, \"revealAt\": 4.0}");
+        Files.writeString(looks.resolve("launch-glitch.webm"), "");
+        ReplayClips clips = ReplayClips.load(ASSETS, looks);
+
+        ReplayClips.Clip success = clips.clipFor("03-launch", List.of(), null, MissionStepOutcome.SUCCESSFUL);
+        assertEquals(looks.resolve("launch-success.webm").toAbsolutePath().toString(), success.video());
+        assertEquals(9.5f, success.duration());
+        assertEquals(4.0f, success.revealAt());
+
+        ReplayClips.Clip glitch = clips.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH);
+        assertEquals(ReplayClips.FOLDER + "launch-glitch.webm", glitch.video());
+        assertEquals(CLIPS.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH), glitch);
     }
 }

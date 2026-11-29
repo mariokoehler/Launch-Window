@@ -56,7 +56,7 @@ def _emission_cone(name, profile, col, parent, colors, strength, fade_from, leng
     fade.interpolation_type = "SMOOTHSTEP"
     nt.links.new(t.outputs[0], fade.inputs["Value"])
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.6
+    lw.inputs["Blend"].default_value = 0.25
     rim = nt.nodes.new("ShaderNodeMath")
     rim.operation = "SUBTRACT"
     rim.inputs[0].default_value = 1.0
@@ -97,13 +97,13 @@ def flame(parent, col, nozzle_r=0.32, length=9.0, name="flame"):
     core = [(0.0, 0.01), (nozzle_r * 0.85, 0.0), (nozzle_r * 0.8, -length * 0.12),
             (nozzle_r * 0.5, -length * 0.3), (0.0, -length * 0.42)]
     o = _emission_cone(f"{name}-outer", outer, col, parent,
-                       [(1.0, 0.55, 0.18), (1.0, 0.32, 0.05), (0.8, 0.14, 0.02)],
-                       strength=6.0, fade_from=0.15, length=length, noise=0.7)
+                       [(1.0, 0.58, 0.1), (1.0, 0.34, 0.02), (0.85, 0.16, 0.0)],
+                       strength=4.0, fade_from=0.45, length=length, noise=0.35)
     # Bright enough to read as white-hot, not so bright the view transform bleaches the orange
     # round it.
     c = _emission_cone(f"{name}-core", core, col, parent,
-                       [(1.0, 0.9, 0.65), (1.0, 0.6, 0.22)],
-                       strength=14.0, fade_from=0.3, length=length * 0.42)
+                       [(1.0, 0.72, 0.25), (1.0, 0.45, 0.06)],
+                       strength=9.0, fade_from=0.5, length=length * 0.42)
     return o, c
 
 

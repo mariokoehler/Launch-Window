@@ -1,0 +1,70 @@
+"""Rendered frames to the game's clip size, in both looks, with the sidecar beside each.
+
+    python assets-raw/3d/scripts/publish_clip.py <clip>-<variant> [--kbps 800]
+
+Reads O:\\Video\\LaunchWindow\\replay-3d\\frames\\<clip>-<variant>\\*.png (1920 x 1080), writes
+  replay-3d\\clean\\<clip>-<variant>.webm     scaled to 960 x 540
+  replay-3d\\archival\\<clip>-<variant>.webm  graded (grade_archival.py, no grain), then scaled
+as VP9 at the game's 800 kbps, 30 fps, and copies the game's sidecar (assets/ui/replay/<name>.json:
+length, reveal, sound cues) beside each, so the replayer plays them with the game's timing and
+sounds. The rendered clip must be exactly the sidecar's length; it says so if not.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from grade_archival import grade  # noqa: E402
+
+ROOT = Path(r"O:\Video\LaunchWindow\replay-3d")
+REPO = Path(__file__).resolve().parents[3]
+SIZE = (960, 540)
+FPS = 30
+
+
+def encode(frames, out, kbps):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
+                    "-i", str(frames / "%04d.png"), "-an", "-c:v", "libvpx-vp9", "-b:v", f"{kbps}k",
+                    "-pix_fmt", "yuv420p", str(out)], check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("name")
+    ap.add_argument("--kbps", type=int, default=800)
+    args = ap.parse_args()
+    src = ROOT / "frames" / args.name
+    frames = sorted(src.glob("*.png"))
+    if not frames:
+        sys.exit(f"no frames in {src}")
+    sidecar = REPO / "assets" / "ui" / "replay" / f"{args.name}.json"
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    length = (len(frames) - 1) / FPS
+    if abs(length - meta["duration"]) > 0.5 / FPS:
+        print(f"warning: {len(frames)} frames make {length:.3f} s, the sidecar says {meta['duration']}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for look in ("clean", "archival"):
+            d = tmp / look
+            d.mkdir()
+            for i, f in enumerate(frames):
+                im = Image.open(f).convert("RGB")
+                if look == "archival":
+                    im = grade(im, i, grain=False)
+                im.resize(SIZE, Image.LANCZOS).save(d / f"{i:04d}.png")
+            out = ROOT / look / f"{args.name}.webm"
+            encode(d, out, args.kbps)
+            shutil.copyfile(sidecar, out.with_suffix(".json"))
+            print(f"{look}: {out} ({out.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()
