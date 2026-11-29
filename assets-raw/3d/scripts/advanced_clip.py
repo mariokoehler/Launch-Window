@@ -41,8 +41,8 @@ REVEAL = {"success": 2.6, "glitch": 3.6, "failure": 3.8}
 ALTITUDE = 3.6e5
 LIMB = -math.degrees(math.acos(earth.R / (earth.R + ALTITUDE)))     # the horizon's dip, degrees
 TUMBLE = 0.45            # the flat spin, turns a second
-AZIMUTH = math.radians(12)
-SUN_AT = 3.0e6           # metres: where the disc is drawn, beyond the horizon point  # where the sun comes up, round from the camera's line
+AZIMUTH = math.radians(12)  # where the sun comes up, round from the camera's line
+SUN_AT = 3.0e6           # metres: where the disc is drawn, beyond the horizon point
 
 launch_clip.VOLUME_RANGE = (0.5, 120.0)
 
