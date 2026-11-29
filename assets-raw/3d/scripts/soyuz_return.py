@@ -208,8 +208,8 @@ def build_splash(variant, n, shot):
         sc.frame_set(f)
         at = rv.matrix_world.translation.copy()
         if shot == "high":
-            loc = Vector((30.0, -60.0, _fall(variant, t) + 4.0))
-            aim = at + Vector((0, 0, 9.0 * smooth((t - MAIN) / 0.8)))
+            loc = Vector((30.0, -60.0, _fall(variant, t) + 36.0))      # down past the horizon (the sea's edge out of frame)
+            aim = at + Vector((0, 0, 10.0 * smooth((t - MAIN) / 0.8)))
         else:
             loc = Vector((22.0, -50.0, 5.0))
             aim = Vector((0.0, 0.0, max(at.z, 0.0) * 0.5 + 4.0))

@@ -496,6 +496,9 @@ def build_descent(variant, n, shot):
         main_root.keyframe_insert("location", frame=f)
         main_root.keyframe_insert("rotation_euler", frame=f)
         main.keyframe_insert("scale", frame=f)
+        lines = bpy.data.objects["main-lines"]                  # the rigging meets the canopy's hem as it fills or collapses
+        lines.scale = (main.scale.x, main.scale.y, 1.0)
+        lines.keyframe_insert("scale", frame=f)
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = not main_on
             obj.keyframe_insert("hide_render", frame=f)
@@ -533,11 +536,12 @@ def build_descent(variant, n, shot):
         target = rv.matrix_world.translation.copy()
         if shot == "high":
             hold = target if not (variant == "success" and t > CATCH) else None
-            loc = Vector((14.0, -30.0, 0.0)) + Vector((0, 0, _fall(variant, min(t, CATCH if variant == "success" else t)) + 6.0))
+            # looking down past the horizon: the sea's edge (the far clip) stays out of the frame
+            loc = Vector((14.0, -30.0, 0.0)) + Vector((0, 0, _fall(variant, min(t, CATCH if variant == "success" else t)) + 20.0))
             if hold is None:
-                aim = target + Vector((-6.0, 0, 4.0))
+                aim = target + Vector((-6.0, 0, 3.0))
             else:
-                aim = target + Vector((0, 0, 4.0))
+                aim = target + Vector((0, 0, 3.0))
         else:
             loc = Vector((10.0, -26.0, 3.0))
             aim = Vector((0.0, 0.0, max(target.z, 0.0) * 0.6 + 2.0))
