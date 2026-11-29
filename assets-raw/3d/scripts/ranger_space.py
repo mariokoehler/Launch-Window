@@ -1,0 +1,567 @@
+"""Ranger from the climb to the Moon (`ranger-ascent`, `-deployment`, `-tpi`, `-trans-lunar-coast`,
+`-lunar-approach`, `-lunar-impact`), three variants each, as frames, timed to the drawn clips' sidecars
+(their cues kept as they are). (shots/ranger-3.md, steps 4-9)
+
+    blender -b --python assets-raw/3d/scripts/ranger_<ascent|deploy|tpi|coast|approach|impact>.py -- <variant> [first last] [--still t]
+    blender -b --python assets-raw/3d/scripts/ranger_space.py -- --sidecars
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ascent_clip  # noqa: E402
+import atlas  # noqa: E402
+import atlas_fx  # noqa: E402
+import biosat_return  # noqa: E402
+import common  # noqa: E402
+import earth  # noqa: E402
+import exhaust  # noqa: E402
+import launch_clip  # noqa: E402
+import lc12  # noqa: E402
+import lunar_ground  # noqa: E402
+import moon  # noqa: E402
+import puffs  # noqa: E402
+import ranger  # noqa: E402
+import space_fx  # noqa: E402
+import sputnik_ascent  # noqa: E402
+import style_tests  # noqa: E402
+import vostok_flight  # noqa: E402
+
+FPS = 30
+CLIPS = biosat_return.CLIPS
+REPLAY = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay"
+SUN = Vector((0.35, -0.5, 0.78))
+MOON_SCALE = 0.05
+smooth = launch_clip.smooth
+keyed, cam_keys, fresh, blur = vostok_flight.keyed, vostok_flight.cam_keys, biosat_return.fresh, vostok_flight.blur
+
+
+def drawn(clip, v):
+    return json.loads((REPLAY / f"{clip}-{v}.json").read_text(encoding="utf-8"))
+
+
+def D(clip):
+    return {v: drawn(clip, v)["duration"] for v in ("success", "glitch", "failure")}
+
+
+def space(altitude, over, clouds=0.7):
+    globe = earth.build(common.collection("orbit"), SUN, altitude=altitude, clouds=clouds, over=over)
+    style_tests.render_settings(samples=24)
+    bpy.context.scene.view_settings.exposure = -0.3
+    return globe, bpy.data.objects["earth-atmosphere"]
+
+
+def black_space(sun_elev=25, sun_rot=210):
+    sc = bpy.context.scene
+    style_tests.render_settings(samples=24)
+    style_tests.clear_lights()
+    earth.sky()
+    style_tests.sun(elevation=sun_elev, rotation=sun_rot, strength=4.0)
+    sc.view_settings.exposure = -0.3
+
+
+def key_flame(e, f, k, width=1.0):
+    e.scale = (width, width, max(k, 0.001))
+    e.keyframe_insert("scale", frame=f)
+    for c in e.children:
+        c.hide_render = k < 0.01
+        c.keyframe_insert("hide_render", frame=f)
+
+
+def unparent(o):
+    bpy.context.view_layer.update()
+    m = o.matrix_world.copy()
+    o.parent = None
+    o.matrix_world = m
+    return m
+
+
+def constant(*owners):
+    for owner in owners:
+        for fc in puffs._fcurves(owner):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
+
+
+# --- ascent ---------------------------------------------------------------------------------------
+
+A_CUT, A_STAGE, A_BREAK, A_DRIFT = 2.6, 2.9, 3.4, 3.2
+A_AXIS = Vector((math.cos(math.radians(30)), 0.0, math.sin(math.radians(30))))
+
+
+def build_ascent(variant, n, shot):
+    fresh()
+    sc = bpy.context.scene
+    excol = common.collection("exhaust")
+    pcol = common.collection("puffs")
+    if shot == "ground":
+        launch_clip.VOLUME_RANGE = (25.0, 140.0)
+        lc12.build(common.collection("lc12"))
+        root = atlas.build(common.collection("atlas"))
+        style_tests.look_clean()
+        o = bpy.data.objects.get("lox-vent")
+        if o:
+            bpy.data.objects.remove(o, do_unlink=True)
+        cam = style_tests.camera(location=tuple(ascent_clip.GROUND_CAM), target=tuple(ascent_clip.path(0)), lens=400)
+        cam.data.clip_end = 40000
+        main, small = atlas_fx.flames(excol)
+        for e in main:
+            e.scale = (1.6, 1.6, 1.0)
+        for f in range(n + 1):
+            t = f / FPS
+            at = ascent_clip.path(t)
+            root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(ascent_clip.pitch(t), 4, "Y")
+            root.keyframe_insert("location", frame=f)
+            root.keyframe_insert("rotation_euler", frame=f)
+            lag = ascent_clip.path(max(0.0, t - 0.15)) + Vector((0, 0, 16))
+            cam.rotation_euler = (lag - ascent_clip.GROUND_CAM).to_track_quat("-Z", "Y").to_euler()
+            cam.keyframe_insert("rotation_euler", frame=f)
+        ascent_clip.trail(excol, n)
+        sc.render.use_motion_blur = True
+        return
+    launch_clip.VOLUME_RANGE = (1.0, 300.0)
+    root = atlas.build(common.collection("atlas"))
+    space(8.0e4, (27.0, -70.0))
+    cam = style_tests.camera(location=(-10.0, -52.0, 10.0), target=(6.0, 0, 3.0), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7       # (made after the Earth: earth.build's range missed it)
+    rest = Matrix.Translation(-A_AXIS * 12.0) @ sputnik_ascent.upright(A_AXIS)
+    root.matrix_world = rest
+    bpy.context.view_layer.update()
+    main, small = atlas_fx.flames(excol)
+    sus, boost = main[0], main[1:]
+    bst = bpy.data.objects["atlas-boosters"]
+    bst.rotation_mode = "QUATERNION"
+    staged = variant != "failure"
+    tumble = Vector((0.3, 1.0, 0.2)).normalized()
+    for f in range(n + 1):
+        t = f / FPS
+        dead = variant == "failure" and t >= A_BREAK
+        key_flame(sus, f, 0.0 if dead else 1.0 + 0.05 * math.sin(f * 2.9), 2.2)
+        for e in small:
+            key_flame(e, f, 0.0 if dead else 1.0, 2.0)
+        kb = 1.0 if t < A_STAGE - 0.1 else max(0.0, (A_STAGE + 0.02 - t) / 0.12)
+        for e in boost:
+            key_flame(e, f, kb, 2.4)
+        u = max(0.0, t - A_STAGE) if staged else 0.0
+        bst.matrix_basis = Matrix.Translation((0, 0, -0.5 * 9.0 * u * u)) @ Quaternion(tumble, math.radians(14) * u).to_matrix().to_4x4()
+        bst.keyframe_insert("location", frame=f)
+        bst.keyframe_insert("rotation_quaternion", frame=f)
+        if variant == "glitch":
+            ang = math.radians(7) * smooth((t - A_DRIFT) / 0.7) * (1 - smooth((t - 4.6) / 1.2))
+            root.matrix_world = rest @ Matrix.Translation((0, 0, atlas.CG)) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((0, 0, -atlas.CG))
+        else:
+            root.matrix_world = rest
+        root.keyframe_insert("location", frame=f)
+        root.keyframe_insert("rotation_euler", frame=f)
+    space_fx.gas(pcol, "staging", rest @ Vector((0, 0, 2.0)), int(round(A_STAGE * FPS)), n, count=10, reach=4.0, size=0.9, opacity=0.35)
+    if variant == "failure":
+        meshes = [o for o in root.children_recursive if o.type == "MESH"]
+        groups = {"boosters": [o for o in meshes if o.name.startswith("atlas-booster")],
+                  "core": [o for o in meshes if o.name.startswith("atlas-core") or o.name.startswith("atlas-sustainer")
+                           or o.name.startswith("atlas-vernier")],
+                  "top": [o for o in meshes if o.name.startswith("atlas-agena") or o.name.startswith("atlas-shroud")
+                          or o.name.startswith("atlas-adapter")]}
+        space_fx.break_apart(groups, rest @ Vector((0, 0, 6.0)), int(round(A_BREAK * FPS)), n, excol, pcol, speed=(4.0, 9.0), flash=0.6)
+    for f in range(n + 1):
+        t = f / FPS
+        u = smooth((t - A_CUT) / (D("ranger-ascent")[variant] - A_CUT))
+        cam_keys(cam, f, Vector((-10.0, -52.0, 10.0)) + Vector((5.0, 4.0, 1.5)) * u, Vector((6.0, 0, 3.0)) + Vector((2.0, 0, 1.0)) * u)
+    constant(cam, cam.data)
+    sc.render.use_motion_blur = True
+
+
+# --- deployment: the Agena off the Atlas, the shroud off ---------------------------------------------
+
+DP_SEP, DP_SHROUD, DP_LATE, DP_HIT = 1.0, 1.6, 2.3, 2.3
+
+
+def stack(with_ranger=True, boosters=False):
+    """The Atlas's core (or none) with the Agena and shroud, along +X, the adapter's top near the origin."""
+    root = atlas.build(common.collection("atlas"))
+    if with_ranger:
+        r = ranger.build(common.collection("ranger"), bpy.data.objects["atlas-payload"])
+        ranger.set_open(0.0, 0.0)
+    if not boosters:
+        for o in list(bpy.data.objects):
+            if o.name.startswith("atlas-boosters") or o.name.startswith("atlas-booster"):
+                bpy.data.objects.remove(o, do_unlink=True)
+    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -atlas.ADAPTER[1]))
+    bpy.context.view_layer.update()
+    return root
+
+
+def build_deploy(variant, n):
+    fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    globe, air = space(1.8e5, (25.0, -50.0))
+    biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    root = stack()
+    cam = style_tests.camera(location=(1.0, -16.0, 3.0), target=(1.0, 0, 0.0), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7
+    core = bpy.data.objects["atlas-core"]
+    ag = bpy.data.objects["atlas-agena"]
+    a0 = unparent(ag)
+    c0 = core.matrix_world.copy()
+    halves = [bpy.data.objects["atlas-shroud-a"], bpy.data.objects["atlas-shroud-b"]]
+    pcol = common.collection("puffs")
+    tumble = Vector((0.2, 1.0, 0.3)).normalized()
+    hit = variant == "failure"
+    for f in range(n + 1):
+        t = f / FPS
+        u = max(0.0, t - DP_SEP)
+        back = -0.5 * u - 0.15 * u * u
+        spin = math.radians(9) * u
+        if hit:
+            # its retro rockets don't fire: the spent Atlas, still thrusting a little, catches the Agena's tail
+            uh = DP_HIT - DP_SEP
+            back = 0.35 * u * u / uh if t < DP_HIT else 0.35 * uh - 0.3 * (t - DP_HIT)
+            spin = math.radians(2) * u + (math.radians(25) * (t - DP_HIT) if t > DP_HIT else 0.0)
+        pivot = Vector((-10.0, 0, 0))                    # about its middle
+        cm = Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4() \
+            @ Matrix.Translation(-pivot) @ c0
+        keyed(core, f, cm)
+        am = Matrix.Translation((0.35 * u, 0, 0)) @ a0
+        if hit and t >= DP_HIT:
+            uh = t - DP_HIT
+            p = a0.translation + Vector((0.35 * u + 3.0, 0, 0))
+            am = Matrix.Translation((0.35 * u + 0.4 * uh, 0.25 * uh, 0.3 * uh)) @ Matrix.Translation(p) \
+                @ Quaternion(Vector((0.1, 0.4, 1.0)).normalized(), math.radians(35) * uh).to_matrix().to_4x4() \
+                @ Matrix.Translation(-p) @ a0
+        keyed(ag, f, am)
+    # the shroud's halves: hinged open and away (late in the glitch: one hangs on)
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    for k, h in enumerate(halves):
+        h0 = h.matrix_local.copy()
+        when = DP_SHROUD if variant != "glitch" else (DP_SHROUD + 0.2 if k == 0 else DP_LATE)
+        side = 1 if k == 0 else -1
+        h.rotation_mode = "QUATERNION"
+        for f in range(n + 1):
+            t = f / FPS
+            u = max(0.0, t - when)
+            lm = Matrix.Translation((side * (0.8 * u + 0.6 * u * u), 0, 0.3 * u)) @ Matrix.Translation((0, 0, atlas.SHROUD[0])) \
+                @ Matrix.Rotation(side * math.radians(70) * min(1.0, u / 0.8) + side * math.radians(25) * u, 4, "Y") \
+                @ Matrix.Translation((0, 0, -atlas.SHROUD[0])) @ h0
+            h.matrix_basis = lm
+            h.keyframe_insert("location", frame=f)
+            h.keyframe_insert("rotation_quaternion", frame=f)
+    sep_at = (Matrix.Rotation(math.radians(90), 4, "Y") @ Vector((0, 0, 0)))
+    space_fx.gas(pcol, "sep", sep_at, int(round(DP_SEP * FPS)), n, count=10, reach=1.6, size=0.35)
+    if variant == "failure":
+        space_fx.gas(pcol, "knock", sep_at + Vector((1.2, 0, 0)), int(round(DP_HIT * FPS)), n, count=8, reach=1.2, size=0.3, seed=7)
+    for f in range(n + 1):
+        t = f / FPS
+        u = smooth((t - 0.5) / 5.0)
+        cam_keys(cam, f, Vector((1.0, -16.0, 3.0)).lerp(Vector((5.0, -19.0, 4.5)), u), Vector((1.0, 0, 0.0)).lerp(Vector((4.0, 0, 0.2)), u))
+    blur()
+
+
+# --- TPI: the Agena's second burn, the Ranger let go ---------------------------------------------------
+
+TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.0, 2.9, 3.8, 4.4, 4.9
+
+
+def build_tpi(variant, n):
+    fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    globe, air = space(1.9e5, (10.0, -20.0))
+    biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    root = stack()
+    for o in list(bpy.data.objects):
+        if (o.name.startswith("atlas-core") or o.name.startswith("atlas-sustainer") or o.name.startswith("atlas-vernier")
+                or o.name.startswith("atlas-adapter") or o.name.startswith("atlas-shroud")) and o.type == "MESH":
+            bpy.data.objects.remove(o, do_unlink=True)
+    cam = style_tests.camera(location=(0.5, -14.0, 3.0), target=(4.5, 0, 0.0), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7
+    excol = common.collection("exhaust")
+    pcol = common.collection("puffs")
+    ch = bpy.data.objects["atlas-agena-chamber"]
+    e = common.empty("agena-exit", excol, ch, (0, 0, 0))
+    exhaust.flame(e, excol, nozzle_r=0.42, length=5.0, name="agena-flame")
+    fired = variant != "failure"
+    end = TP_SHORT if variant == "glitch" else TP_END
+    r0 = root.matrix_world.copy()
+    bpy.context.view_layer.update()
+    base = (globe.matrix_world.copy(), air.matrix_world.copy())
+    for f in range(n + 1):
+        t = f / FPS
+        on = fired and TP_FIRE <= t < end
+        key_flame(e, f, (min(1.0, (t - TP_FIRE) / 0.1) * (1 + 0.05 * math.sin(f * 3.3))) if on else 0.0, 1.8)
+        b = max(0.0, min(t, end) - TP_FIRE) if fired else 0.0
+        push = 0.5 * 2.5 * b * b + (2.5 * (end - TP_FIRE) * max(0.0, t - end) if fired and t > end else 0.0)
+        keyed(root, f, Matrix.Translation((push * 0.3, 0, 0)) @ r0)
+        earth.key_moved(globe, air, Vector((0, 0, -1.6e4 * b * b)), f, base)
+    rg = bpy.data.objects["ranger"]
+    if variant != "failure":
+        # let go after the burn: springs push it ahead of the Agena, which coasts on at the burn's speed
+        sc = bpy.context.scene
+        sc.frame_set(0)
+        rel = r0.inverted() @ unparent(rg)
+        v_stack = 0.3 * 2.5 * (end - TP_FIRE)
+        fl = int(round(TP_LET * FPS))
+        let_m = None
+        for f in range(n + 1):
+            t = f / FPS
+            sc.frame_set(f)
+            if f < fl:
+                m = root.matrix_world @ rel
+                let_m = m
+            else:
+                m = Matrix.Translation(((v_stack + 1.2) * (t - (fl - 1) / FPS), 0, 0)) @ let_m
+            keyed(rg, f, m)
+        for p in ranger.panels():
+            for f in range(n + 1):
+                p.rotation_euler.y = ranger.OPEN * smooth((f / FPS - TP_OPEN) / 1.2)
+                p.keyframe_insert("rotation_euler", frame=f)
+        space_fx.gas(pcol, "let", let_m.translation, fl, n, count=6, reach=0.6, size=0.12)
+    x0 = r0.translation.x
+    for f in range(n + 1):
+        bpy.context.scene.frame_set(f)
+        dx = root.matrix_world.translation.x - x0
+        cam_keys(cam, f, Vector((0.5 + dx * 0.9, -14.0, 3.0)), Vector((4.5 + dx * 0.95 + 1.5 * smooth((f / FPS - TP_LET) / 1.5), 0, 0.0)))
+    blur()
+
+
+# --- the coast out, the approach, the impact ------------------------------------------------------------
+
+JETS = 3.033
+FORK = 2.9
+
+
+def lone_ranger(col, along=Vector((1, 0, 0))):
+    r = ranger.build(col)
+    ranger.set_open(1.0, 1.0)
+    r.matrix_world = Vector((0, 0, 1)).rotation_difference(along).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+    return r
+
+
+def attitude(variant, t, kind):
+    """Off its line after FORK: brought back by the jets (glitch), or not (failure)."""
+    if variant == "success" or t < FORK:
+        return 0.0
+    ang = math.radians(20) * smooth((t - FORK) / 0.8)
+    if variant == "glitch":
+        ang *= 1 - smooth((t - JETS - 0.3) / 1.0)
+    return ang
+
+
+def build_coast(variant, n):
+    fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    cam = style_tests.camera(location=(3.0, -5.0, 9.0), target=(0.6, 0.3, -3.0), lens=30)
+    globe, air = space(1.4e7, (5.0, -60.0))
+    cam.data.clip_start, cam.data.clip_end = 0.3, 1.0e5
+    rg = lone_ranger(common.collection("ranger"))
+    r0 = rg.matrix_world.copy()
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        a = attitude(variant, t, "coast")
+        keyed(rg, f, Matrix.Rotation(a, 4, Vector((0.3, 0.4, 1.0)).normalized()) @ Matrix.Rotation(math.radians(3) * t, 4, "X") @ r0)
+    if variant != "success":
+        vostok_flight.jets(pcol, "jet", Vector((1.0, 0.8, 0.4)), int(round(JETS * FPS)), n, Vector((0, 1, 0)), 41)
+    bpy.context.view_layer.update()
+    base = (globe.matrix_world.copy(), air.matrix_world.copy())
+    for f in range(n + 1):
+        earth.key_moved(globe, air, base[0].translation * (0.04 * f / FPS), f, base)
+        t = f / FPS
+        cam_keys(cam, f, Vector((3.0, -5.0, 9.0)) + Vector((0.04, -0.05, 0.03)) * t, Vector((0.6, 0.3, -3.0)))
+    blur()
+
+
+def build_approach(variant, n):
+    """Behind the Ranger, the Moon ahead growing (drawn at a twentieth of its distance and size)."""
+    fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    black_space(sun_elev=15, sun_rot=300)
+    cam = style_tests.camera(location=(-12.0, -5.0, 2.5), target=(10.0, 0.0, 0.0), lens=35)
+    cam.data.clip_start, cam.data.clip_end = 0.3, 5.0e6
+    dist0, dist1 = 2.2e7 * MOON_SCALE, 1.2e7 * MOON_SCALE
+    m = moon.build(common.collection("moona"), Vector((dist0, 0, 0)), Vector((-1, 0, 0)), turn=-10.0)
+    m.scale = (MOON_SCALE,) * 3
+    bpy.context.view_layer.update()
+    base = m.matrix_world.copy()
+    rg = lone_ranger(common.collection("ranger"))
+    r0 = rg.matrix_world.copy()
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        d = dist0 + (dist1 - dist0) * (t / 6.0)
+        slide = Vector((0, 0, 0))
+        if variant == "failure" and t > FORK:
+            slide = Vector((0, d * 0.25 * smooth((t - FORK) / 2.5), d * 0.06 * smooth((t - FORK) / 2.5)))
+        if variant == "glitch" and t > FORK:
+            slide = Vector((0, d * 0.08 * smooth((t - FORK) / 0.6) * (1 - smooth((t - JETS - 0.3) / 1.0)), 0))
+        m.matrix_world = Matrix.Translation(Vector((d, 0, 0)) - base.translation + slide) @ base
+        m.keyframe_insert("location", frame=f)
+        a = attitude(variant, t, "approach")
+        keyed(rg, f, Matrix.Rotation(a * 0.5, 4, "Z") @ r0)
+    if variant != "success":
+        vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)), int(round(JETS * FPS)), n, Vector((0, 1, 0)), 43)
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, Vector((-12.0, -5.0, 2.5)) + Vector((0.1, 0.05, 0.0)) * t, Vector((10.0, 0.0, 0.0)))
+    blur()
+
+
+IMPACT = 4.033
+DIVE = Vector((0.0, math.cos(math.radians(60)), -math.sin(math.radians(60))))
+SPEED = 1500.0
+
+
+def build_impact(variant, n):
+    fresh()
+    sc = bpy.context.scene
+    launch_clip.VOLUME_RANGE = (1.0, 2000.0)
+    if variant == "failure":
+        return build_miss(n)
+    black_space(sun_elev=22, sun_rot=120)
+    ground = lunar_ground.build(common.collection("ground"))
+    h0 = lunar_ground.height(0.0, 0.0)
+    hit = Vector((0.0, 0.0, h0))
+    cam = style_tests.camera(location=(0, -800, 2000), target=(0, 0, 0), lens=32)
+    cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e5
+    rg = lone_ranger(common.collection("ranger"), along=DIVE)
+    r0 = rg.matrix_world.copy()
+    pcol = common.collection("puffs")
+    fi = int(round(IMPACT * FPS))
+    bend = Vector((0.0, 0.0, 0.0))
+    for f in range(n + 1):
+        t = f / FPS
+        s = SPEED * (IMPACT - t)                                    # metres to go
+        at = hit - DIVE * s
+        if variant == "glitch" and t < JETS:
+            at += Vector((60.0, 0, 0)) * (JETS - t) / JETS         # the last correction takes out a sideways drift
+        keyed(rg, f, Matrix.Translation(at) @ r0)
+        rg.hide_render = f >= fi
+        rg.keyframe_insert("hide_render", frame=f)
+        for c in rg.children_recursive:
+            c.hide_render = f >= fi
+            c.keyframe_insert("hide_render", frame=f)
+        # the camera: 30 m behind, then braking (3 to 4 s) to watch from about 800 m back along the path
+        u = min(max(t - 3.0, 0.0), 1.0)
+        cam_s = (SPEED * t - 30.0) if t < 3.0 else SPEED * 3.0 - 30.0 + SPEED * (u - u * u / 2.0)
+        back = SPEED * IMPACT - cam_s - s
+        cpos = hit - DIVE * (s + back) + Vector((0, 0, 6.0)) + Vector((-8.0, 0, 0))
+        aim = at if t < IMPACT else hit
+        cam.location = cpos
+        cam.rotation_euler = (aim - cpos).to_track_quat("-Z", "Y").to_euler()
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+    if variant == "glitch":
+        vostok_flight.jets(pcol, "jet", hit - DIVE * SPEED * (IMPACT - JETS) + Vector((1.5, 0, 0)), int(round(JETS * FPS)), n,
+                           Vector((1, 0, 0)), 47)
+    # the impact: a flash, then a fan of dust thrown out on straight lines and falling back (no air)
+    flash = puffs.material("puff-flash", density=4.0, white=(1.0, 0.95, 0.85), dark=(0.6, 0.55, 0.5), heat=12.0, heat_color=(1.0, 0.9, 0.7))
+    dust = puffs.material("puff-dust", density=1.4, white=(0.1, 0.095, 0.09), dark=(0.05, 0.048, 0.045), noise_scale=2.0)
+    rnd = random.Random(11)
+    for j in range(10):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.2, 1.0))).normalized()
+        puffs.emit(pcol, flash, f"flash-{j}", fi, range(fi, n + 1),
+                   lambda age, d=d: hit + d * (40.0 * (1 - math.exp(-age / 0.08))),
+                   lambda age: 6.0 + 30.0 * math.sqrt(min(age, 0.4) / 0.4),
+                   lambda age: max(0.0, 1.0 - age / 0.45), None, lambda age: max(0.0, 1.0 - age / 0.3))
+    for j in range(160):                     # the ejecta: a thin cone curtain of fine grains, falling back on straight paths
+        a = rnd.uniform(0, 2 * math.pi)
+        el = math.radians(rnd.uniform(35, 60))
+        v = rnd.uniform(25.0, 110.0)
+        d = Vector((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el)))
+        puffs.emit(pcol, dust, f"dust-{j}", fi, range(fi, n + 1),
+                   lambda age, d=d, v=v: hit + d * v * age + Vector((0, 0, -0.81 * age * age)),
+                   lambda age, v=v: 1.5 + 0.08 * v * age,
+                   lambda age: min(1.0, age / 0.05) * max(0.0, 0.4 * (1 - age / 2.2)))
+    light = bpy.data.lights.new("impact-light", "POINT")
+    light.color = (1.0, 0.92, 0.8)
+    lo = bpy.data.objects.new("impact-light", light)
+    common.collection("puffs", clear=False).objects.link(lo)
+    lo.location = hit + Vector((0, 0, 30.0))
+    for f in range(n + 1):
+        u = (f - fi) / FPS
+        light.energy = 0.0 if u < 0 else 6.0e7 * math.exp(-u / 0.1)
+        light.keyframe_insert("energy", frame=f)
+    sc.render.use_motion_blur = True
+    sc.render.motion_blur_shutter = 0.3
+
+
+def build_miss(n):
+    """Ranger 3: the Moon slides past, too far off to hit."""
+    black_space(sun_elev=15, sun_rot=300)
+    cam = style_tests.camera(location=(-8.0, -4.0, 1.5), target=(10.0, 1.0, 0.0), lens=35)
+    cam.data.clip_start, cam.data.clip_end = 0.3, 5.0e6
+    dist = 4.0e6 * MOON_SCALE
+    m = moon.build(common.collection("moonm"), Vector((dist, 0, 0)), Vector((-1, 0, 0)), turn=-10.0)
+    m.scale = (MOON_SCALE,) * 3
+    bpy.context.view_layer.update()
+    base = m.matrix_world.copy()
+    rg = lone_ranger(common.collection("ranger"))
+    r0 = rg.matrix_world.copy()
+    for f in range(n + 1):
+        t = f / FPS
+        side = dist * 0.9 * smooth((t - 1.0) / 4.5)
+        m.matrix_world = Matrix.Translation((-dist * 0.3 * (t / 6.0), side, 0.0)) @ base
+        m.keyframe_insert("location", frame=f)
+        keyed(rg, f, r0)
+        cam_keys(cam, f, Vector((-8.0, -4.0, 1.5)) + Vector((0.08, 0.03, 0.0)) * t, Vector((10.0, 1.0, 0.0)))
+    blur()
+
+
+# --- entry ---------------------------------------------------------------------------------------
+
+CLIPS_OF = {"ascent": "ranger-ascent", "deploy": "ranger-deployment", "tpi": "ranger-tpi", "coast": "ranger-trans-lunar-coast",
+            "approach": "ranger-lunar-approach", "impact": "ranger-lunar-impact"}
+BUILD = {"deploy": build_deploy, "tpi": build_tpi, "coast": build_coast, "approach": build_approach, "impact": build_impact}
+
+
+def write_sidecars():
+    CLIPS.mkdir(parents=True, exist_ok=True)
+    for which, clip in CLIPS_OF.items():
+        for v in ("success", "glitch", "failure"):
+            p = CLIPS / f"{clip}-{v}.json"
+            p.write_text(json.dumps(drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            print("wrote", p)
+
+
+def main(which):
+    clip = CLIPS_OF[which]
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    variant = argv[0] if argv else "success"
+    sc = bpy.context.scene
+    sc.render.fps = FPS
+    n = int(round(D(clip)[variant] * FPS))
+    shots = [("ground", 0), ("high", int(round(A_CUT * FPS)))] if which == "ascent" else [("one", 0)]
+
+    def build(shot):
+        sc.frame_start, sc.frame_end = 0, n
+        if which == "ascent":
+            build_ascent(variant, n, shot)
+        else:
+            BUILD[which](variant, n)
+        sc.frame_start, sc.frame_end = 0, n
+
+    if "--still" in argv:
+        t = float(argv[argv.index("--still") + 1])
+        build([s for s, f0 in shots if f0 <= int(round(t * FPS))][-1])
+        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
+        return
+    nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+    first = nums[0] if nums else 0
+    last = nums[1] if len(nums) > 1 else n
+    for i, (shot, f0) in enumerate(shots):
+        f1 = shots[i + 1][1] - 1 if i + 1 < len(shots) else n
+        lo, hi = max(first, f0), min(last, f1)
+        if lo <= hi:
+            build(shot)
+            launch_clip.render_frames(variant, lo, hi, clip=clip)
+
+
+if __name__ == "__main__":
+    if "--sidecars" in sys.argv:
+        write_sidecars()

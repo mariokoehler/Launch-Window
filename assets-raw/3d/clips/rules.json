@@ -48,6 +48,27 @@
     "pioneer-4"
    ],
    "clip": "juno2-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "ranger-3"
+   ],
+   "clip": "atlas-agena-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "ranger-3"
+   ],
+   "clip": "atlas-agena-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "ranger-3"
+   ],
+   "clip": "atlas-agena-launch"
   }
  ],
  "vehicles": []
