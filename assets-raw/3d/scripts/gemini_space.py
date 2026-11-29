@@ -173,7 +173,7 @@ def pair_scene(target="agena"):
     return cap, tgt, front
 
 
-NOSE_X = Matrix.Rotation(math.radians(90), 4, "Y")                               # a Gemini's +Z (its nose) along +X
+NOSE_X = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Rotation(math.pi, 4, "Z")   # its nose along +X, its hatches up
 
 
 def chaser_at(cap, f, x, y=0.0, z=0.0, att=None):
@@ -307,18 +307,217 @@ def build_insertion(variant, n):
     pair_camera(Vector((-2.0, -24.0, 5.0)), Vector((front * 0.5, 0, 0.0)), n)
 
 
+# --- the spacewalks ----------------------------------------------------------------------------------
+
+def eva_scene(docked=False):
+    """The Gemini (nose along +X), the Agena docked on its nose if `docked`; the camera's aim the hatches."""
+    if docked:
+        cap, tgt, front = pair_scene("agena")
+        nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
+        chaser_at(cap, 0, front - nose)
+    else:
+        cap, globe, air = ms.capsule_scene(1.6e5)
+        keyed(cap, 0, NOSE_X)
+    bpy.context.view_layer.update()
+    return cap
+
+
+def hatch_at(k):
+    bpy.context.view_layer.update()
+    h = bpy.data.objects[f"gm-hatch{k}"]
+    return h.matrix_world.translation.copy()
+
+
+def tether(col, name="tether"):
+    mat = common.material("tether", (0.85, 0.82, 0.6), roughness=0.6)
+    b = bmesh.new()
+    common.beam((0, 0, 0), (1, 0, 0), 0.02, b)
+    return common.mesh_object(name, b, col, mat)
+
+
+def key_tether(t_obj, f, a, b):
+    d = b - a
+    t_obj.matrix_world = Matrix.Translation(a) @ Vector((1, 0, 0)).rotation_difference(d.normalized() if d.length > 1e-6 else Vector((1, 0, 0))) \
+        .to_matrix().to_4x4() @ Matrix.Diagonal((max(d.length, 0.01), 1, 1, 1))
+    t_obj.keyframe_insert("location", frame=f)
+    t_obj.keyframe_insert("rotation_euler", frame=f)
+    t_obj.keyframe_insert("scale", frame=f)
+
+
+UP = Vector((0, 0, 1))                       # out of the hatches (the Gemini lies along X, its hatches up)
+
+
+def walker(name="eva"):
+    import astronaut
+    return astronaut.build(common.collection(name), name=name)
+
+
+def key_walker(w, f, at, face=0.0, tumble=0.0, mode="float", t=0.0, name="eva"):
+    import astronaut
+    keyed(w, f, Matrix.Translation(at) @ Matrix.Rotation(face, 4, "Z") @ Matrix.Rotation(tumble, 4, Vector((1, 0.3, 0.2)).normalized())
+          @ Matrix.Rotation(math.radians(-15), 4, "Y"))
+    astronaut.pose(name, f, t, mode)
+
+
+def eva_camera(cap_at, n, offset=Vector((4.5, -8.5, 3.8)), aim_off=Vector((3.4, 0.0, 1.4))):     # (the hatches 3-4 m along)
+    pair_camera(cap_at + offset, cap_at + aim_off, n, drift=Vector((-0.05, 0.04, 0.0)))
+
+
+def stand(hatch, u):
+    """Standing up in the hatch: from below its sill (hidden in the cabin, u=0) to the waist out (u=1)."""
+    return hatch + UP * (-1.2 + 1.3 * u)
+
+
+def build_eva_setup(variant, n):
+    cap = eva_scene()
+    h = hatch_at(0)
+    w = walker()
+    for f in range(n + 1):
+        t = f / FPS
+        gemini.key_hatch(0, f, smooth((t - 0.3) / 0.6))
+        u = smooth((t - 2.633) / 0.5)
+        mode = "climb"
+        if variant == "glitch" and t > 2.9:
+            u = min(u, 0.6 + 0.15 * math.sin(2 * math.pi * 1.5 * (t - 2.9)))        # it sticks, struggling
+        if variant == "failure" and t > 3.2:
+            u = max(0.0, 1.0 - smooth((t - 3.2) / 0.8))
+            if t > 4.0:
+                gemini.key_hatch(0, f, 1 - smooth((t - 4.0) / 0.6))
+        key_walker(w, f, stand(h, u), face=math.radians(90), mode=mode, t=t)
+        for o in [w] + list(w.children_recursive):
+            o.hide_render = u < 0.02
+            o.keyframe_insert("hide_render", frame=f)
+    eva_camera(cap.matrix_world.translation, n)
+
+
+def build_eva_out(variant, n, docked=False, start_out=False, pair=False):
+    """Out of the hatch on the umbilical, floating clear. Glitch: it tumbles on the line. Failure: back in."""
+    cap = eva_scene(docked)
+    h0 = hatch_at(0)
+    tcol = common.collection("tether")
+    walkers = [("eva", 0, h0)]
+    if pair:
+        walkers.append(("evb", 1, hatch_at(1)))
+    objs = [(nm, k, h, walker(nm), tether(tcol, f"tether-{nm}")) for nm, k, h in walkers]
+    fork = {"out": 2.1, "pair": 2.2, "docked": 0.7}["docked" if start_out else ("pair" if pair else "out")]
+    for f in range(n + 1):
+        t = f / FPS
+        for i, (nm, k, h, w, tt) in enumerate(objs):
+            if not start_out:
+                gemini.key_hatch(k, f, smooth((t - (0.3 + 0.9 * i)) / 0.6))
+            t0 = (0.0 if start_out else 0.8 + 0.9 * i)
+            u = 1.0 if start_out else smooth((t - t0) / 1.6)
+            out = UP * (1.0 + 2.2 * u) + Vector((-0.8 * u, (-1.2 if i == 0 else 1.2) * u, 0))
+            if start_out:                                            # hand over hand toward the Agena along the stack
+                out = UP * 1.4 + Vector((1.2 * smooth(t / 3.0), -0.6, 0))
+            tumble = 0.0
+            if variant == "glitch" and t > fork and i == 0:
+                tumble = math.radians(160) * smooth((t - fork) / 1.5) * (1 - 0.5 * smooth((t - fork - 2.0) / 1.5))
+                out += Vector((-0.6, -0.8, 0.4)) * smooth((t - fork) / 1.0)
+            if variant == "failure" and t > fork + 0.3:
+                out = out.lerp(UP * (-1.1), smooth((t - fork - 0.3) / 1.6))
+            at = h + out
+            key_walker(w, f, at, face=math.radians(90), tumble=tumble, mode="float", t=t, name=nm)
+            hidden = (not start_out) and (t < t0 + 0.05 or (variant == "failure" and t > fork + 1.9))
+            for o in [w] + list(w.children_recursive) + [tt]:
+                o.hide_render = hidden
+                o.keyframe_insert("hide_render", frame=f)
+            key_tether(tt, f, h, at + Vector((0, 0, 0.3)))
+    eva_camera(cap.matrix_world.translation, n, offset=Vector((5.0, -10.0, 4.5)), aim_off=Vector((3.0, 0.0, 2.2)))
+
+
+def build_eva_work(variant, n, docked=False, photo=False):
+    """At work outside (by the adapter; or, docked, standing in the hatch with a camera). Glitch: it drifts off on the line
+    and pulls back. Failure: its tool (camera) floats away."""
+    cap = eva_scene(docked)
+    h = hatch_at(0)
+    gemini.set_hatch(0, 1.0)
+    bpy.data.objects["gm-hatch0"].keyframe_insert("rotation_euler", frame=0)
+    w = walker()
+    tt = tether(common.collection("tether"))
+    tool = common.mesh_object("tool", common.box((0.18, 0.12, 0.14), (0, 0, 0)), common.collection("tool"),
+                              common.material("tool", (0.2, 0.2, 0.2), roughness=0.4))
+    fork = 1.9 if photo else 1.1
+    for f in range(n + 1):
+        t = f / FPS
+        base = stand(h, 1.0) if photo else h + Vector((-2.4, -1.4, 0.6))
+        at = base.copy()
+        if variant == "glitch" and t > fork:
+            at += Vector((-0.6, -1.5, 0.8)) * smooth((t - fork) / 1.0) * (1 - smooth((t - fork - 1.6) / 1.4))
+        key_walker(w, f, at, face=math.radians(90 if photo else 30), mode="work", t=t)
+        key_tether(tt, f, h, at + Vector((0, 0, 0.3)))
+        hand = at + Vector((0.45, 0.0, 0.35))
+        if variant == "failure" and t > fork + 0.2:
+            w_ = t - fork - 0.2
+            hand += Vector((0.5, -0.7, 0.3)) * w_
+        keyed(tool, f, Matrix.Translation(hand) @ Matrix.Rotation(1.5 * max(0.0, t - fork - 0.2) if variant == "failure" else 0.0, 4, "X"))
+    eva_camera(cap.matrix_world.translation, n, offset=Vector((3.0, -8.5, 4.0)), aim_off=Vector((1.6, 0.0, 1.6)))
+
+
+def build_eva_teardown(variant, n):
+    """Back in, the hatch closing (0.5 s). Glitch: it jams half way, then closes. Failure: it won't close."""
+    cap = eva_scene()
+    h = hatch_at(0)
+    w = walker()
+    for f in range(n + 1):
+        t = f / FPS
+        u = 1.0 - smooth(t / 0.5)
+        key_walker(w, f, stand(h, 0.7 * u), face=math.radians(90), mode="climb", t=t)
+        for o in [w] + list(w.children_recursive):
+            o.hide_render = u < 0.05
+            o.keyframe_insert("hide_render", frame=f)
+        c = smooth((t - 0.5) / 0.5)
+        if variant == "glitch" and t > 0.8:
+            c = 0.5 + 0.5 * smooth((t - 2.6) / 0.8) if t < 3.4 else 1.0
+        if variant == "failure" and t > 0.8:
+            c = 0.5
+        gemini.key_hatch(0, f, 1 - c)
+    eva_camera(cap.matrix_world.translation, n)
+
+
+def build_eva_standup(variant, n):
+    """Docked: the hatch open (0.3 s), standing up in it. Glitch: the hatch stiff (it opens again at 1.4 s), slowly up.
+    Failure: it can't stand up."""
+    cap = eva_scene(docked=True)
+    h = hatch_at(0)
+    w = walker()
+    for f in range(n + 1):
+        t = f / FPS
+        o_ = smooth((t - 0.3) / 0.5)
+        if variant == "glitch" and t > 0.8:
+            o_ = 0.5 + 0.5 * smooth((t - 1.4) / 0.5)
+        gemini.key_hatch(0, f, o_)
+        u = smooth((t - 0.55) / 0.5)
+        if variant == "glitch":
+            u = smooth((t - 1.6) / 0.8)
+        if variant == "failure":
+            u = 0.3 * smooth((t - 0.55) / 0.5)
+        key_walker(w, f, stand(h, u), face=math.radians(90), mode="climb", t=t)
+        for o in [w] + list(w.children_recursive):
+            o.hide_render = u < 0.02
+            o.keyframe_insert("hide_render", frame=f)
+    eva_camera(cap.matrix_world.translation, n, offset=Vector((4.5, -8.5, 3.8)), aim_off=Vector((3.8, 0.0, 1.4)))
+
+
 CLIPS_OF = {"ascent": "gemini-ascent", "deploy": "gemini-deployment", "suborbital": "gemini-suborbital-flight", "orbit": "gemini-earth-orbit",
             "duration": "gemini-duration-level-ii", "trim": "gemini-reentry-trim", "prep": "gemini-reentry-preparations",
             "retrofire": "gemini-retrofire", "jettison": "gemini-retrofire-jettison", "reentry": "gemini-reentry",
             "splash": "gemini-descent-and-splashdown", "recovery": "gemini-recovery",
             "rv_approach": "gemini-rendezvous-target-approach", "rendezvous": "gemini-rendezvous", "target": "gemini-target-approach",
-            "docking": "gemini-docking", "insertion": "gemini-insertion"}
+            "docking": "gemini-docking", "insertion": "gemini-insertion",
+            "eva_setup": "gemini-eva-setup", "eva_experiments": "gemini-eva-experiments", "eva_teardown": "gemini-eva-teardown",
+            "eva_out": "gemini-eva-out", "eva_pair": "gemini-eva-pair", "eva_standup": "gemini-eva-standup-docked",
+            "eva_out_docked": "gemini-eva-out-docked", "eva_photo": "gemini-eva-photo-docked"}
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update(CLIPS_OF)
 ms.BUILD.update({"suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration, "trim": build_trim,
                  "prep": build_reentry_prep, "retrofire": ms.build_retrofire, "jettison": ms.build_jettison, "recovery": build_recovery,
                  "rv_approach": build_rv_approach, "rendezvous": build_rendezvous, "target": build_target_approach,
-                 "docking": build_docking, "insertion": build_insertion})
+                 "docking": build_docking, "insertion": build_insertion,
+                 "eva_setup": build_eva_setup, "eva_experiments": build_eva_work, "eva_teardown": build_eva_teardown,
+                 "eva_out": build_eva_out, "eva_pair": lambda v, n: build_eva_out(v, n, pair=True), "eva_standup": build_eva_standup,
+                 "eva_out_docked": lambda v, n: build_eva_out(v, n, docked=True, start_out=True),
+                 "eva_photo": lambda v, n: build_eva_work(v, n, docked=True, photo=True)})
 
 
 def main(which):

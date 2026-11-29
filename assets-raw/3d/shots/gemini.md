@@ -4,7 +4,8 @@ Missions: `gemini-uncrewed-suborbital` ... `gemini-orbital-duration-3` (program 
 preparations`, `-countdown`, `-launch`), `gemini-ascent`, `-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-ii`,
 `-reentry-trim`, `-reentry-preparations`, `-retrofire`, `-retrofire-jettison`, `-reentry`, `-descent-and-splashdown`, `-recovery`,
 `-rendezvous-target-approach`, `-rendezvous`, `-target-approach`, `-docking`, `-insertion`, `agena-deployment`; the Agena target's pad
-clips and ascent through the look's rules (vehicle `atv`: `atlas-agena-*`, `ranger-3-ascent`). Still to do: the spacewalks.
+clips and ascent through the look's rules (vehicle `atv`: `atlas-agena-*`, `ranger-3-ascent`); the spacewalks: `gemini-eva-setup`,
+`-eva-experiments`, `-eva-teardown`, `-eva-out`, `-eva-pair`, `-eva-standup-docked`, `-eva-out-docked`, `-eva-photo-docked`.
 
 **What happened** (from recall, not checked tonight: Wikipedia's Project Gemini): 1964-66, the Titan II GLV from LC-19; two
 uncrewed flights, then ten crewed: the first American spacewalk (Gemini 4), two weeks in orbit (Gemini 7), the first
@@ -29,6 +30,12 @@ parachute into the sea, a flotation collar fitted by swimmers, a helicopter pick
     nose into the docking cone (glitch bounces and goes in again, failure backs away).
 17. **Insertion:** docked, the Agena's engine raising the orbit (glitch cut short, failure sputtering and a burst).
 18. **The Agena's deployment:** Ranger's, the shroud opening on the docking cone.
+19. **Spacewalks** (a suited figure, drawn simply; the Gemini lying along its orbit, its hatches up): the hatch opens
+    (0.3 s), the astronaut stands up in it (setup; glitch sticks half out, failure goes back in and the hatch closes);
+    works by the adapter (glitch drifts off on the umbilical and back, failure lets a tool float away); floats out on the
+    umbilical (glitch tumbles on it, failure goes back in; the pair's two astronauts); back in, the hatch closing (glitch
+    jams half way then closes, failure won't close: Gemini 4's trouble); docked to the Agena: stands up in the hatch
+    (glitch the hatch stiff, failure can't), out along the stack, photographing (failure: the camera floats away).
 
 ## As built (2026-11-30 night)
 

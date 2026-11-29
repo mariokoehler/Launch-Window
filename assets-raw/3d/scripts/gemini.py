@@ -48,6 +48,10 @@ def build(col, parent=None, name="gm"):
         w = common.mesh_object(f"{name}-window{k}", common.box((0.06, 0.22, 0.3), (0.0, 0.0, 0.0)), col, silver, cap)
         w.location = (0.75, y, 1.1)
         w.rotation_euler = (0, math.radians(-19), 0)
+    for k, y in enumerate((-0.32, 0.32)):                 # the two hatches over the seats, hinged at their outer edge
+        h = common.empty(f"{name}-hatch{k}", col, cap, (0.62, y + (0.2 if y > 0 else -0.2), 1.0))
+        h.rotation_euler = (0, math.radians(-19), 0)
+        hp = common.mesh_object(f"{name}-hatch{k}-door", common.box((0.06, 0.4, 0.9), (0.0, -0.2 if y > 0 else 0.2, 0.1)), col, dark, h)
     bar = bmesh.new()
     common.beam((0.0, 0.0, 3.4), (0.0, 0.0, 3.62), 0.03, bar)
     common.mesh_object(f"{name}-docking-bar", bar, col, silver, cap)
@@ -80,6 +84,18 @@ def agena_target(col, parent=None, name="tv"):
                        col, silver, root, smooth_angle=30)
     return root
 
+
+
+def set_hatch(k, u, name="gm"):
+    """Hatch `k` closed (0) or swung open about its outer edge (1)."""
+    h = bpy.data.objects[f"{name}-hatch{k}"]
+    side = -1 if k == 0 else 1
+    h.rotation_euler = (side * math.radians(100) * u, math.radians(-19), 0)
+
+
+def key_hatch(k, f, u, name="gm"):
+    set_hatch(k, u, name)
+    bpy.data.objects[f"{name}-hatch{k}"].keyframe_insert("rotation_euler", frame=f)
 
 if __name__ == "__main__":
     build(common.collection("gm"))
