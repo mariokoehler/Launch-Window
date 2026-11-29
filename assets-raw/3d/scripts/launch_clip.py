@@ -168,7 +168,8 @@ def build(variant):
     pcol = common.collection("puffs")
 
     booster = bpy.data.objects["juno1-booster"]
-    parts = [booster] + list(booster.children_recursive)
+    # the rocket's own parts (not the vent, the flame or its light, which hang off the booster too)
+    parts = [booster] + [o for o in booster.children_recursive if o.name.startswith("juno1-")]
     fragments = make_fragments(booster, col) if variant == "failure" else []
 
     rnd = random.Random(7)
@@ -318,6 +319,7 @@ def make_fragments(booster, col):
     """The booster cut into pieces at its joints, each on a pivot empty at its centre, carrying
     copies of the parts on it (fins and vanes on the tail, the fairings on the cone). Hidden until
     the breakup."""
+    bpy.context.view_layer.update()      # the parts' world matrices, fins turned, not stale
     bounds = [-1.0] + CUTS + [100.0]
     frags = []
     others = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")]
@@ -440,8 +442,8 @@ def animate_failure(flight, frags, root, lift, col, smoke, fire, n):
         puffs.emit(col, fire, f"blast-{j:02d}", fb + delay, range(fb + delay, n + 1),
                    lambda age, off=off, reach=reach: blast_at + off * reach * (1 - math.exp(-age / 0.18))
                    + Vector((0, 0, 1.2 * age)) + s["vel"] * 0.15 * min(age, 0.5),
-                   lambda age, reach=reach: 0.5 + reach * 0.55 * (1 - math.exp(-age / 0.15)) + 0.5 * age,
-                   lambda age: min(1.0, age / 0.04) * max(0.0, 1.0 - 0.22 * age),
+                   lambda age, reach=reach: 1.8 + reach * 0.45 * (1 - math.exp(-age / 0.15)) + 0.5 * age,
+                   lambda age: min(1.0, 0.7 + age / 0.04) * max(0.0, 1.0 - 0.22 * age),   # there at once
                    lambda age: min(0.8, age / 1.1),
                    lambda age: max(0.0, 1.0 - age / 0.9))
     return wreck
@@ -474,13 +476,13 @@ def render_frames(variant, first=None, last=None, samples=24):
     bpy.ops.render.render(animation=True)
 
 
-def render_still(variant, t, path, samples=64):
+def render_still(variant, t, path, samples=24):
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True
     sc.eevee.volumetric_start = 25.0
     sc.eevee.volumetric_end = 140.0
-    sc.eevee.volumetric_tile_size = "2"
+    sc.eevee.volumetric_tile_size = "4"           # as the clips render
     sc.eevee.volumetric_samples = 128
     sc.render.use_motion_blur = True
     sc.frame_set(int(round(t * FPS)))

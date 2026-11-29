@@ -34,6 +34,9 @@ def main():
     n = last + 1
     cuts = [round(i * n / args.j) for i in range(args.j + 1)]
     LOGS.mkdir(parents=True, exist_ok=True)
+    frames = LOGS.parent / f"{args.clip}-{args.variant}"
+    for old in frames.glob("*.png"):        # a longer earlier render's frames would be published too
+        old.unlink()
     start = time.time()
     procs = []
     for i in range(args.j):
