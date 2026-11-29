@@ -1,0 +1,14 @@
+{
+ "duration": 7.0,
+ "revealAt": 5.0,
+ "cues": [
+  {
+   "at": 0.15,
+   "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 0.5,
+   "sound": "servo"
+  }
+ ]
+}

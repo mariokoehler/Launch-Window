@@ -50,8 +50,11 @@ def stack(with_ship=True):
     """The Proton (its stages) with the L1 on the Block D."""
     root = proton.build(common.collection("proton"))
     ship = None
-    if with_ship:
+    if with_ship and proton.PAYLOAD == "l1":
         ship = soyuz.build(common.collection("soyuz"), "l1", bpy.data.objects["proton-payload"])
+    elif with_ship:                                  # a Luna under the fairing (LW_PROTON)
+        import ye8
+        ship = ye8.build(common.collection("ye8"), bpy.data.objects["proton-payload"])
     return root, ship
 
 
@@ -119,7 +122,7 @@ def build_ascent(variant, n, shot):
     bpy.context.view_layer.update()
     s1, s2 = bpy.data.objects["proton-s1"], bpy.data.objects["proton-s2"]
     halves = [bpy.data.objects["proton-fairing-a"], bpy.data.objects["proton-fairing-b"]]
-    sas = bpy.data.objects["proton-sas"]
+    sas = bpy.data.objects.get("proton-sas")          # (none on a Luna's plain fairing)
     e1 = proton_pad.flames(excol, length=26.0)
     lit = A_LIGHT + (A_LATE if variant == "glitch" else 0.0)
     e2 = [flame_on(excol, "proton-s2-body", 0.9, 14.0, "s2-flame")]
@@ -156,7 +159,7 @@ def build_ascent(variant, n, shot):
     # the fairing and its tower off together (read at frame 0: the stages' keys end far up the axis)
     sc.frame_set(0)
     bpy.context.view_layer.update()
-    for k, h in enumerate(halves + [sas]):
+    for k, h in enumerate(halves + ([sas] if sas else [])):
         h0 = h.matrix_world.copy()
         h.parent = None
         h.matrix_world = h0

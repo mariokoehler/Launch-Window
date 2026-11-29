@@ -138,6 +138,27 @@
     "surveyor"
    ],
    "clip": "atlas-centaur-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "luna-15"
+   ],
+   "clip": "proton-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "luna-15"
+   ],
+   "clip": "proton-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "luna-15"
+   ],
+   "clip": "proton-launch"
   }
  ],
  "vehicles": []

@@ -12,6 +12,7 @@ fairing's halves `proton-fairing-a/-b` and the tower `proton-sas` (on the fairin
 mount `proton-payload` (an empty at the Block D's top).
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -39,7 +40,11 @@ def _materials():
                 white=r7._painted("proton-white", (0.85, 0.85, 0.83), frost=None))
 
 
-def build(col, name="proton", payload="l1"):
+PAYLOAD = os.environ.get("LW_PROTON", "l1")     # "l1": the Soyuz with its escape tower; else a plain fairing (a Luna)
+
+
+def build(col, name="proton", payload=None):
+    payload = payload or PAYLOAD
     m = _materials()
     root = common.empty(name, col)
     s1 = common.empty(f"{name}-s1", col, root)
