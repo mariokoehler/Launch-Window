@@ -335,9 +335,15 @@ JETS = 3.033
 FORK = 2.9
 
 
+SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
+
+
 def lone_ranger(col, along=Vector((1, 0, 0))):
-    r = ranger.build(col)
-    ranger.set_open(1.0, 1.0)
+    if SHIP is not None:
+        r = SHIP(col)
+    else:
+        r = ranger.build(col)
+        ranger.set_open(1.0, 1.0)
     r.matrix_world = Vector((0, 0, 1)).rotation_difference(along).to_matrix().to_4x4()
     bpy.context.view_layer.update()
     return r

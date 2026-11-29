@@ -69,6 +69,30 @@
     "ranger-3"
    ],
    "clip": "atlas-agena-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "luna-2",
+    "luna-3"
+   ],
+   "clip": "r7-luna-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "luna-2",
+    "luna-3"
+   ],
+   "clip": "r7-luna-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "luna-2",
+    "luna-3"
+   ],
+   "clip": "r7-luna-launch"
   }
  ],
  "vehicles": []

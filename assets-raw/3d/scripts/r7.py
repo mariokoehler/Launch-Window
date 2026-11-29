@@ -21,8 +21,9 @@ for the clips: `r7-core` (with the fairing and the satellite on it), `r7-strapon
 `UPPER` picks what rides on the core: "sputnik" (the 8K71PS above) or "vostok" (the Vostok-L/K: the
 Block E upper stage on its open truss, `r7-blocke`, the Vostok spacecraft, `r7-vostok`, and the fairing
 over its sphere, `r7-vfairing-a/-b`; about 38 m), or "sputnik2" (Sputnik 2 on its frame on the core,
-`r7-sp2`, which never left it, under a longer fairing, `r7-sp2fairing-a/-b`). A clip script sets it
-before building.
+`r7-sp2`, which never left it, under a longer fairing, `r7-sp2fairing-a/-b`), or "luna" (the 8K72 Luna:
+the Block E as the Vostok's, the E-1 probe on it, `r7-luna`, under a cone in two halves,
+`r7-lfairing-a/-b`; about 34 m). A clip script sets it before building.
 """
 import math
 import os
@@ -159,6 +160,8 @@ def build(col, name="r7", upper=None):
         _vostok_upper(col, name, m, core)
     if upper == "sputnik2":
         _sputnik2_upper(col, name, m, core)
+    if upper == "luna":
+        _luna_upper(col, name, m, core)
     # the fairing and the satellite under it (the Sputnik's)
     fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
             (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
@@ -178,7 +181,7 @@ def build(col, name="r7", upper=None):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
-    if upper in ("vostok", "sputnik2"):
+    if upper in ("vostok", "sputnik2", "luna"):
         for o in [fairing, sat] + list(sat.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
@@ -209,9 +212,8 @@ def build(col, name="r7", upper=None):
     return root
 
 
-def _vostok_upper(col, name, m, core):
-    """The Block E on its truss, the Vostok, the fairing over the sphere."""
-    import vostok_ship
+def _blocke(col, name, m, core):
+    """The Block E on its open truss from the core's top (it lit through the truss: hot staging)."""
     blocke = common.empty(f"{name}-blocke", col, core, (0, 0, FAIRING_BASE))
     truss = bmesh.new()
     for k in range(8):
@@ -227,6 +229,13 @@ def _vostok_upper(col, name, m, core):
                        col, m["dark"], blocke, smooth_angle=30)
     ch = common.mesh_object(f"{name}-blocke-chamber", _chamber(0.42, 0.9), col, m["nozzle"], blocke, smooth_angle=50)
     ch.location = (0, 0, z0 - 0.75)
+    return blocke
+
+
+def _vostok_upper(col, name, m, core):
+    """The Block E on its truss, the Vostok, the fairing over the sphere."""
+    import vostok_ship
+    blocke = _blocke(col, name, m, core)
     ship, sphere, module = vostok_ship.build(col, blocke, name=f"{name}-vostok")
     ship.location = (0, 0, VOSTOK_AT - FAIRING_BASE)
     fz0, fz1 = VFAIRING[0] - FAIRING_BASE, VFAIRING[1] - FAIRING_BASE
@@ -282,6 +291,31 @@ def strapons(name="r7"):
 def chamber_exits(name="r7"):
     """Every main chamber's exit object (for flames): the core's four and each strap-on's four."""
     return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name and "-blocke" not in o.name]
+
+
+
+LUNA_AT = 31.85             # the E-1's centre, on its adapter above the Block E
+LFAIRING = (31.0, 34.2)
+
+
+def _luna_upper(col, name, m, core):
+    """The Block E, the E-1 probe on a short adapter, and the cone over it in two halves."""
+    import luna_probe
+    blocke = _blocke(col, name, m, core)
+    z1 = BLOCKE[1] - FAIRING_BASE
+    common.mesh_object(f"{name}-luna-adapter", common.lathe([(0.0, z1), (0.9, z1), (0.3, LUNA_AT - FAIRING_BASE - 0.5),
+                                                            (0.0, LUNA_AT - FAIRING_BASE - 0.5)], 48), col, m["tail"], blocke,
+                       smooth_angle=40)
+    probe = luna_probe.build(col, blocke, name=f"{name}-luna")
+    probe.location = (0, 0, LUNA_AT - FAIRING_BASE)
+    luna_probe.set_open(0.0, name=f"{name}-luna")
+    fz0, fz1 = LFAIRING[0] - FAIRING_BASE, LFAIRING[1] - FAIRING_BASE
+    prof = [(0.0, fz0), (BLOCKE_R, fz0), (BLOCKE_R - 0.05, fz0 + 0.3), (0.55, fz1 - 0.5), (0.2, fz1 - 0.1), (0.0, fz1)]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(prof, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-lfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
 
 
 if __name__ == "__main__":

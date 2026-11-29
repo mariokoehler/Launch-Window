@@ -277,6 +277,8 @@ def write_sidecars(prefix=PREFIX):
     CLIPS.mkdir(parents=True, exist_ok=True)
     for v in ("success", "glitch", "failure"):
         out = {f"{prefix}-launch-preparations": launch_prep_clip.sidecar(v), f"{prefix}-countdown": countdown_sidecar(v)}
+        generic = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay" / f"launch-{v}.json"     # the launch: the game's own timing
+        out[f"{prefix}-launch"] = json.loads(generic.read_text(encoding="utf-8"))
         for name, d in out.items():
             p = CLIPS / f"{name}-{v}.json"
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
