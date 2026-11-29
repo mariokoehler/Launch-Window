@@ -56,6 +56,9 @@ K2 = 19.5 ** 2 / 12
 DRIFT = (2.5, 2.0)   # the failure's attitude drift once the engine is dead: deg/s, deg/s^2
 
 CAM_AT = Vector((-26.0, -67.0, 3.0))
+# EEVEE's volumes are drawn between these distances from the camera (metres): a clip whose camera
+# comes close sets a nearer start (nothing nearer than the start is drawn at all).
+VOLUME_RANGE = (25.0, 140.0)
 CAM_AIM = Vector((0.0, 0.0, 12.5))
 
 
@@ -351,13 +354,15 @@ def trail(flight, exit_, col, mat, n, soot=None):
 CUTS = [juno1.z(1210), juno1.z(790), juno1.z(380)]   # tail | lower tank | upper tank | cone
 
 
-def break_up(flight, root, lift, col, pcol, smoke, fire, n):
+def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, blast_y=790):
     """The breakup: the rocket cut into pieces at its joints (each with the parts on it), the upper
     stages, and shards of skin; each rides with the rocket until the breakup, gets the blast's kick,
     and Bullet takes over: they tumble, fall, hit the pad and the ground, bounce and settle. Smoke
     trails from each while it falls, a fire where it lands, the fireball where it broke. Returns
-    where the pieces are, frame by frame (the camera follows them)."""
-    fb = int(round(BREAKUP * FPS))
+    where the pieces are, frame by frame (the camera follows them). `fb`: the breakup's frame;
+    `rise`: how far up the blast may throw a heavy piece (a burst on the pad throws them higher);
+    `blast_y`: where it bursts, in the drawing's units."""
+    fb = fb if fb is not None else int(round(BREAKUP * FPS))
     rnd = random.Random(5)
     bpy.context.view_layer.update()
     booster = bpy.data.objects["juno1-booster"]
@@ -415,7 +420,7 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n):
 
     # Ride with the rocket, then the kick: the blast throws each piece out from the break and
     # sets it spinning (in its last two animated frames, which Bullet reads as its velocity).
-    blast = flight.matrix(fb - 1, lift) @ Vector((0, 0, juno1.z(790)))
+    blast = flight.matrix(fb - 1, lift) @ Vector((0, 0, juno1.z(blast_y)))
     tracks = {}
     for k, (obj, mass, off) in enumerate(pieces):
         small = mass < 100
@@ -426,7 +431,7 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n):
                 out = (m.translation - blast)
                 out = out.normalized() if out.length > 0.1 else Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0.3)).normalized()
                 # mostly sideways: a heavy section is shoved, a shard flung
-                out.z = max(-0.4, min(out.z, 0.3))
+                out.z = max(-0.4, min(out.z, rise))
                 out.normalize()
                 kick = out * (rnd.uniform(9, 16) if small else rnd.uniform(3, 6)) + Vector(
                     (rnd.uniform(-1.5, 1.5), rnd.uniform(-1.5, 1.5), rnd.uniform(0, 1.5)))
@@ -503,12 +508,11 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n):
 
 # --- rendering -------------------------------------------------------------------------------
 
-def render_frames(variant, first=None, last=None, samples=24):
+def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True
-    sc.eevee.volumetric_start = 25.0
-    sc.eevee.volumetric_end = 140.0
+    sc.eevee.volumetric_start, sc.eevee.volumetric_end = VOLUME_RANGE
     # The GPU is the limit (97-99 % while rendering), mostly the volumes: tile 4 at 1920 x 1080 is
     # tile 2 at the game's 960 x 540, and with 24 samples a frame takes 0.64 s instead of 1.4 s,
     # the published frame within one level in 255 of tile 2 and 32 samples (measured on frame 110).
@@ -518,7 +522,7 @@ def render_frames(variant, first=None, last=None, samples=24):
     # Speed: the frames are throwaway, so save them barely compressed (PNG compression is CPU time
     # on Blender's one busy thread), and keep the scene's data between frames.
     sc.render.use_persistent_data = True
-    out = FRAMES / f"{CLIP}-{variant}"
+    out = FRAMES / f"{clip}-{variant}"
     out.mkdir(parents=True, exist_ok=True)
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.compression = 0
@@ -532,8 +536,7 @@ def render_still(variant, t, path, samples=24):
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True
-    sc.eevee.volumetric_start = 25.0
-    sc.eevee.volumetric_end = 140.0
+    sc.eevee.volumetric_start, sc.eevee.volumetric_end = VOLUME_RANGE
     sc.eevee.volumetric_tile_size = "4"           # as the clips render
     sc.eevee.volumetric_samples = 128
     sc.render.use_motion_blur = True

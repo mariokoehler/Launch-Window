@@ -27,10 +27,13 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
 `importlib.reload`).
 
 - `common.py`: meshes turned from a profile (`lathe`), prisms, boxes, beams; materials, among them
-  `cylinder_mapped` (paint from a map wrapped round the object's Z axis).
+  `cylinder_mapped` (paint from a map wrapped round the object's Z axis), with an optional frost
+  band (a cryogenic tank frosting over as it fills; key its `frost_level` node).
 - `juno1.py`: Juno I with Explorer 1, from a side drawing (drawing units, 1400 for the whole
   21.2 m); parts named for animating (`juno1-booster`, `juno1-upper`, `juno1-explorer`).
-- `pad.py`: a 1950s Cape pad, loosely LC-26A.
+- `pad.py`: a 1950s Cape pad, loosely LC-26A, with its oxygen service (`lox_service`: the road
+  trailer, the fill hose across the pad, the coupling at the tail plug, which stays on the stand
+  when the rocket lifts off).
 - `style_tests.py`: the looks on the pad (`clean`, `night`; `archival` is `clean` graded by
   `grade_archival.py`, which runs in the system Python). **The `clean` look it is** (user,
   2026-11-29, after seeing both in motion); `publish_clip.py --looks clean,archival` still makes the
@@ -40,6 +43,8 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   from inside by emission confined to the cloud); `liftoff_test.py` the lift-off still.
 - `puffs.py`: small soft volumes, one object each, keyed over their lives (`lw_fade`, `lw_dark`,
   `lw_heat`): exhaust trails that follow any path, soot, smoke, fireballs.
+- `launch_prep_clip.py`: `explorer-1-launch-preparations` (the tank frosting, vapour off the
+  skin, the vent; the glitch's leak jet; the failure's pad fire and burst).
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see
   its docstring); `-- <variant> --still <t>` renders one moment to `previews\launch\`.
 - `physics.py`: debris by Bullet (Blender's rigid bodies), baked to keyframes: `joined` makes one
@@ -47,9 +52,15 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   each piece from its keyed motion to the simulation at the breakup (Bullet takes over the velocity
   of the last animated frames: that's how the rocket's momentum and the blast's kick get in) and
   bakes the result, so every frame renders on its own in any process.
-- `render_parallel.py <clip> <variant> [-j 3]`: a clip's frames in three Blender processes at once.
+- `render_parallel.py <clip> <variant> [-j 3] [--script <clip script>]`: a clip's frames in three
+  Blender processes at once.
 - `publish_clip.py <clip>-<variant>`: frames to the clean WebM, with the sidecar (scaling spread
   over the CPU's cores).
+- `../clips/`: a 3D clip's own sidecar (length, reveal, sound cues) where its story needs other
+  timing than the drawn clip's (SHOTS.md, decision 1); written by its script's `--sidecars`. Render
+  and publish read it before the game's.
+- `../textures/`: maps and the scripts that draw them (`make_juno1_paint.py`; the "UE" is set in
+  Work Sans, the game's own font).
 
 A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch success`, then
 `python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes.

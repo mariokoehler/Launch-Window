@@ -29,6 +29,13 @@ def build_scene():
     top, lamps = pad.build(common.collection("pad"))
     root.location.z = top - juno1.z(juno1.BASE_Y)
     root.rotation_euler.z = math.radians(-21)   # the roll stripes' apex towards the camera
+    # the oxygen line's coupling at the tail plug: between two fins, at the tail's foot, on the side
+    # the cameras see (and the trailer's)
+    bpy.context.view_layer.update()
+    a = math.radians(225)
+    plug = root.matrix_world @ Vector((juno1.BODY_R * 0.82 * math.cos(a), juno1.BODY_R * 0.82 * math.sin(a),
+                                      juno1.z(juno1.BASE_Y) + 0.35))
+    pad.lox_service(common.collection("pad", clear=False), plug)
     return root, lamps
 
 

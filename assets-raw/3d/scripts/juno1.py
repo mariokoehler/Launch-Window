@@ -30,13 +30,16 @@ def r(px):
 
 
 BODY_R = 0.89
+LOX_TANK = (z(1210) + 0.05, z(805) - 0.04)   # metres: where the oxygen tank frosts
 BASE_Y = 1385      # the tail's bottom edge; the nozzle reaches to 1400
 NOZZLE_Y = 1400
 
 
 def _materials():
+    # The LOX tank is the aft one (alcohol forward): from the tail's top to the lower black band.
     paint = common.cylinder_mapped("juno1-paint", common.TEXTURES / "juno1-paint.png",
-                                   height=METRES, roughness=0.42, coat=0.2, grime=0.35)
+                                   height=METRES, roughness=0.42, coat=0.2, grime=0.35,
+                                   frost=LOX_TANK)
     white = common.material("juno1-white", (0.82, 0.81, 0.78), roughness=0.45, Coat_Weight=0.2)
     tail = common.material("juno1-tail", (0.55, 0.56, 0.56), roughness=0.4, metallic=0.6)
     black = common.material("juno1-black", (0.02, 0.02, 0.022), roughness=0.5)

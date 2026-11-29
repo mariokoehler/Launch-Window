@@ -23,6 +23,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grade_archival import grade  # noqa: E402
 
+HERE = Path(__file__).resolve().parent
 ROOT = Path(r"O:\Video\LaunchWindow\replay-3d")
 REPO = Path(__file__).resolve().parents[3]
 SIZE = (960, 540)
@@ -55,7 +56,8 @@ def main():
     frames = sorted(src.glob("*.png"))
     if not frames:
         sys.exit(f"no frames in {src}")
-    sidecar = REPO / "assets" / "ui" / "replay" / f"{args.name}.json"
+    own = HERE.parent / "clips" / f"{args.name}.json"           # the 3D clip's own timing
+    sidecar = own if own.exists() else REPO / "assets" / "ui" / "replay" / f"{args.name}.json"
     meta = json.loads(sidecar.read_text(encoding="utf-8"))
     length = (len(frames) - 1) / FPS
     if abs(length - meta["duration"]) > 0.5 / FPS:

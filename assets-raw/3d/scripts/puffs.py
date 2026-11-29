@@ -68,11 +68,13 @@ def material(name="puff", density=6.0, white=(0.93, 0.92, 0.9), dark=(0.1, 0.085
     bumpy = nt.nodes.new("ShaderNodeMath")
     bumpy.operation = "MULTIPLY_ADD"
     nt.links.new(noise.outputs["Fac"], bumpy.inputs[0])
-    bumpy.inputs[1].default_value = -0.9
+    bumpy.inputs[1].default_value = -0.5
     nt.links.new(dist.outputs["Value"], bumpy.inputs[2])
+    # the ball's edge stays inside its cube (radius 1) however the noise pushes it, or a puff
+    # shows the cube's square sides
     ball = nt.nodes.new("ShaderNodeMapRange")
-    ball.inputs["From Min"].default_value = 0.55
-    ball.inputs["From Max"].default_value = 0.1
+    ball.inputs["From Min"].default_value = 0.6
+    ball.inputs["From Max"].default_value = 0.12
     ball.interpolation_type = "SMOOTHSTEP"
     nt.links.new(bumpy.outputs[0], ball.inputs["Value"])
     d1 = nt.nodes.new("ShaderNodeMath")

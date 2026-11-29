@@ -142,11 +142,15 @@ told by light and the radio: Explorer 1 ran on batteries *(check)*.
 - **The pad explosion** (preparations, countdown failures): the launch failure's blast and Bullet
   debris, triggered on the stand.
 
-## For the user to decide
+## Decided (user, 2026-11-29)
 
-1. New lengths and sound cues where a shot needs them (otherwise every clip keeps its current
-   timing).
-2. Ground-station cutaways in the orbit steps instead of radio rings.
-3. No countdown numbers on screen (the console and call-outs carry them).
-4. Deployment as Explorer 1 really did it (antennas, no separation), which makes it specific to
-   Explorer 1; the other satellites' deployment clips would differ.
+The plan as drafted, and:
+1. **Timing follows the story:** a clip may be longer or shorter than the drawn one; its sidecar
+   (length, reveal, sound cues) is written for it (`assets-raw/3d/clips/<clip>-<variant>.json`).
+2. **Ground-station cutaways** in the orbit steps, instead of radio rings: try them.
+3. **No countdown numbers** on screen: the console and the call-outs carry the count.
+4. **Deployment as Explorer 1 did it** (antennas, no separation): Explorer's shape needs its own
+   clips anyway.
+
+Shared assets (the pad, the orbit set, the rocket in flight, the ground station, the explosion) get
+real effort: they pay off in many clips.

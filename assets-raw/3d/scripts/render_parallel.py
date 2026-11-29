@@ -5,7 +5,7 @@
 EEVEE draws on the GPU, but Blender prepares every frame (animation, scene sync, saving the image)
 on one CPU thread, so one process leaves the GPU waiting about half the time. Several processes,
 each with its own thread, keep it busy. The frame count comes from the game's sidecar
-(assets/ui/replay/<clip>-<variant>.json: duration x 30 fps, plus the frame at 0).
+(its own in assets-raw/3d/clips/, else the game's: duration x 30 fps, plus the frame at 0).
 """
 import argparse
 import json
@@ -21,6 +21,13 @@ LOGS = Path(r"O:\Video\LaunchWindow\replay-3d\frames\logs")
 FPS = 30
 
 
+def sidecar(name):
+    """A clip's sidecar: its own (assets-raw/3d/clips/, when the 3D clip's story has its own
+    timing), else the game's."""
+    own = HERE.parent / "clips" / f"{name}.json"
+    return own if own.exists() else REPO / "assets" / "ui" / "replay" / f"{name}.json"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("clip")
@@ -28,8 +35,7 @@ def main():
     ap.add_argument("-j", type=int, default=3)   # 3: 68 s a clip, 2: 79 s, 1: 102 s (2026-11-29)
     ap.add_argument("--script", default="launch_clip.py")
     args = ap.parse_args()
-    meta = json.loads((REPO / "assets" / "ui" / "replay" / f"{args.clip}-{args.variant}.json")
-                      .read_text(encoding="utf-8"))
+    meta = json.loads(sidecar(f"{args.clip}-{args.variant}").read_text(encoding="utf-8"))
     last = int(round(meta["duration"] * FPS))
     n = last + 1
     cuts = [round(i * n / args.j) for i in range(args.j + 1)]

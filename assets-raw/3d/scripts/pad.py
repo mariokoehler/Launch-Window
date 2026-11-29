@@ -227,3 +227,76 @@ def _cleanup():
 
 if __name__ == "__main__":
     build(common.collection("pad"))
+
+
+TRAILER_AT = (15.0, -14.0)    # the LOX trailer, at the apron's edge on the camera's side
+
+
+def lox_service(col, plug):
+    """The oxygen supply: a road trailer with its insulated tank, and the fill hose across the pad
+    to the coupling at the rocket's tail (`plug`, world). The coupling is the pad's, so it stays
+    behind when the rocket lifts off (the tail plug pulls out of it). Returns the coupling's object
+    (a leak sprays from it)."""
+    import math as m
+    from mathutils import Vector
+    alu = common.material("pad-alu", (0.72, 0.72, 0.70), roughness=0.35, metallic=0.85)
+    rubber = common.material("pad-hose", (0.03, 0.03, 0.03), roughness=0.6)
+    tyre = common.material("pad-tyre", (0.02, 0.02, 0.02), roughness=0.8)
+    paint = common.material("pad-trailer", (0.78, 0.76, 0.70), roughness=0.5)
+    tx, ty = TRAILER_AT
+    heading = m.atan2(-ty, -tx)                 # nose towards the pad
+    trailer = common.empty("pad-lox-trailer", col)
+    trailer.location = (tx, ty, 0)
+    trailer.rotation_euler.z = heading
+    # the tank: a long insulated cylinder with domed ends, on a chassis with two axles and a tow bar
+    tank = common.lathe([(0.0, -4.4), (0.6, -4.3), (1.05, -3.9), (1.1, -3.6), (1.1, 3.6), (1.05, 3.9),
+                         (0.6, 4.3), (0.0, 4.4)], 48)
+    t = common.mesh_object("pad-lox-tank", tank, col, alu, trailer, smooth_angle=40)
+    t.rotation_euler = (0, m.pi / 2, 0)
+    t.location = (0, 0, 2.05)
+    chassis = bmesh.new()
+    for y in (-0.55, 0.55):
+        common.beam((-4.6, y, 0.85), (4.2, y, 0.85), 0.22, chassis)
+    for x in (-3.0, 0.0, 3.0):
+        common.beam((x, -0.75, 0.85), (x, 0.75, 0.85), 0.16, chassis)
+        common.beam((x, 0.0, 0.95), (x, 0.0, 1.1), 0.5, chassis)
+    common.beam((4.2, 0, 0.85), (6.2, 0, 0.7), 0.14, chassis)     # tow bar
+    common.mesh_object("pad-lox-chassis", chassis, col, paint, trailer)
+    for x in (-3.4, -2.2):
+        for y in (-0.95, 0.95):
+            w = common.lathe([(0.0, -0.15), (0.48, -0.15), (0.48, 0.15), (0.0, 0.15)], 24)
+            wo = common.mesh_object(f"pad-lox-wheel{x}{y}", w, col, tyre, trailer)
+            wo.rotation_euler = (m.pi / 2, 0, 0)
+            wo.location = (x, y, 0.48)
+    # valves and the outlet at the rear, piping up the end
+    valves = bmesh.new()
+    common.beam((-4.4, 0, 2.05), (-5.0, 0, 2.05), 0.2, valves)
+    common.beam((-5.0, 0, 2.05), (-5.0, 0, 0.6), 0.14, valves)
+    common.beam((-5.0, 0, 1.2), (-5.0, 0.35, 1.2), 0.3, valves)
+    common.mesh_object("pad-lox-valves", valves, col, alu, trailer)
+    bpy.context.view_layer.update()
+    outlet = trailer.matrix_world @ Vector((-5.0, 0, 0.6))
+
+    # the hose: down from the outlet, across the apron, onto the stand, up to the coupling
+    plug = Vector(plug)
+    stand = Vector((plug.x * 2.6, plug.y * 2.6, 0.25))
+    pts = [outlet, outlet.lerp(stand, 0.08) + Vector((0, 0, -0.45)), outlet.lerp(stand, 0.5),
+           stand, Vector((plug.x * 1.6, plug.y * 1.6, STAND_TOP - 0.15)), plug]
+    pts[2].z = 0.12
+    curve = bpy.data.curves.new("pad-lox-hose", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = 0.085
+    curve.bevel_resolution = 4
+    spline = curve.splines.new("BEZIER")
+    spline.bezier_points.add(len(pts) - 1)
+    for bp, p in zip(spline.bezier_points, pts):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    curve.materials.append(rubber)
+    hose = bpy.data.objects.new("pad-lox-hose", curve)
+    col.objects.link(hose)
+    # the coupling the tail plug sits in
+    cup = common.lathe([(0.0, -0.25), (0.16, -0.25), (0.16, 0.2), (0.12, 0.25), (0.0, 0.25)], 24)
+    coupling = common.mesh_object("pad-lox-coupling", cup, col, alu, smooth_angle=50)
+    coupling.location = plug
+    return coupling
