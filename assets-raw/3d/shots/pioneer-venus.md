@@ -1,0 +1,27 @@
+# Shot list: Pioneer Venus Orbiter (written and built 2026-11-29 night, defaults chosen alone)
+
+Missions: `pioneer-venus-orbit` (program `pioneer-venus-orbiter`). Clips: `pioneer-venus-orbiter-ascent`, `-deployment`,
+`-tpi`, `-earth-departure`, `-earth-venus-transit`, `-venus-approach`, `-venus-orbit`; the pad clips through the look's
+rules as the Atlas-Centaur's (`atlas-centaur-*`).
+
+**What happened** (from recall, not checked tonight: Wikipedia's Pioneer Venus Orbiter): 20 May 1978, an
+Atlas-Centaur; into Venus orbit on 4 December 1978, it mapped the surface by radar and watched the clouds for
+almost fourteen years, until it burned up in 1992.
+
+## Steps (defaults, to review)
+
+4-6. Surveyor's ascent, deployment and TPI with the drum under the Centaur's shroud.
+7. **Earth departure** (planets.py's, shared with the Veneras, the Multiprobe and Mars 2): high over the Earth,
+   a puff of the Centaur's jets, the drum let go (1.2 s), spinning up, its magnetometer boom telescoping out
+   (2.2 s). Glitch: held until a second release (2.5 s), the boom out late (3.1 s). Failure: the boom sticks
+   part way out (3.0 s) and the drum starts to tumble (silent at 5.5 s).
+8. **Transit:** Ranger's coast.
+9. **Approach:** Ranger's, Venus ahead.
+10. **Venus orbit** (planets.py's): the drum spinning over the clouds, Venus turning below. Glitch: it wobbles
+    and settles. Failure: it tumbles and drifts away.
+
+## As built (2026-11-29 night)
+
+`pioneer_venus.py` (the Orbiter and the Multiprobe's bus), `planets.py`'s `build_departure`, `build_venus_orbit`
+(Venus casts no shadow: at its size its shadow map swallowed the probe), `pvo_space.py` (+ `pvo_*.py`). The drawn
+sidecars kept.
