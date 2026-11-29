@@ -6,7 +6,11 @@
 - The station: a sphere about 1.2 m across whose four petals open to stand it up, two whip antennas, the cameras on
   its top; the PrOP-M (a small box on two skis, tethered) on one petal, lifted down by an arm.
 
-`orbiter(col, parent=None, name="m2", with_capsule=True)`, `capsule(col, parent=None, name="m2c")`, `station(col,
+The M-69 (1969, two orbiters, both lost to their Protons): `orbiter(..., kind="m69")`, a big spherical propellant tank
+about 2.4 m across with its engine under it, the instrument compartment above, two panels, the dish *(from recall:
+check it)*.
+
+`orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71")`, `capsule(col, parent=None, name="m2c")`, `station(col,
 parent=None, name="m2s")`: each returns its root (the orbiter's at its engine's end, +Z up to the capsule; the capsule's
 at its middle; the station's at its base, +Z up). `set_petals(u)`, `set_antennas(u)`, `rover()`.
 """
@@ -31,15 +35,23 @@ def _m(name):
     )
 
 
-def orbiter(col, parent=None, name="m2", with_capsule=True):
+def orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71"):
     m = _m(name)
     root = common.empty(name, col, parent)
-    common.mesh_object(f"{name}-tank", common.lathe([(0.0, 0.3), (1.0, 0.3), (1.0, 2.9), (0.6, 3.3), (0.0, 3.3)], 48), col, m["green"], root,
-                       smooth_angle=30)
+    if kind == "m69":
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=20, radius=1.2)
+        common.mesh_object(f"{name}-tank", b, col, m["green"], root, smooth_angle=60).location = (0, 0, 1.5)
+        common.mesh_object(f"{name}-module", common.lathe([(0.0, 2.5), (0.75, 2.5), (0.75, 3.5), (0.0, 3.5)], 40), col, m["green"], root,
+                           smooth_angle=30)
+        with_capsule = False
+    else:
+        common.mesh_object(f"{name}-tank", common.lathe([(0.0, 0.3), (1.0, 0.3), (1.0, 2.9), (0.6, 3.3), (0.0, 3.3)], 48), col, m["green"],
+                           root, smooth_angle=30)
     e = common.mesh_object(f"{name}-engine", r7._chamber(0.3, 0.6), col, m["nozzle"], root, smooth_angle=50)
     e.location = (0, 0, 0.3)
     for k, side in enumerate((1, -1)):
-        h = common.empty(f"{name}-panel{k}", col, root, (0, side * 1.0, 2.0))
+        h = common.empty(f"{name}-panel{k}", col, root, (0, side * (0.75 if kind == "m69" else 1.0), 3.0 if kind == "m69" else 2.0))
         h.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
         common.mesh_object(f"{name}-panel{k}-cells", common.box((1.6, 2.0, 0.03), (0, 1.05, 0)), col, m["cells"], h)
     dish = common.mesh_object(f"{name}-hga", common.lathe([(0.0, 0.0), (0.6, 0.06), (1.25, 0.3), (1.25, 0.32), (0.0, 0.04)], 48), col,
