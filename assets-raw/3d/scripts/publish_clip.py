@@ -11,6 +11,7 @@ sounds. The rendered clip must be exactly the sidecar's length; it says so if no
 """
 import argparse
 import json
+import multiprocessing
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,14 @@ def encode(frames, out, kbps):
                     "-pix_fmt", "yuv420p", str(out)], check=True)
 
 
+def _frame(job):
+    src, dst, look, i = job
+    im = Image.open(src).convert("RGB")
+    if look == "archival":
+        im = grade(im, i, grain=False)
+    im.resize(SIZE, Image.LANCZOS).save(dst, compress_level=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
@@ -53,13 +62,14 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         for look in ("clean", "archival"):
+            (tmp / look).mkdir()
+        # Grading and scaling are CPU work, one frame at a time: spread them over the cores.
+        jobs = [(str(f), str(tmp / look / f"{i:04d}.png"), look, i)
+                for look in ("clean", "archival") for i, f in enumerate(frames)]
+        with multiprocessing.Pool() as pool:
+            pool.map(_frame, jobs, chunksize=4)
+        for look in ("clean", "archival"):
             d = tmp / look
-            d.mkdir()
-            for i, f in enumerate(frames):
-                im = Image.open(f).convert("RGB")
-                if look == "archival":
-                    im = grade(im, i, grain=False)
-                im.resize(SIZE, Image.LANCZOS).save(d / f"{i:04d}.png")
             out = ROOT / look / f"{args.name}.webm"
             encode(d, out, args.kbps)
             shutil.copyfile(sidecar, out.with_suffix(".json"))

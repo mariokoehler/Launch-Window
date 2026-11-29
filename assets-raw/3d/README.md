@@ -42,7 +42,12 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   `lw_heat`): exhaust trails that follow any path, soot, smoke, fireballs.
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see
   its docstring); `-- <variant> --still <t>` renders one moment to `previews\launch\`.
-- `publish_clip.py <clip>-<variant>`: frames to both looks' WebMs, with the sidecar.
+- `render_parallel.py <clip> <variant> [-j 3]`: a clip's frames in three Blender processes at once.
+- `publish_clip.py <clip>-<variant>`: frames to both looks' WebMs, with the sidecar (grading
+  spread over the CPU's cores).
+
+A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch success`, then
+`python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes.
 
 **Glitches are realistic, not cartoon** (user, 2026-11-29): no wobbling rocket, but what a real
 anomaly looks like: rough combustion (the flame stutters, soot rolls out round the tail, the
@@ -56,8 +61,12 @@ same rocket, time of day, where it is in its flight), not the framing.
 
 ## Findings so far
 
-- **EEVEE is fast:** about a second a frame at 1920 × 1080 with volumes and motion blur on the
-  RTX 4090; a 6 s clip renders in about 3 minutes.
+- **Speed:** EEVEE renders on the GPU, which runs at 97-99 % (380 W) while it does; Task Manager's
+  default GPU graph doesn't show it, so the machine looks idle. Blender prepares each frame on one
+  CPU thread, so three processes on slices of the frames still gain a little. What counts is the
+  GPU's work: volume tile 4 at 1920 × 1080 (tile 2 at the game's size) and 24 samples take 0.64 s a
+  frame instead of 1.4 s, the published frame within one level in 255. A 6 s clip: 68 s to render,
+  about 60 s to publish (was 3 + 3 minutes). PNG compression and persistent data made no difference.
 - **Lighting:** the physical sky (`MULTIPLE_SCATTERING`) runs at strength ~0.12 beside a sun lamp
   of ~3; its own sun disc is off, or it lights the scene a second time from its own direction.
 - **Volumes:** EEVEE scatters light once, so thin steam renders darker than the sky behind it (a

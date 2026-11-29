@@ -449,18 +449,25 @@ def animate_failure(flight, frags, root, lift, col, smoke, fire, n):
 
 # --- rendering -------------------------------------------------------------------------------
 
-def render_frames(variant, first=None, last=None, samples=32):
+def render_frames(variant, first=None, last=None, samples=24):
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True
     sc.eevee.volumetric_start = 25.0
     sc.eevee.volumetric_end = 140.0
-    sc.eevee.volumetric_tile_size = "2"
+    # The GPU is the limit (97-99 % while rendering), mostly the volumes: tile 4 at 1920 x 1080 is
+    # tile 2 at the game's 960 x 540, and with 24 samples a frame takes 0.64 s instead of 1.4 s,
+    # the published frame within one level in 255 of tile 2 and 32 samples (measured on frame 110).
+    sc.eevee.volumetric_tile_size = "4"
     sc.eevee.volumetric_samples = 128
     sc.render.use_motion_blur = True
+    # Speed: the frames are throwaway, so save them barely compressed (PNG compression is CPU time
+    # on Blender's one busy thread), and keep the scene's data between frames.
+    sc.render.use_persistent_data = True
     out = FRAMES / f"{CLIP}-{variant}"
     out.mkdir(parents=True, exist_ok=True)
     sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.compression = 0
     sc.render.filepath = str(out) + "\\"
     sc.frame_start = sc.frame_start if first is None else first
     sc.frame_end = sc.frame_end if last is None else last
