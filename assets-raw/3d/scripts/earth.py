@@ -10,7 +10,7 @@ Earth's centre is far below: EARTH_AT = (0, 0, -(R + altitude)).
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import common
 
@@ -316,3 +316,19 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
         cam.data.clip_start = 0.5
         cam.data.clip_end = 2.0e7
     return earth
+
+
+def key_moved(globe, air, offset, f, base=None):
+    """Keys the globe and its air at `base` (their matrices, (globe's, air's); default their current
+    ones) moved by `offset` at frame f, and the air shader's baked centre with them: the shell's
+    glow is computed about that centre, so moving the shell alone tears it off the limb."""
+    bg, ba = base if base is not None else (globe.matrix_world.copy(), air.matrix_world.copy())
+    for o, b in ((globe, bg), (air, ba)):
+        o.matrix_world = Matrix.Translation(offset) @ b
+        o.keyframe_insert("location", frame=f)
+    for mat in air.data.materials:
+        for nd in mat.node_tree.nodes:
+            if nd.type == "VECT_MATH" and nd.operation == "SUBTRACT" and nd.inputs[0].is_linked                     and nd.inputs[0].links[0].from_node.type == "NEW_GEOMETRY":
+                nd.inputs[1].default_value = tuple(bg.translation + Vector(offset))
+                nd.inputs[1].keyframe_insert("default_value", frame=f)
+
