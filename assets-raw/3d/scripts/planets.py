@@ -164,12 +164,13 @@ def upper_stage(col, radius=1.5, length=9.0, name="stage"):
     return root
 
 
-def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0, -40.0)):
+def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0, -40.0), view=1.0):
     """High over the Earth, the probe on its spent upper stage: a puff of the stage's jets (0.63 s), the probe let go
     (1.2 s), then its boom or antenna unfolding (2.2 s). Glitch: it is held until a second release (2.5 s) and
     unfolds late (3.1 s). Failure: it starts to unfold at 3.0 s, sticks part way, and the probe begins to tumble
     (silent at 5.5 s). `ship(col)` builds the probe folded along +Z; `key_open(f, u)` keys its unfolding; `stage(col)`
-    the stage (upper_stage() if None); `spin` the probe's turns a second once free."""
+    the stage (upper_stage() if None); `spin` the probe's turns a second once free; `view` the camera's distance
+    (for a bigger or smaller craft)."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     globe, air = rs.space(3.0e6, over)
@@ -203,7 +204,8 @@ def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0
     space_fx.gas(pcol, "sep", Vector((0.1, 0, 0)), int(round(DP_SEP * FPS)), n, count=6, reach=0.6, size=0.15)
     if variant == "glitch":
         space_fx.gas(pcol, "sep2", Vector((0.1, 0, 0)), int(round(DP_LATCH * FPS)), n, count=6, reach=0.6, size=0.15)
-    c0, a0 = Vector((1.5, -9.0, 7.5)), Vector((1.0, 0, -1.5))          # looking down: the Earth below the stack
+    a0 = Vector((1.0 + 1.5 * (view - 1.0), 0, -1.5))
+    c0 = a0 + (Vector((1.5, -9.0, 7.5)) - Vector((1.0, 0, -1.5))) * view        # looking down: the Earth below the stack
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.2, 2.0e7
     for f in range(n + 1):
@@ -218,10 +220,10 @@ VO_FORK = 3.1
 VENUS_SCALE = 0.05
 
 
-def build_venus_orbit(variant, n, ship, spin=0.25):
+def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None):
     """The probe over Venus's clouds (drawn at a twentieth of its size and height), spinning (`spin` turns a second; 0
     for one that holds its attitude), Venus turning below. Glitch: it wobbles (safe mode) and settles. Failure: it
-    tumbles and drifts away (data lost)."""
+    tumbles and drifts away (data lost). `attitude`: its rest attitude (a slight tilt if None)."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.05, 80.0)
     rs.black_space(sun_elev=30, sun_rot=150)              # from behind the camera
@@ -235,7 +237,7 @@ def build_venus_orbit(variant, n, ship, spin=0.25):
     bpy.context.view_layer.update()
     base = v.matrix_world.copy()
     p = ship(common.collection("probe"))
-    p0 = Matrix.Rotation(math.radians(20), 4, "X")
+    p0 = attitude if attitude is not None else Matrix.Rotation(math.radians(20), 4, "X")
     rot = 0.0
     for f in range(n + 1):
         t = f / FPS

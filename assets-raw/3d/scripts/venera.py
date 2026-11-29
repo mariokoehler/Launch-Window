@@ -1,0 +1,105 @@
+"""The Veneras: the 4V-1 (Venera 9-14, 1975-82) and the 4V-2 (Venera 15 and 16, 1983) share a bus: the propulsion
+module below (its engine, a ring of tanks), a cylindrical instrument compartment above it, two solar panels and a
+high-gain dish on the side. The 4V-1 carries the descent module on top, a sphere about 2.4 m across inside its
+heat shield; the 4V-2 a side-looking radar's long antenna instead (about 6 by 1.4 m, its long side along the craft; drawn 3.5 m
+long, to fit the fairing). Venera 7 (1970, the V-70)
+is smaller: a cylindrical orbital compartment about 1.1 m across, two panels, a small dish, the descent sphere
+about 1 m across at the top (Wikipedia's Venera 7, Venera 9, Venera 15; NASA's NSSDCA pages) *(check the
+proportions)*.
+
+`build(col, parent=None, name="vn", kind="4v2")` returns the root at the engine's end, +Z through the craft (to the
+lander or the radar). `set_open(u)`: the panels folded up along the craft (0) or out (1). The lander, for the
+clips that release it: `vn-lander` (an empty at its middle).
+"""
+import math
+
+import bmesh
+import bpy
+
+import common
+import r7
+
+
+def build(col, parent=None, name="vn", kind="4v2"):
+    small = kind == "venera-7"
+    s = 0.55 if small else 1.0
+    green = common.material(f"{name}-green", (0.3, 0.36, 0.3), roughness=0.55)
+    alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
+    cells = common.material(f"{name}-cells", (0.04, 0.06, 0.18), roughness=0.25, metallic=0.6)
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    shield = common.material(f"{name}-shield", (0.42, 0.36, 0.3), roughness=0.6)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    e = common.mesh_object(f"{name}-engine", r7._chamber(0.25 * s, 0.5 * s), col, nozzle, root, smooth_angle=50)
+    e.location = (0, 0, 0.1)
+    # the propulsion module: a ring of tanks round the engine
+    for k in range(4 if small else 6):
+        a = 2 * math.pi * k / (4 if small else 6)
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=12, radius=0.4 * s)
+        o = common.mesh_object(f"{name}-tank{k}", b, col, green, root, smooth_angle=60)
+        o.location = (0.75 * s * math.cos(a), 0.75 * s * math.sin(a), 0.7 * s)
+    common.mesh_object(f"{name}-deck", common.lathe([(0.0, 1.05 * s), (1.2 * s, 1.05 * s), (1.2 * s, 1.15 * s), (0.0, 1.15 * s)], 32), col, alu,
+                       root)
+    # the instrument compartment
+    top = 1.15 * s + 1.4 * s
+    common.mesh_object(f"{name}-bus", common.lathe([(0.0, 1.15 * s), (0.6 * s, 1.15 * s), (0.6 * s, top), (0.0, top)], 40), col, green, root,
+                       smooth_angle=30)
+    for k, side in enumerate((1, -1)):
+        h = common.empty(f"{name}-panel{k}", col, root, (0, side * 1.27 * s, 1.15 * s))         # on the deck's rim: folded up, they
+        h.rotation_euler = (0, 0, 0 if side > 0 else math.pi)                                   # clear the lander
+        common.mesh_object(f"{name}-panel{k}-cells", common.box((1.4 * s, 2.1 * s, 0.03), (0, 1.05 * s + 0.05, 0)), col, cells, h)
+        common.mesh_object(f"{name}-panel{k}-arm", common.box((0.08, 0.1, 0.08), (0, 0.03, 0)), col, alu, h)
+    dish = common.mesh_object(f"{name}-hga", common.lathe([(0.0, 0.0), (0.5 * s, 0.05 * s), (1.0 * s, 0.25 * s), (1.0 * s, 0.27 * s),
+                                                         (0.0, 0.03)], 40), col, white, root, smooth_angle=50)
+    dish.location = (-0.75 * s, 0, 1.9 * s)
+    dish.rotation_euler = (0, math.radians(-80), 0)
+    if kind == "4v2":
+        # the radar's antenna: a long, shallow trough standing on top, its open side to -X
+        r = common.empty(f"{name}-radar", col, root, (0.2, 0, top + 0.3))
+        prof = []
+        for i in range(13):
+            y = -0.7 + 1.4 * i / 12
+            prof.append((y, 0.25 * (y / 0.7) ** 2))
+        bm = bmesh.new()
+        rows = []
+        for x in (0.0, 3.5):
+            rows.append([bm.verts.new((p[1], p[0], x)) for p in prof])
+        for i in range(12):
+            bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+        o = common.mesh_object(f"{name}-radar-dish", bm, col, white, r)
+        o.modifiers.new("solid", "SOLIDIFY").thickness = 0.04
+        b = bmesh.new()
+        common.beam((0, 0, top), (0, 0, top + 0.3), 0.08, b)
+        common.mesh_object(f"{name}-radar-mast", b, col, alu, root)
+    else:
+        # the lander inside its heat shield (a sphere), on a truss on top
+        rr = (1.2 if kind == "4v1" else 0.5) * (1 if kind == "4v1" else 1)
+        lander = common.empty(f"{name}-lander", col, root, (0, 0, top + 0.2 + rr))
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=rr)
+        common.mesh_object(f"{name}-lander-shell", b, col, shield, lander, smooth_angle=60)
+        common.mesh_object(f"{name}-lander-band", common.lathe([(rr + 0.01, -0.05), (rr + 0.01, 0.05)], 48), col, alu, lander)
+        b = bmesh.new()
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            common.beam((0.5 * s * math.cos(a), 0.5 * s * math.sin(a), top), (0.4 * rr * math.cos(a), 0.4 * rr * math.sin(a), top + 0.25 + 0.1 * rr),
+                        0.03, b)
+        common.mesh_object(f"{name}-truss", b, col, alu, root)
+    set_open(0.0, name)
+    return root
+
+
+def set_open(u, name="vn"):
+    for k in range(2):
+        bpy.data.objects[f"{name}-panel{k}"].rotation_euler.x = math.radians(90) * (1 - u)
+
+
+def key_open(f, u, name="vn"):
+    set_open(u, name)
+    for k in range(2):
+        bpy.data.objects[f"{name}-panel{k}"].keyframe_insert("rotation_euler", frame=f)
+
+
+if __name__ == "__main__":
+    build(common.collection("vn"))

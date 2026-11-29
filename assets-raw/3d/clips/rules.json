@@ -152,7 +152,8 @@
    "step": "launch-preparations",
    "programs": [
     "luna-15",
-    "luna-17"
+    "luna-17",
+    "venera-15"
    ],
    "clip": "proton-launch-preparations"
   },
@@ -160,7 +161,8 @@
    "step": "countdown",
    "programs": [
     "luna-15",
-    "luna-17"
+    "luna-17",
+    "venera-15"
    ],
    "clip": "proton-countdown"
   },
@@ -168,7 +170,8 @@
    "step": "launch",
    "programs": [
     "luna-15",
-    "luna-17"
+    "luna-17",
+    "venera-15"
    ],
    "clip": "proton-launch"
   },

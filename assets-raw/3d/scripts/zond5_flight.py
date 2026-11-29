@@ -46,12 +46,17 @@ def space(altitude, over, clouds=0.7):
     return globe, bpy.data.objects["earth-atmosphere"]
 
 
+PAYLOAD_BUILD = None     # (col, parent) -> root: another probe on the Block D under the plain fairing (the Veneras', venera_space.py)
+
+
 def stack(with_ship=True):
     """The Proton (its stages) with the L1 on the Block D."""
     root = proton.build(common.collection("proton"))
     ship = None
     if with_ship and proton.PAYLOAD == "l1":
         ship = soyuz.build(common.collection("soyuz"), "l1", bpy.data.objects["proton-payload"])
+    elif with_ship and PAYLOAD_BUILD is not None:
+        ship = PAYLOAD_BUILD(common.collection("probe"), bpy.data.objects["proton-payload"])
     elif with_ship:                                  # a Luna under the fairing (LW_PROTON)
         import ye8
         ship = ye8.build(common.collection("ye8"), bpy.data.objects["proton-payload"])

@@ -59,6 +59,7 @@ def ascent_stage(col):
 
 
 rs.SHIP = lander
+SHIP_ROOT = "ye8"        # the probe the TPI lets go (venera_space.py sets its own)
 
 
 # --- deployment and TPI: the Block D with the lander --------------------------------------------------
@@ -160,7 +161,7 @@ def build_tpi(variant, n):
         push = 0.5 * 2.5 * b * b + (2.5 * (end - TP_FIRE) * max(0.0, t - end) if fired and t > end else 0.0)
         keyed(root, f, Matrix.Translation((push * 0.3, 0, 0)) @ r0)
         earth.key_moved(globe, air, Vector((0, 0, -1.2e4 * b * b)), f, base)
-    lp = bpy.data.objects["ye8"]
+    lp = bpy.data.objects[SHIP_ROOT]
     if fired:
         sc = bpy.context.scene
         sc.frame_set(0)
