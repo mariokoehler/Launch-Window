@@ -98,3 +98,7 @@ precessed)*.
 
 The split (the rules and drawn copies are added when the 3D clips are built); the flash, small
 and brief.
+
+## Decided
+
+Decided (user, 2026-11-29): the defaults: the split, and the flash.

@@ -90,3 +90,7 @@ capsule's interior is not shown (see questions). Told by light and the call-outs
 
 The mid-air catch for success, a splashdown for the glitch, sinking for the failure; no animals
 shown.
+
+## Decided
+
+Decided (user, 2026-11-29): the defaults: the mid-air catch, no animals shown.

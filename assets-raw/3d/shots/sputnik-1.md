@@ -20,7 +20,7 @@ crossing the night sky; the sphere itself was barely visible.
 
 - **Site 1** *(check every detail against photographs)*: the pad over a vast flame pit dug into
   the steppe; the rocket hangs in the **four support trusses** that swing back at lift-off (the
-  "tulip"); two service masts, the cable mast; floodlights; flat steppe to the horizon. Night.
+  "tulip"); two service masts, the cable mast; floodlights; flat steppe to the horizon. Daylight (a general rule; the real launch was at night).
 - **The R-7 (8K71PS)**: core and four tapered strap-ons in the "packet", each with its
   four main chambers and steering verniers; a short nose fairing over the sphere; frost on the
   LOX tanks.
@@ -29,9 +29,9 @@ crossing the night sky; the sphere itself was barely visible.
 
 ## 1. Launch preparations
 
-**3D:** night on the pad under floodlights; the rocket in its trusses; fuelling shown as on
-Explorer: frost spreading on the LOX tanks of all five blocks, vents pluming white into the
-floodlit night, vapour falling round the pit's edge. Opens wide (the whole packet small on its
+**3D:** morning on the pad; the rocket in its trusses; fuelling shown as on
+Explorer: frost spreading on the LOX tanks of all five blocks, vents pluming white against the
+sky, vapour falling round the pit's edge. Opens wide (the whole packet small on its
 pad in the dark steppe), then closer along a strap-on's flank as it frosts.
 - *Glitch:* a fill-line fitting at the base sprays a white jet; the frost stops climbing; the
   valve shuts and the frost climbs on (Explorer's glitch, the R-7's plumbing).
@@ -41,7 +41,7 @@ pad in the dark steppe), then closer along a strap-on's flank as it frosts.
 ## 2. Countdown
 
 **3D:** the count told by the pad emptying, as the accounts have it: the service masts swing away,
-the last crews drive off, the rocket stands alone in the floodlights, venting. Close shots: a mast
+the last crews drive off, the rocket stands alone, venting. Close shots: a mast
 swinging clear; the vents; a low angle up the frosted core; the last shot wide, holding for the
 launch.
 - *Glitch (hold):* a mast stops halfway; everything waits, venting; then it moves on.
@@ -52,8 +52,8 @@ launch.
 
 **3D:** the twenty main chambers light (a flash under the pit's edge, the flame pouring down into
 the pit and out of its far end as a long low cloud); the rocket rises out of the trusses, which
-**swing back** like petals opening; it climbs into the night, lighting the steppe and the cloud of
-its own exhaust. Cameras: wide across the pit, then a closer one tilting up.
+**swing back** like petals opening; it climbs into a clear sky over the steppe, its exhaust
+cloud rolling out of the pit. Cameras: wide across the pit, then a closer one tilting up.
 - *Glitch (history's own):* **one strap-on is late to full thrust**: its flame stutters short, the
   climb is slower, then it catches up (a thrust hiccup, no drift, per the ground rules).
 - *Failure:* one strap-on's engine dies (dark smoke from it, the rocket slowing and turning
@@ -62,7 +62,8 @@ its own exhaust. Cameras: wide across the pit, then a closer one tilting up.
 ## 4. Ascent
 
 **3D:** two shots, as Explorer's:
-1. *From the ground, long lens:* the flame a bright point climbing and pitching over in the night;
+1. *From the ground, long lens:* the flame a bright point climbing and pitching over, the trail
+   curving;
    at T+116 s the **four strap-ons fall away in a cross** (the "Korolev cross": a ring of four
    glowing trails peeling outward), the core burning on alone.
 2. *High up, close:* the core in sunlight above the night side (at 200 km the sun is up again
@@ -116,3 +117,8 @@ below. Its beeps carried its temperature and pressure *(check)*: told by the cal
 
 Night; no rollout (it stands in its trusses from the first frame); no people (a radio dial in a
 lit window, an antenna on a roof).
+
+## Decided
+
+Decided (user, 2026-11-29): the defaults, but **daylight** (a general rule: no night launches);
+no rollout; no people.

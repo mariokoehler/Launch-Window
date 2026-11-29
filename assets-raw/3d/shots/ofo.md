@@ -21,14 +21,14 @@ against photographs)*.
 
 - **Wallops Island LA-3** *(check against photographs)*: the Scout on its **rail launcher**, which
   tilts the rocket to its launch angle; the launcher's shelter; the island's flat marsh and the
-  Atlantic beyond. At night.
+  Atlantic beyond. Daylight.
 - **The Scout**: four solid stages (Algol, Castor, Antares, Altair *(check Scout B's)*), slim, with
   fins and the first stage's jet vanes; a small heat shield over the payload.
 
 ## 1. Launch preparations
 
 A solid rocket isn't fuelled on the pad, so Explorer's frost story doesn't apply.
-**3D:** night; floodlights; the shelter rolls back from the launcher; the launcher **raises the
+**3D:** daylight (the real launch was at 1 a.m.); the shelter rolls back from the launcher; the launcher **raises the
 Scout from horizontal to its launch angle** *(check: elevation near 80°)*; technicians' last
 connections told by the umbilical. 
 - *Glitch:* the launcher's elevation drive stalls part-way, a pause, then it climbs on.
@@ -37,7 +37,7 @@ connections told by the umbilical.
 
 ## 2. Countdown
 
-**3D:** the umbilical drops away; the floodlit rocket alone on its tilted rail; the Atlantic dark
+**3D:** the umbilical drops away; the rocket alone on its tilted rail; the Atlantic
 behind; close on the nose, then wide, holding.
 - *Glitch (hold):* the umbilical stays connected; the count waits; it drops.
 - *Failure:* the first stage ignites early, before release: the rocket tears off its rail at an
@@ -85,3 +85,8 @@ it.
 
 The cutaway, with the centrifuge and its sealed water chamber, the frogs only as dark shapes; the
 fire.
+
+## Decided
+
+Decided (user, 2026-11-29): the defaults, but **daylight** (a general rule: no night
+launches): the cutaway with the frogs as dark shapes; the fire.
