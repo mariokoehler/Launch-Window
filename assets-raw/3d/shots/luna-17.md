@@ -16,8 +16,8 @@ isotope heater.
 10. **Deploy:** the ramps unfold to the ground (0.2-2.6 s), the lid opens (3.0-3.6 s), the rover rolls down the
     front ramp (4.6 s). Glitch: its wheels turn but it sits, dust spitting, and rolls at 5.5 s. Failure: the lid
     never opens and nothing more happens.
-11. **Drive:** across the mare, its tracks behind it, the lander's ramps at the frame's edge. Glitch: it stops
-    at a rock, backs off and steers round it. Failure: it bogs down at 3.2 s, its wheels digging in, nose down,
+11. **Drive:** across the mare, its tracks behind it, past a rock (the same in every variant), the lander's ramps at the frame's edge. Glitch: it stops
+    beside the rock, backs off and steers away from it. Failure: it bogs down at 3.2 s, its wheels digging in, nose down,
     and stops.
 
 ## As built (2026-11-29 night)

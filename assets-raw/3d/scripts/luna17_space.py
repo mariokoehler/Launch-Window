@@ -4,8 +4,8 @@ as frames, timed to the drawn sidecars. Luna 15's clips (luna15_space.py) with t
 (`LW_YE8=rover`: two ramps folded up, the Lunokhod on the deck). (shots/luna-17.md)
 - deploy: the ramps unfold to the ground, the lid opens, the rover rolls down the front ramp. Glitch: its wheels
   turn but it sits, then it rolls late. Failure: the lid never opens; nothing more happens.
-- drive: across the mare beside the lander, its tracks behind it. Glitch: it stops at a rock, backs off and goes
-  on. Failure: it bogs down at a crater's edge, its wheels digging in, and stops.
+- drive: across the mare beside the lander, its tracks behind it, past a rock. Glitch: it stops beside the rock,
+  backs off and steers away. Failure: it bogs down at a crater's edge, its wheels digging in, and stops.
 
     blender -b --python assets-raw/3d/scripts/l17_<which>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/luna17_space.py -- --sidecars
@@ -222,10 +222,10 @@ def build_drive(variant, n):
         vv.co = Vector((vv.co.x * 1.2, vv.co.y, vv.co.z * 0.7 + 0.06)) * (1 + 0.15 * math.sin(7 * vv.co.x + 5 * vv.co.y))
     rock = common.mesh_object("rock", rb, common.collection("rock"), common.material("rock", (0.22, 0.21, 0.2), roughness=1.0))
     rx = x0 + DR_SPEED * DR_FORK + 1.05
-    ry = -0.8 if variant == "glitch" else -2.6                      # the camera's side of it
+    ry = -1.2                       # beside its near wheels (the camera's side), the same in every variant: it passes close
     rock.location = spot + Vector((rx, ry, ground_z(spot.x + rx, spot.y + ry) - spot.z))
     rock.rotation_euler = (0.2, 0.1, 0.6)
-    x, dist, sink = x0, 0.0, 0.0
+    x, y, dist, sink, far = x0, 0.0, 0.0, 0.0, x0
     for f in range(n + 1):
         t = f / FPS
         v = DR_SPEED * smooth(t / 0.4) if f else 0.0
@@ -237,12 +237,13 @@ def build_drive(variant, n):
             else:
                 v = DR_SPEED * smooth((t - DR_ON) / 0.4)
         heading = 0.0
-        y = 0.0
         if variant == "glitch" and t >= DR_ON:
-            heading = math.radians(14) * smooth((t - DR_ON) / 0.8)       # round the rock
+            heading = math.radians(10) * smooth((t - DR_ON) / 0.8)       # away from the rock
         if variant == "failure" and t >= DR_BOG:
             v = DR_SPEED * max(0.0, 1 - (t - DR_BOG) / 0.9)
         x += v / FPS * math.cos(heading)
+        y += v / FPS * math.sin(heading)
+        far = max(far, x)
         spinning = variant == "failure" and DR_BOG <= t < DR_BOG + 2.0
         dist += abs(v) / FPS + (DR_SPEED * 1.6 / FPS if spinning else 0.0)
         if variant == "failure" and t >= DR_BOG:
@@ -252,7 +253,7 @@ def build_drive(variant, n):
             m = m @ Matrix.Rotation(math.radians(-7) * smooth((t - DR_BOG) / 1.8), 4, "Y")   # its front dug in
         keyed(rover, f, m)
         spin_wheels(f, dist)
-        reach.default_value = spot.x + x - 0.9
+        reach.default_value = spot.x + far - 0.9            # (backing off doesn't take its tracks back)
         reach.keyframe_insert("default_value", frame=f)
         if (abs(v) > 0.05 or spinning) and f % (2 if spinning else 5) == 0:
             wheel_dust(pcol, dust, (m @ Vector((-0.9, 0.8, 0.1))).to_3d(), f, n, "w", rnd)
