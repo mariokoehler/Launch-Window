@@ -57,3 +57,11 @@ cross). Same stories, same glitches and failures.
 ## Decided
 
 The defaults above (chosen alone, 2026-11-29; to review).
+
+## Later clips (written and built 2026-11-30 night, defaults chosen alone)
+
+For `vostok-uncrewed-suborbital`, `-suborbital`, `-orbital-duration-1`, `-2`, `-joint-orbital`: `vostok-suborbital-flight`,
+`-reentry-trim`, `-duration-level-i`, `-ii`, `-rendezvous` are Mercury's capsule clips (mercury_space.py, the same drawn
+timings) with the Vostok through their `CRAFT` hook; `vostok-retro-shutdown` its own: the TDU burning, cut off (1.4 s).
+Glitch: late (2.8 s). Failure: it never cuts off. (`vostok_extra.py`, `vx_*.py`.) The Vostok never flew a rendezvous (Vostok 3
+and 4 passed within about 5 km on their own orbits); the joint flight's clip is the game's.

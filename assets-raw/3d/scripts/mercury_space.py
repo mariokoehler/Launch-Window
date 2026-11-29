@@ -37,6 +37,9 @@ keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.u
 
 rs.SHIP = lambda col: mercury.build(col, tower=False)
 rs.VIEW = 0.6
+CRAFT = lambda col, name="mc": mercury.build(col, name=name, tower=False)          # noqa: E731  (vostok_extra.py: the Vostok)
+JET_AT = Vector((0.3, 0.0, mercury.H_CONE + 0.3))       # a thruster's place on the craft (its x mirrored for the other side)
+CAM_SCALE = 1.0                                         # the orbit clips' camera distance (a bigger craft further)
 
 
 # --- the ascent (the tower jettisoned) and the deployment ---------------------------------------------
@@ -94,13 +97,13 @@ def capsule_scene(alt=1.6e5, over=(28.0, -60.0), night=False):
     launch_clip.VOLUME_RANGE = (0.1, 80.0)
     globe, air = rs.space(alt, over)
     biosat_return.earth_turn(globe, air, 200, math.radians(0.065) * 6)
-    cap = mercury.build(common.collection("mc"), tower=False)
+    cap = CRAFT(common.collection("mc"))
     return cap, globe, air
 
 
 def jets_at(pcol, cap, t, f, n, side, seed):
     bpy.context.scene.frame_set(f)
-    at = (cap.matrix_world @ Vector((0.3 * side, 0.0, mercury.H_CONE + 0.3))).to_3d()
+    at = (cap.matrix_world @ Vector((JET_AT.x * side, JET_AT.y, JET_AT.z))).to_3d()
     d = (cap.matrix_world.to_3x3() @ Vector((side, 0, 0))).normalized()
     vostok_flight.jets(pcol, f"jet-{f:03d}-{seed}", at, f, n, d, seed)
 
@@ -118,7 +121,6 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
             e = common.empty(f"retro-exit{k}", excol, bpy.data.objects[f"mc-retro{k}"], (0, 0, 0))
             exhaust.flame(e, excol, nozzle_r=0.06, length=1.6, name=f"retro-flame{k}")
             flames.append(e)
-    pack = bpy.data.objects["mc-retropack"]
     rel = None
     let = jettison(variant) if jettison else None
     for f in range(n + 1):
@@ -129,6 +131,7 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
                 on = any(a <= t < b for a, b in retro(variant)[k])
                 key_flame(e, f, (1.0 + 0.08 * math.sin(f * 3.3 + k)) if on else 0.0, 1.0)
     if let is not None:
+        pack = bpy.data.objects["mc-retropack"]
         sc = bpy.context.scene
         sc.frame_set(0)
         p0 = unparent(pack)
@@ -151,7 +154,7 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
         jets_at(pcol, cap, tp, int(round(tp * FPS)), n, 1 if k % 2 == 0 else -1, 41 + k)
     if extra:
         extra(cap, pcol, n)
-    c0, a0 = cam or (Vector((3.0, -6.5, 1.4)), Vector((0.0, 0, 0.6)))
+    c0, a0 = cam or (Vector((3.0, -6.5, 1.4)) * CAM_SCALE, Vector((0.0, 0, 0.6)) * CAM_SCALE)
     camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
     for f in range(n + 1):
@@ -266,7 +269,7 @@ def build_rendezvous(variant, n):
     """The joint flight: the second capsule closing on the first, its thrusters braking (1.6 s). Glitch: the burn short,
     it stops farther off. Failure: it overshoots and drifts away."""
     cap, globe, air = capsule_scene(1.6e5)
-    other = mercury.build(common.collection("mc2"), name="mb", tower=False)
+    other = CRAFT(common.collection("mc2"), name="mb")
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
