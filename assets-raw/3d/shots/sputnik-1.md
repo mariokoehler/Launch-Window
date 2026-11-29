@@ -136,3 +136,8 @@ vapour, the pit cloud, the R-7's break-up: core in two, strap-ons whole).
   cut-off of the rest 0.25 s later; the masts are down before the launch clip starts.
 - Unconfirmed: the paint (1957 photos are black and white or night shots), the masts' form and
   how they lowered, the pit's shape.
+- Ascent, deployment, Earth orbit (`sputnik_orbit.py` with `town.py`), advanced experiments
+  (`sputnik_advanced.py`): built and published. The orbit shot first rendered from inside the Earth
+  (a stale `matrix_world` moved the globe to the origin): fixed, re-rendered.
+- Played back in the replayer (`-Dreplayer.smoke.look=1`): the 3D clips show in the game's screen.
+

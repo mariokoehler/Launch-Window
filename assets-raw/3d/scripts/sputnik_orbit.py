@@ -97,6 +97,7 @@ def build_orbit(variant, n):
     style_tests.render_settings(samples=24)
     sc.view_settings.exposure = -0.3
     sat = sphere(common.collection("orbit-sat"))
+    bpy.context.view_layer.update()          # the globe's matrix is stale until then (it read as the origin)
     centre = globe.matrix_world.translation.copy()
     base_g, base_a = globe.matrix_world.copy(), air.matrix_world.copy()
     rate = math.radians(0.065) * (14.0 if low else 9.0)

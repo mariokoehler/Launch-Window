@@ -94,3 +94,21 @@ shown.
 ## Decided
 
 Decided (user, 2026-11-29): the defaults: the mid-air catch, no animals shown.
+
+## As built (in progress, 2026-11-29)
+
+New shared assets: `scripts/delta.py` (the Delta G: Thor with three Castors, the second stage, a
+fairing in two halves), `scripts/lc17.py` (LC-26's parts scaled to the Delta: stand, mast, the service
+tower on rails), `scripts/delta_fx.py` (flames, vent, vapour, pad cloud, break-up), `scripts/biosat.py`
+(the adapter and the re-entry vehicle: heat shield, capsule, retro motor), `scripts/recovery.py` (the
+ocean, parachutes, a generic four-engine transport with its catch rig), `scripts/space_fx.py` (a stack
+breaking apart in space, small gas puffs; for every later space clip).
+- All ten clips scripted: `biosat_pad.py` (+ `biosat_prep.py`, `biosat_countdown.py`, `biosat_launch.py`),
+  `biosat_flight.py` (+ `biosat_ascent.py`, `biosat_deploy.py`), `biosat_return.py` (+ `biosat_orbit.py`,
+  `biosat_advanced.py`, `biosat_deorbit.py`, `biosat_reentry.py`, `biosat_descent.py`).
+- Decided alone: the re-entry vehicle rides heat shield forward with the retro motor on the shield,
+  firing forward; a 35-degree pitch-down by the jets before the burn; the failure's igniter gives a
+  click and a wisp, nothing more; the catch happens high (3 km), the glitch's and failure's endings
+  are cut to a low shot by the sea; the glow is an orange shell over the shield plus a plasma trail.
+- Unconfirmed: the retro motor's place, the spacecraft's details, LC-17's layout, the aircraft and
+  its rig (no source names the aircraft for Biosatellite 2).

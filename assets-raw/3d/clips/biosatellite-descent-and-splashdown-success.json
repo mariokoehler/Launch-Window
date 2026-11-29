@@ -1,0 +1,18 @@
+{
+ "duration": 6.6,
+ "revealAt": 2.4,
+ "cues": [
+  {
+   "at": 2.4499999999999997,
+   "sound": "radio-main-good"
+  },
+  {
+   "at": 4.0,
+   "sound": "decoupler"
+  },
+  {
+   "at": 4.5,
+   "sound": "radio-recovery-good"
+  }
+ ]
+}

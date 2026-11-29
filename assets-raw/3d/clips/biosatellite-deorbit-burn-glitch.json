@@ -1,0 +1,25 @@
+{
+ "duration": 7.6,
+ "revealAt": 4.2,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 1.4000000000000001,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 2.2,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 3.6,
+   "fade": 0.2
+  },
+  {
+   "at": 4.25,
+   "sound": "radio-retro-glitch"
+  }
+ ]
+}
