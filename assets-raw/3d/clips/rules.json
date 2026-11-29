@@ -121,21 +121,24 @@
   {
    "step": "launch-preparations",
    "programs": [
-    "surveyor"
+    "surveyor",
+    "mariner-10"
    ],
    "clip": "atlas-centaur-launch-preparations"
   },
   {
    "step": "countdown",
    "programs": [
-    "surveyor"
+    "surveyor",
+    "mariner-10"
    ],
    "clip": "atlas-centaur-countdown"
   },
   {
    "step": "launch",
    "programs": [
-    "surveyor"
+    "surveyor",
+    "mariner-10"
    ],
    "clip": "atlas-centaur-launch"
   },
