@@ -89,3 +89,6 @@ assets-raw/archive/originals/
 
 # Blender: automatic backups; renders live outside the repo (assets-raw/3d/README.md)
 *.blend1
+
+# Earth maps for the 3D clips, fetched by assets-raw/3d/textures/fetch_earth.py
+assets-raw/3d/textures/earth/

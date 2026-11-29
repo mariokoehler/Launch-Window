@@ -48,6 +48,12 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   from inside by emission confined to the cloud); `liftoff_test.py` the lift-off still.
 - `puffs.py`: small soft volumes, one object each, keyed over their lives (`lw_fade`, `lw_dark`,
   `lw_heat`): exhaust trails that follow any path, soot, smoke, fireballs.
+- `earth.py`: the Earth from orbit, real size: NASA's Blue Marble with specular seas, clouds drawn by
+  the shader (banded by latitude), NASA's city lights on the night side, haze towards the horizon,
+  and a limb glow worked out per line of sight from how low it passes (blue by day, orange at the
+  terminator); black sky with faint stars, the sun and earthshine. `over=(lat, lon)` puts a place
+  under the origin. Its maps: `textures/fetch_earth.py` (from Wikimedia Commons, public domain;
+  git-ignored).
 - `pad_fx.py`: what a fuelled rocket does on the pad, for every pad clip: vapour rolling off the
   frosted tank, the vent's plume.
 - `countdown_clip.py`: `explorer-1-countdown`: three shots, cut (the tub spinning up, the vent, the

@@ -1,0 +1,292 @@
+"""The Earth from orbit, for every clip off the ground: a real-size globe (metres, its centre at
+EARTH_AT), NASA's day map (Blue Marble) with specular oceans, clouds drawn by the shader, NASA's
+city lights (Black Marble) on the night side, a thin atmosphere glowing blue on the limb and orange
+at the terminator; a black sky with faint stars; the sun, and earthshine on whatever's in orbit.
+
+`build(col, sun_dir)`: `sun_dir` is the direction the sunlight comes from (towards the sun). The
+maps are fetched by textures/fetch_earth.py. Craft and cameras sit near the world's origin, so the
+Earth's centre is far below: EARTH_AT = (0, 0, -(R + altitude)).
+"""
+import math
+
+import bpy
+from mathutils import Vector
+
+import common
+
+R = 6.371e6
+ATMOSPHERE = 9.0e4              # the glowing shell's height above the surface (metres)
+SCALE = 1.2e4                   # how fast the glow thins with height (metres): its scale height
+MAPS = common.TEXTURES / "earth"
+
+
+def earth_at(altitude):
+    return Vector((0.0, 0.0, -(R + altitude)))
+
+
+def _node(nt, kind, **inputs):
+    n = nt.nodes.new(kind)
+    for k, v in inputs.items():
+        if k.startswith("_"):
+            setattr(n, k[1:], v)
+        else:
+            n.inputs[k.replace("__", " ")].default_value = v
+    return n
+
+
+def _math(nt, op, a, b=None, clamp=False):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    n.use_clamp = clamp
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def surface_material(sun_dir, clouds=0.55, name="earth-surface"):
+    """Land and sea from the day map, clouds over them, city lights where it's night."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = _node(nt, "ShaderNodeOutputMaterial")
+    bsdf = _node(nt, "ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    coords = _node(nt, "ShaderNodeTexCoord")
+    unit = _node(nt, "ShaderNodeVectorMath", _operation="NORMALIZE")
+    nt.links.new(coords.outputs["Object"], unit.inputs[0])
+    sep = _node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(unit.outputs[0], sep.inputs[0])
+    # equirectangular: u from the longitude, v from the latitude
+    lon = _math(nt, "ARCTAN2", sep.outputs["Y"], sep.outputs["X"])
+    u = _math(nt, "MULTIPLY_ADD", lon, 1 / (2 * math.pi))
+    nt.nodes[-1].inputs[2].default_value = 0.5
+    lat = _math(nt, "ARCSINE", sep.outputs["Z"])
+    v = _math(nt, "MULTIPLY_ADD", lat, 1 / math.pi)
+    nt.nodes[-1].inputs[2].default_value = 0.5
+    uv = _node(nt, "ShaderNodeCombineXYZ")
+    nt.links.new(u, uv.inputs["X"])
+    nt.links.new(v, uv.inputs["Y"])
+    day = _node(nt, "ShaderNodeTexImage", _interpolation="Cubic")
+    day.image = common.image(MAPS / "day.jpg")
+    nt.links.new(uv.outputs[0], day.inputs["Vector"])
+    night = _node(nt, "ShaderNodeTexImage", _interpolation="Cubic")
+    night.image = common.image(MAPS / "night.jpg")
+    nt.links.new(uv.outputs[0], night.inputs["Vector"])
+
+    # the sea: where the map is bluer than it is red
+    rgb = _node(nt, "ShaderNodeSeparateColor")
+    nt.links.new(day.outputs["Color"], rgb.inputs[0])
+    sea = _math(nt, "SUBTRACT", rgb.outputs["Blue"], rgb.outputs["Red"])
+    sea = _math(nt, "MULTIPLY", sea, 8.0, clamp=True)
+
+    # clouds: warped fractal noise on the sphere, more of it in the storm belts and the tropics'
+    # convergence zone, less over the subtropical highs
+    warp = _node(nt, "ShaderNodeTexNoise", Scale=2.0, Detail=4.0)
+    nt.links.new(unit.outputs[0], warp.inputs["Vector"])
+    pos = _node(nt, "ShaderNodeVectorMath", _operation="MULTIPLY_ADD")
+    nt.links.new(warp.outputs["Color"], pos.inputs[0])
+    pos.inputs[1].default_value = (0.35, 0.35, 0.35)
+    nt.links.new(unit.outputs[0], pos.inputs[2])
+    cl = _node(nt, "ShaderNodeTexNoise", Scale=5.0, Detail=12.0, Roughness=0.62, Lacunarity=2.2)
+    nt.links.new(pos.outputs[0], cl.inputs["Vector"])
+    fine = _node(nt, "ShaderNodeTexNoise", Scale=40.0, Detail=8.0, Roughness=0.6)
+    nt.links.new(pos.outputs[0], fine.inputs["Vector"])
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.25), cl.outputs["Fac"])
+    belts = _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0))      # +1 at the equator, +-60°
+    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", belts, 0.06), raw)
+    cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    cover.inputs["From Min"].default_value = 0.95 - clouds * 0.5
+    cover.inputs["From Max"].default_value = 0.95 - clouds * 0.5 + 0.12
+    nt.links.new(raw, cover.inputs["Value"])
+    cloud = cover.outputs[0]
+
+    # by day: the map with the clouds over it; the sea glossy
+    tint = _node(nt, "ShaderNodeMix", _data_type="RGBA")
+    nt.links.new(cloud, tint.inputs["Factor"])
+    nt.links.new(day.outputs["Color"], tint.inputs[6])
+    tint.inputs[7].default_value = (0.92, 0.93, 0.95, 1)
+    # haze: towards the horizon the air between the eye and the ground turns it blue
+    lw = _node(nt, "ShaderNodeLayerWeight", Blend=0.3)
+    haze = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.5), 0.75)
+    hazed = _node(nt, "ShaderNodeMix", _data_type="RGBA")
+    nt.links.new(haze, hazed.inputs["Factor"])
+    nt.links.new(tint.outputs[2], hazed.inputs[6])
+    hazed.inputs[7].default_value = (0.42, 0.6, 0.9, 1)
+    nt.links.new(hazed.outputs[2], bsdf.inputs["Base Color"])
+    rough = _node(nt, "ShaderNodeMapRange")
+    rough.inputs["To Min"].default_value = 0.9
+    rough.inputs["To Max"].default_value = 0.32
+    nt.links.new(_math(nt, "MULTIPLY", sea, _math(nt, "SUBTRACT", 1.0, cloud)), rough.inputs["Value"])
+    nt.links.new(rough.outputs[0], bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.6
+
+    # by night: the city lights, where the sun is down and no cloud hides them
+    sun = _node(nt, "ShaderNodeVectorMath", _operation="DOT_PRODUCT")
+    nt.links.new(unit.outputs[0], sun.inputs[0])
+    sun.inputs[1].default_value = tuple(Vector(sun_dir).normalized())
+    dark = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    dark.inputs["From Min"].default_value = 0.02
+    dark.inputs["From Max"].default_value = -0.12
+    nt.links.new(sun.outputs["Value"], dark.inputs["Value"])
+    lights = _math(nt, "MULTIPLY", dark.outputs[0], _math(nt, "SUBTRACT", 1.0, cloud))
+    nt.links.new(night.outputs["Color"], bsdf.inputs["Emission Color"])
+    nt.links.new(_math(nt, "MULTIPLY", lights, 2.5), bsdf.inputs["Emission Strength"])
+    mat.diffuse_color = (0.2, 0.3, 0.5, 1)
+    return mat
+
+
+def atmosphere_material(sun_dir, centre, name="earth-atmosphere"):
+    """The air seen edge-on. For each line of sight through the shell, how close it passes to the
+    Earth's centre gives the height of its lowest point; the air thins with height (scale height
+    SCALE), so the glow is brightest just above the limb and fades outward: blue by day,
+    orange-red along the terminator, nothing on the night side. Lines that hit the ground add
+    nothing (the surface's own haze covers that). `centre`: the Earth's centre, world."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    try:
+        mat.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        pass
+    mat.use_backface_culling = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = _node(nt, "ShaderNodeOutputMaterial")
+    geo = _node(nt, "ShaderNodeNewGeometry")
+    rel = _node(nt, "ShaderNodeVectorMath", _operation="SUBTRACT")
+    nt.links.new(geo.outputs["Position"], rel.inputs[0])
+    rel.inputs[1].default_value = tuple(centre)
+    cross = _node(nt, "ShaderNodeVectorMath", _operation="CROSS_PRODUCT")
+    nt.links.new(rel.outputs[0], cross.inputs[0])
+    nt.links.new(geo.outputs["Incoming"], cross.inputs[1])
+    dist = _node(nt, "ShaderNodeVectorMath", _operation="LENGTH")
+    nt.links.new(cross.outputs[0], dist.inputs[0])
+    height = _math(nt, "SUBTRACT", dist.outputs["Value"], R)
+    above = _math(nt, "GREATER_THAN", height, 0.0)
+    dense = _math(nt, "EXPONENT", _math(nt, "DIVIDE", _math(nt, "MULTIPLY", height, -1.0), SCALE))
+    glow = _math(nt, "MULTIPLY", dense, above)
+    # lit or not: the sun's side of the globe, where the line passes lowest (its point's direction)
+    unit = _node(nt, "ShaderNodeVectorMath", _operation="NORMALIZE")
+    nt.links.new(rel.outputs[0], unit.inputs[0])
+    sun = _node(nt, "ShaderNodeVectorMath", _operation="DOT_PRODUCT")
+    nt.links.new(unit.outputs[0], sun.inputs[0])
+    sun.inputs[1].default_value = tuple(Vector(sun_dir).normalized())
+    lit = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    lit.inputs["From Min"].default_value = -0.2
+    lit.inputs["From Max"].default_value = 0.2
+    nt.links.new(sun.outputs["Value"], lit.inputs["Value"])
+    dusk = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    dusk.inputs["From Min"].default_value = 0.3
+    dusk.inputs["From Max"].default_value = -0.05
+    nt.links.new(sun.outputs["Value"], dusk.inputs["Value"])
+    hue = _node(nt, "ShaderNodeMix", _data_type="RGBA")
+    nt.links.new(dusk.outputs[0], hue.inputs["Factor"])
+    hue.inputs[6].default_value = (0.3, 0.55, 1.0, 1)
+    hue.inputs[7].default_value = (1.0, 0.45, 0.18, 1)
+    strength = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", glow, lit.outputs[0]), 4.0)
+    emit = _node(nt, "ShaderNodeEmission")
+    nt.links.new(hue.outputs[2], emit.inputs["Color"])
+    nt.links.new(strength, emit.inputs["Strength"])
+    transp = _node(nt, "ShaderNodeBsdfTransparent")
+    add = _node(nt, "ShaderNodeAddShader")
+    nt.links.new(transp.outputs[0], add.inputs[0])
+    nt.links.new(emit.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def sky(stars=0.6, name="lw-space"):
+    """Black space with faint stars (the sunlit Earth outshines all but a few)."""
+    world = bpy.data.worlds.get(name) or bpy.data.worlds.new(name)
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    out = _node(nt, "ShaderNodeOutputWorld")
+    bg = _node(nt, "ShaderNodeBackground")
+    coords = _node(nt, "ShaderNodeTexCoord")
+    vor = _node(nt, "ShaderNodeTexVoronoi", Scale=900.0)
+    nt.links.new(coords.outputs["Generated"], vor.inputs["Vector"])
+    star = _node(nt, "ShaderNodeMapRange")
+    star.inputs["From Min"].default_value = 0.035
+    star.inputs["From Max"].default_value = 0.0
+    nt.links.new(vor.outputs["Distance"], star.inputs["Value"])
+    bright = _node(nt, "ShaderNodeTexNoise", Scale=300.0)
+    nt.links.new(coords.outputs["Generated"], bright.inputs["Vector"])
+    lum = _math(nt, "MULTIPLY", _math(nt, "POWER", star.outputs[0], 3.0),
+                _math(nt, "POWER", bright.outputs["Fac"], 6.0))
+    nt.links.new(_math(nt, "MULTIPLY", lum, stars * 40.0), bg.inputs["Strength"])
+    bg.inputs["Color"].default_value = (1, 1, 1, 1)
+    nt.links.new(bg.outputs[0], out.inputs["Surface"])
+    return world
+
+
+def turn(over):
+    """The globe's rotation that puts the place `over` = (latitude, longitude), degrees, straight
+    below the origin (at the top of the globe)."""
+    from mathutils import Matrix
+    lat, lon = (math.radians(a) for a in over)
+    return Matrix.Rotation(-(math.pi / 2 - lat), 3, "Y") @ Matrix.Rotation(-lon, 3, "Z")
+
+
+def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.5, -80.6)):
+    """The Earth below, the atmosphere, space, the sun and earthshine. `over`: the place (latitude,
+    longitude) straight below the origin (Cape Canaveral by default). Returns the Earth."""
+    sun_dir = Vector(sun_dir).normalized()
+    centre = earth_at(altitude)
+    rot = turn(over)
+    local_sun = rot.transposed() @ sun_dir          # the shaders work in the globe's own space
+    surf = surface_material(local_sun, clouds)
+    globe = bpy.data.meshes.new("earth")
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=R)
+    bm.to_mesh(globe)
+    bm.free()
+    for p in globe.polygons:
+        p.use_smooth = True
+    globe.materials.append(surf)
+    earth = bpy.data.objects.new("earth", globe)
+    col.objects.link(earth)
+    earth.location = centre
+    earth.rotation_euler = rot.to_euler()
+    shell = bpy.data.meshes.new("earth-atmosphere")
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=R + ATMOSPHERE)
+    bm.to_mesh(shell)
+    bm.free()
+    for p in shell.polygons:
+        p.use_smooth = True
+    shell.materials.append(atmosphere_material(sun_dir, centre))
+    air = bpy.data.objects.new("earth-atmosphere", shell)
+    col.objects.link(air)
+    air.location = centre
+    air.rotation_euler = rot.to_euler()
+    air.visible_shadow = False
+    sky()
+    for o in list(bpy.data.objects):
+        if o.type == "LIGHT":
+            bpy.data.objects.remove(o, do_unlink=True)
+    light = bpy.data.lights.new("sun", "SUN")
+    light.energy = sun_strength
+    light.angle = math.radians(0.53)
+    sun = bpy.data.objects.new("sun", light)
+    sun.rotation_euler = (-sun_dir).to_track_quat("-Z", "Y").to_euler()
+    col.objects.link(sun)
+    # earthshine: the lit Earth below lights a craft's underside, faint and bluish
+    up = bpy.data.lights.new("earthshine", "SUN")
+    up.energy = 0.5 * max(0.15, sun_dir.z * -1 + 0.5)
+    up.color = (0.55, 0.7, 1.0)
+    up.angle = math.radians(60)
+    es = bpy.data.objects.new("earthshine", up)
+    es.rotation_euler = Vector((0, 0, 1)).to_track_quat("-Z", "Y").to_euler()
+    col.objects.link(es)
+    for cam in [o for o in bpy.data.objects if o.type == "CAMERA"]:
+        cam.data.clip_start = 0.05
+        cam.data.clip_end = 2.0e7
+    return earth
