@@ -653,25 +653,34 @@ def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0
     return o
 
 LD_DOWN = {"success": 2.6, "glitch": 3.2, "failure": 3.2}
+LD_LETS = {"success": 2.8, "glitch": 2.8, "failure": None}
+LD_FORK = 2.1                  # 0.5 s before the first reveal (2.6 s): every variant falls alike until then
 
 
-def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5):
-    """Down onto Venus's rocky plain in the orange murk, the lander (`lander(col)`) under a small canopy. Success: it
-    settles (2.6 s), the canopy let go (2.8 s). Glitch: the canopy let go too high (2.8 s), a hard landing (3.2 s),
-    it rocks. Failure: it hits hard (3.2 s), rolls over, and nothing more comes (the probe lost). `chute` None: no
-    canopy (the 4V-1's landers came down under their disc brakes); `rest`: the lander's origin above the ground once
-    down."""
+def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=None, lets=None, fork=LD_FORK, world="venus"):
+    """Down onto Venus's rocky plain in the orange murk (or Mars's, `world`), the lander (`lander(col)`) under a small
+    canopy, every variant on the same path until `fork`. Success: it settles (`down`, 2.6 s), the canopy let go
+    (`lets`, 2.8 s). Glitch: a hard landing (3.2 s), it rocks. Failure: it hits (3.2 s), rolls over, and nothing more
+    comes (the probe lost). `chute` None: no canopy (the 4V-1's landers came down under their disc brakes); `rest`: the
+    lander's origin above the ground once down; `lets[variant]` None: the canopy goes at the landing."""
+    down_v = (down or LD_DOWN)[variant]
+    down_s = (down or LD_DOWN)["success"]
+    let_v = (lets or LD_LETS)[variant]
     rs.fresh()
     sc = bpy.context.scene
     style_tests.render_settings(samples=24)
     style_tests.clear_lights()
-    surface_world()
-    style_tests.sun(elevation=65, rotation=150, strength=1.2)
-    lamp = next(o for o in bpy.data.objects if o.type == "LIGHT")
-    lamp.data.color = (1.0, 0.72, 0.42)
+    if world == "mars":
+        mars_world()
+        style_tests.sun(elevation=35, rotation=150, strength=3.2)
+    else:
+        surface_world()
+        style_tests.sun(elevation=65, rotation=150, strength=1.2)
+        lamp = next(o for o in bpy.data.objects if o.type == "LIGHT")
+        lamp.data.color = (1.0, 0.72, 0.42)
     sc.view_settings.exposure = 0.0
     launch_clip.VOLUME_RANGE = (0.2, 120.0)
-    venus_ground(common.collection("ground"))
+    (mars_ground if world == "mars" else venus_ground)(common.collection("ground"))
     g0 = 0.0
     root = common.empty("lander-root", common.collection("descender"))
     p = lander(common.collection("lander"))
@@ -688,22 +697,27 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5):
             a = 2 * math.pi * k / 10
             common.beam((0, 0, -3.0 * chute + 0.45 * chute), (chute * math.cos(a), chute * math.sin(a), -0.45 * chute), 0.006, lines)
         common.mesh_object("chute-lines", lines, canopy_col, white, c)
-    down = LD_DOWN[variant]
-    let = 2.8
     v0 = 2.0 * size
     rest_z = g0 + rest
     rnd = random.Random(7)
     pcol = common.collection("puffs")
     dust = puffs.material("puff-vdust", density=1.4, white=(0.55, 0.38, 0.22), dark=(0.2, 0.13, 0.08), noise_scale=2.0)
+    def height(t):
+        if variant == "success" or t < fork:
+            return rest_z + v0 * max(0.0, down_s - t)
+        zf = rest_z + v0 * max(0.0, down_s - fork)
+        return rest_z + (zf - rest_z) * max(0.0, 1 - (t - fork) / (down_v - fork))
+
+    free = let_v if let_v is not None else down_v
     for f in range(n + 1):
         t = f / FPS
         att = Matrix()
-        if t < down:
-            z = rest_z + v0 * (down - t)
+        if t < down_v:
+            z = height(t)
             sway = math.radians(4) * math.sin(2 * math.pi * 0.4 * t)
             att = Matrix.Rotation(sway, 4, "X")
         else:
-            b = t - down
+            b = t - down_v
             z = rest_z
             if variant == "glitch":
                 z = rest_z + 0.25 * size * math.exp(-b * 3.0) * abs(math.sin(b * 7.0))
@@ -715,18 +729,14 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5):
         # the canopy: over the lander until let go (or the landing), then drifting off and settling
         if c is None:
             continue
-        if variant == "success":
-            free = let
-        else:
-            free = let if variant == "glitch" else down
         if t < free:
             cm = Matrix.Translation((0, 0, z + 3.0 * chute)) @ att
         else:
             w = t - free
-            zc = rest_z + 3.0 * chute + v0 * (down - free) if variant == "glitch" else rest_z + 3.0 * chute
+            zc = height(free) + 3.0 * chute
             cm = Matrix.Translation((1.2 * w, 0.4 * w, max(g0 + 0.2, zc - 1.2 * w * w))) @ Matrix.Rotation(math.radians(50) * smooth(w / 1.5), 4, "Y")
         keyed(c, f, cm)
-    fd = int(round(down * FPS))
+    fd = int(round(down_v * FPS))
     for j in range(16):
         a = rnd.uniform(0, 2 * math.pi)
         d = Vector((math.cos(a), math.sin(a), rnd.uniform(0.1, 0.4))).normalized()
