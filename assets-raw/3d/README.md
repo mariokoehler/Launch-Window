@@ -5,10 +5,11 @@ game. The new clips replace the old ones only once **every** clip exists in the 
 until then renders stay out of the repo, in `O:\Video\LaunchWindow\replay-3d\` (the user's backup),
 and only what rebuilds them is committed here:
 
-- `clean\`, `archival\`: one folder per look, the finished clips under the game's names
+- `clean\`: the finished clips under the game's names
   (`<clip>-<variant>.webm`, 960 × 540, VP9 at 800 kbps like the game's) with the game's sidecar
   beside each (length, reveal, sound cues). Swapping a look in later is a plain copy into
-  `assets/ui/replay/`.
+  `assets/ui/replay/`. (The archival look's clips, from before the choice, are in
+  `previewsrchival-look\`.)
 - `frames\<clip>-<variant>\`: the rendered frames (1920 × 1080; volumes resolve better at full
   size, then the frames are scaled down). Throwaway: they render again.
 - `previews\`: stills and tests.
@@ -31,11 +32,10 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   21.2 m); parts named for animating (`juno1-booster`, `juno1-upper`, `juno1-explorer`).
 - `pad.py`: a 1950s Cape pad, loosely LC-26A.
 - `style_tests.py`: the looks on the pad (`clean`, `night`; `archival` is `clean` graded by
-  `grade_archival.py`, which runs in the system Python). **The daytime `archival` look without grain
-  is the direction (user, 2026-11-29); both it and `clean` are made of every clip until the user
-  has seen them in motion.** Grain is left out (`--no-grain`): it's hard on the codec (3x the size at
-  the clips' bitrate, and smeared); grain at playback, a shader in the client, is to be tried once
-  a whole mission plays.
+  `grade_archival.py`, which runs in the system Python). **The `clean` look it is** (user,
+  2026-11-29, after seeing both in motion); `publish_clip.py --looks clean,archival` still makes the
+  graded one. Grain stays out of clips (hard on the codec: 3x the size at the clips' bitrate, and
+  smeared); grain at playback, a shader in the client, may be tried once a whole mission plays.
 - `exhaust.py`: the flame (emission cones) and the pad cloud (a volume of noisy lobes, lit orange
   from inside by emission confined to the cloud); `liftoff_test.py` the lift-off still.
 - `puffs.py`: small soft volumes, one object each, keyed over their lives (`lw_fade`, `lw_dark`,
@@ -43,15 +43,15 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see
   its docstring); `-- <variant> --still <t>` renders one moment to `previews\launch\`.
 - `render_parallel.py <clip> <variant> [-j 3]`: a clip's frames in three Blender processes at once.
-- `publish_clip.py <clip>-<variant>`: frames to both looks' WebMs, with the sidecar (grading
-  spread over the CPU's cores).
+- `publish_clip.py <clip>-<variant>`: frames to the clean WebM, with the sidecar (scaling spread
+  over the CPU's cores).
 
 A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch success`, then
 `python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes.
 
 **Glitches are realistic, not cartoon** (user, 2026-11-29): no wobbling rocket, but what a real
-anomaly looks like: rough combustion (the flame stutters, soot rolls out round the tail, the
-climb sags), a small drift the vanes correct. Failures likewise: a turn that grows, breakup and the
+anomaly looks like. A launch glitch is a thrust hiccup only: the flame stutters, soot rolls out
+round the tail, the climb stalls for a moment and recovers; no drift (user, after seeing one). Failures likewise: a turn that grows, breakup and the
 range safety charge, pieces falling trailing smoke.
 
 **Cuts between clips are fine** (user, 2026-11-29): the drawn clips end where the next begins, for
@@ -82,9 +82,11 @@ same rocket, time of day, where it is in its flight), not the framing.
 
 ## Open
 
-- **Which rocket flew:** Explorer 1's configurations take any light rocket (`@rocket-1`), and the
-  turn report doesn't say which flew, so the game's clips draw a generic rocket. A Juno I clip is
-  right for history, wrong when a player launches Explorer on something else.
+**Which rocket a clip shows** (user, 2026-11-29): a configuration takes any rocket of its class
+(`@rocket-1`) and the turn report doesn't say which flew, and a clip can't be made for every
+choice. So a mission flown in history shows its historical rocket (Explorer 1: Juno I); one never
+flown shows the simplest, cheapest rocket that can do it (a Redstone for a suborbital Mercury, not an
+Atlas). The replay will sometimes show another rocket than the player's: accepted.
 - The change from a 3D clip to the next step's drawn clip is jarring until the whole mission is 3D.
 
 ## Sources

@@ -48,6 +48,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name")
     ap.add_argument("--kbps", type=int, default=800)
+    ap.add_argument("--looks", default="clean",
+                    help="clean (chosen, user 2026-11-29) or clean,archival")
     args = ap.parse_args()
     src = ROOT / "frames" / args.name
     frames = sorted(src.glob("*.png"))
@@ -61,14 +63,15 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        for look in ("clean", "archival"):
+        looks = args.looks.split(",")
+        for look in looks:
             (tmp / look).mkdir()
         # Grading and scaling are CPU work, one frame at a time: spread them over the cores.
         jobs = [(str(f), str(tmp / look / f"{i:04d}.png"), look, i)
-                for look in ("clean", "archival") for i, f in enumerate(frames)]
+                for look in looks for i, f in enumerate(frames)]
         with multiprocessing.Pool() as pool:
             pool.map(_frame, jobs, chunksize=4)
-        for look in ("clean", "archival"):
+        for look in looks:
             d = tmp / look
             out = ROOT / look / f"{args.name}.webm"
             encode(d, out, args.kbps)

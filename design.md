@@ -3291,9 +3291,10 @@ style rather than 3D, made in EffectCraft and played with gdx-video as WebM, the
   remade in Blender, scripted so they rebuild headless. They replace the drawn clips only once every
   clip exists in the new style; until then the renders stay outside the repo (`O:\Video\LaunchWindow\`)
   and the replayer dev tool plays them where they exist (L switches looks). Decided (user, 2026-11-29):
-  the daytime archival look without grain is the direction (both looks made until seen in motion);
-  glitches look like real anomalies, never cartoon; cuts between clips are fine. Built: Explorer 1's
-  launch in three variants. Open: the look; which rocket a clip shows when the report doesn't say.
+  the clean daylight look (not the archival grade); glitches look like real anomalies, never cartoon
+  (a launch glitch is a thrust hiccup, no drift); cuts between clips are fine; a clip shows the
+  historical rocket, or for a mission never flown the simplest rocket that can fly it. Built:
+  Explorer 1's launch in three variants. Next: a failure driven by physics (proposed).
 
 **Sound for the replay** (the user's idea, 2026-10-13, `ui-spec.md` §4.7.3, "Sound"): no audio baked
 into the videos, so ambience can cross from one step to the next. A pool of named sounds

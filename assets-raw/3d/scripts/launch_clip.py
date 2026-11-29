@@ -9,8 +9,8 @@ timeline until FORK, so nothing gives the outcome away before the console does.
 
 Beats: the LOX vent until about 1 s; ignition at IGNITE (the roar's cue is at 0.9 s), the pad
 cloud rolling out; release at RELEASE; then the climb, the camera tilting after it.
-- glitch: rough combustion (the flame stutters and shortens, dirty brown puffs in the trail, the
-  climb sags) and a small drift the jet vanes correct; then it steadies and climbs on.
+- glitch: a thrust hiccup: the flame stutters and shortens, soot rolls out round the tail, the
+  climb stalls for a moment; then it steadies and climbs on. No drift (user, 2026-11-29).
 - failure: a jet vane lets go: a sputter, then a turn that grows until the airframe breaks up and
   the range safety charge fires; a fireball, the pieces falling trailing smoke, fires on the ground.
 
@@ -74,11 +74,10 @@ class Flight:
                 u = (t - GLITCH[0]) / (GLITCH[1] - GLITCH[0])
                 env = math.sin(math.pi * min(1.0, u * 1.4)) if u < 0.72 else max(0.0, 1 - (u - 0.72) / 0.28)
                 rough = max(0.0, env)
-                thrust *= 1.0 - 0.35 * rough * (0.6 + 0.4 * rnd.random())
-                # a small drift, out and back: the vanes correct it
-                tilt = math.radians(2.8) * math.sin(math.pi * u)
-            elif variant == "glitch" and t > GLITCH[1]:
-                tilt = 0.0
+                # A thrust hiccup, nothing else (user, 2026-11-29: no drift): the push dips smoothly
+                # to about what holds the rocket up, so the climb stalls for a moment and picks up
+                # again. The flame's stutter is drawn from `rough` (build), not from this.
+                thrust *= 1.0 - 0.33 * rough
             if variant == "failure" and t >= FORK:
                 if t < FORK + 0.25:
                     thrust *= 0.7 + 0.3 * rnd.random()        # the sputter as the vane goes
