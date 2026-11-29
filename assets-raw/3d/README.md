@@ -31,7 +31,12 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   band (a cryogenic tank frosting over as it fills; key its `frost_level` node).
 - `juno1.py`: Juno I with Explorer 1, from a side drawing (drawing units, 1400 for the whole
   21.2 m); parts named for animating (`juno1-booster`, `juno1-upper`, `juno1-explorer`).
-- `pad.py`: a 1950s Cape pad, loosely LC-26A, with its oxygen service (`lox_service`: the road
+- `pad.py`: Launch Complex 26 in 1958, from the complex's descriptions: pads 26A (the rocket's,
+  at the origin) and 26B on one set of rails, the red-orange service gantry parked between them
+  (open lattice low, enclosed rooms with window bands higher up, a hammerhead crane), the
+  blockhouse behind its sand berm about 105 m off, cableways under steel plates, a road, ground
+  equipment, a hardstand in 6 m slabs scorched round both stands, other complexes' gantries on
+  the horizon; and its oxygen service (`lox_service`: the road
   trailer, the fill hose across the pad, the coupling at the tail plug, which stays on the stand
   when the rocket lifts off).
 - `style_tests.py`: the looks on the pad (`clean`, `night`; `archival` is `clean` graded by
