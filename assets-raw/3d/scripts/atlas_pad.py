@@ -133,6 +133,11 @@ TAIL_SHOT = ((Vector((-7.0, -10.5, 2.2)), Vector((0.4, 0.0, 4.8)), 30.0),
              (Vector((-7.3, -10.9, 2.3)), Vector((0.4, 0.0, 4.9)), 32.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
+if atlas.KIND == "redstone":                    # the Redstone's oxygen vent lower down, its finned tail
+    VENT_SHOT = ((Vector((-6.0, -11.0, 17.0)), Vector((0.4, -0.8, 16.4)), 40.0),
+                 (Vector((-6.4, -11.4, 17.3)), Vector((0.4, -0.8, 16.5)), 42.0))
+    TAIL_SHOT = ((Vector((-6.0, -8.5, 1.8)), Vector((0.3, 0.0, 2.2)), 30.0),
+                 (Vector((-6.3, -8.9, 1.9)), Vector((0.3, 0.0, 2.3)), 32.0))
 if atlas.KIND == "titan":                       # the vent high on the shroud, the tail between the solids
     VENT_SHOT = ((Vector((-14.0, -26.0, 39.0)), Vector((1.0, -1.5, 37.5)), 40.0),
                  (Vector((-14.5, -26.6, 39.4)), Vector((1.0, -1.5, 37.6)), 42.0))

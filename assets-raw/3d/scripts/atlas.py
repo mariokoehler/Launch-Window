@@ -24,7 +24,13 @@ Centaur and the spacecraft); about 48 m (Wikipedia's Titan IIIE; Encyclopedia As
 proportions)*. Its names are the Atlas's: `atlas-core` the Titan's two stages (its first stage's engine
 `atlas-sustainer`; drawn lit from liftoff with the solids, though it lit only near their burnout: it is hidden
 between their plumes), `atlas-boosters` the solids (dropped at staging), `atlas-agena` the Centaur, `atlas-shroud-a/-b`
-the shroud."""
+the shroud.
+
+"mercury" builds the Mercury-Atlas (the LV-3B, 1960-63) with the Mercury capsule and its escape tower on its adapter;
+"redstone" the Mercury-Redstone (1960-61): the Redstone (1.78 m across, about 17.7 m, four fins at its tail, its engine's
+oxygen tank frosting), the capsule and tower on it; about 25 m. In both `atlas-agena` holds the capsule (it parts from the
+booster at the deployment), the shroud's halves are empties (nothing to open). *(check the Redstone's paint and the
+adapters)*"""
 import math
 import os
 
@@ -56,6 +62,20 @@ if KIND == "centaur":
     LOX = (10.5, 20.8)
     CG = 10.5
     VENT = (R, 30.4)         # the Centaur's hydrogen vent near its top
+if KIND == "mercury":
+    ADAPTER = (19.6, 21.0)       # the Atlas's taper to the capsule's adapter
+    AGENA = (21.0, 21.0)
+    SHROUD = (21.0, 26.0)
+if KIND == "redstone":
+    R = 0.89
+    TANK = (1.6, 17.0)
+    TAPER_TOP = 17.0
+    ADAPTER = (17.0, 18.0)
+    AGENA = (18.0, 18.0)
+    SHROUD = (18.0, 23.0)
+    LOX = (9.0, 16.5)            # the forward tank, oxygen, frosting *(check which tank)*
+    CG = 7.0
+    VENT = (R, 16.6)
 if KIND == "titan":
     TANK = (0.0, 29.3)       # the Titan core, its two stages
     TAPER_TOP = 29.3
@@ -88,6 +108,8 @@ def build(col, name="atlas", shroud_r=None):
     """`shroud_r`: a wider shroud for a wider payload (Lunar Orbiter's), its cylinder that radius."""
     if KIND == "titan":
         return _titan(col, name)
+    if KIND == "redstone":
+        return _redstone(col, name)
     m = _materials()
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
@@ -126,6 +148,8 @@ def build(col, name="atlas", shroud_r=None):
                        m["black"], ag, smooth_angle=30)
     e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
     e.location = (0, 0, AGENA[0] - 1.1)
+    if KIND == "mercury":
+        return _mercury_top(col, name, m, root, core)
     if KIND == "centaur":                           # two RL10s side by side
         e.location = (0.55, 0, AGENA[0] - 0.9)
         e2 = common.mesh_object(f"{name}-agena-chamber2", r7._chamber(0.42, 1.2), col, m["nozzle"], ag, smooth_angle=50)
@@ -145,6 +169,60 @@ def build(col, name="atlas", shroud_r=None):
         common.mesh_object(f"{name}-shroud-{half}", bm, col, m["white"], ag, smooth_angle=35)
     return root
 
+
+
+def _mercury_top(col, name, m, root, core):
+    """The capsule (with its tower) on the Atlas's adapter: `atlas-agena` an empty holding it; empty shroud halves."""
+    import mercury
+    for o in list(bpy.data.objects):                      # the Agena's parts, built above, aren't the LV-3B's
+        if o.name.startswith(f"{name}-agena-") or o.name.startswith(f"{name}-shroud"):
+            bpy.data.objects.remove(o, do_unlink=True)
+    ag = bpy.data.objects[f"{name}-agena"]
+    common.mesh_object(f"{name}-agena-ring", common.lathe([(0.8, ADAPTER[1] - 0.6), (0.95, ADAPTER[1]), (0.0, ADAPTER[1])], 64), col, m["white"],
+                       ag, smooth_angle=30)
+    pay = bpy.data.objects.get(f"{name}-payload") or common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
+    mercury.build(col, pay, tower=True).location = (0, 0, 0.12)
+    for half in ("a", "b"):
+        common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
+    e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)   # (a posigrade)
+    e.location = (0, 0, AGENA[0] - 0.05)
+    e.hide_render = True
+    return root
+
+
+def _redstone(col, name):
+    """The Mercury-Redstone: the Redstone's body, its fins and engine, the capsule and tower on its adapter."""
+    import mercury
+    m = _materials()
+    root = common.empty(name, col)
+    core = common.empty(f"{name}-core", col, root)
+    common.mesh_object(f"{name}-core-body", common.lathe([(0.0, 0.8), (R - 0.05, 0.8), (R, 1.4), (R, TANK[1]), (0.0, TANK[1])], 64), col,
+                       m["steel"], core, smooth_angle=30)
+    for zb in (TANK[0] + 0.6, 9.0):                       # the joints: the tail unit's, between the tanks
+        common.mesh_object(f"{name}-core-seam{zb}", common.lathe([(R + 0.006, zb), (R + 0.006, zb + 0.1)], 64), col, m["black"], core,
+                           smooth_angle=30)
+    for k in range(4):                                     # four fins at the tail, their tips black
+        a = math.pi / 4 + k * math.pi / 2
+        fin = common.mesh_object(f"{name}-core-fin{k}", common.prism([(R - 0.05, 0.4), (R - 0.05, 2.6), (R + 1.2, 1.1), (R + 1.2, 0.4)], 0.08),
+                                 col, m["white"], core)
+        fin.rotation_euler = (0, 0, a)
+        tip = common.mesh_object(f"{name}-core-fintip{k}", common.prism([(R + 0.9, 0.4), (R + 0.9, 1.25), (R + 1.2, 1.1), (R + 1.2, 0.4)], 0.09),
+                                 col, m["black"], core)
+        tip.rotation_euler = (0, 0, a)
+    s = common.mesh_object(f"{name}-sustainer", r7._chamber(0.45, 1.0), col, m["nozzle"], core, smooth_angle=50)
+    s.location = (0, 0, 0.1)
+    common.empty(f"{name}-boosters", col, root)            # (none: the Redstone is one stage)
+    ag = common.empty(f"{name}-agena", col, root)
+    common.mesh_object(f"{name}-adapter", common.lathe([(R, ADAPTER[0]), (0.95, ADAPTER[1]), (0.0, ADAPTER[1]), (0.0, ADAPTER[0])], 64),
+                       col, m["white"], ag, smooth_angle=30)
+    pay = common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
+    mercury.build(col, pay, tower=True).location = (0, 0, 0.12)
+    for half in ("a", "b"):
+        common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
+    e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)
+    e.location = (0, 0, AGENA[0] - 0.05)
+    e.hide_render = True
+    return root
 
 
 def _titan(col, name):
@@ -196,6 +274,8 @@ def lox_levels():
 
 def engine_exits(name="atlas"):
     """(sustainer, boosters, verniers) chamber objects (the Titan's: its core's engine, the solids, none)."""
+    if KIND == "redstone":
+        return bpy.data.objects[f"{name}-sustainer"], [], []
     return (bpy.data.objects[f"{name}-sustainer"], [bpy.data.objects[f"{name}-booster{k}"] for k in range(2)],
             [bpy.data.objects[f"{name}-vernier{k}"] for k in range(2)] if KIND != "titan" else [])
 

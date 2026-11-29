@@ -20,7 +20,7 @@ WIND = Vector((0.8, 0.35, 0.0))
 GROUPS = (("boosters", ("atlas-boosters", "atlas-booster"), 6000),
           ("tail", ("atlas-core-body", "atlas-sustainer", "atlas-vernier", "atlas-core-seam"), 4000),
           ("adapter", ("atlas-adapter",), 300),
-          ("agena", ("atlas-agena",), 1500), ("nose", ("atlas-shroud", "ranger"), 600))
+          ("agena", ("atlas-agena",), 1500), ("nose", ("atlas-shroud", "ranger", "mc-"), 600))
 
 
 def scene(cam_at, cam_aim, lens, payload=None):

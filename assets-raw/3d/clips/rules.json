@@ -261,6 +261,46 @@
     "viking"
    ],
    "clip": "titan-centaur-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "mercury"
+   ],
+   "later": "orbital-flight",
+   "clip": "mercury-atlas-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "mercury"
+   ],
+   "later": "orbital-flight",
+   "clip": "mercury-atlas-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "mercury"
+   ],
+   "later": "orbital-flight",
+   "clip": "mercury-atlas-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "mercury"
+   ],
+   "later": "orbital-flight",
+   "clip": "mercury-atlas-ascent"
+  },
+  {
+   "step": "deployment",
+   "programs": [
+    "mercury"
+   ],
+   "later": "orbital-flight",
+   "clip": "mercury-atlas-deployment"
   }
  ],
  "vehicles": []

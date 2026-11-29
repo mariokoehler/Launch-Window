@@ -1,0 +1,44 @@
+# Shot list: Mercury (written and built 2026-11-30 night, defaults chosen alone)
+
+Missions: `mercury-uncrewed-suborbital`, `-suborbital`, `-uncrewed-orbital`, `-orbital`, `-orbital-duration-1`, `-joint-orbital`
+(program `mercury`). Clips: the pad's, the ascent and the deployment twice over: `mercury-*` with the Mercury-Redstone (the game's
+own names; its suborbital flights) and `mercury-atlas-*` with the Mercury-Atlas (the look's rules give them to the flights with
+an orbital flight later in their plan); then `mercury-suborbital-flight`, `-retrofire-hop`, `-retrofire`, `-deorbit-burn`,
+`-reentry-trim`, `-reentry-preparations`, `-retrofire-jettison`, `-earth-orbit`, `-duration`, `-rendezvous`, `-reentry`,
+`-descent-and-splashdown`.
+
+**What happened** (from recall, not checked tonight: Wikipedia's Project Mercury, Mercury-Redstone, Mercury-Atlas): the
+Redstone flew the suborbital hops (Shepard, 5 May 1961; Grissom, whose capsule sank after its hatch blew), the Atlas the
+orbital flights (Glenn, 20 February 1962, to Cooper's 34 hours in May 1963). The escape tower was jettisoned in the climb; in
+orbit the capsule flew heat shield forward; three retrorockets on a pack strapped over the heat shield slowed it, the pack
+was then dropped; it came down under a ring-sail parachute, its landing bag let down beneath it, into the sea. Mercury never
+flew a rendezvous (the joint flight is the game's).
+
+## Steps (defaults, to review)
+
+1-3. **Pad:** the Atlas pad's clips with the Mercury-Redstone (`atlas.py`'s "redstone" kind: white, four fins, its oxygen
+   tank frosting) or the Mercury-Atlas ("mercury" kind), the capsule and its red escape tower on top; LC-12's pad stands in
+   for LC-5 and LC-14.
+4. **Ascent:** Ranger's; the escape tower's rocket pulls it away at the staging cue (2.9 s).
+5. **Deployment:** Ranger's: the booster falls back, the capsule goes on.
+6. **Suborbital flight:** on its arc over the Earth, heat shield leading, a thruster puff (1.2 s). Glitch: it drifts and the
+   thrusters bring it back. Failure: it tumbles.
+7. **Retrofire (the hop's and the orbit's):** pitched up 34 degrees, the three retrorockets firing in turn (1.0, 1.3, 1.6 s).
+   Glitch: one lights late and burns long, pushing it off line. Failure: all three cut out at 2.6 s.
+8. **De-orbit burn** (the joint flight's): turned to the retro attitude by its thrusters, then the retros.
+9. **Re-entry trim, preparations:** the attitude held (pitching down into it), thrusters puffing. Glitch: a drift.
+   Failure: a tumble.
+10. **Retropack jettison:** let go at 1.0 s. Glitch: it hangs on until 2.8 s. Failure: it stays on.
+11. **Earth orbit:** over the Earth. Glitch: a drift. Failure: a tumble, then a retrorocket fires on its own (4.43 s).
+12. **Duration:** a long day in orbit. Glitch: the power sags (the light dims and comes back). Failure: the cabin vents gas.
+13. **Rendezvous** (the game's): a second capsule closing on the first, braking. Glitch: it stops short. Failure: it drifts
+    past.
+14. **Re-entry:** Biosatellite's (`biosat_return`), the capsule heat shield first, glowing.
+15. **Descent and splashdown:** the Soyuz's (`soyuz_return`), the capsule under the orange-and-white main, its landing bag let
+    down.
+
+## As built (2026-11-30 night)
+
+`mercury.py`, `atlas.py`'s "mercury" and "redstone" kinds (and `engine_exits` for one engine), `atlas_pad.py`'s Redstone shots,
+`atlas_fx.py`'s break-up knowing the capsule, `mr_*.py`/`ma_*.py` (the pads), `mercury_space.py` (+ `mq_*.py`, `mqa_*.py`),
+the look's rules (`later: orbital-flight`). The drawn sidecars kept (the re-entry's and splashdown's their builders' own).

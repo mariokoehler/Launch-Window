@@ -1,0 +1,431 @@
+"""Mercury (1960-63) after the pad: `mercury-ascent`, `-deployment` (Ranger's clips with the Mercury-Redstone, or the
+Mercury-Atlas for the orbital flights, `LW_ATLAS`: the escape tower jettisoned in the ascent), and the capsule's own clips:
+`-suborbital-flight`, `-retrofire-hop`, `-retrofire`, `-deorbit-burn`, `-reentry-trim`, `-reentry-preparations`,
+`-retrofire-jettison`, `-earth-orbit`, `-duration`, `-rendezvous` (`orbit_clip`: the capsule over the Earth, its thrusters,
+its retrorockets, its retropack), `-reentry` (biosat_return's, the capsule heat shield first), `-descent-and-splashdown`
+(soyuz_return's, with the capsule and its landing bag); three variants each, as frames, timed to the drawn sidecars.
+(shots/mercury.md)
+
+    blender -b --python assets-raw/3d/scripts/mq_<which>.py -- <variant> [first last] [--still t]
+    blender -b --python assets-raw/3d/scripts/mercury_space.py -- --sidecars
+"""
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("LW_ATLAS", "redstone")
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import biosat_return  # noqa: E402
+import common  # noqa: E402
+import exhaust  # noqa: E402
+import launch_clip  # noqa: E402
+import mercury  # noqa: E402
+import ranger_space as rs  # noqa: E402
+import space_fx  # noqa: E402
+import style_tests  # noqa: E402
+import vostok_flight  # noqa: E402
+
+FPS = 30
+smooth = launch_clip.smooth
+keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.unparent
+
+rs.SHIP = lambda col: mercury.build(col, tower=False)
+rs.VIEW = 0.6
+
+
+# --- the ascent (the tower jettisoned) and the deployment ---------------------------------------------
+
+TOWER_OFF = 2.9            # the drawn decoupler cue: the tower's rocket pulls it away (and the Atlas drops its boosters)
+
+
+def build_ascent(variant, n, shot):
+    rs.build_ascent(variant, n, shot)
+    if shot != "high":
+        return
+    tw = bpy.data.objects.get("mc-tower")
+    if tw is None:
+        return
+    excol = common.collection("exhaust")
+    bpy.context.scene.frame_set(0)
+    t0 = unparent(tw)
+    fl = []
+    for k in range(3):
+        e = common.empty(f"tower-exit{k}", excol, bpy.data.objects[f"mc-tower-nozzle{k}"], (0, 0, 0))
+        exhaust.flame(e, excol, nozzle_r=0.05, length=1.2, name=f"tower-flame{k}")
+        fl.append(e)
+    root = bpy.data.objects["atlas"]
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    rel = root.matrix_world.inverted() @ t0
+    for f in range(n + 1):
+        t = f / FPS
+        sc.frame_set(f)
+        base = root.matrix_world @ rel
+        if variant == "failure" or t < TOWER_OFF:
+            keyed(tw, f, base)
+            k = 0.0
+        else:
+            w = t - TOWER_OFF
+            keyed(tw, f, base @ Matrix.Translation((0.6 * w, 0, 6.0 * w * w + 4.0 * w)) @ Matrix.Rotation(math.radians(30) * w, 4, "Y"))
+            k = 1.0 if w < 1.2 else 0.0
+        for e in fl:
+            key_flame(e, f, k, 1.0)
+
+
+def build_deploy(variant, n):
+    """Ranger's deployment: the booster falls back, the capsule goes on (its tower long gone)."""
+    rs.build_deploy(variant, n)
+    tw = bpy.data.objects.get("mc-tower")
+    if tw is not None:
+        for o in [tw] + list(tw.children_recursive):
+            o.hide_render = True
+
+
+# --- the capsule in orbit (or on its arc) --------------------------------------------------------------
+
+def capsule_scene(alt=1.6e5, over=(28.0, -60.0), night=False):
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (0.1, 80.0)
+    globe, air = rs.space(alt, over)
+    biosat_return.earth_turn(globe, air, 200, math.radians(0.065) * 6)
+    cap = mercury.build(common.collection("mc"), tower=False)
+    return cap, globe, air
+
+
+def jets_at(pcol, cap, t, f, n, side, seed):
+    bpy.context.scene.frame_set(f)
+    at = (cap.matrix_world @ Vector((0.3 * side, 0.0, mercury.H_CONE + 0.3))).to_3d()
+    d = (cap.matrix_world.to_3x3() @ Vector((side, 0, 0))).normalized()
+    vostok_flight.jets(pcol, f"jet-{f:03d}-{seed}", at, f, n, d, seed)
+
+
+def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=None, alt=1.6e5, cam=None):
+    """`attitude(variant, t)`: the capsule's rotation; `puffs_at[variant]`: when its thrusters puff; `retro`: (variant ->
+    [(start, end)] per retrorocket) or None; `jettison`: variant -> the retropack's let-go time or None; `extra(cap, pcol)`:
+    anything more."""
+    cap, globe, air = capsule_scene(alt)
+    pcol = common.collection("puffs")
+    excol = common.collection("exhaust")
+    flames = []
+    if retro:
+        for k in range(3):
+            e = common.empty(f"retro-exit{k}", excol, bpy.data.objects[f"mc-retro{k}"], (0, 0, 0))
+            exhaust.flame(e, excol, nozzle_r=0.06, length=1.6, name=f"retro-flame{k}")
+            flames.append(e)
+    pack = bpy.data.objects["mc-retropack"]
+    rel = None
+    let = jettison(variant) if jettison else None
+    for f in range(n + 1):
+        t = f / FPS
+        keyed(cap, f, attitude(variant, t))
+        if retro:
+            for k, e in enumerate(flames):
+                on = any(a <= t < b for a, b in retro(variant)[k])
+                key_flame(e, f, (1.0 + 0.08 * math.sin(f * 3.3 + k)) if on else 0.0, 1.0)
+    if let is not None:
+        sc = bpy.context.scene
+        sc.frame_set(0)
+        p0 = unparent(pack)
+        sc.frame_set(0)
+        rel = cap.matrix_world.inverted() @ p0
+        lf = int(round(let * FPS))
+        sc.frame_set(lf)
+        let_m = cap.matrix_world @ rel
+        away = (cap.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized()
+        for f in range(n + 1):
+            t = f / FPS
+            sc.frame_set(f)
+            if f < lf:
+                keyed(pack, f, cap.matrix_world @ rel)
+            else:
+                w = t - let
+                keyed(pack, f, Matrix.Translation(away * (0.6 * w + 0.1 * w * w)) @ let_m @ Matrix.Rotation(math.radians(40) * w, 4, "X"))
+        space_fx.gas(pcol, "let", let_m.translation.copy(), lf, n, count=5, reach=0.4, size=0.1)
+    for k, tp in enumerate(puffs_at.get(variant, [])):
+        jets_at(pcol, cap, tp, int(round(tp * FPS)), n, 1 if k % 2 == 0 else -1, 41 + k)
+    if extra:
+        extra(cap, pcol, n)
+    c0, a0 = cam or (Vector((3.0, -6.5, 1.4)), Vector((0.0, 0, 0.6)))
+    camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(camo, f, c0 + Vector((-0.04, 0.03, 0.01)) * t, a0)
+    rs.blur(0.15)
+
+
+def hold(rest, wob_from=None, tumble_from=None, drift=math.radians(18), settle=None):
+    """An attitude: `rest` (a matrix), a drift from `wob_from` (the glitch's, damped by `settle`), a tumble from `tumble_from`."""
+    def att(variant, t):
+        m = rest.copy()
+        if variant == "glitch" and wob_from is not None and t > wob_from:
+            a = drift * smooth((t - wob_from) / 0.6) * (1 - smooth((t - (settle or wob_from + 1.6)) / 1.0))
+            m = Matrix.Rotation(a, 4, Vector((0.3, 1, 0.2)).normalized()) @ m
+        if variant == "failure" and tumble_from is not None and t > tumble_from:
+            a = math.radians(55) * (t - tumble_from) * smooth((t - tumble_from) / 0.8)
+            m = Matrix.Rotation(a, 4, Vector((0.4, 1, 0.3)).normalized()) @ m
+        return m
+    return att
+
+
+NOSE_UP = Matrix.Rotation(math.radians(-90), 4, "Y")                 # +Z (the nose) along -X: the heat shield leads (+X)
+RETRO_M = Matrix.Rotation(math.radians(-34), 4, "Y") @ NOSE_UP       # and pitched up 34 degrees for the retrofire
+
+
+def build_suborbital(variant, n):
+    orbit_clip(variant, n, hold(NOSE_UP, wob_from=3.0, tumble_from=3.0, settle=4.4),
+               {"success": [1.2], "glitch": [1.2, 3.4, 4.1], "failure": [1.2, 3.7, 4.6]}, alt=1.8e5)
+
+
+def _retro_burn(variant):
+    if variant == "success":
+        return [[(1.0, 3.2)], [(1.3, 3.6)], [(1.6, 4.2)]]
+    if variant == "glitch":                                          # one lights late and burns long
+        return [[(1.0, 3.2)], [(1.3, 3.6)], [(2.3, 4.8)]]
+    return [[(1.0, 2.6)], [(1.3, 2.6)], [(1.6, 2.6)]]
+
+
+def build_retrofire(variant, n):
+    def att(v, t):
+        m = RETRO_M.copy()
+        if v == "glitch" and t > 2.3:
+            m = Matrix.Rotation(math.radians(8) * smooth((t - 2.3) / 0.8) * (1 - smooth((t - 4.4) / 1.0)), 4, "Z") @ m   # pushed off line
+        return m
+    orbit_clip(variant, n, att, {}, retro=_retro_burn)
+
+
+def build_deorbit(variant, n):
+    """The joint flight's: turned to the retro attitude by its thrusters (0.3, 1.6 s), then the retros (2.2 s)."""
+    def att(v, t):
+        u = smooth((t - 0.3) / 1.6)
+        return Matrix.Rotation(math.radians(140) * (1 - u), 4, "Z") @ RETRO_M
+    def burn(v):
+        if v == "success":
+            return [[(2.2, 4.4)], [(2.5, 4.8)], [(2.8, 5.4)]]
+        if v == "glitch":
+            return [[(2.2, 4.4)], [(2.5, 4.8)], [(3.5, 6.0)]]
+        return [[(2.2, 3.8)], [(2.5, 3.8)], [(2.8, 3.8)]]
+    orbit_clip(variant, n, att, {"success": [0.3, 1.6], "glitch": [0.3, 1.6], "failure": [0.3, 1.6]}, retro=burn)
+
+
+def build_trim(variant, n):
+    orbit_clip(variant, n, hold(RETRO_M, wob_from=2.9, tumble_from=2.6, settle=4.2),
+               {"success": [1.0, 2.4], "glitch": [1.0, 2.4, 3.5], "failure": [1.0, 2.4, 3.1, 4.0]})
+
+
+def build_reentry_prep(variant, n):
+    def att(v, t):
+        u = smooth((t - 0.8) / 1.8)
+        m = Matrix.Rotation(math.radians(-34) * u, 4, "Y") @ NOSE_UP          # pitching down into the re-entry attitude
+        return hold(m, wob_from=3.0, tumble_from=2.9, settle=4.6)(v, t)
+    orbit_clip(variant, n, att, {"success": [0.8], "glitch": [0.8, 3.0, 3.7], "failure": [0.8, 3.3, 4.2]})
+
+
+def build_jettison(variant, n):
+    orbit_clip(variant, n, hold(RETRO_M), {}, jettison=lambda v: {"success": 1.0, "glitch": 2.8, "failure": None}[v])
+
+
+def build_orbit(variant, n):
+    def extra(cap, pcol, n):
+        if variant == "failure":                                     # a retrorocket fires on its own: a flash, a tumble
+            fb = int(round(4.433 * FPS))
+            space_fx.gas(pcol, "misfire", Vector((0.0, 0.0, -0.4)), fb, n, count=10, reach=1.0, size=0.25, opacity=0.6)
+    orbit_clip(variant, n, hold(NOSE_UP, wob_from=2.9, tumble_from=2.5, settle=4.4, drift=math.radians(10)), {}, extra=extra)
+
+
+def build_duration(variant, n):
+    def extra(cap, pcol, n):
+        if variant == "failure":                                     # the cabin's pressure going: a vent of gas
+            for f in range(int(round(3.2 * FPS)), n + 1, 2):
+                bpy.context.scene.frame_set(f)
+                at = (cap.matrix_world @ Vector((0.55, 0.0, 0.7))).to_3d()
+                d = (cap.matrix_world.to_3x3() @ Vector((1, 0, 0.3))).normalized()
+                vostok_flight.jets(pcol, f"leak-{f:03d}", at, f, n, d, 70 + f)
+    def att(v, t):
+        return NOSE_UP
+    orbit_clip(variant, n, att, {}, extra=extra)
+    lamp = next((o for o in bpy.data.objects if o.type == "LIGHT"), None)
+    if lamp is not None and variant == "glitch":                     # the power sags: the scene's light dims and recovers
+        e0 = lamp.data.energy
+        for f in range(n + 1):
+            t = f / FPS
+            lamp.data.energy = e0 * (1 - 0.45 * smooth((t - 3.3) / 0.3) * (1 - smooth((t - 4.6) / 0.8)))
+            lamp.data.keyframe_insert("energy", frame=f)
+
+
+RV_BURN = (1.6, 2.6)
+
+
+def build_rendezvous(variant, n):
+    """The joint flight: the second capsule closing on the first, its thrusters braking (1.6 s). Glitch: the burn short,
+    it stops farther off. Failure: it overshoots and drifts away."""
+    cap, globe, air = capsule_scene(1.6e5)
+    other = mercury.build(common.collection("mc2"), name="mb", tower=False)
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        keyed(cap, f, NOSE_UP)
+        u = smooth(t / RV_BURN[1])
+        gap = 25.0 - 17.0 * u
+        if variant == "glitch" and t > 2.1:
+            gap = max(gap, 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 2.0 * smooth((t - 2.1) / 1.0))
+        if variant == "failure" and t > 2.1:
+            gap = 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 9.0 * (t - 2.1)
+        keyed(other, f, Matrix.Translation((gap, 1.5, 0.3)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+    for k, tp in enumerate([1.6, 2.0, 2.4] if variant != "failure" else [1.6]):
+        bpy.context.scene.frame_set(int(round(tp * FPS)))
+        at = other.matrix_world.translation + Vector((-0.6, 0, 0))
+        vostok_flight.jets(pcol, f"brake{k}", at, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 50 + k)
+    c0, a0 = Vector((4.0, -14.0, 3.0)), Vector((6.0, 0, 0.5))
+    camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(camo, f, c0 + Vector((0.1, 0.05, 0.0)) * t, a0)
+    rs.blur(0.15)
+
+
+# --- home: re-entry and splashdown ---------------------------------------------------------------------
+
+def capsule_rv(col):
+    """The capsule wrapped as biosat_return's and soyuz_return's `rv`: its heat shield toward the empty's +Z, about 1.3 m
+    out; the capsule behind."""
+    rv = common.empty("mc-rv", col)
+    cap = mercury.build(col, rv, tower=False)
+    cap.location = (0, 0, 1.3)
+    cap.rotation_euler = (math.pi, 0, 0)
+    for o in [bpy.data.objects["mc-retropack"]] + list(bpy.data.objects["mc-retropack"].children_recursive):
+        o.hide_render = True                                       # long gone by now
+    return rv, cap
+
+
+def build_reentry(variant, n):
+    import soyuz_return
+    old_build = biosat_return.biosat.build
+
+    def cap_only(col, name="biosat"):
+        rv, cap = capsule_rv(col)
+        return rv, rv
+
+    def shell(col, rv, mat):
+        prof = [(0.0, -0.17), (0.5, -0.14), (0.95, -0.06), (1.0, 0.04)]
+        common.mesh_object("sheath", common.lathe(prof, 64), col, mat, bpy.data.objects["mc"], smooth_angle=60)
+
+    old = biosat_return.SHEATH, biosat_return.FRONT
+    biosat_return.biosat.build = cap_only
+    biosat_return.SHEATH, biosat_return.FRONT = shell, 1.4
+    try:
+        biosat_return.build_reentry(variant, n)
+    finally:
+        biosat_return.biosat.build = old_build
+        biosat_return.SHEATH, biosat_return.FRONT = old
+
+
+def build_splash(variant, n, shot):
+    import soyuz
+    import soyuz_return
+    old_dm, old_h = soyuz_return.descent_module, soyuz.DM_H
+    soyuz_return.descent_module = capsule_rv
+    soyuz.DM_H = mercury.HEIGHT
+    try:
+        soyuz_return.build_splash(variant, n, shot)
+    finally:
+        soyuz_return.descent_module, soyuz.DM_H = old_dm, old_h
+    bag = bpy.data.objects["mc-bag"]                               # the landing bag let down under the main
+    for f in range(n + 1):
+        u = smooth((f / FPS - (soyuz_return.FILLED + 0.4)) / 0.6)
+        bag.scale = (1, 1, max(0.02, u))
+        bag.keyframe_insert("scale", frame=f)
+        for o in [bag] + list(bag.children_recursive):
+            o.hide_render = u < 0.05
+            o.keyframe_insert("hide_render", frame=f)
+
+
+CLIPS_OF = {"ascent": "mercury-ascent", "deploy": "mercury-deployment", "suborbital": "mercury-suborbital-flight",
+            "hop": "mercury-retrofire-hop", "retrofire": "mercury-retrofire", "deorbit": "mercury-deorbit-burn",
+            "trim": "mercury-reentry-trim", "prep": "mercury-reentry-preparations", "jettison": "mercury-retrofire-jettison",
+            "orbit": "mercury-earth-orbit", "duration": "mercury-duration", "rendezvous": "mercury-rendezvous",
+            "reentry": "mercury-reentry", "splash": "mercury-descent-and-splashdown"}
+if os.environ.get("LW_ATLAS") == "mercury":                         # the Atlas's own ascent and deployment (the look's rules)
+    CLIPS_OF.update({"ascent": "mercury-atlas-ascent", "deploy": "mercury-atlas-deployment"})
+BUILD = {"deploy": build_deploy, "suborbital": build_suborbital, "hop": build_retrofire, "retrofire": build_retrofire,
+         "deorbit": build_deorbit, "trim": build_trim, "prep": build_reentry_prep, "jettison": build_jettison, "orbit": build_orbit,
+         "duration": build_duration, "rendezvous": build_rendezvous, "reentry": build_reentry}
+
+
+def drawn_clip(clip):
+    return clip.replace("mercury-atlas-", "mercury-")
+
+
+def write_sidecars():
+    import soyuz_return
+    rs.CLIPS.mkdir(parents=True, exist_ok=True)
+    for which, clip in CLIPS_OF.items():
+        for v in ("success", "glitch", "failure"):
+            p = rs.CLIPS / f"{clip}-{v}.json"
+            if which == "deploy":
+                d = rs.deploy_sidecar(drawn_clip(clip), v)
+            elif which == "reentry":
+                d = biosat_return.reentry_sidecar(v)                   # the builders' own timings
+            elif which == "splash":
+                d = soyuz_return.splash_sidecar(v)
+            else:
+                d = rs.drawn(drawn_clip(clip), v)
+            p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
+            print("wrote", p)
+
+
+def main(which):
+    import soyuz_return
+    clip = CLIPS_OF[which]
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    variant = argv[0] if argv else "success"
+    sc = bpy.context.scene
+    sc.render.fps = FPS
+    n = int(round(rs.D(drawn_clip(clip))[variant] * FPS))
+    if which == "reentry":
+        n = int(round(biosat_return.RE_DURATION[variant] * FPS))
+    if which == "splash":
+        n = int(round(soyuz_return.SP_D[variant] * FPS))
+    if which == "ascent":
+        shots = rs.shots_of("ascent", variant)
+    elif which == "splash":
+        shots = [("high", 0), ("low", int(round(soyuz_return.CUT[variant] * FPS)))]
+    else:
+        shots = [("one", 0)]
+
+    def build(shot):
+        sc.frame_start, sc.frame_end = 0, n
+        if which == "ascent":
+            build_ascent(variant, n, shot)
+        elif which == "splash":
+            build_splash(variant, n, shot)
+        else:
+            BUILD[which](variant, n)
+        sc.frame_start, sc.frame_end = 0, n
+
+    if "--still" in argv:
+        t = float(argv[argv.index("--still") + 1])
+        build([s for s, f0 in shots if f0 <= int(round(t * FPS))][-1])
+        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
+        return
+    nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+    first = nums[0] if nums else 0
+    last = nums[1] if len(nums) > 1 else n
+    for i, (shot, f0) in enumerate(shots):
+        f1 = shots[i + 1][1] - 1 if i + 1 < len(shots) else n
+        lo, hi = max(first, f0), min(last, f1)
+        if lo <= hi:
+            build(shot)
+            launch_clip.render_frames(variant, lo, hi, clip=clip)
+
+
+if __name__ == "__main__":
+    if "--sidecars" in sys.argv:
+        write_sidecars()
