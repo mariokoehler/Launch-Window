@@ -212,6 +212,11 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
 - **FilmCraft** (an open-source Premiere, `C:\Program Files\FilmCraft\filmcraft-cli.exe`): `run X.jsonl`
   (`{"id","params"}` per line) with `--save-as`/`--project … --save` edits headless; commands return the ids
   later ones need (`file.import` items, `timeline.place` clips). `commands`/`describe <id>` list them.
+- **Blender** 5.3 (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, experiment since 2026-11-29: real 3D
+  for the replay clips). The `blender` MCP server (user scope, `uvx blender-mcp`, `DISABLE_TELEMETRY=true`) talks to the
+  `blender_mcp` add-on, which starts its socket on localhost:9876 when Blender opens: the user keeps Blender open. Use
+  the MCP to explore; build anything shipped headless (`blender -b <file> --python <script>`) so it rebuilds. Every
+  downloaded model is licence-checked and credited; nothing from BASPM.
 - **The trailer** (a live-action AI teaser for the January kick-off, not part of the game):
   `assets-raw/trailer/PLAN.md` (Qwen keyframes, MiniMax H3 clips, a FilmCraft edit, all from one script).
 - **Other converters** in `assets-raw/`: `make_hub_art.py`, `make_content_art.py`,
