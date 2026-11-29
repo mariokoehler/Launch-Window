@@ -15,6 +15,7 @@ cut:
   hard start, and the pad explosion (`r7_fx.break_up`).
 """
 import json
+import os
 import math
 import random
 import sys
@@ -32,7 +33,7 @@ import r7_fx  # noqa: E402
 import site1  # noqa: E402
 import sputnik_launch  # noqa: E402
 
-CLIP = "sputnik-1-countdown"
+CLIP = os.environ.get("LW_CLIP", "sputnik-1-countdown")      # another R-7 mission's clip: vostok_pad.py
 CLIPS = countdown_clip.CLIPS
 FPS = 30
 DURATION = {"success": 7.0, "glitch": 7.8, "failure": 7.6}

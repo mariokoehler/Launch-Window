@@ -244,6 +244,8 @@ RE_REVEAL = {"success": 4.0, "glitch": 4.4, "failure": 3.4}
 GLOW = (0.8, 2.2, 3.4, 4.6)       # starts, peak from, peak to, gone
 OSC = (2.9, 4.3)          # the variants part at its start
 BREAK_RE = 3.433
+FRONT = 0.95              # how far ahead of the vehicle's origin its leading face is (the plasma's start)
+SHEATH = None             # another vehicle's glowing shell: a function (col, rv, material) -> object
 
 
 def _sheath(col, rv):
@@ -275,8 +277,11 @@ def _sheath(col, rv):
     nt.links.new(em.outputs[0], add.inputs[1])
     nt.links.new(add.outputs[0], out.inputs["Surface"])
     top = biosat.RV_LEN
-    dome = common.lathe([(0.56, top - 0.3), (0.6, top - 0.1), (0.45, top + 0.08), (0.2, top + 0.16), (0.0, top + 0.18)], 32)
-    common.mesh_object("sheath", dome, col, mat, rv, smooth_angle=60)
+    if SHEATH is not None:
+        SHEATH(col, rv, mat)
+    else:
+        dome = common.lathe([(0.56, top - 0.3), (0.6, top - 0.1), (0.45, top + 0.08), (0.2, top + 0.16), (0.0, top + 0.18)], 32)
+        common.mesh_object("sheath", dome, col, mat, rv, smooth_angle=60)
     return strength.outputs[0]
 
 
@@ -332,7 +337,7 @@ def build_reentry(variant, n):
             side = Vector((0, rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5)))
             if osc:
                 side += Vector((0, 0, 0.6 * math.sin(osc)))
-            at = way * 0.95 + side * 0.6
+            at = way * FRONT + side * 0.6 * FRONT
             puffs.emit(pcol, plasma, f"plasma-{f:03d}-{j}", f, range(f, n + 1),
                        lambda age, at=at: at - way * (12.0 * age),
                        lambda age, g=g: 0.08 + (0.18 + 0.3 * g) * math.sqrt(min(age, 0.5) / 0.5),

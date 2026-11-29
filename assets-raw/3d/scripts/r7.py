@@ -17,8 +17,15 @@ block: the oxygen tanks frost (`frost_level` in each material, as Juno I's).
 `build(col)` returns the root empty, its origin on the axis at the nozzles' exits. Children named
 for the clips: `r7-core` (with the fairing and the satellite on it), `r7-strapon0..3`,
 `r7-fairing`, `r7-sputnik` (the sphere and its four antennas, folded under the fairing).
+
+`UPPER` picks what rides on the core: "sputnik" (the 8K71PS above) or "vostok" (the Vostok-L/K: the
+Block E upper stage on its open truss, `r7-blocke`, the Vostok spacecraft, `r7-vostok`, and the fairing
+over its sphere, `r7-vfairing-a/-b`; about 38 m), or "sputnik2" (Sputnik 2 on its frame on the core,
+`r7-sp2`, which never left it, under a longer fairing, `r7-sp2fairing-a/-b`). A clip script sets it
+before building.
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -44,6 +51,11 @@ EXIT_Z = 0.0                # the nozzles' exits
 CHAMBER_R = 0.30            # a main chamber's exit radius
 CG = 9.5                    # the fuelled packet's centre of mass above the exits (estimate)
 GRIP_Z = 15.6               # where the support trusses hold the strap-ons (the load points)
+UPPER = os.environ.get("LW_R7_UPPER", "sputnik")   # a clip script for the Vostok sets it
+BLOCKE = (28.2, 31.0)       # the Block E's tank section (on its truss from the core's top)
+BLOCKE_R = 1.33
+VOSTOK_AT = 31.05           # the Vostok's instrument module's aft end
+VFAIRING = (33.0, 38.3)
 
 
 def _materials():
@@ -121,7 +133,8 @@ def _chamber(r_exit, length):
                          (r_exit * 0.55, length * 0.55), (0.0, length * 0.55)], 20)
 
 
-def build(col, name="r7"):
+def build(col, name="r7", upper=None):
+    upper = upper or UPPER
     m = _materials()
     root = common.empty(name, col)
 
@@ -142,7 +155,11 @@ def build(col, name="r7"):
         common.mesh_object(f"{name}-core-band{zb}", common.lathe([(r, zb), (r, zt)], 96), col, m["dark"], core,
                            smooth_angle=35)
 
-    # the fairing and the satellite under it
+    if upper == "vostok":
+        _vostok_upper(col, name, m, core)
+    if upper == "sputnik2":
+        _sputnik2_upper(col, name, m, core)
+    # the fairing and the satellite under it (the Sputnik's)
     fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
             (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
     fairing = common.mesh_object(f"{name}-fairing", common.lathe([(0.0, FAIRING_BASE)] + fair, 64), col,
@@ -161,6 +178,9 @@ def build(col, name="r7"):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
+    if upper in ("vostok", "sputnik2"):
+        for o in [fairing, sat] + list(sat.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
     for k in range(4):
         a = k * math.pi / 2
@@ -189,13 +209,79 @@ def build(col, name="r7"):
     return root
 
 
+def _vostok_upper(col, name, m, core):
+    """The Block E on its truss, the Vostok, the fairing over the sphere."""
+    import vostok_ship
+    blocke = common.empty(f"{name}-blocke", col, core, (0, 0, FAIRING_BASE))
+    truss = bmesh.new()
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        b = a + math.pi / 8
+        common.beam((1.0 * math.cos(a), 1.0 * math.sin(a), 0.0),
+                    (1.15 * math.cos(b), 1.15 * math.sin(b), BLOCKE[0] - FAIRING_BASE), 0.07, truss)
+    common.mesh_object(f"{name}-blocke-truss", truss, col, m["tail"], blocke)
+    z0, z1 = BLOCKE[0] - FAIRING_BASE, BLOCKE[1] - FAIRING_BASE
+    body = common.lathe([(0.0, z0), (1.18, z0), (BLOCKE_R, z0 + 0.4), (BLOCKE_R, z1), (0.0, z1)], 64)
+    common.mesh_object(f"{name}-blocke-body", body, col, m["core"], blocke, smooth_angle=30)
+    common.mesh_object(f"{name}-blocke-band", common.lathe([(BLOCKE_R + 0.01, z1 - 0.35), (BLOCKE_R + 0.01, z1 - 0.1)], 64),
+                       col, m["dark"], blocke, smooth_angle=30)
+    ch = common.mesh_object(f"{name}-blocke-chamber", _chamber(0.42, 0.9), col, m["nozzle"], blocke, smooth_angle=50)
+    ch.location = (0, 0, z0 - 0.75)
+    ship, sphere, module = vostok_ship.build(col, blocke, name=f"{name}-vostok")
+    ship.location = (0, 0, VOSTOK_AT - FAIRING_BASE)
+    fz0, fz1 = VFAIRING[0] - FAIRING_BASE, VFAIRING[1] - FAIRING_BASE
+    prof = [(0.0, fz0), (1.32, fz0), (1.32, fz0 + 2.6), (0.9, fz0 + 3.9), (0.35, fz1 - 0.2), (0.0, fz1)]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(prof, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-vfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
+
+
+SP2 = 4.0                   # Sputnik 2's height on the core
+
+
+def _sputnik2_upper(col, name, m, core):
+    """Sputnik 2 on its conical frame (the sphere at the top, the radiation instrument, the cabin at
+    the bottom), fixed to the core, and its fairing in two halves."""
+    sp2 = common.empty(f"{name}-sp2", col, core, (0, 0, FAIRING_BASE))
+    frame = bmesh.new()
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        common.beam((0.95 * math.cos(a), 0.95 * math.sin(a), 0.0), (0.18 * math.cos(a), 0.18 * math.sin(a), SP2 - 0.7), 0.05, frame)
+    for zz, rr in ((0.6, 0.83), (1.8, 0.62), (2.8, 0.4)):
+        for k in range(6):
+            a, b = 2 * math.pi * k / 6, 2 * math.pi * (k + 1) / 6
+            common.beam((rr * math.cos(a), rr * math.sin(a), zz), (rr * math.cos(b), rr * math.sin(b), zz), 0.035, frame)
+    common.mesh_object(f"{name}-sp2-frame", frame, col, m["tail"], sp2)
+    common.mesh_object(f"{name}-sp2-cabin", common.lathe([(0.0, 0.15), (0.34, 0.15), (0.34, 0.95), (0.25, 1.1), (0.0, 1.1)], 48),
+                       col, m["sphere"], sp2, smooth_angle=40)
+    common.mesh_object(f"{name}-sp2-instrument", common.lathe([(0.0, 1.5), (0.22, 1.5), (0.22, 2.3), (0.0, 2.3)], 32),
+                       col, m["whip"], sp2, smooth_angle=40)
+    ball = bmesh.new()
+    bmesh.ops.create_uvsphere(ball, u_segments=40, v_segments=20, radius=0.29)
+    b = common.mesh_object(f"{name}-sp2-sphere", ball, col, m["sphere"], sp2, smooth_angle=80)
+    b.location = (0, 0, SP2 - 0.4)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        rod = bmesh.new()
+        common.beam((0.2 * math.cos(a), 0.2 * math.sin(a), SP2 - 0.3), (0.95 * math.cos(a), 0.95 * math.sin(a), SP2 - 2.4), 0.02, rod)
+        common.mesh_object(f"{name}-sp2-whip{k}", rod, col, m["whip"], sp2)
+    prof = [(0.0, 0.0), (1.07, 0.0), (1.07, 0.5), (0.95, 1.2), (0.62, SP2 - 0.4), (0.3, SP2 + 0.2), (0.0, SP2 + 0.45)]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(prof, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-sp2fairing-{half}", bm, col, m["paint"], sp2, smooth_angle=35)
+
+
 def strapons(name="r7"):
     return [bpy.data.objects[f"{name}-strapon{k}"] for k in range(4)]
 
 
 def chamber_exits(name="r7"):
     """Every main chamber's exit object (for flames): the core's four and each strap-on's four."""
-    return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name]
+    return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name and "-blocke" not in o.name]
 
 
 if __name__ == "__main__":

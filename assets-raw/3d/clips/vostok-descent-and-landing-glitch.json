@@ -1,0 +1,14 @@
+{
+ "duration": 6.4,
+ "revealAt": 3.4,
+ "cues": [
+  {
+   "at": 3.4499999999999997,
+   "sound": "radio-chute-partial"
+  },
+  {
+   "at": 4.85,
+   "sound": "radio-hard-landing"
+  }
+ ]
+}

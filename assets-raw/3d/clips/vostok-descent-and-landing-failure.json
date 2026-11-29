@@ -1,0 +1,14 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.6,
+ "cues": [
+  {
+   "at": 2.65,
+   "sound": "radio-main-chute-failed"
+  },
+  {
+   "at": 3.9,
+   "sound": "explosion-debris"
+  }
+ ]
+}

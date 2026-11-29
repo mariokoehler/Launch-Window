@@ -14,6 +14,7 @@ rises out of them; the climb, the camera tilting after it.
   fall back; range safety's destruct breaks it up over the pad (`r7_fx.break_up`).
 """
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -31,7 +32,7 @@ import r7_fx  # noqa: E402
 import site1  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "sputnik-1-launch"
+CLIP = os.environ.get("LW_CLIP", "sputnik-1-launch")      # another R-7 mission's clip: vostok_pad.py
 FPS = 30
 CAM_AT = Vector((-34.0, -76.0, 3.0))
 CAM_AIM = Vector((6.0, 0.0, 12.0))

@@ -14,6 +14,7 @@ the pad and cranes in and up a strap-on's flank to its vent.
   camera backs off; a tank bursts: the pad explosion (`r7_fx.break_up`).
 """
 import json
+import os
 import math
 import random
 import sys
@@ -29,7 +30,7 @@ import launch_prep_clip  # noqa: E402
 import puffs  # noqa: E402
 import r7_fx  # noqa: E402
 
-CLIP = "sputnik-1-launch-preparations"
+CLIP = os.environ.get("LW_CLIP", "sputnik-1-launch-preparations")      # another R-7 mission's clip: vostok_pad.py
 CLIPS = launch_prep_clip.CLIPS
 FPS = 30
 DURATION = launch_prep_clip.DURATION

@@ -1,0 +1,59 @@
+# Shot list: Vostok (Korabl-Sputnik 2 first; written and built 2026-11-29 night, defaults chosen alone)
+
+The `vostok-*` clips serve eight missions: Korabl-Sputnik 2 (the first to need them) and every Vostok
+configuration (uncrewed and crewed, suborbital and orbital, the duration and joint flights). So they
+show the spacecraft and what it does, never the crew or the animals, and nothing that only one flight
+did. Clips: `vostok-launch-preparations`, `-countdown`, `-launch`, `-ascent`, `-deployment`,
+`-earth-orbit`, `-reentry-preparations`, `-retrofire`, `-modules-separation`, `-reentry`,
+`-descent-and-landing` (the game maps Korabl-Sputnik 2's retrofire jettison and splashdown steps to
+the last two).
+
+**What happened** (Wikipedia's Korabl-Sputnik 2, Vostok (spacecraft), Vostok-K and Vostok 1;
+russianspaceweb.com's Vostok pages; checks marked): Korabl-Sputnik 2 flew 19 August 1960 on the
+Vostok-L (the R-7 with the Block E upper stage) from Site 1, with the dogs Belka and Strelka, and came
+home the next day: the first living things back from orbit. The Vostok spacecraft: a 2.3 m sphere (the
+descent module, its covering ablative all round) on a biconical instrument module with its ring of
+gas bottles and the TDU retro-rocket; metal straps hold them together. In orbit: orientation by sun
+sensor and gas jets, the TDU's burn, the modules' separation (on Vostok 1 a cable bundle held them
+together and the stack tumbled until it burned through in re-entry), the sphere's ballistic re-entry
+(no steering; it settles heat shield down by its offset centre of mass), its hatch blown, a drogue and
+a main parachute, a hard landing on the steppe (the cosmonauts ejected and came down on their own
+parachutes; not shown: it doesn't serve every flight).
+
+## The rocket and the pad
+
+Site 1 and the R-7 from Sputnik; the Vostok-L/K adds the **Block E** on its open truss over the
+core, and the **fairing** over the sphere (the instrument module stays outside it) *(check the
+fairing's shape)*. About 38 m.
+
+## Steps
+
+1-4. **Pad to ascent:** Sputnik's clips with the Vostok rocket (frost, masts, trusses; the strap-ons'
+cross). Same stories, same glitches and failures.
+5. **Deployment:** high above the Earth, the Block E burns out; springs push the spacecraft off, the
+   stage falls back. Glitch: a hang-up, freed on the second try. Failure: the stage's residual
+   thrust runs it into the spacecraft.
+6. **Earth orbit:** the spacecraft over the Earth, close, then wide. Glitch: it passes into the
+   Earth's shadow and the telemetry drops, back in the sun. Failure: too low: it glows and breaks up.
+7. **Re-entry preparations:** the orientation: puffs of the jets turn it, retro-rocket forward.
+   Glitch: it overshoots, the jets correct it. Failure: it can't hold its attitude, turning on.
+8. **Retrofire:** the TDU fires, a long steady burn. Glitch: the burn's thrust wavers. Failure: it
+   shuts down early (a short burn).
+9. **Modules separation:** the straps let go, the sphere and the instrument module part. Glitch
+   (history's own, Vostok 1): a cable bundle holds them; they tumble together, then it parts.
+   Failure: they don't separate at all and tumble on as one.
+10. **Re-entry:** the sphere, ablative all round, glowing in a sheath, a trail, the Earth coming up.
+    Glitch: it oscillates. Failure: it breaks up.
+11. **Descent and landing:** over the steppe: the hatch cover blows off, the drogue, then the main;
+    the sphere lands with a thump and a dust cloud, tipping over. Glitch: the main fills late; a
+    hard landing, it rolls. Failure: the main fails; it hits hard.
+
+## Open questions
+
+1. **Showing the animals or the crew** (the dogs, Gagarin's ejection): not shown, as for every
+   mission so far. A clip that showed them would serve only one configuration.
+2. **A Soviet ground station** for the orbit's cutaway: none built; the orbit stays in space.
+
+## Decided
+
+The defaults above (chosen alone, 2026-11-29; to review).

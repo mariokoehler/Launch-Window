@@ -16,6 +16,7 @@ The story (shots/sputnik-1.md, step 4), two scenes cut together:
 The high scene is in a frame that moves with the core: no gravity, only relative motion.
 """
 import json
+import os
 import math
 import random
 import sys
@@ -36,7 +37,7 @@ import r7_fx  # noqa: E402
 import site1  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "sputnik-1-ascent"
+CLIP = os.environ.get("LW_CLIP", "sputnik-1-ascent")      # another R-7 mission's clip: vostok_pad.py
 CLIPS = ascent_clip.CLIPS
 FPS = 30
 DURATION = {"success": 6.8, "glitch": 7.0, "failure": 7.2}
