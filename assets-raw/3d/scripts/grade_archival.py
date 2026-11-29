@@ -4,9 +4,11 @@ Faded and warm (blacks lifted towards brown, highlights towards cream), less sat
 S-curve, halation (bright edges bleeding red-orange, as on old film), a slight softness, grain and
 a vignette. Runs in the system Python (PIL and numpy), not in Blender:
 
-    python assets-raw/3d/scripts/grade_archival.py <in.png> <out.png> [seed]
+    python assets-raw/3d/scripts/grade_archival.py <in.png> <out.png> [seed] [--no-grain]
 
-For a clip, each frame gets its own seed so the grain moves.
+For a clip, each frame gets its own seed so the grain moves. Grain is hard on a video codec
+(new random detail every frame, nothing to predict from the last), so `--no-grain` leaves it out;
+if grain is wanted in the game, the client could add it at playback instead.
 """
 import sys
 
@@ -14,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 
-def grade(img, seed=0):
+def grade(img, seed=0, grain=True):
     rgb = np.asarray(img.convert("RGB"), np.float32) / 255.0
     h, w, _ = rgb.shape
 
@@ -45,6 +47,9 @@ def grade(img, seed=0):
     d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)) / np.sqrt(2)
     rgb *= (1 - 0.45 * d ** 2.2)[..., None]
 
+    if not grain:
+        return Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
+
     # Grain: luminance noise, a little coarser than a pixel.
     rng = np.random.default_rng(seed)
     gw, gh = int(w / 1.6), int(h / 1.6)
@@ -57,7 +62,8 @@ def grade(img, seed=0):
 
 
 if __name__ == "__main__":
-    src, dst = sys.argv[1], sys.argv[2]
-    seed = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-    grade(Image.open(src), seed).save(dst)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    src, dst = args[0], args[1]
+    seed = int(args[2]) if len(args) > 2 else 0
+    grade(Image.open(src), seed, grain="--no-grain" not in sys.argv).save(dst)
     print("wrote", dst)
