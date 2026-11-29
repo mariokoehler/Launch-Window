@@ -106,6 +106,71 @@ def _explorer_material():
     return mat
 
 
+def _tub_material():
+    """The spinning tub: white, with a black panel down one side (the side drawing shows it), so
+    its spin shows."""
+    mat = bpy.data.materials.get("juno1-tub") or bpy.data.materials.new("juno1-tub")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], sep.inputs[0])
+    atan = nt.nodes.new("ShaderNodeMath")
+    atan.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Y"], atan.inputs[0])
+    nt.links.new(sep.outputs["X"], atan.inputs[1])
+    panel = nt.nodes.new("ShaderNodeMath")
+    panel.operation = "LESS_THAN"
+    panel.inputs[1].default_value = -1.9          # a panel about 70 degrees wide
+    nt.links.new(atan.outputs[0], panel.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(panel.outputs[0], mix.inputs["Factor"])
+    mix.inputs[6].default_value = (0.82, 0.81, 0.78, 1)
+    mix.inputs[7].default_value = (0.02, 0.02, 0.022, 1)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.45
+    bsdf.inputs["Coat Weight"].default_value = 0.2
+    mat.diffuse_color = (0.82, 0.81, 0.78, 1)
+    return mat
+
+
+def spin(upper, n, rate, fps=30):
+    """Keys the upper stages' spin about their axis: `rate(t)` in revolutions per second (the tub
+    was spun to 550 rpm on the pad, about 9 a second)."""
+    angle = 0.0
+    for f in range(n + 1):
+        upper.rotation_euler.z = angle
+        upper.keyframe_insert("rotation_euler", index=2, frame=f)
+        angle += 2 * math.pi * rate(f / fps) / fps
+    ad = upper.animation_data
+    for fc in _fcurves(upper):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+
+
+def _fcurves(obj):
+    ad = obj.animation_data
+    if ad is None or ad.action is None:
+        return []
+    action = ad.action
+    if hasattr(action, "fcurves") and len(getattr(action, "fcurves", [])):
+        return list(action.fcurves)
+    curves = []
+    for layer in getattr(action, "layers", []):
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                curves.extend(bag.fcurves)
+    return curves
+
+
+SPIN_PAD = 550 / 60      # revolutions a second: the tub's spin at lift-off
+
+
 def build(col, name="juno1"):
     m = _materials()
     root = common.empty(name, col)
@@ -161,7 +226,7 @@ def build(col, name="juno1"):
     tub = [(0.0, 0.0), (r(26), 0.0), (r(26), z(158) - z(236)),
            (r(33), z(155) - z(236)), (r(33), z(146) - z(236)), (r(9), z(144) - z(236)),
            (0.0, z(144) - z(236))]
-    common.mesh_object(f"{name}-tub", common.lathe(tub, 96), col, m["white"], upper,
+    common.mesh_object(f"{name}-tub", common.lathe(tub, 96), col, _tub_material(), upper,
                        smooth_angle=35)
     band = [(r(26.4), z(205) - z(236)), (r(26.4), z(190) - z(236))]
     common.mesh_object(f"{name}-tub-band", common.lathe(band, 96), col, m["black"], upper,

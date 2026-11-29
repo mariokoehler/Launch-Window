@@ -258,6 +258,8 @@ def build(variant):
         follow_wreckage(flight, cam, wreck, n)
 
     trail(flight, exit_, pcol, steam, n, soot=smoke)
+    # the tub spins at its pad rate (550 rpm) through the launch, as the countdown left it
+    juno1.spin(bpy.data.objects["juno1-upper"], n, lambda t: juno1.SPIN_PAD)
     for fc in puffs._fcurves(root) + puffs._fcurves(cam):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"

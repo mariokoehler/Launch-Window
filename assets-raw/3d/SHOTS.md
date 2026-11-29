@@ -44,9 +44,9 @@ blinking, then resumes. Failure: the engine lights early, sputters, the base blo
 *2D-only:* the clock on a sign (no such sign stood at the pad).
 
 **3D:** the last minutes have their own visible events, so the count is told by them, not by
-numbers: the **upper-stage tub spins up** (the Jupiter-C's cluster was spun by an electric motor
-on the pad before launch *(check: when, and how fast)*), the cable mast's boom swings away
-*(check)*, the venting gets heavier. The console's clock and the radio call-outs carry the
+numbers: the **upper-stage tub spins up** (two electric motors spun it to 550 rpm before
+lift-off, raised to 750 in flight: JPL's account, checked), the venting gets heavier. (The cable
+boom swinging away couldn't be confirmed: left out.) The console's clock and the radio call-outs carry the
 numbers.
 - *Camera:* a sequence of close shots: the tub starting to turn, blurring as it speeds up; the
   vent pluming against the sky; a low angle up the frosted body; the last shot wide, holding for

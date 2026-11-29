@@ -48,6 +48,12 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
   from inside by emission confined to the cloud); `liftoff_test.py` the lift-off still.
 - `puffs.py`: small soft volumes, one object each, keyed over their lives (`lw_fade`, `lw_dark`,
   `lw_heat`): exhaust trails that follow any path, soot, smoke, fireballs.
+- `pad_fx.py`: what a fuelled rocket does on the pad, for every pad clip: vapour rolling off the
+  frosted tank, the vent's plume.
+- `countdown_clip.py`: `explorer-1-countdown`: three shots, cut (the tub spinning up, the vent, the
+  launch's own opening framing); the glitch's hold (the spin winds down and starts again); the
+  failure's early start on the stand. `juno1.spin` keys the tub's spin (550 rpm on the pad, JPL;
+  the launch clip spins it too).
 - `launch_prep_clip.py`: `explorer-1-launch-preparations` (the tank frosting, vapour off the
   skin, the vent; the glitch's leak jet; the failure's pad fire and burst).
 - `launch_clip.py`: `explorer-1-launch`, `success`/`glitch`/`failure`, on the game's timing (see

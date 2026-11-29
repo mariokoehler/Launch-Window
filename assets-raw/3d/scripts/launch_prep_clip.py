@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import juno1  # noqa: E402
 import launch_clip  # noqa: E402
+import pad_fx  # noqa: E402
 import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
@@ -171,48 +172,22 @@ def build(variant):
         level.keyframe_insert("default_value", frame=f)
 
     pcol = common.collection("puffs")
-    vapour = puffs.material("puff-vapour", density=1.6, noise_scale=1.8)
+    vapour = pad_fx.vapour_material()
     jet = puffs.material("puff-jet", density=7.0)
     smoke = puffs.material("puff-smoke", density=3.0, white=(0.55, 0.52, 0.48), dark=(0.05, 0.045, 0.04))
     fire = puffs.material("puff-fire", density=4.0, white=(0.2, 0.18, 0.16), dark=(0.04, 0.035, 0.03),
                           heat=9.0, heat_color=(1.0, 0.3, 0.03))
     rnd = random.Random(21)
     wind = Vector((0.7, 0.25, 0.0))
-    cam_dir = (PATH[0][0] - Vector((0, 0, 0))).normalized()
-    cam_angle = math.atan2(cam_dir.y, cam_dir.x)
 
-    # vapour rolling off the frosted skin, sinking (on the camera's side, where it's seen)
-    for f in range(n + 1):
-        t = f / FPS
-        lvl = bottom + (top - bottom) * fill(variant, t)
-        if lvl - bottom < 0.4 or (variant == "failure" and t >= BURST):
-            continue
-        for _ in range(1):
-            a = cam_angle - ROCKET_TURN + rnd.uniform(-1.9, 1.9)
-            z = rnd.uniform(bottom, lvl)
-            local = Vector((math.cos(a) * juno1.BODY_R * 1.02, math.sin(a) * juno1.BODY_R * 1.02, z))
-            at = rest @ local
-            out = (at - rest.translation)
-            out.z = 0
-            out.normalize()
-            puffs.emit(pcol, vapour, f"skin-{f:03d}-{_}", f, range(f, n + 1),
-                       lambda age, at=at, out=out: at + out * (0.25 * age + 0.1) + Vector((0, 0, -0.7 * age)) + wind * 0.2 * age,
-                       lambda age: 0.18 + 0.55 * math.sqrt(min(age, 1.6) / 1.6),
-                       lambda age: min(1.0, age / 0.15) * max(0.0, 0.4 * (1 - age / 1.6)))
-
-    # the vent, once the tank's nearly full: a plume out of the side, drooping as it cools the air
+    # vapour rolling off the frosted skin, the vent once the tank's nearly full (pad_fx)
+    gone = (lambda t: t >= BURST) if variant == "failure" else (lambda t: False)
+    pad_fx.skin_vapour(rest, pcol, vapour, n,
+                       lambda t: None if gone(t) else bottom + (top - bottom) * fill(variant, t),
+                       PATH[0][0])
     vs = vent_start(variant)
-    vent = rest @ Vector((-0.88, -0.25, 8.0))
-    vent_dir = (rest.to_3x3() @ Vector((-1.0, -0.3, 0.0))).normalized()
-    if vs is not None:
-        for f in range(int(vs * FPS), n + 1):
-            if variant == "failure" and f / FPS >= BURST:
-                break
-            ramp = min(1.0, (f / FPS - vs) / 0.6)
-            puffs.emit(pcol, vapour, f"vent-{f:03d}", f, range(f, n + 1),
-                       lambda age, d=vent_dir: vent + d * (2.4 * (1 - math.exp(-age / 0.35))) + Vector((0, 0, -0.45 * age * age)) + wind * 0.5 * age,
-                       lambda age: 0.18 + 1.0 * math.sqrt(min(age, 2.5) / 2.5),
-                       lambda age, r=ramp: r * min(1.0, age / 0.08) * max(0.0, 0.8 * (1 - age / 2.2)))
+    pad_fx.vent(rest, pcol, vapour, n,
+                lambda t: 0.0 if vs is None or t < vs or gone(t) else min(1.0, (t - vs) / 0.6))
 
     # the leak: a jet of oxygen out of the coupling, across the stand, spreading as it falls
     coupling = bpy.data.objects["pad-lox-coupling"].location.copy()   # (no parent; its matrix may be stale)
