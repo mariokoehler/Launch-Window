@@ -1,0 +1,27 @@
+{
+ "duration": 7.8,
+ "revealAt": 3.9,
+ "cues": [
+  {
+   "at": 0.0,
+   "sound": "vent",
+   "loop": true
+  },
+  {
+   "at": 0.15,
+   "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 0.5,
+   "sound": "servo"
+  },
+  {
+   "at": 3.9499999999999997,
+   "sound": "radio-countdown-hold"
+  },
+  {
+   "at": 4.0,
+   "sound": "servo"
+  }
+ ]
+}

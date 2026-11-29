@@ -20,7 +20,7 @@ crossing the night sky; the sphere itself was barely visible.
 
 - **Site 1** *(check every detail against photographs)*: the pad over a vast flame pit dug into
   the steppe; the rocket hangs in the **four support trusses** that swing back at lift-off (the
-  "tulip"); two service masts, the cable mast; floodlights; flat steppe to the horizon. Daylight (a general rule; the real launch was at night).
+  "tulip"); two service masts, the cable mast; flat steppe to the horizon. Daylight (a general rule; the real launch was at night).
 - **The R-7 (8K71PS)**: core and four tapered strap-ons in the "packet", each with its
   four main chambers and steering verniers; a short nose fairing over the sphere; frost on the
   LOX tanks.
@@ -66,8 +66,7 @@ cloud rolling out of the pit. Cameras: wide across the pit, then a closer one ti
    curving;
    at T+116 s the **four strap-ons fall away in a cross** (the "Korolev cross": a ring of four
    glowing trails peeling outward), the core burning on alone.
-2. *High up, close:* the core in sunlight above the night side (at 200 km the sun is up again
-   *(check the geometry; else keep it dark with the lit Earth's limb)*), burning on; cut-off.
+2. *High up, close:* the core over the sunlit Earth, the sky black, burning on; cut-off.
 - *Glitch:* one strap-on hangs on a moment too long and separates late, tumbling close past the
   core; the core wobbles and steadies.
 - *Failure:* a strap-on fails to separate cleanly: its nose stays pinned and it slews into the
@@ -122,3 +121,18 @@ lit window, an antenna on a roof).
 
 Decided (user, 2026-11-29): the defaults, but **daylight** (a general rule: no night launches);
 no rollout; no people.
+
+## As built (in progress, 2026-11-29)
+
+New shared assets: `scripts/r7.py` (the R-7 8K71PS: 29.17 m, the core's waist, leaning strap-on
+cones, 20 main chambers and the verniers, grey paint with frost bands on the oxygen tanks),
+`scripts/site1.py` (the platform over the flame pit, the four trusses that swing back, two masts
+that lower, the rail line, the steppe), `scripts/r7_fx.py` (flames on every chamber, vents, skin
+vapour, the pit cloud, the R-7's break-up: core in two, strap-ons whole).
+- Launch preparations, countdown, launch: built (`sputnik_prep.py`, `sputnik_countdown.py`,
+  `sputnik_launch.py`); the launch keeps the drawn clip's timing, the others have own sidecars.
+- Decided alone: the rocket's grey (0.47) so the frost reads; the glitch's faltering strap-on is
+  Block G's place on the camera's side; the failure's dead strap-on is followed by the emergency
+  cut-off of the rest 0.25 s later; the masts are down before the launch clip starts.
+- Unconfirmed: the paint (1957 photos are black and white or night shots), the masts' form and
+  how they lowered, the pit's shape.

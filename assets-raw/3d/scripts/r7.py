@@ -1,0 +1,203 @@
+"""The R-7 as the Sputnik launcher (8K71PS, 1957): a core stage (Block A) and four strap-ons
+(Blocks B, V, G, D) in the "packet", a short nose fairing over the satellite. The R-7 family's
+later rockets (Vostok, Voskhod, Luna, Soyuz) add upper stages to this.
+
+Sizes (Wikipedia's Sputnik (rocket), russianspaceweb.com's 8K71PS and R-7 pages, This Day in
+Aviation): 29.17 m overall; the core about 28 m and 2.95 m at its widest; the strap-ons 19.2 to
+19.6 m long and 2.68 m across at the base, tapering to a point that leans on the core's waist;
+10.3 m across the base with the strap-ons' fins. The shapes between are from drawings of the
+rocket (plausible, not surveyed): the core narrow where the strap-ons' noses meet it, widening
+above into its oxygen tank, the strap-ons' inner sides straight along the core and their outer
+sides tapering.
+
+Engines: each strap-on an RD-107 (four main chambers, two steering verniers on its outer side),
+the core an RD-108 (four main chambers, four verniers). Oxygen above, kerosene below, in every
+block: the oxygen tanks frost (`frost_level` in each material, as Juno I's).
+
+`build(col)` returns the root empty, its origin on the axis at the nozzles' exits. Children named
+for the clips: `r7-core` (with the fairing and the satellite on it), `r7-strapon0..3`,
+`r7-fairing`, `r7-sputnik` (the sphere and its four antennas, folded under the fairing).
+"""
+import math
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+import common
+
+HEIGHT = 29.17
+CORE_PROFILE = [            # (radius, z) up the core, from its engine section to the fairing's base
+    (0.0, 1.05), (0.98, 1.05), (1.03, 1.6), (1.03, 17.6),
+    (1.06, 18.8), (1.22, 20.2), (1.475, 21.6), (1.475, 25.3),
+    (1.32, 26.0), (1.12, 26.6), (1.06, 27.0), (0.0, 27.0),
+]
+CORE_LOX = (19.0, 25.4)     # where the core's oxygen tank frosts (its upper, wide part)
+STRAP_R = 1.34              # a strap-on's radius at its base
+STRAP_TOP = 19.4            # its nose
+STRAP_BASE = 1.2            # its engine section's foot
+STRAP_AT = 2.30             # its axis from the core's, at the base
+STRAP_LOX = (8.0, 18.6)     # its oxygen tank: the cone (kerosene in the straight lower part)
+NOSE_AT = 1.25              # where a strap-on's nose meets the core (from the axis)
+FAIRING_BASE = 27.0
+EXIT_Z = 0.0                # the nozzles' exits
+CHAMBER_R = 0.30            # a main chamber's exit radius
+CG = 9.5                    # the fuelled packet's centre of mass above the exits (estimate)
+GRIP_Z = 15.6               # where the support trusses hold the strap-ons (the load points)
+
+
+def _materials():
+    paint = _painted("r7-paint", (0.47, 0.48, 0.46), frost=None)
+    return dict(
+        core=_painted("r7-core-paint", (0.47, 0.48, 0.46), frost=CORE_LOX),
+        strap=_painted("r7-strap-paint", (0.47, 0.48, 0.46), frost=STRAP_LOX),
+        paint=paint,
+        dark=common.material("r7-dark", (0.09, 0.09, 0.09), roughness=0.55),
+        tail=common.material("r7-tail", (0.36, 0.37, 0.37), roughness=0.45, metallic=0.6),
+        nozzle=common.material("r7-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9),
+        sphere=common.material("r7-sputnik", (0.92, 0.92, 0.9), roughness=0.22, metallic=1.0),
+        whip=common.material("r7-whip", (0.7, 0.7, 0.7), roughness=0.25, metallic=1.0),
+    )
+
+
+def _painted(name, color, frost):
+    """Light grey paint, a little uneven; a frost band (bottom, top) when the block carries oxygen."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], sep.inputs[0])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5
+    noise.inputs["Detail"].default_value = 8.0
+    nt.links.new(coords.outputs["Object"], noise.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.3
+    ramp.color_ramp.elements[0].color = (color[0] * 0.9, color[1] * 0.9, color[2] * 0.88, 1)
+    ramp.color_ramp.elements[1].position = 0.75
+    ramp.color_ramp.elements[1].color = (*color, 1)
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    bsdf.inputs["Coat Weight"].default_value = 0.15
+    c = ramp.outputs["Color"]
+    if frost is not None:
+        c = common._frost(nt, coords, sep, bsdf, c, frost, 0.5)
+    nt.links.new(c, bsdf.inputs["Base Color"])
+    mat.diffuse_color = (*color, 1)
+    return mat
+
+
+def _strapon_mesh():
+    """A strap-on: round at the base, its cone leaning so its inner side runs straight up the
+    core and its nose meets the core's waist. Built round its own axis at the origin, the core
+    on its -X side."""
+    prof = [(0.0, STRAP_BASE), (STRAP_R - 0.08, STRAP_BASE), (STRAP_R, STRAP_BASE + 0.25),
+            (STRAP_R, 4.6)]
+    steps = 14
+    for i in range(1, steps + 1):
+        u = i / steps
+        z = 4.6 + (STRAP_TOP - 0.9 - 4.6) * u
+        r = STRAP_R + (0.34 - STRAP_R) * (u ** 0.92)
+        prof.append((r, z))
+    prof += [(0.22, STRAP_TOP - 0.45), (0.1, STRAP_TOP - 0.12), (0.0, STRAP_TOP)]
+    bm = common.lathe(prof, 64)
+    # lean: the axis slides towards the core with height, so the nose lands at NOSE_AT
+    shift = STRAP_AT - NOSE_AT
+    for v in bm.verts:
+        u = max(0.0, (v.co.z - 4.6) / (STRAP_TOP - 4.6))
+        # the inner side stays straight: slide by what the taper took off that side
+        v.co.x -= shift * u
+    return bm
+
+
+def _chamber(r_exit, length):
+    return common.lathe([(0.0, length + 0.05), (r_exit * 0.42, length + 0.05), (r_exit * 0.45, length),
+                         (r_exit * 0.62, length * 0.55), (r_exit, 0.0), (r_exit * 0.93, 0.0),
+                         (r_exit * 0.55, length * 0.55), (0.0, length * 0.55)], 20)
+
+
+def build(col, name="r7"):
+    m = _materials()
+    root = common.empty(name, col)
+
+    # the core and its engine section
+    core = common.mesh_object(f"{name}-core", common.lathe(CORE_PROFILE, 96), col, m["core"], root,
+                              smooth_angle=35)
+    for k, (dx, dy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        ch = common.mesh_object(f"{name}-core-chamber{k}", _chamber(CHAMBER_R, 1.05), col, m["nozzle"], core,
+                                smooth_angle=50)
+        ch.location = (0.36 * dx, 0.36 * dy, EXIT_Z)
+    for k in range(4):                                  # four verniers between the strap-ons
+        a = math.pi / 4 + k * math.pi / 2
+        v = common.mesh_object(f"{name}-core-vernier{k}", _chamber(0.13, 0.55), col, m["nozzle"], core,
+                               smooth_angle=50)
+        v.location = (0.86 * math.cos(a), 0.86 * math.sin(a), EXIT_Z + 0.35)
+    # a dark band where the core's tank sections join (the inter-tank ring), and the instrument ring
+    for zb, zt, r in ((18.0, 18.4, 1.045), (25.55, 25.8, 1.43)):
+        common.mesh_object(f"{name}-core-band{zb}", common.lathe([(r, zb), (r, zt)], 96), col, m["dark"], core,
+                           smooth_angle=35)
+
+    # the fairing and the satellite under it
+    fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
+            (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
+    fairing = common.mesh_object(f"{name}-fairing", common.lathe([(0.0, FAIRING_BASE)] + fair, 64), col,
+                                 m["paint"], core, smooth_angle=40)
+    sat = common.empty(f"{name}-sputnik", col, core, (0, 0, FAIRING_BASE + 0.45))
+    sphere = bmesh.new()
+    bmesh.ops.create_uvsphere(sphere, u_segments=48, v_segments=24, radius=0.29)
+    common.mesh_object(f"{name}-sputnik-sphere", sphere, col, m["sphere"], sat, smooth_angle=80)
+    for k in range(4):                                  # the antennas, swept back along the cone
+        a = math.pi / 4 + k * math.pi / 2
+        whip = common.empty(f"{name}-sputnik-whip{k}", col, sat, (0.2 * math.cos(a), 0.2 * math.sin(a), 0.1))
+        whip.rotation_euler = (0, 0, a)
+        rod = bmesh.new()
+        common.beam((0, 0, 0), (0, 0, -2.4), 0.022, rod)
+        r = common.mesh_object(f"{name}-sputnik-rod{k}", rod, col, m["whip"], whip)
+        # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
+        whip.rotation_euler = (0, math.radians(-12), a)
+
+    # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
+    for k in range(4):
+        a = k * math.pi / 2
+        holder = common.empty(f"{name}-strapon{k}", col, root,
+                              (STRAP_AT * math.cos(a), STRAP_AT * math.sin(a), 0.0))
+        holder.rotation_euler = (0, 0, a + math.pi)     # its -X towards the core... turned so +X faces in
+        body = common.mesh_object(f"{name}-strapon{k}-body", _strapon_mesh(), col, m["strap"], holder,
+                                  smooth_angle=35)
+        body.rotation_euler = (0, 0, math.pi)            # the lean towards the core (its local -X is outward)
+        for j, (dx, dy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            ch = common.mesh_object(f"{name}-strapon{k}-chamber{j}", _chamber(CHAMBER_R, 1.15), col,
+                                    m["nozzle"], holder, smooth_angle=50)
+            ch.location = (0.38 * dx, 0.38 * dy, EXIT_Z)
+        for j, dy in enumerate((-0.75, 0.75)):           # two verniers, outboard
+            v = common.mesh_object(f"{name}-strapon{k}-vernier{j}", _chamber(0.14, 0.6), col, m["nozzle"],
+                                   holder, smooth_angle=50)
+            v.location = (-1.0, dy, EXIT_Z + 0.4)
+        # the air fin (a stabilizer with its rudder), outboard at the foot
+        fin = [(-STRAP_R + 0.05, STRAP_BASE + 0.1), (-STRAP_R + 0.05, STRAP_BASE + 3.2),
+               (-2.85, STRAP_BASE + 1.0), (-2.85, STRAP_BASE + 0.1)]
+        common.mesh_object(f"{name}-strapon{k}-fin", common.prism(fin, 0.08), col, m["tail"], holder)
+        # the tail skirt round the chambers
+        skirt = common.lathe([(STRAP_R - 0.08, STRAP_BASE), (STRAP_R - 0.2, STRAP_BASE - 0.15),
+                              (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
+        common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
+    return root
+
+
+def strapons(name="r7"):
+    return [bpy.data.objects[f"{name}-strapon{k}"] for k in range(4)]
+
+
+def chamber_exits(name="r7"):
+    """Every main chamber's exit object (for flames): the core's four and each strap-on's four."""
+    return [o for o in bpy.data.objects if o.name.startswith(f"{name}-") and "-chamber" in o.name]
+
+
+if __name__ == "__main__":
+    col = common.collection("r7")
+    build(col)

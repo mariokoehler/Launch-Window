@@ -236,4 +236,24 @@ class ReplayClipsTest {
         assertEquals(ReplayClips.FOLDER + "launch-glitch.webm", glitch.video());
         assertEquals(CLIPS.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH), glitch);
     }
+
+    /**
+     * An override folder's {@code rules.json} comes before the game's rules: a program can play a clip
+     * of its own there that the game's rules don't name yet; every other step keeps the game's.
+     */
+    @Test
+    void anOverrideFoldersRulesComeFirst(@TempDir Path looks) throws IOException {
+        Files.writeString(looks.resolve("rules.json"),
+            "{\"rules\": [{\"step\": \"launch\", \"programs\": [\"pegasus\"], \"clip\": \"pegasus-launch\"}],"
+                + " \"vehicles\": []}");
+        Files.writeString(looks.resolve("pegasus-launch-success.webm"), "");
+        Files.writeString(looks.resolve("pegasus-launch-success.json"), "{\"duration\": 8.0}");
+        ReplayClips clips = ReplayClips.load(ASSETS, looks);
+
+        assertEquals(java.util.Optional.of("pegasus-launch"), clips.clipName("03-launch", List.of(), List.of(), "pegasus"));
+        ReplayClips.Clip own = clips.clipFor("03-launch", List.of(), List.of(), "pegasus", MissionStepOutcome.SUCCESSFUL);
+        assertEquals(looks.resolve("pegasus-launch-success.webm").toAbsolutePath().toString(), own.video());
+        assertEquals(CLIPS.clipName("03-launch", List.of(), List.of(), "apollo"),
+            clips.clipName("03-launch", List.of(), List.of(), "apollo"));
+    }
 }

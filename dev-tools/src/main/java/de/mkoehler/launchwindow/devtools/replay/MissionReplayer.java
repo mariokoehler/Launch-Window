@@ -197,8 +197,10 @@ public final class MissionReplayer extends LaunchWindowGame {
      * A check that the replay plays, for {@code -Dreplayer.smoke=<folder>}: the chooser, then the first
      * mission with clips (or {@code -Dreplayer.smoke.mission=<id>}), a success from step 0 (or
      * {@code -Dreplayer.smoke.step=<n>}) and a failure two steps on, a frame of each saved there, then exit.
+     * {@code -Dreplayer.smoke.look=<n>} plays the n-th look (1 the first) instead of the game's clips.
      */
     private void smokeTest(Path folder) {
+        look = Math.max(0, Math.min(looks.size(), Integer.getInteger("replayer.smoke.look", 0)));
         String wanted = System.getProperty("replayer.smoke.mission");
         MissionConfiguration config = wanted != null ? session().catalog().missionConfiguration(wanted).orElseThrow()
             : session().catalog().missionConfigurations().stream()

@@ -210,7 +210,9 @@ public final class ReplayClips {
      * Reads the clips from the {@code assets} folder, with a clip and its sidecar taken instead from
      * {@code override} wherever both are there (named as in {@code ui/replay/}): the dev tools'
      * replayer plays clips not in the repository yet that way (the 3D experiment's,
-     * {@code assets-raw/3d/README.md}). Such a clip's video is an absolute path.
+     * {@code assets-raw/3d/README.md}). Such a clip's video is an absolute path. A {@code rules.json} in
+     * the override (as {@value #FILE}, its vehicles ignored) puts its rules before the game's: a clip the
+     * game doesn't name yet (one rocket's own launch where the game shares another's) plays there.
      *
      * @param assets   the {@code assets} folder
      * @param override a folder of clips that win, or {@code null} for none
@@ -219,9 +221,19 @@ public final class ReplayClips {
     public static ReplayClips load(Path assets, Path override) {
         if (override != null) {
             ReplayClips base = load(assets, null);
+            List<Rule> rules = base.rules;
+            Path extra = override.resolve("rules.json");
+            if (Files.exists(extra)) {
+                try {
+                    rules = new java.util.ArrayList<>(JSON.readValue(Files.readString(extra), Rules.class).rules());
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+                rules.addAll(base.rules);
+            }
             Function<String, Boolean> replaced = name -> Files.exists(override.resolve(name + ".webm"))
                 && Files.exists(override.resolve(name + ".json"));
-            return new ReplayClips(new Rules(base.rules, base.vehicles), name -> {
+            return new ReplayClips(new Rules(rules, base.vehicles), name -> {
                 if (!replaced.apply(name)) {
                     return base.sidecar(name);
                 }

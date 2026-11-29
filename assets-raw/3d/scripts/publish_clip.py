@@ -7,7 +7,8 @@ Reads O:\\Video\\LaunchWindow\\replay-3d\\frames\\<clip>-<variant>\\*.png (1920 
   replay-3d\\archival\\<clip>-<variant>.webm  graded (grade_archival.py, no grain), then scaled
 as VP9 at the game's 800 kbps, 30 fps, and copies the game's sidecar (assets/ui/replay/<name>.json:
 length, reveal, sound cues) beside each, so the replayer plays them with the game's timing and
-sounds. The rendered clip must be exactly the sidecar's length; it says so if not.
+sounds. The rendered clip must be exactly the sidecar's length; it says so if not. Copies
+assets-raw/3d/clips/rules.json there too, when it exists.
 """
 import argparse
 import json
@@ -78,6 +79,12 @@ def main():
             out = ROOT / look / f"{args.name}.webm"
             encode(d, out, args.kbps)
             shutil.copyfile(sidecar, out.with_suffix(".json"))
+            # the 3D clips' own rules (a program's own clip the game doesn't name yet): the replayer
+            # reads them from the look's folder (ReplayClips.load); they join replay-clips.json when
+            # the 3D clips ship
+            rules = HERE.parent / "clips" / "rules.json"
+            if rules.exists():
+                shutil.copyfile(rules, ROOT / look / "rules.json")
             print(f"{look}: {out} ({out.stat().st_size // 1024} KB)")
 
 

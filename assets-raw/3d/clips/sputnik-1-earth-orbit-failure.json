@@ -1,0 +1,17 @@
+{
+ "duration": 7.2,
+ "revealAt": 2.6,
+ "cues": [
+  {
+   "at": 0.9,
+   "sound": "reentry-plasma",
+   "loop": true,
+   "until": 7.2,
+   "fade": 0.8
+  },
+  {
+   "at": 2.65,
+   "sound": "radio-data-lost"
+  }
+ ]
+}
