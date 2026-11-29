@@ -163,7 +163,8 @@
     "luna-15",
     "luna-17",
     "venera-15",
-    "venera-lander"
+    "venera-lander",
+    "mars-2"
    ],
    "clip": "proton-launch-preparations"
   },
@@ -173,7 +174,8 @@
     "luna-15",
     "luna-17",
     "venera-15",
-    "venera-lander"
+    "venera-lander",
+    "mars-2"
    ],
    "clip": "proton-countdown"
   },
@@ -183,7 +185,8 @@
     "luna-15",
     "luna-17",
     "venera-15",
-    "venera-lander"
+    "venera-lander",
+    "mars-2"
    ],
    "clip": "proton-launch"
   },

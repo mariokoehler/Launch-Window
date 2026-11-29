@@ -12,7 +12,7 @@ through the clouds until mid-1984.
 
 4-6. Luna 15's ascent, deployment and TPI with the 4V-2 on the Block D (its panels folded up along the bus).
 7. **Earth departure** (planets.py's): let go of the Block D, its panels opening; no spin (it holds its
-   attitude). Glitch: held until a second release, the panels open late. Failure: they stick part way and it
+   attitude). Glitch: the panels' latch holds until a second firing, they open late. Failure: they stick part way and it
    tumbles.
 8. **Transit:** Ranger's coast.
 9. **Venus orbit** (planets.py's): over the clouds, lying along its orbit, the radar's antenna turned down to

@@ -34,7 +34,6 @@ import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
 import planets  # noqa: E402
 import puffs  # noqa: E402
-import space_fx  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import style_tests  # noqa: E402
 import surveyor_space  # noqa: E402
@@ -65,56 +64,6 @@ def bare_orbiter(col):
 rs.PAYLOAD = dict(build=lambda col, parent: viking.orbiter(col, parent), root="vo", key_open=lambda f, u: viking.key_open(f, u), shroud_r=None)
 rs.SHIP = opened
 rs.VIEW = 2.0
-
-
-# --- the capsule's separation and de-orbit burn ----------------------------------------------------------
-
-SP_LET, SP_BURN, SP_SHORT, SP_AGAIN = 0.8, 2.3, 2.6, 2.967
-
-
-def build_separation(variant, n):
-    rs.fresh()
-    launch_clip.VOLUME_RANGE = (0.2, 150.0)
-    rs.black_space(sun_elev=25, sun_rot=150)
-    r = 3.39e6 * planets.VENUS_SCALE
-    planets.mars(common.collection("planet"), Vector((r * 0.4, r * 1.9, -r * 1.0)), r)
-    o = opened(common.collection("vo"))
-    along = Matrix.Rotation(math.radians(90), 4, "Y")              # the orbiter's +Z (the capsule's way) along +X
-    o.matrix_world = along
-    bpy.context.view_layer.update()
-    cap = bpy.data.objects["vo-cap"]
-    c0 = unparent(cap)
-    pcol = common.collection("puffs")
-    x, v = 0.0, 0.0
-    for f in range(n + 1):
-        t = f / FPS
-        keyed(o, f, along)
-        a = 0.0
-        if t >= SP_LET:
-            v = max(v, 0.3)
-        burning = (variant == "success" and SP_BURN <= t < SP_BURN + 1.6) or \
-                  (variant == "glitch" and (SP_BURN <= t < SP_SHORT or SP_AGAIN <= t < SP_AGAIN + 1.0)) or \
-                  (variant == "failure" and SP_BURN <= t < SP_BURN + 0.15)
-        if burning:
-            a = 1.2
-        v += a / FPS
-        x += v / FPS if t >= SP_LET else 0.0
-        turn = math.radians(20) * smooth((t - SP_BURN) / 1.5) if variant != "failure" else math.radians(3) * smooth((t - SP_BURN) / 1.5)
-        keyed(cap, f, Matrix.Translation((x, 0, 0)) @ c0 @ Matrix.Rotation(turn, 4, "X"))
-        if burning and f % 2 == 0:
-            bpy.context.scene.frame_set(f)
-            at = cap.matrix_world.translation.copy()
-            for side in (1, -1):
-                vostok_flight.jets(pcol, f"burn-{f:03d}-{side}", at + Vector((-0.9, side * 1.2, 0.3)), f, min(n, f + 12),
-                                   Vector((-1, side * 0.4, 0)).normalized(), 31 + f)
-    space_fx.gas(pcol, "let", Vector((3.0, 0, 0)), int(round(SP_LET * FPS)), n, count=6, reach=0.6, size=0.15)
-    c0v, a0 = Vector((2.0, -14.0, 3.0)), Vector((4.0, 0, 0.0))
-    cam = style_tests.camera(location=tuple(c0v), target=tuple(a0), lens=30)
-    cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
-    for f in range(n + 1):
-        t = f / FPS
-        cam_keys(cam, f, c0v + Vector((0.3, 0.1, 0.0)) * t, a0 + Vector((0.45, 0, 0)) * t)
-    rs.blur(0.2)
 
 
 # --- down through Mars's sky ------------------------------------------------------------------------
@@ -306,7 +255,7 @@ CLIPS_OF = {"ascent": "viking-ascent", "deploy": "viking-deployment", "tpi": "vi
 surveyor_space.CLIPS_OF.clear()
 surveyor_space.CLIPS_OF.update(CLIPS_OF)
 surveyor_space.BUILD.update({
-    "transit": rs.build_coast, "approach": planets.build_mars_approach, "separation": build_separation,
+    "transit": rs.build_coast, "approach": planets.build_mars_approach, "separation": lambda v, n: planets.build_separation(v, n, opened, "vo-cap"),
     "entry": lambda v, n: planets.build_venus_entry(v, n, lambda col: viking.capsule(col), 1.75, 0.85, view=2.2, planet="mars", **ENTRY),
     "descent": build_descent, "landing": build_landing, "surface": build_surface,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, bare_orbiter, spin=0.0, planet="mars")})

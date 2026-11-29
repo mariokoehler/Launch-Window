@@ -13,7 +13,7 @@ falling free; one small probe kept sending from the surface for about an hour. T
 ## Steps (defaults, to review)
 
 4-8. The Orbiter's clips (pvo_space.py) with the Multiprobe's bus: the cone carrying the large probe, the three
-   small ones round it; the departure with nothing to unfold (the glitch held, the failure tumbling).
+   small ones round it; the departure with nothing to unfold (the glitch only a second firing, the failure tumbling).
 9. **Large release:** the bus spinning, Venus beyond it; the large probe pushed off its nose (0.8 s). Glitch: it
    hangs on until a second firing (2.0 s). Failure: it never parts.
 10. **Small release:** the three small probes flung off round the cone (1.6 s). Glitch: one hangs on until

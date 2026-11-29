@@ -13,7 +13,7 @@ almost fourteen years, until it burned up in 1992.
 4-6. Surveyor's ascent, deployment and TPI with the drum under the Centaur's shroud.
 7. **Earth departure** (planets.py's, shared with the Veneras, the Multiprobe and Mars 2): high over the Earth,
    a puff of the Centaur's jets, the drum let go (1.2 s), spinning up, its magnetometer boom telescoping out
-   (2.2 s). Glitch: held until a second release (2.5 s), the boom out late (3.1 s). Failure: the boom sticks
+   (2.2 s). Glitch: the boom's latch holds until a second firing (2.5 s), the boom out late (3.1 s). Failure: the boom sticks
    part way out (3.0 s) and the drum starts to tumble (silent at 5.5 s).
 8. **Transit:** Ranger's coast.
 9. **Approach:** Ranger's, Venus ahead.

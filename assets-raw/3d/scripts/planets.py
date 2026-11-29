@@ -107,8 +107,8 @@ def mars_material(name="mars"):
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs[0])
     cap = nt.nodes.new("ShaderNodeMapRange")                                     # 1 near either pole
-    cap.inputs["From Min"].default_value = 0.478
-    cap.inputs["From Max"].default_value = 0.49
+    cap.inputs["From Min"].default_value = 0.487
+    cap.inputs["From Max"].default_value = 0.495
     sub = nt.nodes.new("ShaderNodeMath")
     sub.operation = "SUBTRACT"
     sub.inputs[1].default_value = 0.5
@@ -487,17 +487,23 @@ def clouds_world(colour=(0.78, 0.6, 0.32), strength=1.2, name="venus-clouds"):
     return world
 
 
-def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True):
+def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, world="venus", fork=None):
     """Down through Venus's clouds with the probe (`probe(col)`, its top +Z), under a canopy (`chute`: its radius, or
     None for a probe that falls free), cloud wisps streaming up past it. Glitch: it swings hard (2.85 s) and the
     signal drops for a moment. Failure: it sinks away from the camera into the darker murk below (data lost). `flip`:
-    the probe built nose (heat shield) up is hung the other way, its shield down."""
+    the probe built nose (heat shield) up is hung the other way, its shield down. `world` "mars": Mars's thin,
+    butterscotch sky, a little dust drifting past; `fork` where the variants part (DS_FORK if None)."""
+    fork = DS_FORK if fork is None else fork
     rs.fresh()
     sc = bpy.context.scene
     style_tests.render_settings(samples=24)
     style_tests.clear_lights()
-    clouds_world()
-    style_tests.sun(elevation=70, rotation=150, strength=1.6)
+    if world == "mars":
+        mars_world()
+        style_tests.sun(elevation=40, rotation=150, strength=3.0)
+    else:
+        clouds_world()
+        style_tests.sun(elevation=70, rotation=150, strength=1.6)
     sc.view_settings.exposure = -0.2
     launch_clip.VOLUME_RANGE = (0.2, 80.0)
     root = common.empty("descender", common.collection("descender"))     # (a second collection("probe") call would empty it)
@@ -518,7 +524,7 @@ def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True):
             a = 2 * math.pi * k / 12
             common.beam((0, 0, 0.5 * size), (chute * math.cos(a), chute * math.sin(a), 3.2 * chute - 0.45 * chute), 0.006, lines)
         common.mesh_object("chute-lines", lines, canopy_col, white, root)
-    mist = puffs.material("puff-venus", density=1.2, white=(0.95, 0.78, 0.45), dark=(0.5, 0.36, 0.16), noise_scale=0.6)
+    mist = puffs.material("puff-venus", density=1.2, white=(0.95, 0.78, 0.45), dark=(0.5, 0.36, 0.16), noise_scale=0.6) if world != "mars"         else puffs.material("puff-mhaze", density=0.5, white=(0.85, 0.66, 0.5), dark=(0.5, 0.34, 0.24), noise_scale=0.6)
     rnd = random.Random(23)
     pcol = common.collection("puffs")
     for j in range(70):                        # wisps rising past (the probe falling through them)
@@ -535,10 +541,10 @@ def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True):
         t = f / FPS
         sway = math.radians(6) * math.sin(2 * math.pi * 0.35 * t)
         drop = 0.0
-        if variant == "glitch" and t > DS_FORK:
-            sway += math.radians(35) * smooth((t - DS_FORK) / 0.3) * (1 - smooth((t - 4.2) / 1.2)) * math.sin(2 * math.pi * 0.9 * (t - DS_FORK))
-        if variant == "failure" and t > DS_FORK:
-            drop = 1.6 * (t - DS_FORK) ** 2 * size
+        if variant == "glitch" and t > fork:
+            sway += math.radians(35) * smooth((t - fork) / 0.3) * (1 - smooth((t - 4.2) / 1.2)) * math.sin(2 * math.pi * 0.9 * (t - fork))
+        if variant == "failure" and t > fork:
+            drop = 1.6 * (t - fork) ** 2 * size
         m = Matrix.Translation((0, 0, -drop)) @ Matrix.Rotation(sway, 4, Vector((1, 0.3, 0)).normalized()) \
             @ Matrix.Rotation(2 * math.pi * 0.08 * t, 4, "Z")
         keyed(root, f, m)
@@ -813,3 +819,55 @@ def mars_ground(col, size=600.0, seed=6):
     """Mars's plain: rusty soil, the slabs' edges faint, more stones (the Viking landers' rock-strewn sites)."""
     return venus_ground(col, size=size, seed=seed, edge=(0.28, 0.14, 0.07), face=(0.5, 0.26, 0.13), slabs=0.15, stones=120)
 
+
+# --- a lander's capsule off its orbiter, and its de-orbit burn ----------------------------------------------------------
+
+SP_LET, SP_BURN, SP_SHORT, SP_AGAIN = 0.8, 2.3, 2.6, 2.967
+
+
+def build_separation(variant, n, craft, capsule, view=1.0):
+    """Over Mars, the lander's capsule (the object named `capsule`, on `craft(col)` along its +Z) let go (0.8 s), its
+    thrusters firing for the de-orbit burn (2.3 s). Glitch: the burn stops short and goes again (2.97 s). Failure: it
+    puffs once and nothing more. (Viking's and Mars 2's drawn sidecars.)"""
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (0.2, 150.0)
+    rs.black_space(sun_elev=25, sun_rot=150)
+    r = 3.39e6 * VENUS_SCALE
+    mars(common.collection("planet"), Vector((r * 0.4, r * 1.9, -r * 1.0)), r)
+    o = craft(common.collection("craft"))
+    along = Matrix.Rotation(math.radians(90), 4, "Y")              # the orbiter's +Z (the capsule's way) along +X
+    o.matrix_world = along
+    bpy.context.view_layer.update()
+    cap = bpy.data.objects[capsule]
+    c0 = rs.unparent(cap)
+    pcol = common.collection("puffs")
+    x, v = 0.0, 0.0
+    for f in range(n + 1):
+        t = f / FPS
+        keyed(o, f, along)
+        a = 0.0
+        if t >= SP_LET:
+            v = max(v, 0.3)
+        burning = (variant == "success" and SP_BURN <= t < SP_BURN + 1.6) or \
+                  (variant == "glitch" and (SP_BURN <= t < SP_SHORT or SP_AGAIN <= t < SP_AGAIN + 1.0)) or \
+                  (variant == "failure" and SP_BURN <= t < SP_BURN + 0.15)
+        if burning:
+            a = 1.2
+        v += a / FPS
+        x += v / FPS if t >= SP_LET else 0.0
+        turn = math.radians(20) * smooth((t - SP_BURN) / 1.5) if variant != "failure" else math.radians(3) * smooth((t - SP_BURN) / 1.5)
+        keyed(cap, f, Matrix.Translation((x, 0, 0)) @ c0 @ Matrix.Rotation(turn, 4, "X"))
+        if burning and f % 2 == 0:
+            bpy.context.scene.frame_set(f)
+            at = cap.matrix_world.translation.copy()
+            for side in (1, -1):
+                vostok_flight.jets(pcol, f"burn-{f:03d}-{side}", at + Vector((-0.9, side * 1.2, 0.3)), f, min(n, f + 12),
+                                   Vector((-1, side * 0.4, 0)).normalized(), 31 + f)
+    space_fx.gas(pcol, "let", Vector((3.0, 0, 0)), int(round(SP_LET * FPS)), n, count=6, reach=0.6, size=0.15)
+    c0v, a0 = Vector((2.0, -14.0, 3.0)) * view, Vector((4.0, 0, 0.0)) * view
+    cam = style_tests.camera(location=tuple(c0v), target=tuple(a0), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, c0v + Vector((0.3, 0.1, 0.0)) * t * view, a0 + Vector((0.45, 0, 0)) * t * view)
+    rs.blur(0.2)
