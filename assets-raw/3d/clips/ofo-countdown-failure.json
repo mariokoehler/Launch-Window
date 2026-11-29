@@ -1,0 +1,29 @@
+{
+ "duration": 7.6,
+ "revealAt": 5.15,
+ "cues": [
+  {
+   "at": 0.15,
+   "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 0.8,
+   "sound": "decoupler"
+  },
+  {
+   "at": 5.0,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 6.3,
+   "fade": 0.1
+  },
+  {
+   "at": 5.2,
+   "sound": "radio-cutoff"
+  },
+  {
+   "at": 6.3,
+   "sound": "explosion-debris"
+  }
+ ]
+}

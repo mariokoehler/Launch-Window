@@ -1,0 +1,18 @@
+{
+ "duration": 7.0,
+ "revealAt": 3.7,
+ "cues": [
+  {
+   "at": 0.2,
+   "sound": "servo"
+  },
+  {
+   "at": 1.6,
+   "sound": "servo"
+  },
+  {
+   "at": 3.75,
+   "sound": "radio-go-for-launch"
+  }
+ ]
+}

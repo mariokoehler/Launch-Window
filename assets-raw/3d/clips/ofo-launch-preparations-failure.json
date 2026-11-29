@@ -1,0 +1,23 @@
+{
+ "duration": 7.8,
+ "revealAt": 3.6,
+ "cues": [
+  {
+   "at": 0.2,
+   "sound": "servo"
+  },
+  {
+   "at": 1.6,
+   "sound": "servo"
+  },
+  {
+   "at": 3.65,
+   "sound": "radio-pad-fire"
+  },
+  {
+   "at": 4.7,
+   "sound": "rocket-roar",
+   "loop": true
+  }
+ ]
+}

@@ -90,3 +90,18 @@ fire.
 
 Decided (user, 2026-11-29): the defaults, but **daylight** (a general rule: no night
 launches): the cutaway with the frogs as dark shapes; the fire.
+
+## As built (in progress, 2026-11-29)
+
+New shared assets: `scripts/scout.py` (the Scout B: four solid stages, fins, the heat shield in halves),
+`scripts/wallops.py` (the pad, the launcher boom that raises the Scout to 82 degrees, the shelter
+shed that rolls sideways off it, the umbilical, the marsh and the sea), `scripts/ofo.py` (the
+spacecraft with its octagon, four booms and two yo-yo weights; the experiment package with its
+centrifuge for the cutaway), `scripts/wreck.py` (a generic ground break-up for any vehicle).
+- All six clips scripted: `ofo_clips.py` (+ `ofo_prep.py`, `ofo_countdown.py`, `ofo_launch.py`,
+  `ofo_ascent.py`, `ofo_deploy.py`, `ofo_orbit.py`).
+- Decided alone: the preparations' sound is the servo (no fuelling); the stand fire lights the Algol
+  and it burns on the rail, held; the countdown's failure tears the Scout off its rail at 45 degrees
+  and range safety ends it at 6.3 s; the launch failure's burn-through is a side jet on the Algol;
+  the frogs are dark shapes in the water.
+- Unconfirmed: the launcher's and shelter's form, the spacecraft's details, the Scout's paint.
