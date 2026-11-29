@@ -127,7 +127,9 @@
     "surveyor",
     "mariner-10",
     "pioneer-venus-orbiter",
-    "pioneer-venus-multiprobe"
+    "pioneer-venus-multiprobe",
+    "mariner-6",
+    "mariner-9"
    ],
    "clip": "atlas-centaur-launch-preparations"
   },
@@ -137,7 +139,9 @@
     "surveyor",
     "mariner-10",
     "pioneer-venus-orbiter",
-    "pioneer-venus-multiprobe"
+    "pioneer-venus-multiprobe",
+    "mariner-6",
+    "mariner-9"
    ],
    "clip": "atlas-centaur-countdown"
   },
@@ -147,7 +151,9 @@
     "surveyor",
     "mariner-10",
     "pioneer-venus-orbiter",
-    "pioneer-venus-multiprobe"
+    "pioneer-venus-multiprobe",
+    "mariner-6",
+    "mariner-9"
    ],
    "clip": "atlas-centaur-launch"
   },

@@ -85,6 +85,69 @@ def venus(col, centre, radius):
     return o
 
 
+
+def mars_material(name="mars"):
+    """Rust with darker markings (low-frequency noise past a threshold), white polar caps, a faint crater bump."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.95
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.5
+    nz.inputs["Detail"].default_value = 8.0
+    nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.42
+    ramp.color_ramp.elements[0].color = (0.16, 0.07, 0.035, 1.0)               # the dark markings
+    ramp.color_ramp.elements[1].position = 0.55
+    ramp.color_ramp.elements[1].color = (0.55, 0.24, 0.1, 1.0)                 # the rusty plains
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    cap = nt.nodes.new("ShaderNodeMapRange")                                     # 1 near either pole
+    cap.inputs["From Min"].default_value = 0.4
+    cap.inputs["From Max"].default_value = 0.47
+    sub = nt.nodes.new("ShaderNodeMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = 0.5
+    ab = nt.nodes.new("ShaderNodeMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(sep.outputs["Z"], sub.inputs[0])
+    nt.links.new(sub.outputs[0], ab.inputs[0])
+    nt.links.new(ab.outputs[0], cap.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["B"].default_value = (0.9, 0.88, 0.85, 1.0)
+    nt.links.new(cap.outputs["Result"], mix.inputs["Factor"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs["A"])
+    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")                                    # craters, faintly, for the close views
+    vor.inputs["Scale"].default_value = 60.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.15
+    nt.links.new(tc.outputs["Generated"], vor.inputs["Vector"])
+    nt.links.new(vor.outputs["Distance"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def mars(col, centre, radius):
+    o = bpy.data.objects.new("mars", bpy.data.meshes.new("mars"))
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=radius)
+    bm.to_mesh(o.data)
+    bm.free()
+    for p in o.data.polygons:
+        p.use_smooth = True
+    o.data.materials.append(mars_material())
+    col.objects.link(o)
+    o.visible_shadow = False
+    o.location = centre
+    o.rotation_euler = (math.radians(25), 0, 0)
+    return o
+
 def mercury(col, centre, toward, scale):
     m = moon.build(col, centre, toward, turn=180.0)          # the Moon's far side: craters, hardly any maria
     m.scale = (scale,) * 3
@@ -108,6 +171,8 @@ def build_flyby(variant, n, planet, ship, view=1.0):
     centre = Vector((dist, dist * 0.25, 0))
     if planet == "venus":
         body = venus(common.collection("planet"), centre, 6.0e4)
+    elif planet == "mars":
+        body = mars(common.collection("planet"), centre, 3.4e4)
     else:
         body = mercury(common.collection("planet"), centre, Vector((-1, -0.25, 0)).normalized(), 0.035)
     bpy.context.view_layer.update()                  # (a new object's matrix_world is stale until then)
@@ -151,12 +216,14 @@ def venus_behind():
 
 
 
-def build_venus_approach(variant, n):
-    """Ranger's approach with Venus ahead where the Moon was (a cloud ball half again the drawn Moon's size)."""
+def build_venus_approach(variant, n, planet="venus"):
+    """Ranger's approach with Venus (or Mars, `planet`) ahead where the Moon was (half again the drawn Moon's size;
+    Mars the Moon's)."""
     rs.build_approach(variant, n)
     meshes = [o for o in bpy.data.collections["moona"].all_objects if o.type == "MESH"]
     root = next(o for o in bpy.data.collections["moona"].all_objects if o.parent is None)
-    v = venus(common.collection("planet"), Vector(), moon.R * 1.5)
+    v = venus(common.collection("planet"), Vector(), moon.R * 1.5) if planet == "venus" else \
+        mars(common.collection("planet"), Vector(), moon.R * 1.1)
     v.parent = root
     v.matrix_parent_inverse = Matrix()
     v.location = (0, 0, 0)
@@ -236,7 +303,7 @@ VO_FORK = 3.1
 VENUS_SCALE = 0.05
 
 
-def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None):
+def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None, planet="venus"):
     """The probe over Venus's clouds (drawn at a twentieth of its size and height), spinning (`spin` turns a second; 0
     for one that holds its attitude), Venus turning below. Glitch: it wobbles (safe mode) and settles. Failure: it
     tumbles and drifts away (data lost). `attitude`: its rest attitude (a slight tilt if None)."""
@@ -246,10 +313,12 @@ def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None):
     c0, a0 = Vector((6.5, -10.5, 2.6)), Vector((0.0, 0.0, -0.2))
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
-    r = 6.05e6 * VENUS_SCALE
+    r = (6.05e6 if planet == "venus" else 3.39e6) * VENUS_SCALE
     h = 3.0e5 * VENUS_SCALE
     c = Vector((0, 0, -(r + h)))
-    v = venus(common.collection("planet"), c, r)
+    v = (venus if planet == "venus" else mars)(common.collection("planet"), c, r)
+    if planet == "mars":
+        v.rotation_euler = (math.radians(75), 0, 0)              # the equator below, not the polar cap
     bpy.context.view_layer.update()
     base = v.matrix_world.copy()
     p = ship(common.collection("probe"))
@@ -670,5 +739,53 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5):
     for f in range(n + 1):
         t = f / FPS
         cam_keys(cam, f, c0 + Vector((-0.08, 0.05, 0.0)) * t * size, a0 - Vector((0, 0, 0.12 * size)) * min(t, 3.0))
+    rs.blur(0.2)
+
+
+def build_mars_approach(variant, n):
+    build_venus_approach(variant, n, planet="mars")
+
+
+# --- braking into orbit --------------------------------------------------------------------------------
+
+OI_FIRE, OI_CUT, OI_END = 1.0, 3.3, 3.7     # the variants part 0.45 s before the first reveal (3.75 s)
+
+
+def build_orbit_insertion(variant, n, ship, engine, nozzle_r=0.12, planet="mars", view=1.0):
+    """Coming up on the planet (drawn near), the probe turned to fire its engine (the object named `engine`, its nozzle
+    along local -Z) ahead along its way: lit at 1.0 s in every variant. Success: it burns to 3.7 s. Glitch: it cuts out
+    at 3.3 s (a short burn). Failure: it sputters and cuts out at 3.3 s, the probe turning off (the burn failed)."""
+    import exhaust
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (0.1, 120.0)
+    rs.black_space(sun_elev=20, sun_rot=150)
+    r = 3.39e6 * VENUS_SCALE if planet == "mars" else 6.05e6 * VENUS_SCALE
+    body = (mars if planet == "mars" else venus)(common.collection("planet"), Vector((r * 0.5, r * 1.6, -r * 1.1)), r)
+    bpy.context.view_layer.update()
+    base = body.matrix_world.copy()
+    p = ship(common.collection("probe"))
+    att0 = Matrix.Rotation(math.radians(-90), 4, "Y")              # its +Z (the engine's way) along -X: braking against +X travel
+    excol = common.collection("exhaust")
+    e = common.empty("oi-exit", excol, bpy.data.objects[engine], (0, 0, 0))
+    exhaust.flame(e, excol, nozzle_r=nozzle_r, length=2.0, name="oi-flame")
+    rnd = random.Random(19)
+    for f in range(n + 1):
+        t = f / FPS
+        body.matrix_world = Matrix.Translation((-r * 0.02 * t, 0, 0)) @ base
+        body.keyframe_insert("location", frame=f)
+        end = OI_CUT if variant != "success" else OI_END
+        on = OI_FIRE <= t < end
+        k = min(1.0, (t - OI_FIRE) / 0.1) * (1 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t > OI_CUT - 0.45 and on:
+            k *= 0.5 + 0.5 * rnd.random()                                # it sputters
+        rs.key_flame(e, f, k, 1.0)
+        turn = math.radians(25) * smooth((t - OI_CUT) / 1.5) if variant == "failure" else 0.0
+        keyed(p, f, Matrix.Rotation(turn, 4, Vector((0.2, 0.3, 1)).normalized()) @ att0)
+    c0, a0 = Vector((3.0, -6.5, 1.6)) * view, Vector((-0.8, 0, 0.3)) * view
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    cam.data.clip_start, cam.data.clip_end = 0.05, 5.0e6
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, c0 + Vector((-0.05, 0.04, 0.0)) * t * view, a0)
     rs.blur(0.2)
 
