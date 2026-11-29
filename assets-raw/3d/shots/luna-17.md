@@ -1,0 +1,26 @@
+# Shot list: Luna 17 (written and built 2026-11-29 night, defaults chosen alone)
+
+Missions: `luna-17-landing`. Clips: `luna-17-ascent`, `-deployment`, `-tpi`, `-trans-lunar-coast`, `-lunar-approach`,
+`luna-landing-rover`, `lunokhod-deploy`, `lunokhod-drive`; the pad clips through the look's rules as the Proton's
+(`proton-*`, Luna 15's).
+
+**What happened** (from recall, not checked tonight: Wikipedia's Luna 17, Lunokhod 1): November 1970, a Proton;
+the Ye-8 landed in Mare Imbrium on 17 November, unfolded its ramps and Lunokhod 1 rolled down; it drove about
+10 km over eleven lunar days, its lid opened by day for its solar cells and closed at night over the
+isotope heater.
+
+## Steps (defaults, to review)
+
+1-8. Luna 15's clips with the Ye-8 carrying the rover (two ramps folded up beside it).
+9. **Landing:** Luna 15's landing, the rover on the deck.
+10. **Deploy:** the ramps unfold to the ground (0.2-2.6 s), the lid opens (3.0-3.6 s), the rover rolls down the
+    front ramp (4.6 s). Glitch: its wheels turn but it sits, dust spitting, and rolls at 5.5 s. Failure: the lid
+    never opens and nothing more happens.
+11. **Drive:** across the mare, its tracks behind it, the lander's ramps at the frame's edge. Glitch: it stops
+    at a rock, backs off and steers round it. Failure: it bogs down at 3.2 s, its wheels digging in, nose down,
+    and stops.
+
+## As built (2026-11-29 night)
+
+`lunokhod.py`, `ye8.py`'s rover kind (`LW_YE8=rover`), `luna17_space.py` (+ `l17_*.py`, the deploy and drive as
+`l17_lkdeploy`, `l17_lkdrive`). The drawn sidecars kept.

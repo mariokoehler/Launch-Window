@@ -11,6 +11,7 @@ NSSDCA pages) *(check the proportions)*.
 `ye8-capsule`.
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -23,7 +24,10 @@ ASC_Z = 1.9                  # the ascent stage's base
 LEG_R = 2.0
 
 
-def build(col, parent=None, name="ye8"):
+def build(col, parent=None, name="ye8", kind=None):
+    """`kind` (default `LW_YE8`): "sampler" (Luna 16's: the drill and the ascent stage) or "rover" (Luna 17's: two
+    ramps folded up at the ends, the Lunokhod on the deck: `ye8-ramp0/1`, `set_ramps(u)`)."""
+    kind = kind or os.environ.get("LW_YE8", "sampler")
     green = common.material(f"{name}-green", (0.32, 0.36, 0.3), roughness=0.6)
     alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
     gold = common.material(f"{name}-gold", (0.8, 0.62, 0.3), roughness=0.3, metallic=1.0)
@@ -54,6 +58,17 @@ def build(col, parent=None, name="ye8"):
         pad = common.mesh_object(f"{name}-pad{k}", common.lathe([(0.0, 0.0), (0.28, 0.0), (0.26, 0.12), (0.0, 0.12)], 24), col, alu, desc,
                                  smooth_angle=40)
         pad.location = (LEG_R * math.cos(a), LEG_R * math.sin(a), 0.0)
+    if kind == "rover":
+        import lunokhod
+        for k, side in enumerate((1, -1)):
+            r = common.empty(f"{name}-ramp{k}", col, desc, (side * 1.05, 0.0, DESC_Z + 0.42))
+            r.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+            for y in (-0.55, 0.55):                       # two tracks
+                common.mesh_object(f"{name}-ramp{k}-track{y}", common.box((2.3, 0.4, 0.05), (1.15, y, 0.0)), col, alu, r)
+        rover = lunokhod.build(col, root)
+        rover.location = (0, 0, DESC_Z + 0.45)
+        set_ramps(0.0, name)
+        return root
     # the drill arm: pivoted on the deck's edge, swinging down to the ground and up over the capsule
     arm = common.empty(f"{name}-arm", col, desc, (0.95, 0.0, DESC_Z + 0.4))
     bm = bmesh.new()
@@ -98,6 +113,12 @@ def key_arm(f, u, name="ye8"):
     set_arm(u, name)
     bpy.data.objects[f"{name}-arm"].keyframe_insert("rotation_euler", frame=f)
     bpy.data.objects[f"{name}-drill"].keyframe_insert("rotation_euler", frame=f)
+
+
+def set_ramps(u, name="ye8"):
+    """The ramps folded up (0) or down to the ground (1): 1.45 m down over 2.3 m."""
+    for k in range(2):
+        bpy.data.objects[f"{name}-ramp{k}"].rotation_euler.y = math.radians(-95) * (1 - u) + math.radians(39) * u
 
 
 if __name__ == "__main__":
