@@ -1,0 +1,18 @@
+{
+ "duration": 6.0,
+ "revealAt": 2.2,
+ "cues": [
+  {
+   "at": 1.2,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 2.25,
+   "sound": "radio-over-the-top"
+  },
+  {
+   "at": 3.8,
+   "sound": "rcs-puff"
+  }
+ ]
+}

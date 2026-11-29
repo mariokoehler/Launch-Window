@@ -1,0 +1,15 @@
+{
+ "duration": 6.0,
+ "revealAt": 2.9,
+ "cues": [
+  {
+   "at": 0.433,
+   "sound": "reentry-plasma",
+   "loop": true
+  },
+  {
+   "at": 2.95,
+   "sound": "radio-plane-climb-failed"
+  }
+ ]
+}
