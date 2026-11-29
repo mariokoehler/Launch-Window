@@ -59,11 +59,14 @@ anomaly looks like. A launch glitch is a thrust hiccup only: the flame stutters,
 round the tail, the climb stalls for a moment and recovers; no drift (user, after seeing one). Failures likewise: a turn that grows, breakup and the
 range safety charge, pieces falling trailing smoke.
 
-**Failures follow physics** (user, 2026-11-29): the failing rocket is a body under thrust, turning
-about its centre of mass (`CG`, `K2` in `launch_clip.py`) as the failed vane deflects its jet, so the
-tail swings out and the climb curves away; range safety cuts the engine (`CUTOFF`), it coasts still
-turning, then the destruct charge (`BREAKUP`). The pieces (the booster cut at its joints with torn
-edges, the upper stages, shards of skin) are simulated by Bullet against the pad and the ground.
+**Failures follow physics** (user, 2026-11-29): a launch failure is a dead engine: a sputter, the
+flame out, dark smoke from the nozzle; the rocket coasts under gravity alone, turning only a few
+degrees about its centre of mass (`CG`, `DRIFT` in `launch_clip.py`), slows and starts to fall, and
+range safety's destruct charge breaks it up (`BREAKUP`). The pieces (the booster cut at its joints
+with torn edges, the upper stages, shards of skin) are simulated by Bullet against the pad and the
+ground. So that a dead engine at the fork still leaves the rocket in the air until the charge, every
+variant leaves the stand at 1.6 s and climbs at 5 m/s² (about 5 m up at 7 m/s at the fork). A glitch
+cuts the thrust to a third for most of a second: the climb visibly sags.
 
 **Cuts between clips are fine** (user, 2026-11-29): the drawn clips end where the next begins, for
 one continuous film; the 3D clips feel like a film already, and a film has cuts. Each clip picks the

@@ -11,8 +11,9 @@ Beats: the LOX vent until about 1 s; ignition at IGNITE (the roar's cue is at 0.
 cloud rolling out; release at RELEASE; then the climb, the camera tilting after it.
 - glitch: a thrust hiccup: the flame stutters and shortens, soot rolls out round the tail, the
   climb stalls for a moment; then it steadies and climbs on. No drift (user, 2026-11-29).
-- failure: a jet vane lets go: a sputter, then a turn that grows until the airframe breaks up and
-  the range safety charge fires; a fireball, the pieces falling trailing smoke, fires on the ground.
+- failure: the engine dies (a sputter, the flame out, soot from the nozzle); the rocket coasts,
+  drifting a few degrees, slows and starts to fall; range safety's destruct charge breaks it up,
+  a fireball, and Bullet takes the pieces down to the pad and the ground (`break_up`).
 
 Frames go to O:\\Video\\LaunchWindow\\replay-3d\\frames\\explorer-1-launch-<variant>\\ at 1920 x 1080,
 30 fps; `publish_clip.py` makes the game-size WebMs, `clean` and `archival`, from them.
@@ -40,9 +41,10 @@ FPS = 30
 DURATION = {"success": 6.3, "glitch": 6.7, "failure": 7.6}
 
 IGNITE = 0.85        # the flame appears (the roar starts at 0.9)
-RELEASE = 2.2        # the rocket leaves the stand
+RELEASE = 1.6        # the rocket leaves the stand (early enough that a dead engine at FORK still
+                     # leaves it in the air until BREAKUP: about 5 m up at 7 m/s)
 FORK = 3.0           # variants differ from here
-ACCEL = 4.5          # net climb acceleration, m/s^2 (a little brisker than Juno I's)
+ACCEL = 5.0          # net climb acceleration, m/s^2 (a little brisker than Juno I's)
 G = 9.81
 GLITCH = (3.25, 4.7)  # rough combustion
 BREAKUP = 4.533      # the failure's breakup, on the explosion's cue
@@ -51,8 +53,7 @@ BREAKUP = 4.533      # the failure's breakup, on the explosion's cue
 # (a slender tube: length^2 / 12), so a sideways push at the tail turns it about its middle.
 CG = 8.5
 K2 = 19.5 ** 2 / 12
-VANE = 13.0          # degrees: the failed jet vane's deflection, hard over
-CUTOFF = 3.95        # range safety cuts the engine first, then fires the destruct charge (BREAKUP)
+DRIFT = (2.5, 2.0)   # the failure's attitude drift once the engine is dead: deg/s, deg/s^2
 
 CAM_AT = Vector((-26.0, -67.0, 3.0))
 CAM_AIM = Vector((0.0, 0.0, 12.5))
@@ -81,38 +82,33 @@ class Flight:
             rough = 0.0
             if variant == "glitch" and GLITCH[0] <= t <= GLITCH[1]:
                 u = (t - GLITCH[0]) / (GLITCH[1] - GLITCH[0])
-                env = math.sin(math.pi * min(1.0, u * 1.4)) if u < 0.72 else max(0.0, 1 - (u - 0.72) / 0.28)
-                rough = max(0.0, env)
-                # A thrust hiccup, nothing else (user, 2026-11-29: no drift): the push dips smoothly
-                # to about what holds the rocket up, so the climb stalls for a moment and picks up
-                # again. The flame's stutter is drawn from `rough` (build), not from this.
-                thrust *= 1.0 - 0.33 * rough
+                # in over 0.2 s, held, out over the last 0.45 s: long enough to see the climb sag
+                rough = smooth((t - GLITCH[0]) / 0.2) * (1 - smooth((t - GLITCH[1] + 0.45) / 0.45))
+                # A thrust hiccup, nothing else (user, 2026-11-29: no drift, and clearly visible):
+                # the push dips to a third, well below what holds the rocket up, so the climb stalls and it
+                # sinks a little before the engine picks up again. The flame's stutter is drawn from
+                # `rough` (build), not from this.
+                thrust *= 1.0 - 0.65 * rough
             if variant == "failure" and t >= FORK:
-                if t < FORK + 0.25:
-                    thrust *= 0.7 + 0.3 * rnd.random()        # the sputter as the vane goes
-                    rough = 0.8
-                if t >= CUTOFF:
-                    thrust = 0.0                               # engine cut: it coasts, still turning
+                # The engine fails (user, 2026-11-29): a sputter, then nothing. Soot from the nozzle.
+                thrust *= max(0.0, 1 - (t - FORK) / 0.12) * (0.4 + 0.6 * rnd.random())
+                rough = 1.0 if t < FORK + 0.8 else 0.0
             whole = not (variant == "failure" and t >= BREAKUP)
             if variant == "failure" and t >= FORK and whole:
-                # A body under thrust, the jet deflected by the failed vane: the sideways push at the
-                # tail turns it about its centre of mass (the tail kicks out as the nose goes over),
-                # the thrust follows the body round and the climb curves away.
+                # Dead engine: a heavy body coasting, gravity only. It turns about its centre of
+                # mass, slowly: what's left of its motion, and no engine to steer it straight.
                 if cg is None:
                     cg, cgv = base + self.axis(tilt) * CG, vel.copy()
+                    spin = math.radians(DRIFT[0])
                 push = (ACCEL + G) * thrust
-                vane = math.radians(VANE) * smooth((t - FORK) / 0.2)
-                axis = self.axis(tilt)
-                side = self.side(tilt)
-                alpha = push * math.sin(vane) * CG / K2 - 0.15 * spin * cgv.length
-                spin += alpha * dt
+                spin += math.radians(DRIFT[1]) * dt
                 tilt += spin * dt
-                acc = axis * (push * math.cos(vane)) - side * (push * math.sin(vane)) - Vector((0, 0, G))
+                acc = self.axis(tilt) * push - Vector((0, 0, G))
                 cgv += acc * dt
                 cg += cgv * dt
                 base = cg - self.axis(tilt) * CG
                 # the velocity of the base, for the debris: the CG's, less the turn's at the base
-                vel = cgv - side * (spin * CG)
+                vel = cgv - self.side(tilt) * (spin * CG)
             elif t >= RELEASE and whole:
                 axis = self.axis(tilt)
                 acc = axis * ((ACCEL + G) * (thrust if thrust > 0 else 0)) - Vector((0, 0, G))
@@ -258,7 +254,7 @@ def build(variant):
         wreck = break_up(flight, root, lift, col, pcol, smoke, fire, n)
         follow_wreckage(flight, cam, wreck, n)
 
-    trail(flight, exit_, pcol, steam, n)
+    trail(flight, exit_, pcol, steam, n, soot=smoke)
     for fc in puffs._fcurves(root) + puffs._fcurves(cam):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
@@ -302,30 +298,33 @@ def camera_at(flight, f, variant, fragments):
     return aim, lens
 
 
-def trail(flight, exit_, col, mat, n):
+def trail(flight, exit_, col, mat, n, soot=None):
     """Exhaust puffs from the nozzle once the rocket is off the stand: the trail behind it."""
     lift_frames = [f for f, s in enumerate(flight.states) if s["t"] >= RELEASE + 0.25]
     rnd = random.Random(11)
     wind = Vector((0.9, 0.3, 0.25))
     for f in lift_frames[::1]:
         s = flight.states[f]
-        if not s["whole"] or s["thrust"] < 0.05:
+        dead = flight.variant == "failure" and s["rough"] > 0 and s["t"] >= FORK
+        if not s["whole"] or (s["thrust"] < 0.05 and not dead):
             continue
         bpy.context.scene.frame_set(f)
         at = exit_.matrix_world.translation.copy()
         down = -flight.axis(s["tilt"])
         rough = s["rough"]
-        if at.z < 3.0 and not (flight.variant == "glitch" and rough > 0.15):
+        if at.z < 3.0 and not (flight.variant == "glitch" and rough > 0.15) and not dead:
             continue
         dark0 = 0.0
         if flight.variant == "glitch" and rough > 0.15 and rnd.random() < 0.6:
             dark0 = min(1.0, 0.35 + 0.6 * rough)
-        if flight.variant == "failure" and rough > 0:
-            dark0 = 0.6
+        if dead:
+            dark0 = 1.0
         jx, jy = rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)
         speed = 22.0 * s["thrust"]
         # the smoke starts where the flame ends; a rough burn's soot comes out of the flame itself
         start = -1.0 if dark0 else 5.5     # soot rolls out round the tail, above the pad cloud
+        if dead:
+            start = 0.4                    # out of the nozzle itself
         small = 0.7 if dark0 else 0.75
 
         burst = 0.25 if dark0 else 1.0     # soot puffs out of the flame, slowly; the trail streams away
@@ -338,7 +337,13 @@ def trail(flight, exit_, col, mat, n):
         fade = lambda age: (min(1.0, age / 0.08)) * (0.85 - 0.45 * min(1.0, age / 3.5))
         dark = (lambda age, d=dark0: d * (1 - 0.3 * min(1.0, age / 3))) if dark0 else None
         heat = lambda age: max(0.0, 0.6 - age / 0.2)
-        puffs.emit(col, mat, f"trail-{f:03d}", f, range(f, n + 1), path, size, fade, dark, heat)
+        use = mat
+        if dead:
+            # a dead engine's smoke: dark, no glow, thin wisps that drift
+            use, heat = (soot or mat), None
+            size = lambda age: 0.45 + 0.9 * math.sqrt(min(age, 3.0) / 3.0)
+            fade = lambda age, k=max(0.0, 1 - (s["t"] - FORK) / 0.8): min(1.0, age / 0.08) * (0.3 + 0.5 * k) * max(0.0, 1 - age / 3)
+        puffs.emit(col, use, f"trail-{f:03d}", f, range(f, n + 1), path, size, fade, dark, heat)
 
 
 # --- the failure -------------------------------------------------------------------------------
