@@ -93,6 +93,27 @@
     "luna-3"
    ],
    "clip": "r7-luna-launch"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "pioneer-2"
+   ],
+   "clip": "thor-able-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "pioneer-2"
+   ],
+   "clip": "thor-able-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "pioneer-2"
+   ],
+   "clip": "thor-able-launch"
   }
  ],
  "vehicles": []

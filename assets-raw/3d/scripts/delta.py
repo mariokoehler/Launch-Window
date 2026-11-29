@@ -10,8 +10,16 @@ paint: white, a black band on the Thor's taper *(check against colour photograph
 `build(col)` returns the root at the main engine's exit. Children: `delta-thor` (with the engine and
 verniers), `delta-castor0..2`, `delta-stage2`, `delta-fairing` (two halves: `-a`, `-b`), and the
 payload's mount point `delta-payload` (an empty at the second stage's top, inside the fairing).
+
+`KIND` (`LW_DELTA`, set by a clip script) "thor-able" builds the Thor-Able I instead (1958: Pioneer 0-2):
+the same Thor without the Castors, the Able second stage (0.84 m across, about 6 m, an AJ10 engine;
+from the Vanguard's second stage), the solid third stage `delta-stage3` (0.46 m, about 1.8 m) with the
+probe on it, under a slim fairing *(check the fairing's length)*; about 27 m. Its names are the Delta's
+(`delta-stage2` the Able), so the Delta's clips work it as they are.
 """
 import math
+
+import os
 
 import bmesh
 import bpy
@@ -29,6 +37,11 @@ CASTOR_R = 0.4
 CASTOR = (1.4, 7.6)
 LOX = (1.6, 8.0)         # the Thor's oxygen tank (aft) frosts
 CG = 8.5
+KIND = os.environ.get("LW_DELTA", "delta")
+ABLE = (18.2, 24.1)       # the Thor-Able's second stage
+ABLE_R = 0.42
+STAGE3 = (24.6, 26.4)
+ABLE_FAIRING = (23.9, 27.6)
 
 
 def _materials():
@@ -42,7 +55,8 @@ def _materials():
     )
 
 
-def build(col, name="delta"):
+def build(col, name="delta", kind=None):
+    kind = kind or KIND
     m = _materials()
     root = common.empty(name, col)
     thor = common.empty(f"{name}-thor", col, root)
@@ -59,7 +73,7 @@ def build(col, name="delta"):
         v = common.mesh_object(f"{name}-vernier{k}", r7._chamber(0.12, 0.45), col, m["nozzle"], thor, smooth_angle=50)
         v.location = (1.05 * math.cos(a), 1.05 * math.sin(a), 0.7)
     # three Castors round the Thor's foot, their nozzles canted out
-    for k in range(3):
+    for k in range(3 if kind == "delta" else 0):
         a = math.radians(30 + 120 * k)
         c = common.empty(f"{name}-castor{k}", col, root, (CASTOR_AT * math.cos(a), CASTOR_AT * math.sin(a), 0.0))
         c.rotation_euler = (0, 0, a)
@@ -71,6 +85,9 @@ def build(col, name="delta"):
         nz.rotation_euler = (0, math.radians(-8), 0)
         common.mesh_object(f"{name}-castor{k}-strut", common.box((0.5, 0.18, 0.3), (-0.5, 0, CASTOR[1] - 1.2)), col,
                            m["metal"], c)
+    if kind == "thor-able":
+        _able(col, name, m, root)
+        return root
     # the second stage on its truss, and the fairing
     s2 = common.empty(f"{name}-stage2", col, root)
     prof2 = [(0.0, STAGE2[0]), (0.8, STAGE2[0]), (0.72, STAGE2[0] + 1.0), (0.72, STAGE2[1]), (0.0, STAGE2[1])]
@@ -88,6 +105,30 @@ def build(col, name="delta"):
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-fairing-{half}", bm, col, m["white"], s2, smooth_angle=35)
     return root
+
+
+def _able(col, name, m, root):
+    """The Able second stage on the Thor's top, the third stage spinning on it with the probe, the fairing."""
+    s2 = common.empty(f"{name}-stage2", col, root)
+    prof = [(0.0, ABLE[0]), (0.8, ABLE[0]), (ABLE_R + 0.05, ABLE[0] + 0.9), (ABLE_R, ABLE[0] + 1.2), (ABLE_R, ABLE[1]), (0.0, ABLE[1])]
+    common.mesh_object(f"{name}-stage2-body", common.lathe(prof, 64), col, m["white"], s2, smooth_angle=30)
+    common.mesh_object(f"{name}-stage2-band", common.lathe([(ABLE_R + 0.01, ABLE[0] + 2.0), (ABLE_R + 0.01, ABLE[0] + 2.4)], 64), col,
+                       m["black"], s2, smooth_angle=30)
+    e2 = common.mesh_object(f"{name}-stage2-chamber", r7._chamber(0.3, 0.9), col, m["nozzle"], s2, smooth_angle=50)
+    e2.location = (0, 0, ABLE[0] - 0.5)
+    s3 = common.empty(f"{name}-stage3", col, s2, (0, 0, STAGE3[0]))
+    common.mesh_object(f"{name}-stage3-body", common.lathe([(0.0, 0.0), (0.23, 0.0), (0.23, STAGE3[1] - STAGE3[0]),
+                                                            (0.0, STAGE3[1] - STAGE3[0])], 40), col, m["castor"], s3, smooth_angle=35)
+    e3 = common.mesh_object(f"{name}-stage3-chamber", r7._chamber(0.14, 0.35), col, m["nozzle"], s3, smooth_angle=50)
+    e3.location = (0, 0, -0.3)
+    common.empty(f"{name}-payload", col, s3, (0, 0, STAGE3[1] - STAGE3[0]))
+    fair = [(0.0, ABLE_FAIRING[0]), (ABLE_R + 0.04, ABLE_FAIRING[0]), (ABLE_R + 0.04, ABLE_FAIRING[0] + 1.2),
+            (0.36, ABLE_FAIRING[1] - 1.2), (0.18, ABLE_FAIRING[1] - 0.3), (0.0, ABLE_FAIRING[1])]
+    for side, half in ((1, "a"), (-1, "b")):
+        bm = common.lathe(fair, 64)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
+        common.mesh_object(f"{name}-fairing-{half}", bm, col, m["white"], s2, smooth_angle=35)
 
 
 def lox_levels():

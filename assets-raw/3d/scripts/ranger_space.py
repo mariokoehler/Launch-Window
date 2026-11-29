@@ -336,6 +336,13 @@ FORK = 2.9
 
 
 SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
+VIEW = 1.0       # the coast's and approach's camera distance, for a probe smaller or bigger than Ranger (3 m)
+
+
+def framed(loc, aim):
+    """A camera `VIEW` times as far from the craft, looking the same way (the Earth or Moon behind framed alike)."""
+    near = Vector(loc) * VIEW
+    return near, near + (Vector(aim) - Vector(loc))
 
 
 def lone_ranger(col, along=Vector((1, 0, 0))):
@@ -362,7 +369,8 @@ def attitude(variant, t, kind):
 def build_coast(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
-    cam = style_tests.camera(location=(3.0, -5.0, 9.0), target=(0.6, 0.3, -3.0), lens=30)
+    c0, a0 = framed((3.0, -5.0, 9.0), (0.6, 0.3, -3.0))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=30)
     globe, air = space(1.4e7, (5.0, -60.0))
     cam.data.clip_start, cam.data.clip_end = 0.3, 1.0e5
     rg = lone_ranger(common.collection("ranger"))
@@ -373,13 +381,13 @@ def build_coast(variant, n):
         a = attitude(variant, t, "coast")
         keyed(rg, f, Matrix.Rotation(a, 4, Vector((0.3, 0.4, 1.0)).normalized()) @ Matrix.Rotation(math.radians(3) * t, 4, "X") @ r0)
     if variant != "success":
-        vostok_flight.jets(pcol, "jet", Vector((1.0, 0.8, 0.4)), int(round(JETS * FPS)), n, Vector((0, 1, 0)), 41)
+        vostok_flight.jets(pcol, "jet", Vector((1.0, 0.8, 0.4)) * VIEW, int(round(JETS * FPS)), n, Vector((0, 1, 0)), 41)
     bpy.context.view_layer.update()
     base = (globe.matrix_world.copy(), air.matrix_world.copy())
     for f in range(n + 1):
         earth.key_moved(globe, air, base[0].translation * (0.04 * f / FPS), f, base)
         t = f / FPS
-        cam_keys(cam, f, Vector((3.0, -5.0, 9.0)) + Vector((0.04, -0.05, 0.03)) * t, Vector((0.6, 0.3, -3.0)))
+        cam_keys(cam, f, c0 + Vector((0.04, -0.05, 0.03)) * VIEW * t, a0)
     blur()
 
 
@@ -388,7 +396,8 @@ def build_approach(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     black_space(sun_elev=15, sun_rot=300)
-    cam = style_tests.camera(location=(-12.0, -5.0, 2.5), target=(10.0, 0.0, 0.0), lens=35)
+    c0, a0 = framed((-12.0, -5.0, 2.5), (10.0, 0.0, 0.0))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=35)
     cam.data.clip_start, cam.data.clip_end = 0.3, 5.0e6
     dist0, dist1 = 2.2e7 * MOON_SCALE, 1.2e7 * MOON_SCALE
     m = moon.build(common.collection("moona"), Vector((dist0, 0, 0)), Vector((-1, 0, 0)), turn=-10.0)
@@ -411,10 +420,10 @@ def build_approach(variant, n):
         a = attitude(variant, t, "approach")
         keyed(rg, f, Matrix.Rotation(a * 0.5, 4, "Z") @ r0)
     if variant != "success":
-        vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)), int(round(JETS * FPS)), n, Vector((0, 1, 0)), 43)
+        vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)) * VIEW, int(round(JETS * FPS)), n, Vector((0, 1, 0)), 43)
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, Vector((-12.0, -5.0, 2.5)) + Vector((0.1, 0.05, 0.0)) * t, Vector((10.0, 0.0, 0.0)))
+        cam_keys(cam, f, c0 + Vector((0.1, 0.05, 0.0)) * VIEW * t, a0)
     blur()
 
 

@@ -47,7 +47,7 @@ def flames(col, castors=True):
                       name=f"flame-{obj.name}")
         main.append(e)
     solids = []
-    if castors:
+    if castors and bpy.data.objects.get("delta-castor0-chamber"):       # (the Thor-Able has none)
         for k in range(3):
             obj = bpy.data.objects[f"delta-castor{k}-chamber"]
             e = common.empty(f"{obj.name}-exit", col, obj, (0, 0, 0))
@@ -113,7 +113,7 @@ def pad_cloud(col, across):
 GROUPS = (("tail", ("delta-thor-body", "delta-chamber", "delta-vernier", "delta-thor-ring"), 6000),
           ("taper", ("delta-thor-black",), 300),
           ("castor0", ("delta-castor0",), 1500), ("castor1", ("delta-castor1",), 1500), ("castor2", ("delta-castor2",), 1500),
-          ("stage2", ("delta-stage2",), 2000), ("nose", ("delta-fairing", "biosat", "ofo"), 800))
+          ("stage2", ("delta-stage2",), 2000), ("nose", ("delta-fairing", "delta-stage3", "biosat", "ofo", "p2"), 800))
 
 
 def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=10.0, rise=0.35, fps=30, seed=5):
