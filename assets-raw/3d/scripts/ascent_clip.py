@@ -3,7 +3,7 @@
     blender -b --python assets-raw/3d/scripts/ascent_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/ascent_clip.py -- --sidecars
 
-The story (SHOTS.md, step 4), two scenes cut together:
+The story (shots/explorer-1.md, step 4), two scenes cut together:
 1. GROUND, long lens from far off on the Cape: the rocket small and bright high in the blue,
    pitching over, its trail curving down to the pad behind it;
 2. HIGH UP, beside it at the end of the first stage's burn (about 155 s, 40 degrees above the

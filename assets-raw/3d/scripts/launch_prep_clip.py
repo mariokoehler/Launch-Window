@@ -3,7 +3,7 @@
     blender -b --python assets-raw/3d/scripts/launch_prep_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/launch_prep_clip.py -- --sidecars
 
-The story (SHOTS.md, step 1): liquid oxygen goes into the aft tank, and it shows the way it does on
+The story (shots/explorer-1.md, step 1): liquid oxygen goes into the aft tank, and it shows the way it does on
 a real rocket: the tank frosts over from the bottom up, cold vapour rolls off the frosted skin and
 sinks, and once it's nearly full the vent starts to plume. The camera opens wide on the pad (the
 rocket, the mast, the oxygen trailer and its hose) and cranes in and up the body to the vent.

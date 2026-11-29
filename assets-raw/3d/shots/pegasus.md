@@ -1,0 +1,100 @@
+# Shot list: Pegasus (batch 1, 2026-11-29; not built)
+
+Missions: `pegasus-orbit` (6 clips) and `pegasus-extended` (1 more). Clips today:
+`apollo-launch-preparations`, `apollo-countdown`, `apollo-launch`, `apollo-ascent` (shared with
+22 Apollo missions), `pegasus-deployment`, `pegasus-earth-orbit`,
+`pegasus-advanced-experiments-earth-orbit`. The drawn clips: Apollo's pad clips (`ap-`: the
+boilerplate CSM under its tower), then the generic satellite's timelines with Pegasus (`pg-`), its
+wings unfolding after the boilerplate leaves (`pegasus-wings.jsx`).
+
+**What happened** (Wikipedia's Pegasus 1 and AS-103; NASA's Pegasus history page; NTRS
+19650007038, 19660030608): three flights in 1965 (16 February, 25 May, 30 July) on the **Saturn I**
+(Block II: eight H-1 engines on the S-I, six RL10s on the S-IV) from **Launch Complex 37B**
+*(check the pad for all three)*. A boilerplate Apollo CSM and escape tower sat on top, Pegasus folded
+inside the service module. The escape tower was dropped after staging; the boilerplate was
+jettisoned about 804 s after lift-off; a minute later a motor began unfolding the two wings of
+meteoroid-detector panels to a 96-foot span. Pegasus **stayed on the S-IV stage**: the orbiting
+thing was the spent stage, its instrument unit and the satellite with its wings.
+
+## A clip split (needs a decision)
+
+The four pad and launch clips are Apollo's, so in 3D they would show one rocket for Pegasus (a
+Saturn I) and for Apollo (a Saturn IB in Earth orbit, a Saturn V to the Moon). Proposal: give
+Pegasus its own: rules in `replay-clips.json` for `pegasus-launch-preparations`, `-countdown`,
+`-launch`, `-ascent` (drawn copies from Apollo's with `variant_of`, so the game is unchanged to the
+eye), built in 3D as the Saturn I on LC-37B. Apollo's clips are planned with the Apollo missions.
+
+## The new shared assets
+
+- **Launch Complex 37** *(check against photographs)*: the pad and its launch pedestal, the
+  umbilical tower with swing arms, the mobile service structure (rolled back for launch).
+- **The Saturn I (Block II)**: the S-I's cluster of tanks (a central LOX tank and eight around
+  it), eight engines, the fins, the S-IV, the instrument unit, the boilerplate CSM and its tower.
+  The S-I carries over largely to the Saturn IB's first stage.
+
+## 1. Launch preparations (`pegasus-launch-preparations`)
+
+**3D:** morning *(check: the launch times)*; the service structure rolls back from the rocket;
+fuelling as on Explorer: frost on the S-I's LOX tanks and on the S-IV (liquid hydrogen: heavy
+frost, vapour pouring off it). Opens wide on the tower and rocket, closes along the S-IV.
+- *Glitch:* a fill-line leak at a swing arm; frost stops, valve shuts, frost climbs on.
+- *Failure:* fire at the S-I's base, the pad explosion (a much bigger rocket: scale the blast).
+
+## 2. Countdown
+
+**3D:** the swing arms pulling back one by one; vents; the last shot wide, holding.
+- *Glitch (hold):* a swing arm stops half retracted; the count waits; it moves on.
+- *Failure:* an early, rough start blows out the engine section: the pad explosion.
+
+## 3. Launch
+
+**3D:** the eight engines light in pairs *(check the sequence)*, hold-down, release; the rocket rises
+past the tower, its fins catching the light; the exhaust cloud rolling along the pad.
+- *Glitch:* a thrust dip on one engine, the climb slowing, recovering.
+- *Failure:* engines die on one side, smoke, range safety, debris.
+
+## 4. Ascent
+
+**3D:** long lens from the ground, the rocket climbing and pitching; cut to high up: **S-I/S-IV
+separation** (the retro and ullage motors flashing, the S-I falling away, six RL10s lighting with
+their nearly invisible flame), then the **escape tower fires away** from the boilerplate.
+- *Glitch:* the tower jettison late, or one RL10 late to light *(pick one)*: a wobble, steadied.
+- *Failure:* the stages don't part cleanly; the S-IV lights into the S-I's interstage; break-up.
+
+## 5. Deployment (`pegasus-deployment`)
+
+**3D:** in orbit over the sunlit Earth; the boilerplate CSM separates and drifts away; Pegasus's
+folded wings, standing up along the S-IV, **unfold** panel by panel, motor-driven, to 96 feet.
+A big, slow, beautiful shot: the camera pulling back to frame the whole span.
+- *Glitch:* one wing stalls half open, then completes (as the drawn clip).
+- *Failure:* the boilerplate, not clear, falls back against the folded wings: they jam and buckle
+  (Bullet).
+
+## 6. Earth orbit (`pegasus-earth-orbit`)
+
+**3D:** the S-IV with its wings passing over the Earth, the wings flashing as they catch the sun;
+cut to a ground station (the Microlock station's successors: a Minitrack antenna field
+*(check what tracked Pegasus)*).
+- *Glitch:* the shadow pass and lost signal (as Explorer's).
+- *Failure:* orbit decays: the wings tear off in the upper air, then the stage glows and breaks up.
+
+## 7. Advanced experiments (`pegasus-advanced-experiments-earth-orbit`)
+
+**3D:** Pegasus at work: close on a wing's detector panels, and **a micrometeoroid strike**, a tiny
+bright flash on a panel *(a hypervelocity impact flashes; check whether that's fair at these
+sizes)*; the wings slowly precessing in their tumble *(check: the NTRS thermal note says the stack
+precessed)*.
+- *Glitch:* a long night pass, low power; readings resume in the sun.
+- *Failure:* the power fails: last pass in sunlight, the radio quiet.
+
+## Open questions
+
+1. **Split the clips** (above): Pegasus gets its own pad and launch clips (recommended), or Pegasus
+   flies whatever rocket Apollo's clips show?
+2. **The meteoroid flash:** a stylised but plausible touch; keep it, or leave the experiment to the
+   call-outs?
+
+## Defaults (if not answered)
+
+The split (the rules and drawn copies are added when the 3D clips are built); the flash, small
+and brief.

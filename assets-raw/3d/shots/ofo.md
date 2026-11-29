@@ -1,0 +1,87 @@
+# Shot list: Orbiting Frog Otolith (batch 1, 2026-11-29; not built)
+
+Missions: `orbiting-frog-otolith-orbit` (6 clips) and `orbiting-frog-otolith-extended` (no new
+clips: its later seasons replay `ofo-earth-orbit`). Clips: `ofo-launch-preparations`,
+`-countdown`, `-launch`, `-ascent`, `-deployment`, `-earth-orbit`. The drawn clips are the
+generic satellite's timelines with OFO (`of-`), its booms swinging out after the push as
+Explorer 1's whips do (`explorer-whips.jsx`).
+
+**What happened** (Wikipedia's Orbiting Frog Otolith; David Darling's encyclopedia; Astronautix's
+OFO page; NTRS 19720022405; launch listings at orbitalradar.com and keeptrack.space): launched
+9 November 1970 at 06:00 UTC (**1 a.m. local: at night**) on a **Scout B** from **Wallops Island,
+Launch Area 3A**. Two bullfrogs sat in a water-filled **centrifuge** inside the Frog Otolith
+Experiment Package (built for an Apollo flight that slipped), with electrodes on their balance
+nerves; the centrifuge gave them test accelerations in orbit. About six to seven days in orbit
+(sources differ); never meant to be recovered. 133 kg. The catalogue lists two **"OFO despin
+weights"** as their own objects (1970-094D and E): the spacecraft was spun up and then despun by
+yo-yo weights *(an inference from the catalogue: check)*. The spacecraft's shape: *(check
+against photographs)*.
+
+## The new shared assets
+
+- **Wallops Island LA-3** *(check against photographs)*: the Scout on its **rail launcher**, which
+  tilts the rocket to its launch angle; the launcher's shelter; the island's flat marsh and the
+  Atlantic beyond. At night.
+- **The Scout**: four solid stages (Algol, Castor, Antares, Altair *(check Scout B's)*), slim, with
+  fins and the first stage's jet vanes; a small heat shield over the payload.
+
+## 1. Launch preparations
+
+A solid rocket isn't fuelled on the pad, so Explorer's frost story doesn't apply.
+**3D:** night; floodlights; the shelter rolls back from the launcher; the launcher **raises the
+Scout from horizontal to its launch angle** *(check: elevation near 80°)*; technicians' last
+connections told by the umbilical. 
+- *Glitch:* the launcher's elevation drive stalls part-way, a pause, then it climbs on.
+- *Failure:* a fire in the launcher's base (a cable or a hydraulic leak) spreads to the Algol:
+  a solid motor burning on the stand: a long, fierce, roaring fire rather than a blast.
+
+## 2. Countdown
+
+**3D:** the umbilical drops away; the floodlit rocket alone on its tilted rail; the Atlantic dark
+behind; close on the nose, then wide, holding.
+- *Glitch (hold):* the umbilical stays connected; the count waits; it drops.
+- *Failure:* the first stage ignites early, before release: the rocket tears off its rail at an
+  angle; range safety.
+
+## 3. Launch
+
+**3D:** the Algol lights: a solid's dense white plume and a huge bright smoke cloud lit from
+inside; the Scout leaves the rail fast, angled out over the sea.
+- *Glitch:* a thrust dip (a solid's chuff), recovered.
+- *Failure:* the motor's case burns through: a side jet, the rocket turning, range safety.
+
+## 4. Ascent
+
+**3D:** long lens from the shore: four stages lighting in turn, each a new point of light; then high
+up: the third and fourth stages, the heat shield off, the spinning last stage *(check: Scout's
+fourth stage was spun up on a spin table)*.
+- *Glitch:* a stage lights late; a wobble, steadied.
+- *Failure:* a stage doesn't light: the stack coasts and falls back.
+
+## 5. Deployment
+
+**3D:** in orbit; the spacecraft separates from the burnt-out Altair; then the **despin: two
+weights on cables unwind from the spinning spacecraft, flying out, slowing the spin, and let go**,
+drifting off as their own small objects; the spacecraft settles.
+- *Glitch:* one weight releases late: the spacecraft wobbles, then settles.
+- *Failure:* a cable fouls: the weight wraps back round the spacecraft, which tumbles out of control
+  (Bullet).
+
+## 6. Earth orbit (also the extended mission's later seasons)
+
+**3D:** the spacecraft over the Earth; then **inside**: the experiment package, the water-filled
+centrifuge turning *(no frogs shown in detail: see the question)*; then a ground station hearing
+it.
+- *Glitch:* the shadow pass and lost signal.
+- *Failure:* decay and a streak in the upper air.
+
+## Open questions
+
+1. **Inside the spacecraft:** a cutaway to the centrifuge is the clearest way to show what OFO did.
+   Show the package (and how much of the frogs, if anything), or stay outside?
+2. **The failure on the stand** for a solid rocket is a fire, not an explosion. OK?
+
+## Defaults (if not answered)
+
+The cutaway, with the centrifuge and its sealed water chamber, the frogs only as dark shapes; the
+fire.

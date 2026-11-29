@@ -19,6 +19,10 @@ and only what rebuilds them is committed here:
 in a replay, **L** switches between the game's clips and each look, which wins wherever it has a
 clip (`ReplayClips.load(assets, override)`); the window's title says which plays.
 
+**What to build:** `shots/` holds a shot list per program, written in batches ahead of building, and
+`shots/INDEX.md` lists every mission's clips in the replayer's order (which are new, which built).
+Read `shots/README.md` and the one mission's file, not the whole folder.
+
 ## Scripts
 
 Everything is built by script, never hand-edited in a `.blend`, so it rebuilds headless:
@@ -91,7 +95,7 @@ The same scripts run live through the Blender MCP for exploring (add `scripts/` 
 - `publish_clip.py <clip>-<variant>`: frames to the clean WebM, with the sidecar (scaling spread
   over the CPU's cores).
 - `../clips/`: a 3D clip's own sidecar (length, reveal, sound cues) where its story needs other
-  timing than the drawn clip's (SHOTS.md, decision 1); written by its script's `--sidecars`. Render
+  timing than the drawn clip's (shots/explorer-1.md, decision 1); written by its script's `--sidecars`. Render
   and publish read it before the game's.
 - `../textures/`: maps and the scripts that draw them (`make_juno1_paint.py`; the "UE" is set in
   Work Sans, the game's own font).

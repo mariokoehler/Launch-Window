@@ -3,7 +3,7 @@
     blender -b --python assets-raw/3d/scripts/earth_orbit_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/earth_orbit_clip.py -- --sidecars
 
-The story (SHOTS.md, step 6), two scenes cut together, no dashed orbit and no radio rings:
+The story (shots/explorer-1.md, step 6), two scenes cut together, no dashed orbit and no radio rings:
 1. ORBIT: the satellite spinning over the sunlit Earth, its whips out, the ground sliding by;
 2. STATION: a Microlock tracking station at dusk (ground_station.py), its helix array turning to
    follow the pass, the satellite a moving point of light still in the sun overhead.

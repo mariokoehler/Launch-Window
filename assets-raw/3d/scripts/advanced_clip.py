@@ -4,7 +4,7 @@ time in orbit for longer measurements, on batteries. Three variants, as frames.
     blender -b --python assets-raw/3d/scripts/advanced_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/advanced_clip.py -- --sidecars
 
-The story (SHOTS.md, step 7): power told by light, no gauge. The satellite in its flat spin (by
+The story (shots/explorer-1.md, step 7): power told by light, no gauge. The satellite in its flat spin (by
 now it had settled into tumbling end over end, the whips' doing: the deployment's glitch is how it
 began), over the night side, the cities' lights below; the camera looks along its way towards the
 limb.

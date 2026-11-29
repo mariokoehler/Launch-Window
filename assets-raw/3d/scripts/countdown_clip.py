@@ -3,7 +3,7 @@
     blender -b --python assets-raw/3d/scripts/countdown_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/countdown_clip.py -- --sidecars
 
-The story (SHOTS.md, step 2): no clock on screen (the console and the call-outs carry the count);
+The story (shots/explorer-1.md, step 2): no clock on screen (the console and the call-outs carry the count);
 the last minutes are told by what the rocket does. Three shots, cut:
 1. the tub on top, close: two electric motors spin the upper stages up before lift-off (to 550 rpm,
    JPL's account), the dark panel turning, then blurring;

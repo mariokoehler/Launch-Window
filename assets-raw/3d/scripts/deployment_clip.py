@@ -3,7 +3,7 @@
     blender -b --python assets-raw/3d/scripts/deployment_clip.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/deployment_clip.py -- --sidecars
 
-The story (SHOTS.md, step 5), as Explorer 1 did it: no separation, the satellite was its last
+The story (shots/explorer-1.md, step 5), as Explorer 1 did it: no separation, the satellite was its last
 stage's casing with the instruments on top. In orbit over the Earth, close beside it: the fourth
 stage's motor burns out, the spent third stage (a ring of three motors) drifting away behind; spun
 at 750 rpm, the four flexible whips of its turnstile antenna swing out and the spin holds them
