@@ -249,8 +249,8 @@ def upper_stage(col, radius=1.5, length=9.0, name="stage"):
 
 def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0, -40.0), view=1.0):
     """High over the Earth, the probe on its spent upper stage: a puff of the stage's jets (0.63 s), the probe let go
-    (1.2 s), then its boom or antenna unfolding (2.2 s). Glitch: it is held until a second release (2.5 s) and
-    unfolds late (3.1 s). Failure: it starts to unfold at 3.0 s, sticks part way, and the probe begins to tumble
+    (1.2 s, in every variant), then its boom or antenna unfolding (2.2 s). Glitch: the unfolding's latch holds until
+    a second firing (2.5 s) and it unfolds late (3.1 s). Failure: it starts to unfold at 3.0 s, sticks part way, and the probe begins to tumble
     (silent at 5.5 s). `ship(col)` builds the probe folded along +Z; `key_open(f, u)` keys its unfolding; `stage(col)`
     the stage (upper_stage() if None); `spin` the probe's turns a second once free; `view` the camera's distance
     (for a bigger or smaller craft)."""
@@ -263,7 +263,7 @@ def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0
     along = Matrix.Rotation(math.radians(90), 4, "Y")            # +Z along +X
     s0, p0 = along.copy(), along.copy()
     pcol = common.collection("puffs")
-    free = DP_LATCH if variant == "glitch" else DP_SEP
+    free = DP_SEP
     rot = 0.0
     for f in range(n + 1):
         t = f / FPS
@@ -285,8 +285,10 @@ def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0
         key_open(f, u)
     vostok_flight.jets(pcol, "puff", Vector((-0.5, 1.6, 0.6)), int(round(DP_PUFF * FPS)), n, Vector((0, 1, 0)), 21)
     space_fx.gas(pcol, "sep", Vector((0.1, 0, 0)), int(round(DP_SEP * FPS)), n, count=6, reach=0.6, size=0.15)
-    if variant == "glitch":
-        space_fx.gas(pcol, "sep2", Vector((0.1, 0, 0)), int(round(DP_LATCH * FPS)), n, count=6, reach=0.6, size=0.15)
+    if variant == "glitch":                                           # the latch's second firing, at the probe
+        w = DP_LATCH - DP_SEP
+        space_fx.gas(pcol, "sep2", Vector((0.3 * w + 0.05 * w * w + 0.3, 0, 0.4)), int(round(DP_LATCH * FPS)), n, count=4, reach=0.4,
+                     size=0.1)
     a0 = Vector((1.0 + 1.5 * (view - 1.0), 0, -1.5))
     c0 = a0 + (Vector((1.5, -9.0, 7.5)) - Vector((1.0, 0, -1.5))) * view        # looking down: the Earth below the stack
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=30)
