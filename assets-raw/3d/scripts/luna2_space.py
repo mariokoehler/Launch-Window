@@ -169,7 +169,7 @@ def build_tpi(variant, n):
             else:
                 m = Matrix.Translation(((v_stack + 1.0) * (t - (fl - 1) / FPS), 0, 0)) @ let_m @ Matrix.Rotation(math.radians(20) * (t - TP_LET), 4, "Z")
             keyed(lp, f, m)
-        for w in luna_probe.whips("r7-luna"):
+        for w in ([] if os.environ.get("LW_LUNA_PROBE") == "e2a" else luna_probe.whips("r7-luna")):
             for f in range(n + 1):
                 u = smooth((f / FPS - TP_OPEN) / 1.0)
                 w.rotation_euler.y = luna_probe.FOLDED * (1 - u) + luna_probe.OPEN * u

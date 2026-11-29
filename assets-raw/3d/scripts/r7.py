@@ -306,9 +306,14 @@ def _luna_upper(col, name, m, core):
     common.mesh_object(f"{name}-luna-adapter", common.lathe([(0.0, z1), (0.9, z1), (0.3, LUNA_AT - FAIRING_BASE - 0.5),
                                                             (0.0, LUNA_AT - FAIRING_BASE - 0.5)], 48), col, m["tail"], blocke,
                        smooth_angle=40)
-    probe = luna_probe.build(col, blocke, name=f"{name}-luna")
+    if os.environ.get("LW_LUNA_PROBE") == "e2a":                  # Luna 3's (luna3_probe.py), under the same cone
+        import luna3_probe
+        probe = luna3_probe.build(col, blocke, name=f"{name}-luna")
+    else:
+        probe = luna_probe.build(col, blocke, name=f"{name}-luna")
     probe.location = (0, 0, LUNA_AT - FAIRING_BASE)
-    luna_probe.set_open(0.0, name=f"{name}-luna")
+    if os.environ.get("LW_LUNA_PROBE") != "e2a":
+        luna_probe.set_open(0.0, name=f"{name}-luna")
     fz0, fz1 = LFAIRING[0] - FAIRING_BASE, LFAIRING[1] - FAIRING_BASE
     prof = [(0.0, fz0), (BLOCKE_R, fz0), (BLOCKE_R - 0.05, fz0 + 0.3), (0.55, fz1 - 0.5), (0.2, fz1 - 0.1), (0.0, fz1)]
     for side, half in ((1, "a"), (-1, "b")):
