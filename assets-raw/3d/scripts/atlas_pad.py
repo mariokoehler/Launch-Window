@@ -134,7 +134,7 @@ TAIL_SHOT = ((Vector((-7.0, -10.5, 2.2)), Vector((0.4, 0.0, 4.8)), 30.0),
              (Vector((-7.3, -10.9, 2.3)), Vector((0.4, 0.0, 4.9)), 32.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
-STORABLE = atlas.KIND == "gemini"               # the Titan II: no frost, no vapour, no venting
+STORABLE = atlas.KIND == "gemini" or atlas.TOP != "centaur"   # the Titans II and IIIC: no frost, no vapour, no venting
 if atlas.KIND == "redstone":                    # the Redstone's oxygen vent low down (its aft tank), its finned tail
     VENT_SHOT = ((Vector((-6.0, -11.0, 9.4)), Vector((0.4, -0.8, 8.8)), 40.0),
                  (Vector((-6.4, -11.4, 9.7)), Vector((0.4, -0.8, 8.9)), 42.0))

@@ -1,0 +1,21 @@
+{
+ "duration": 7.8,
+ "revealAt": 3.6,
+ "cues": [
+  {
+   "at": 0.5,
+   "sound": "fueling",
+   "loop": true,
+   "until": 2.85,
+   "fade": 0.4
+  },
+  {
+   "at": 3.65,
+   "sound": "radio-pad-fire"
+  },
+  {
+   "at": 4.7,
+   "sound": "explosion-debris"
+  }
+ ]
+}

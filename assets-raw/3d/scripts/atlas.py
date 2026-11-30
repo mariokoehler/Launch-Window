@@ -102,6 +102,13 @@ if KIND == "titan":
     VENT = (SHROUD_R, 37.5)  # the Centaur's boil-off, through the shroud
     SRB_AT = 3.2
     SRB = (-0.6, 25.3)
+TOP = os.environ.get("LW_TITAN_TOP", "centaur")   # the titan kind's top: a lunar Gemini stack (lunar_gemini.py) on a Titan IIIC
+if KIND == "titan" and TOP != "centaur":
+    import lunar_gemini
+    AGENA = (29.3, 29.3)                     # (the stack is the top: the Transtage, if any, is its own)
+    SHROUD = (29.3, 29.3)
+    LOX = (60.0, 61.0)                       # (none: storable propellants)
+    VENT = (R, 28.0)
 
 
 def _materials():
@@ -296,6 +303,15 @@ def _titan(col, name):
             common.beam((0, -side * (SRB_AT - R), z), (0, -side * 0.0, z), 0.12, strut)
         common.mesh_object(f"{name}-boosters-strut{k}", strut, col, m["metal"], srb)
     ag = common.empty(f"{name}-agena", col, root)
+    if TOP != "centaur":                                 # a lunar Gemini stack on the core (the Titan IIIC's Transtage its own)
+        lunar_gemini.stack(TOP, col, common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1] + (0.7 if "transtage" in TOP else 0.0))))
+        for half in ("a", "b"):
+            common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
+        for nm in ("", "2"):
+            e = common.mesh_object(f"{name}-agena-chamber{nm}", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)
+            e.location = (0, 0, AGENA[0] - 0.05)
+            e.hide_render = True
+        return root
     common.mesh_object(f"{name}-agena-body", common.lathe([(0.0, AGENA[0]), (AGENA_R, AGENA[0]), (AGENA_R, AGENA[1]), (0.0, AGENA[1])], 64),
                        col, m["white"], ag, smooth_angle=30)
     for k, x in enumerate((0.55, -0.55)):

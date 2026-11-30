@@ -1,0 +1,17 @@
+{
+ "duration": 7.0,
+ "revealAt": 3.7,
+ "cues": [
+  {
+   "at": 0.5,
+   "sound": "fueling",
+   "loop": true,
+   "until": 3.5,
+   "fade": 0.4
+  },
+  {
+   "at": 3.75,
+   "sound": "radio-go-for-launch"
+  }
+ ]
+}

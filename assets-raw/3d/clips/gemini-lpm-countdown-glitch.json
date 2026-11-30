@@ -1,0 +1,14 @@
+{
+ "duration": 7.8,
+ "revealAt": 3.9,
+ "cues": [
+  {
+   "at": 0.15,
+   "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 3.9499999999999997,
+   "sound": "radio-countdown-hold"
+  }
+ ]
+}

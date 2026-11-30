@@ -1,0 +1,27 @@
+# The lunar Gemini proposals' Earth-orbit tests (#73-78)
+
+Never flown: drawn from the user's mission art (`assets-raw/Mission Configuration/gemini_*`), with the Transtage's facts
+(design.md §1.1). Scripts: `lunar_gemini.py` (the hardware), `lunar_gemini_space.py` (the clips), entry scripts `gtt_*`
+(Gemini on the Transtage), `tts_*` (the Transtage alone), `glm_*` (Gemini with the propulsion module), `gda_*` (the
+direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `gemini-high-orbit-return`, `transtage-*`
+(launch to deployment, target approach, docking, undocking), `gemini-transtage-docked-hoi`, `gemini-lpm-*`, `gemini-da-*`
+(launch to return, the reentry preparations).
+
+**Decided alone** *(unconfirmed)*:
+1. **The rocket:** a Titan IIIC for all four (atlas.py's "titan" kind with `LW_TITAN_TOP`: the core and solids, no
+   Centaur, no shroud), the stack on the core; the Transtage stacks carry their own Transtage. The game lets the player
+   pick the rocket; the 2D clips drew a generic one. Storable propellants: no frost, no venting.
+2. **The propulsion module:** a silver flare 4.6 m across at its open end (gold inside), one big engine; the
+   direct-ascent craft: a white ascent module (a frustum) on a wider landing module, dark panels, a small engine, no
+   adapter. Sizes from the art.
+3. **The high-orbit injection** (the 2D clip's timings): the burn 1.0 to 2.6 s; glitch cut at 1.6, relit 2.2 to 3.2;
+   failure: the relight sputters and dies at 2.6. The heat-shield test's Transtage lets go 0.4 s after and drifts back.
+4. **The high orbit:** the Earth far below (9,000 km); glitch: the attitude drifts from 2.0 and the thrusters catch it
+   (3.4); failure: a slow tumble (the 2D clip's lost radio, without its rings).
+5. **The trim:** tail first (0.6-1.8 s), the burn (2.0-2.6), nose first again (2.8-4.0); glitch: cut at 2.2, a second
+   burn at 3.0; failure: the second sputters.
+6. **The return:** heat shield first over a big Earth (2,500 km: the moving Earth broke its air's shader, so it holds);
+   glitch: drift from 2.0, a puff at 3.0 corrects it; failure: the puff misfires.
+7. **The Transtage test:** Gemini's approach and docking with the Transtage's cone as the target; the docked burn as
+   the Agena's; undocking: the latches let go at 0.8 s (glitch: they hold, a second try at 2.2 works; failure: they hold
+   again, Gemini jerks and stays).

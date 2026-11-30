@@ -14,7 +14,7 @@ import random
 import sys
 from pathlib import Path
 
-os.environ["LW_ATLAS"] = "gemini"
+os.environ.setdefault("LW_ATLAS", "gemini")
 
 import bmesh
 import bpy
