@@ -262,14 +262,37 @@ def build_moonwalk(variant, n):
 SA_PICK, SA_SLIP = (1.6, 3.2), 4.1
 
 
+def _samples_suit(variant, n, bag):
+    """The suit's samples: it stands, kneels (by the grab at 2.3 s), rises (3.2) and stands; the glitch kneels again for the
+    dropped rock (4.6 to 6.4). Its bag rides on its pelvis, down with it."""
+    import astronaut
+    a, b = SA_PICK
+
+    def kneel(down, up):
+        astronaut.play("eva", "fixing_kneeling_fit", int(down * FPS), int(up * FPS), blend=6, part=(0, 22))
+        astronaut.play("eva", "fixing_kneeling_fit", int(up * FPS), int((up + 0.6) * FPS), blend=4, speed=0.9, part=(108, 124))
+        astronaut.play("eva", "idle_loop_fit", int((up + 0.6) * FPS), n + 1, blend=6)
+    astronaut.play("eva", "idle_loop_fit", 0, n + 1, blend=0)
+    kneel(a, b - 0.6)
+    if variant == "glitch":
+        kneel(SA_SLIP + 0.5, SA_SLIP + 1.7)
+    rig = bpy.data.objects["eva-suit-rig"]
+    bpy.context.scene.frame_set(0)
+    m = bag.matrix_world.copy()
+    bag.parent, bag.parent_type, bag.parent_bone = rig, "BONE", "pelvis"
+    bpy.context.view_layer.update()
+    bag.matrix_world = m
+
+
 def build_samples(variant, n):
     """Beside a rock: the astronaut bends (1.6 s), takes it up with the tongs and lifts it into the bag at the hip (3.2).
     Glitch: it slips out (4.1) and is taken up again. Failure: it slips out and rolls away down the slope, out of reach."""
     import astronaut
     import bmesh
     spot, w = _surface(n)
+    suit = astronaut.free("eva")                          # (the suit kneels and takes it up by hand; the tongs are the stick's)
     at = spot + Vector((-1.0, 0.5, 0.0))
-    rock = _rock("sample", at + Vector((0.7, 0.0, 0.12)))
+    rock = _rock("sample", at + (Vector((0.5, -0.2, 0.12)) if suit else Vector((0.7, 0.0, 0.12))))
     r0 = rock.location.copy()
     tong_mat = common.material("tongs", (0.7, 0.7, 0.7), roughness=0.4, metallic=0.8)
     tb = bmesh.new()
@@ -277,11 +300,16 @@ def build_samples(variant, n):
     tcol = common.collection("evatools")                 # (a second "eva" call would empty the walker's)
     tongs = common.mesh_object("tongs", tb, tcol, tong_mat, w)
     tongs.location = (0.25, -0.2, 0.15)
+    tongs.hide_render = suit
     bag = common.mesh_object("bag", common.box((0.22, 0.3, 0.3), (0, 0, 0)), tcol,
                              common.material("bag", (0.85, 0.85, 0.8), roughness=0.8), w)
     bag.location = (0.0, 0.32, -0.05)
     tip = Vector((0.25 + 0.75, -0.2, 0.15 - 0.75))
     held_from = SA_PICK[0] + 0.7
+    again = SA_SLIP + (1.2 if suit else 1.1)               # (the glitch's second grab)
+    if suit:
+        _samples_suit(variant, n, bag)
+        hand = bpy.data.objects["eva-suit-rig"]
     grab = None
     for f in range(n + 1):
         t = f / FPS
@@ -289,14 +317,21 @@ def build_samples(variant, n):
         bend = launch_clip.smooth((t - a) / 0.7) * (1 - launch_clip.smooth((t - b + 0.6) / 0.6))
         if variant == "glitch" and t > SA_SLIP + 0.5:          # down again for it, and up
             bend = max(bend, launch_clip.smooth((t - SA_SLIP - 0.5) / 0.6) * (1 - launch_clip.smooth((t - SA_SLIP - 1.7) / 0.6)))
+        if suit:
+            bend = 0.0
         rs.keyed(w, f, Matrix.Translation(at + Vector((0, 0, 0.85 - 0.2 * bend))) @ Matrix.Rotation(math.radians(55) * bend, 4, "Y"))
-        astronaut.pose("eva", f, t, "work")
+        if not suit:
+            astronaut.pose("eva", f, t, "work")
         bpy.context.scene.frame_set(f)
-        tip_w = (w.matrix_world @ tip.to_4d()).to_3d()
-        bag_w = (w.matrix_world @ Vector((0.0, 0.32, 0.12, 1.0))).to_3d()
+        if suit:                                          # (in the right hand, under the knuckles; in the bag on the hip)
+            tip_w = hand.matrix_world @ hand.pose.bones["middle_01_r"].head + Vector((0.0, 0.0, -0.06))
+            bag_w = bag.matrix_world.translation + Vector((0.0, 0.0, 0.12))
+        else:
+            tip_w = (w.matrix_world @ tip.to_4d()).to_3d()
+            bag_w = (w.matrix_world @ Vector((0.0, 0.32, 0.12, 1.0))).to_3d()
         held = held_from <= t
         if variant != "success" and t >= SA_SLIP:
-            held = variant == "glitch" and t >= SA_SLIP + 1.1
+            held = variant == "glitch" and t >= again
         if held and grab is None:                         # taken up: it eases from where it lay onto the tongs (keycheck.py)
             grab = (t, rock.location.copy() - tip_w)
         if not held:
@@ -317,6 +352,9 @@ def build_samples(variant, n):
             ground = r0.z
             z = max(ground, p0.z - 0.81 * u * u)
             roll = Vector((0.9 * u, -0.5 * u, 0.0)) if variant == "failure" else Vector()
+            if suit and variant == "glitch":                # (it rolls back under the hand that will take it up again)
+                roll = (r0 - p0) * launch_clip.smooth(u / 0.6)
+                roll.z = 0.0
             pos = Vector((p0.x, p0.y, z)) + roll
         rock.location = pos
         rock.keyframe_insert("location", frame=f)
@@ -407,6 +445,10 @@ def build_rover(variant, n):
         a.parent = bpy.data.objects["lrv-body"]
         a.location = (-0.2, y, WHEEL_R + 0.12 + 0.75)
         a.rotation_euler = (0, math.radians(-15), 0)
+        if astronaut.free(f"crew{k}"):                    # seated: leant back 10 deg, the seat of its pants on the cushion (its
+            a.location = (-0.03, y, WHEEL_R + 0.12 + 0.35 + 0.517)   # actions' 0.47 m under the waist), its soles on the floor
+            a.rotation_euler = (0, math.radians(-10), 0)
+            astronaut.play(f"crew{k}", "driving_loop_fit" if y > 0 else "sitting_idle_loop_fit", 0, n + 1, blend=0)
         crew.append(a)
     pcol = common.collection("puffs")
     dust = da_moon.dust_mat()
