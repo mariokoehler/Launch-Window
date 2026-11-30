@@ -267,8 +267,8 @@ def build_docking(variant, n):
     for f in range(n + 1):
         t = f / FPS
         gap = 5.0 * (1 - smooth(t / 1.8))
-        if variant == "glitch" and t > 1.8:
-            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0)) if t < 2.8 else 0.6 * (1 - smooth((t - 2.8) / 0.4))
+        if variant == "glitch" and t > 1.8:                  # off and back in by 2.8 (it jumped 0.6 m there: keycheck.py)
+            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
         if variant == "failure" and t > 1.8:
             gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
         chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
