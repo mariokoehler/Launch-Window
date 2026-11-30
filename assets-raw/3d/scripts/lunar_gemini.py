@@ -27,9 +27,10 @@ ASC_H, LAND_H, DA_R = 2.2, 2.6, 2.1       # the direct-ascent craft's ascent and
 
 EOR_SKIRT, EOR_BAY, EOR_SM = (0.0, 2.2), (2.2, 4.2), (4.2, 5.6)     # Gemini EOR's trunk: its flared skirt, the lander's bay, the service module
 ENGINES = {"gemini-transtage": ["tt-engine0", "tt-engine1"], "transtage": ["tt-engine0", "tt-engine1"], "lpm": ["lpm-engine"],
-           "da": ["gd-engine"], "eor": ["eor-engine"]}
+           "da": ["gd-engine"], "eor": ["eor-engine"], "da-stack": ["hs-engine0", "hs-engine1"], "da-asc": ["gd-asc-engine"],
+           "da-legs": ["gd-engine"]}
 LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + 1.1, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
-          "eor": EOR_SM[1] + 5.7 - 1.5}
+          "eor": EOR_SM[1] + 5.7 - 1.5, "da-stack": 9.7 + LAND_H + ASC_H + 3.4, "da-asc": ASC_H + 3.4, "da-legs": LAND_H + ASC_H + 3.4}
 
 
 def transtage(col, parent=None, name="tt", cone=False):
@@ -66,7 +67,7 @@ def lpm(col, parent=None, name="lpm"):
     return root
 
 
-def direct(col, parent=None, name="gd"):
+def direct(col, parent=None, name="gd", legs=False):
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45)
     nozzle = common.material(f"{name}-nozzle", (0.1, 0.09, 0.08), roughness=0.4, metallic=0.9)
@@ -76,7 +77,21 @@ def direct(col, parent=None, name="gd"):
                        land, smooth_angle=30)
     e = common.mesh_object(f"{name}-engine", r7._chamber(0.35, 0.8), col, nozzle, land, smooth_angle=50)
     e.location = (0, 0, 0.1)
+    if legs:                                              # the Moon's: four legs out from the landing module's foot
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            leg = bmesh.new()
+            top = (1.9 * math.cos(a), 1.9 * math.sin(a), 1.2)
+            foot = (3.0 * math.cos(a), 3.0 * math.sin(a), -1.0)
+            common.beam(top, foot, 0.07, leg)
+            common.beam((DA_R * math.cos(a), DA_R * math.sin(a), 0.2), foot, 0.05, leg)
+            common.mesh_object(f"{name}-leg{k}", leg, col, dark, land)
+            pad = common.mesh_object(f"{name}-pad{k}", common.lathe([(0.0, 0.0), (0.4, 0.0), (0.36, 0.08), (0.0, 0.1)], 24), col, dark, land,
+                                     smooth_angle=40)
+            pad.location = (foot[0], foot[1], -1.08)
     asc = common.empty(f"{name}-ascent", col, root, (0, 0, LAND_H))
+    ae = common.mesh_object(f"{name}-asc-engine", r7._chamber(0.22, 0.5), col, nozzle, asc, smooth_angle=50)
+    ae.location = (0, 0, 0.0)
     common.mesh_object(f"{name}-ascent-shell", common.lathe([(DA_R, 0.0), (1.15, ASC_H), (0.0, ASC_H)], 64), col, white, asc,
                        smooth_angle=30)
     for k in range(8):                                    # the dark panels
@@ -169,6 +184,29 @@ def stack(top, col, parent=None):
     if top == "eor":
         root = common.empty("stack", col, parent)
         eor(col, root)
+        return root
+    if top == "da-stack":                                 # the direct-ascent craft on its hydrogen stage (3.05 m, 9.1 m, two engines)
+        root = common.empty("stack", col, parent)
+        white = common.material("hs-white", (0.86, 0.86, 0.84), roughness=0.5)
+        nz = common.material("hs-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+        hs = common.empty("hs", col, root)
+        common.mesh_object("hs-body", common.lathe([(0.0, 0.0), (1.525, 0.0), (1.525, 9.1), (DA_R + 0.15, 9.7), (0.0, 9.7)], 64), col, white, hs,
+                           smooth_angle=30)
+        for k, x in enumerate((0.55, -0.55)):
+            e = common.mesh_object(f"hs-engine{k}", r7._chamber(0.4, 1.1), col, nz, hs, smooth_angle=50)
+            e.location = (x, 0, 0.0)
+        direct(col, root).location = (0, 0, 9.7)
+        return root
+    if top == "da-asc":                                   # the ascent module and the capsule, the landing module left on the Moon
+        root = common.empty("stack", col, parent)
+        g = direct(col, root)
+        g.location = (0, 0, -LAND_H)
+        for o in [bpy.data.objects["gd-landing"]] + list(bpy.data.objects["gd-landing"].children_recursive):
+            o.hide_render = True
+        return root
+    if top == "da-legs":
+        root = common.empty("stack", col, parent)
+        direct(col, root, legs=True)
         return root
     root = common.empty("stack", col, parent)
     direct(col, root)

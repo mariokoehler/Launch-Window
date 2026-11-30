@@ -34,7 +34,8 @@ import ranger_space as rs  # noqa: E402
 import zond5_flight as zf  # noqa: E402
 
 FPS = 30
-PREFIX = {"gemini-transtage": "gemini", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da"}[TOP]
+PREFIX = {"gemini-transtage": "gemini", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da", "da-asc": "gemini-da"}[TOP]
+ASC = "-asc" if TOP == "da-asc" else ""                     # (after a landing: the ascent module and capsule, their own clips)
 ALONE = "gemini" if TOP == "gemini-transtage" else TOP          # what flies on after the injection
 
 
@@ -53,7 +54,7 @@ def lone(col):
 
 zf.lone_ship = lone
 rs.SHIP = craft_root
-rs.VIEW = {"gemini": 1.6, "transtage": 1.6, "lpm": 2.2, "da": 2.2}[ALONE]
+rs.VIEW = {"gemini": 1.6, "transtage": 1.6, "lpm": 2.2, "da": 2.2, "da-asc": 1.6}[ALONE]
 
 
 def build_earth_approach(variant, n):
@@ -68,7 +69,7 @@ def build_earth_approach(variant, n):
             eq.matrix_world = m
         return root
     ms.CRAFT = craft
-    drop = {"gemini": "gm-equipment", "lpm": "lpm", "da": "gd-landing"}.get(ALONE, "gm-equipment")
+    drop = {"gemini": "gm-equipment", "lpm": "lpm", "da": "gd-landing", "da-asc": "gd-ascent"}.get(ALONE, "gm-equipment")
     if ALONE == "da":
         lgs._gd_modules_together()
 
@@ -157,12 +158,13 @@ def build_moon_orbit(variant, n):
 
 CLIPS = {"tli": (f"{PREFIX}-tli" if TOP != "gemini-transtage" else "gemini-transtage-tli"),
          "tlc": f"{PREFIX}-tlc", "approach": f"{PREFIX}-lunar-approach", "flyby": f"{PREFIX}-lunar-flyby",
-         "tec": f"{PREFIX}-tec", "earth": f"{PREFIX}-earth-approach",
-         "loi": f"{PREFIX}-loi", "orbit": f"{PREFIX}-lunar-orbit", "tei": f"{PREFIX}-tei"}
+         "tec": f"{PREFIX}-tec{ASC}", "earth": f"{PREFIX}-earth-approach{ASC}",
+         "loi": f"{PREFIX}-loi", "orbit": f"{PREFIX}-lunar-orbit", "tei": f"{PREFIX}-tei{ASC}"}
 WHICH = {"gemini-transtage": ["tli", "tlc", "approach", "flyby", "tec", "earth"],
          "transtage": ["tli", "tlc", "approach", "flyby"],
          "lpm": ["tli", "tlc", "flyby", "tec", "earth", "loi", "orbit", "tei"],
-         "da": ["tli", "tlc", "approach", "flyby", "tec", "earth", "loi", "orbit", "tei"]}[TOP]
+         "da": ["tli", "tlc", "approach", "flyby", "tec", "earth", "loi", "orbit", "tei"],
+         "da-asc": ["tei", "tec", "earth"]}[TOP]
 BUILD = {"tli": lgs.build_hoi, "tlc": lambda v, n: zf.build_coast(v, n), "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "earth": build_earth_approach,
          "loi": lambda v, n: build_moon_burn(v, n, "loi"), "orbit": build_moon_orbit, "tei": lambda v, n: build_moon_burn(v, n, "tei")}
@@ -191,6 +193,8 @@ def main(which):
     sc.frame_start, sc.frame_end = 0, n
     if which == "tli" and TOP == "gemini-transtage":
         lgs.ALONE["craft"] = TOP
+    if which == "tli" and TOP == "da":                    # the hydrogen stage burns for the Moon and lets the craft go
+        lgs.ALONE["craft"] = "da-stack"
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n
     if "--still" in argv:

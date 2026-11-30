@@ -47,5 +47,14 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
     Gemini's re-entry (the look's rules). The direct-ascent craft burns for the Moon on its own engine *(the 2D clips gave it
     a hydrogen stage, left out)*. The lunar orbit (#124, #128) is Lunar Orbiter's scene with the craft;
     its injection turns the engine forward and brakes (1.0 to 3.6 s; glitch: cut at 2.35, relit 2.9; failure: the relight
-    sputters), the burn for home the same aft (1.0 to 3.4; glitch: cut at 2.2, relit 2.7; failure: cut at 2.2). Still to do:
-    the direct ascent's stack in Earth orbit (#126) and its landing (#130).
+    sputters), the burn for home the same aft (1.0 to 3.4; glitch: cut at 2.2, relit 2.7; failure: cut at 2.2). 
+11. **The direct ascent's stack and its landing** (#126, #130; `lunar_gemini.py`'s "da-stack", "da-legs", "da-asc";
+    `gds_*.py`, `da_moon.py`, `dam_*.py`, `lt_dasc_*.py`): the craft on a plain hydrogen stage (3.05 m, 9.1 m, two
+    engines), which burns for the Moon and lets go. On the Moon the landing module has four legs. The powered descent
+    starts engine first and pitches upright (glitch: it shudders, 1.95 to 3.2; failure: the engine stops at 2.8 and it
+    aborts at 3.0, the ascent module and capsule climbing off). The landing touches at 2.6 (glitch: a hover, down at 3.4;
+    failure: the engine dies over the ground and it lands hard, leaning). A figure walks out and plants the flag (glitch:
+    it falls and is planted again; failure: it topples). The ascent module and capsule lift off at 0.6 (glitch: 1.6;
+    failure: it dies at 2.4 and falls beside), climb to orbit, and fly home as their own craft (`-tei-asc`, `-tec-asc`,
+    `-earth-approach-asc`, the ascent module let go before the air). *(Apollo's drawn stories; no legs or flag hardware is
+    known for the proposal.)*
