@@ -42,4 +42,5 @@ The LK: shots/lk.md.
    it is let go after), the modules' separation parts the capsule from the return stage, and the capsule comes home as
    the Soyuz's descent module does (biosat_return's re-entry, the descent, the soft landing). Its launch is Zond 5's
    Proton (the look's rules: the UR-700 was never built), its insertion the LK's (a Block I standing in). Still to do:
-   its spacewalk (#117).
+   The spacewalk (#117, `lk7e_*.py`): the LOK's (lok_eva.py, `LW_EVA_CRAFT=lk700`) from a hatch on the return stage, the rail
+   along it to the capsule.

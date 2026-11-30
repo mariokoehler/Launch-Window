@@ -14,6 +14,7 @@ rehearsed. voskhod_eva.py's figure and builders with the LOK in the Voskhod's pl
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -32,7 +33,9 @@ import vostok_flight as vf  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
-CLIPS = {"out": "soyuz-lok-eva-out", "rail": "soyuz-lok-eva-rail", "photo": "soyuz-lok-eva-photo"}
+CRAFT = os.environ.get("LW_EVA_CRAFT", "lok")             # "lk700": the LK-700's spacewalk (lk7e_*.py), from its return stage
+PREFIX = {"lok": "soyuz-lok", "lk700": "lk-700"}[CRAFT]
+CLIPS = {"out": f"{PREFIX}-eva-out", "rail": f"{PREFIX}-eva-rail", "photo": f"{PREFIX}-eva-photo"}
 RAIL = {}
 
 
@@ -42,6 +45,17 @@ def scene(n):
     launch_clip.VOLUME_RANGE = (0.3, 150.0)
     globe, air = vf.space(1.6e5, (10.0, 70.0))
     vf.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    if CRAFT == "lk700":                                     # a hatch on the return stage's side, the rail up to the capsule
+        import lk700
+        root = lk700.build(common.collection("vostok"), name="lk7")
+        root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
+        bpy.context.view_layer.update()
+        mw = root.matrix_world
+        mouth = (mw @ Vector((0.0, -1.5, 6.4))).to_3d()
+        axis = (mw.to_3x3() @ Vector((0, -1, 0))).normalized()
+        side = Vector((1, 0, 0)).cross(axis).normalized()
+        RAIL["path"] = [(mw @ Vector((0.0, -1.55, 6.2 + 2.6 * i / 12))).to_3d() for i in range(13)]
+        return mouth, axis, side
     root, dm, sm, om = soyuz.build(common.collection("vostok"), "lok")
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
