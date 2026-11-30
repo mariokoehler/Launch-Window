@@ -6,7 +6,8 @@ there, their timings the same as the drawn ones:
 - **the lunar approach** (`-lunar-approach`): Ranger's (ranger_space.py, its `SHIP` the craft);
 - **the Earth approach** (`gemini-earth-approach`, `-lpm-earth-approach`, `-da-earth-approach`): the Earth big ahead, the craft
   turning heat shield first and letting its adapter (and module) go (Gemini's equipment-section timing).
-`LW_TITAN_TOP` picks the stack; after the injection the heat-shield test's Gemini flies alone.
+`LW_TITAN_TOP` picks the stack; after the injection the heat-shield test's Gemini flies alone; Gemini EOR flies home without
+its lander.
 
     blender -b --python assets-raw/3d/scripts/lt_<top>_<which>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/lunar_trip.py -- --sidecars      (for the LW_TITAN_TOP given)
@@ -34,7 +35,9 @@ import ranger_space as rs  # noqa: E402
 import zond5_flight as zf  # noqa: E402
 
 FPS = 30
-PREFIX = {"gemini-transtage": "gemini", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da", "da-asc": "gemini-da"}[TOP]
+PREFIX = {"gemini-transtage": "gemini", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da", "da-asc": "gemini-da",
+          "eor": "gemini-eor"}[TOP]
+HOME = {"on": False}                                       # Gemini EOR on its way home: the lander left in lunar orbit
 ASC = "-asc" if TOP == "da-asc" else ""                     # (after a landing: the ascent module and capsule, their own clips)
 ALONE = "gemini" if TOP == "gemini-transtage" else TOP          # what flies on after the injection
 
@@ -42,6 +45,10 @@ ALONE = "gemini" if TOP == "gemini-transtage" else TOP          # what flies on 
 def craft_root(col):
     if ALONE == "gemini":
         return gemini.build(col)
+    if ALONE == "eor" and HOME["on"]:
+        root = common.empty("stack", col)
+        lg.eor(col, root, lander=False)
+        return root
     return lg.stack(ALONE, col)
 
 
@@ -54,7 +61,7 @@ def lone(col):
 
 zf.lone_ship = lone
 rs.SHIP = craft_root
-rs.VIEW = {"gemini": 1.6, "transtage": 1.6, "lpm": 2.2, "da": 2.2, "da-asc": 1.6}[ALONE]
+rs.VIEW = {"gemini": 1.6, "transtage": 1.6, "lpm": 2.2, "da": 2.2, "da-asc": 1.6, "eor": 2.4}[ALONE]
 
 
 def build_earth_approach(variant, n):
@@ -69,7 +76,7 @@ def build_earth_approach(variant, n):
             eq.matrix_world = m
         return root
     ms.CRAFT = craft
-    drop = {"gemini": "gm-equipment", "lpm": "lpm", "da": "gd-landing", "da-asc": "gd-ascent"}.get(ALONE, "gm-equipment")
+    drop = {"gemini": "gm-equipment", "lpm": "lpm", "da": "gd-landing", "da-asc": "gd-ascent", "eor": "eor-trunk"}.get(ALONE, "gm-equipment")
     if ALONE == "da":
         lgs._gd_modules_together()
 
@@ -164,7 +171,8 @@ WHICH = {"gemini-transtage": ["tli", "tlc", "approach", "flyby", "tec", "earth"]
          "transtage": ["tli", "tlc", "approach", "flyby"],
          "lpm": ["tli", "tlc", "flyby", "tec", "earth", "loi", "orbit", "tei"],
          "da": ["tli", "tlc", "approach", "flyby", "tec", "earth", "loi", "orbit", "tei"],
-         "da-asc": ["tei", "tec", "earth"]}[TOP]
+         "da-asc": ["tei", "tec", "earth"],
+         "eor": ["tli", "tlc", "approach", "flyby", "tec", "earth", "loi", "orbit", "tei"]}[TOP]
 BUILD = {"tli": lgs.build_hoi, "tlc": lambda v, n: zf.build_coast(v, n), "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "earth": build_earth_approach,
          "loi": lambda v, n: build_moon_burn(v, n, "loi"), "orbit": build_moon_orbit, "tei": lambda v, n: build_moon_burn(v, n, "tei")}
@@ -178,7 +186,11 @@ def write_sidecars():
         clip = CLIPS[which]
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            d = SIDECAR[which](v) if which in SIDECAR else rs.drawn(clip, v)
+            try:
+                d = SIDECAR[which](v) if which in SIDECAR else rs.drawn(clip, v)
+            except FileNotFoundError:
+                print("no drawn sidecar (only its uncrewed copy flies):", clip)
+                continue
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -195,6 +207,7 @@ def main(which):
         lgs.ALONE["craft"] = TOP
     if which == "tli" and TOP == "da":                    # the hydrogen stage burns for the Moon and lets the craft go
         lgs.ALONE["craft"] = "da-stack"
+    HOME["on"] = TOP == "eor" and which in ("tei", "tec", "earth")
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n
     if "--still" in argv:
