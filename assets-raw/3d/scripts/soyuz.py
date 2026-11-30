@@ -24,6 +24,10 @@ DM_R = 1.1
 
 
 def build(col, kind="l1", parent=None, name="soyuz"):
+    import os
+    if os.environ.get("LW_SOYUZ_HQ"):                     # the detailed model (soyuz_hq.py): the same parts and anchors
+        import soyuz_hq
+        return soyuz_hq.build(col, kind, parent, name)
     green = common.material(f"{name}-green", (0.25, 0.3, 0.22), roughness=0.75)       # the thermal blankets
     grey = common.material(f"{name}-grey", (0.62, 0.62, 0.6), roughness=0.5, metallic=0.4)
     white = common.material(f"{name}-white", (0.85, 0.85, 0.83), roughness=0.45)

@@ -81,3 +81,12 @@ injection (`bd_orbit.py`, `bdo_*.py`) are mercury_space.py's orbit with Zond 5's
 The N1 flight's injection (`bd_n1_tli`) is Zond 5's with lk_crew.py's
 docked LOK and LK on the Block D *(the N1's Blok G, which did the injection, not drawn: the Block D stands in)*; the Block D's
 separation at the Moon (`bd_n1_sep`) is soyuz_space.py's Block D deployment with that pair, the Moon below.
+
+## A more detailed Soyuz (2026-11-30, behind `LW_SOYUZ_HQ`)
+
+`soyuz_hq.py`: the same dimensions, part names and anchors as soyuz.py's (its `build` hands over when the switch is set), with
+the service module's flared skirt, ribbed radiator band, seams and thruster clusters, the main engine and its backup, the
+panels' roots, hinges, frames and cell grids, the descent module's windows, periscope and parachute lid, the orbital module's
+hatch (a lid on a hinge), windows, whips, handrails, the 7K-OK's Igla antenna, the active ship's probe and the passive one's
+drogue (a ship named "sb"). Reference: photographs and NASA's Apollo-Soyuz model (`O:/Video/LaunchWindow/models/`, not in
+the repo) *(positions approximate)*. Comparison stills: `previews/soyuz-hq/`.
