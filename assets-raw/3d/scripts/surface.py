@@ -10,6 +10,7 @@ radius across, the height up), which keeps pads and panel lines square on a cyli
 - `bevel(obj, width)`: rounded edges on a mesh (a Bevel modifier, normals kept smooth), so its edges catch the light.
 """
 import math
+import os
 
 import bpy
 
@@ -277,4 +278,123 @@ def corrugated(name, color, ribs=0.06, radius=1.0, roughness=0.4, metallic=0.3, 
                  b.inputs["Base Color"])
     rn = _noise(nt, vec, 7.0)
     nt.links.new(_ramp_value(nt, rn.outputs["Fac"], roughness - 0.08, roughness + 0.12), b.inputs["Roughness"])
+    return m
+
+
+# --- wear (2026-11-30, being tried: LW_WEAR) ---------------------------------------------------------------------------------
+# Used, not new: chipped paint at the edges, grime in the joints, scratches, smudged and streaked gloss, dust. The masks are
+# ambientCG's CC0 maps (textures/fetch_wear.py), box-projected in each object's own space (no UVs needed, and they move with
+# the object, so they hold still in a clip); the edges come from an Ambient Occlusion node looking inside the mesh (EEVEE has no
+# Pointiness or Bevel node, so the free edge-wear add-ons, built on those, don't work in it), the joints from one looking out.
+
+WEAR_MAPS = common.TEXTURES / "wear"
+
+
+def _wear_map(nt, asset, suffix, scale, stretch=(1.0, 1.0, 1.0)):
+    path = WEAR_MAPS / asset / f"{asset}_2K-JPG_{suffix}.jpg"
+    if not path.exists():
+        return None
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = common.image(path)
+    img.image.colorspace_settings.name = "Non-Color"
+    img.projection = "BOX"
+    img.projection_blend = 0.3
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = tuple(s / scale for s in stretch)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], img.inputs["Vector"])
+    return img.outputs["Color"]
+
+
+def _m(nt, op, a, b=None, clamp=False):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    n.use_clamp = clamp
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def _socket_or_value(nt, sock):
+    """What drives a Principled input: its linked socket, or its value."""
+    return sock.links[0].from_socket if sock.is_linked else (tuple(sock.default_value)[:3] if hasattr(sock.default_value, "__len__")
+                                                             else float(sock.default_value))
+
+
+def wear(m, kind="paint", amount=1.0, bare=(0.62, 0.62, 0.6), edge=0.07, scale=1.0):
+    """Lay the wear over material `m` (built by paint, metal or blanket): kind "paint" (chips to `bare` metal at the edges,
+    scratches, grime, smudges, dust), "metal" (scratches, smudges, grime) or "cloth" (dust and grime only). `edge`: how far in
+    from an edge the chipping reaches (metres); `scale`: the masks' size (metres a tile)."""
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    col0 = _socket_or_value(nt, b.inputs["Base Color"])
+    rough0 = _socket_or_value(nt, b.inputs["Roughness"])
+    metal0 = float(b.inputs["Metallic"].default_value)
+    scr = _wear_map(nt, "Scratches003", "Opacity", 0.9 * scale)
+    smu = _wear_map(nt, "SurfaceImperfections013", "Opacity", 1.3 * scale)
+    streak = _wear_map(nt, "Smear004", "Roughness", 2.2 * scale, stretch=(1.0, 1.0, 0.35))
+    dust = _wear_map(nt, "SurfaceImperfections015", "Opacity", 1.1 * scale)
+    if None in (scr, smu, streak, dust):
+        print("surface.wear: the wear maps are missing (python -I assets-raw/3d/textures/fetch_wear.py)")
+        return m
+    cav_ao = nt.nodes.new("ShaderNodeAmbientOcclusion")       # the joints: occluded from outside
+    cav_ao.samples = 8
+    cav_ao.inputs["Distance"].default_value = 0.12
+    cavity = _m(nt, "SUBTRACT", 1.0, cav_ao.outputs["AO"])
+    chips = None
+    if kind == "paint":
+        in_ao = nt.nodes.new("ShaderNodeAmbientOcclusion")    # the edges: occluded from inside the mesh
+        in_ao.inside = True
+        in_ao.samples = 8
+        in_ao.inputs["Distance"].default_value = edge
+        edge_raw = nt.nodes.new("ShaderNodeMapRange")
+        edge_raw.inputs["From Min"].default_value = 0.96
+        edge_raw.inputs["From Max"].default_value = 0.7
+        nt.links.new(in_ao.outputs["AO"], edge_raw.inputs["Value"])
+        broken = _m(nt, "MULTIPLY", edge_raw.outputs["Result"], _m(nt, "ADD", dust, 0.25))   # broken up: chips, not a line
+        th = nt.nodes.new("ShaderNodeMapRange")
+        th.inputs["From Min"].default_value = 0.33
+        th.inputs["From Max"].default_value = 0.48
+        nt.links.new(broken, th.inputs["Value"])
+        chips = _m(nt, "MULTIPLY", th.outputs["Result"], amount)
+    # the colour: grime in the joints and dust, scratches lighter, chips down to the metal
+    grime = _m(nt, "MULTIPLY", _m(nt, "ADD", _m(nt, "MULTIPLY", cavity, 0.7), _m(nt, "MULTIPLY", dust, 0.28)), amount, clamp=True)
+    c = _mix_color(nt, grime, col0, (0.06, 0.055, 0.05)) if not isinstance(col0, tuple) else \
+        _mix_color(nt, grime, col0, (0.06, 0.055, 0.05))
+    if kind != "cloth":
+        s = _m(nt, "MULTIPLY", _m(nt, "POWER", scr, 0.6), 0.65 * amount, clamp=True)
+        c = _mix_color(nt, s, c, tuple(min(1.0, x * 1.15) for x in bare))
+    if chips is not None:
+        c = _mix_color(nt, chips, c, bare)
+    nt.links.new(c, b.inputs["Base Color"])
+    # the gloss: smudged and streaked, rougher in the grime and the scratches, the chips bare metal's
+    r = rough0 if not isinstance(rough0, float) else None
+    rv = nt.nodes.new("ShaderNodeValue")
+    rv.outputs[0].default_value = rough0 if isinstance(rough0, float) else 0.0
+    r = r or rv.outputs[0]
+    gain = 0.32 if kind != "cloth" else 0.05
+    r = _m(nt, "ADD", r, _m(nt, "MULTIPLY", _m(nt, "SUBTRACT", smu, 0.15), gain * amount))
+    r = _m(nt, "ADD", r, _m(nt, "MULTIPLY", _m(nt, "SUBTRACT", streak, 0.4), 0.18 * amount))
+    if kind != "cloth":
+        r = _m(nt, "ADD", r, _m(nt, "MULTIPLY", scr, 0.15 * amount))
+    if chips is not None:
+        rm = nt.nodes.new("ShaderNodeMix")
+        rm.data_type = "FLOAT"
+        nt.links.new(chips, rm.inputs["Factor"])
+        nt.links.new(r, rm.inputs[2])
+        rm.inputs[3].default_value = 0.32
+        r = rm.outputs[0]
+        mm = nt.nodes.new("ShaderNodeMix")
+        mm.data_type = "FLOAT"
+        nt.links.new(chips, mm.inputs["Factor"])
+        mm.inputs[2].default_value = metal0
+        mm.inputs[3].default_value = 1.0
+        nt.links.new(mm.outputs[0], b.inputs["Metallic"])
+    nt.links.new(_m(nt, "MAXIMUM", _m(nt, "MINIMUM", r, 1.0), 0.03), b.inputs["Roughness"])
     return m

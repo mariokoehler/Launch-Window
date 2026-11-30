@@ -102,10 +102,14 @@ def cells(name):
 
 def materials(name):
     import surface
-    return dict(
-        green=surface.blanket(f"{name}-hq-green", (0.36, 0.42, 0.33), pad=0.45, puff=0.55),
-        green_ball=surface.blanket(f"{name}-hq-green-ball", (0.36, 0.42, 0.33), pad=0.45, puff=0.55, radius=1.13, sphere=True),      # the blankets' grey-green, quilted
-        grey=surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), roughness=0.3, metallic=0.15, panel=(0.85, 0.55)),   # (painted: glossy)
+    dark = bool(os.environ.get("LW_DARK"))                # (2026-11-30, being tried) the configuration art's darker, high-contrast
+    blanket = (0.11, 0.13, 0.1) if dark else (0.36, 0.42, 0.33)                   # look: dark polished metal, darker blankets
+    m = dict(
+        green=surface.blanket(f"{name}-hq-green", blanket, pad=0.45, puff=0.3 if dark else 0.55, sheen=0.25 if dark else 0.35),
+        green_ball=surface.blanket(f"{name}-hq-green-ball", blanket, pad=0.45, puff=0.3 if dark else 0.55, radius=1.13, sphere=True,
+                                   sheen=0.25 if dark else 0.35),      # the blankets' grey-green, quilted (dark: softer)
+        grey=(surface.paint(f"{name}-hq-grey", (0.2, 0.21, 0.22), roughness=0.18, metallic=0.85, panel=(0.85, 0.55)) if dark else
+              surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), roughness=0.3, metallic=0.15, panel=(0.85, 0.55))),   # (painted: glossy)
         white=surface.paint(f"{name}-hq-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(2.0, 2.0), lines=0.004),
         seam=common.material(f"{name}-hq-seam", (0.08, 0.08, 0.08), roughness=0.6),
         shield=common.material(f"{name}-hq-shield", (0.32, 0.24, 0.17), roughness=0.8),
@@ -115,6 +119,19 @@ def materials(name):
         glass=common.material(f"{name}-hq-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8),
         gold=common.material(f"{name}-hq-gold", (0.75, 0.55, 0.22), roughness=0.35, metallic=1.0),
     )
+    if dark:                                               # the descent and orbital modules as the art has them: satin metal,
+        olive = (0.17, 0.19, 0.15)                         # olive-tinted, faint large panels (not the real ships' quilted cloth)
+        m["green"] = surface.paint(f"{name}-hq-olive", olive, roughness=0.3, metallic=0.6, panel=(1.6, 1.2), radius=1.0, lines=0.004)
+        m["green_ball"] = surface.paint(f"{name}-hq-olive-ball", olive, roughness=0.3, metallic=0.6, panel=(1.6, 1.2), radius=1.13,
+                                        lines=0.004)
+    if os.environ.get("LW_WEAR"):                          # (2026-11-30, being tried) used, not new: surface.wear
+        for k in ("grey", "white") + (("green", "green_ball") if dark else ()):
+            surface.wear(m[k], "paint")
+        for k in ("frame", "nozzle"):
+            surface.wear(m[k], "metal", bare=(0.8, 0.8, 0.78))
+        for k in (() if dark else ("green", "green_ball")):
+            surface.wear(m[k], "cloth")
+    return m
 
 
 # --- pieces ----------------------------------------------------------------------------------------------

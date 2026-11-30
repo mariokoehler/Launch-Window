@@ -94,3 +94,5 @@ assets-raw/archive/originals/
 assets-raw/3d/textures/earth/
 # the Moon's map, fetched by assets-raw/3d/textures/fetch_moon.py
 assets-raw/3d/textures/moon/
+# wear and metal maps for the 3D clips (ambientCG, CC0), fetched by assets-raw/3d/textures/fetch_wear.py
+assets-raw/3d/textures/wear/

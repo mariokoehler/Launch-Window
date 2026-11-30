@@ -122,7 +122,7 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
             if not clear(az, z, size * 0.6):
                 continue
             m = frame(rf, az, z)
-            _box(bms[pick({"paint": 3, "white": 0.5, "metal": 1, "dark": 2})], m, (0.004, 0, 0), (0.008, w, h))
+            _box(bms[pick({"paint": 3, "metal": 1, "dark": 2})], m, (0.004, 0, 0), (0.008, w, h))     # (never white: flat, it glares)
             size *= 0.6
         elif kind == "bottle":
             r, length = rnd.uniform(0.04, 0.09), rnd.uniform(0.18, 0.5)
