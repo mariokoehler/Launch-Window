@@ -163,6 +163,36 @@ one continuous film; the 3D clips feel like a film already, and a film has cuts.
 camera that shows its step best; the next may open on a new angle. Keep the story continuous (the
 same rocket, time of day, where it is in its flight), not the framing.
 
+### Added on the night of 2026-11-29/30
+
+Each module's docstring says what it builds and how its variants differ; each mission's file in `shots/` says what was
+decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the environment and call one of these.
+
+- **Checks:** `forkcheck.py` (the published variants compared from their renders before the first reveal), `keycheck.py`
+  (every variant built without rendering and its keyed motion compared: parting before the fork, turns, flames, one-frame
+  jumps; `launch_clip.keycheck_dump`).
+- **Shared:** `astronaut.py` (a suited figure), `planets.py` (Venus, Mars, Mercury, Jupiter, Saturn and the probe clips
+  shared by every planetary mission), `moon.py`, `lunar_ground.py`, `pioneer2_space.py`/`ranger_space.py` (the probe
+  clips most missions borrow: ascent, deployment, coast, approach), `mercury_space.py` (the capsule clips every crewed
+  craft borrows through its hooks), `vostok_flight.py` (the modules' separation, descent and soft landing, also for the
+  Voskhod and the Soyuz family through `lander` and `SEP_SHIP`).
+- **Rockets and pads:** `atlas.py`, `atlas_fx.py`, `atlas_pad.py`, `lc12.py` (the Atlas with its Agena or Centaur; the Titan
+  IIIE and IIIC, `LW_TITAN_TOP`; the Mercury-Atlas, Mercury-Redstone and Gemini-Titan II as its kinds), `proton.py`,
+  `proton_pad.py`, `site81.py`, `zond5_flight.py`, `sputnik_*.py` (the R-7's clips for every R-7 mission through `LW_CLIP`
+  and `r7.py`'s uppers: Vostok, Voskhod, Molniya, the Soyuz-L with the LK), `biosat_pad.py`, `pegasus_*.py`, `x15.py`,
+  `edwards.py`, `e154.py`.
+- **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
+  `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
+  `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,
+  `lk700.py`, `lunar_gemini.py` (the Transtage, the propulsion module, the direct-ascent craft, Gemini EOR's stack and the
+  Langley lander).
+- **Missions' clips:** `sputnik2_space.py`, `pioneer4_space.py`, `luna2_space.py`, `luna3_space.py`, `luna15_space.py`,
+  `luna17_space.py`, `lunar_orbiter_space.py`, `surveyor_space.py`, `pioneer6_space.py`, `mariner5_space.py`,
+  `mariner10_space.py`, `mars_mariner_space.py`, `pvo_space.py`, `pvm_space.py`, `venera_space.py`, `venera7_space.py`,
+  `viking_space.py`, `mars2_space.py`, `m69_space.py`, `pioneer10_space.py`, `x15_clips.py`, `gemini_space.py`,
+  `agena_tv.py`, `vostok_extra.py`, `voskhod_eva.py`, `lunar_gemini_space.py`, `eor_space.py`, `soyuz_space.py`
+  (`LW_SOYUZ`: the 7K-L1, the 7K-LOK, the LK-700), `soyuz_return.py`, `lok_eva.py`, `lk_space.py`, `lk_crew.py`.
+
 ## Findings so far
 
 - **Speed:** EEVEE renders on the GPU, which runs at 97-99 % (380 W) while it does; Task Manager's

@@ -7,8 +7,8 @@ Missions: `luna-2-impact`. Clips: `luna-2-ascent`, `-deployment`, `-tpi`, `-tran
 **What happened** (Wikipedia's Luna 2, Luna (rocket); checks marked): launched 12 September 1959 from
 Baikonur on the 8K72 Luna (the R-7 with the Block E upper stage); no parking orbit: the Block E lit
 through its open truss as the core burned out and sent the probe straight to the Moon. The E-1 probe
-(a polished sphere with whip antennas) hit the Moon on 14 September near the craters Archimedes and
-Autolycus, the first craft to reach another world; its Block E hit about half an hour later. A cloud of
+(a polished sphere with whip antennas) hit the Moon on 13 September (UTC; the 14th in Moscow) near the craters
+Archimedes and Autolycus, the first craft to reach another world; its Block E hit about half an hour later. A cloud of
 sodium released on the way, seen from Earth, is not shown; nor are the pennants inside.
 
 ## Steps

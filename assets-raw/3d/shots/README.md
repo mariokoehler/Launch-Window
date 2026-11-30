@@ -62,3 +62,7 @@ Built by batch 1 (each a big reuse; scripts listed in `../README.md`):
 - **The ocean, a recovery aircraft, a capsule's reentry and parachutes** (Biosatellite; every
   capsule after it): `biosatellite.md`.
 - **Wallops Island** and the **Scout** (OFO): `ofo.md`.
+
+**On the night of 2026-11-29/30** many shot files were written fast: their "What happened" paragraphs are from memory
+unless they name a source checked that night (design.md §1.1's checked facts are cited where used). Check a fact there
+before it goes anywhere else.
