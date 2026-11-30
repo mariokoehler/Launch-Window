@@ -168,6 +168,20 @@ def build(col, name="r7", upper=None):
         _luna_upper(col, name, m, core)
     if upper in ("molniya", "molniya-l"):
         _molniya_upper(col, name, m, core, upper == "molniya-l")
+    if upper == "soyuz":                                # the Soyuz (11A511): the Block I, the 7K-OK under its fairing, the escape tower
+        import soyuz
+        blocke = _blocki(col, name, m, core)
+        soyuz.build(col, "ok", blocke, name="soyuz")[0].location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
+        for pv in soyuz.panels("soyuz"):                  # (folded inside the fairing, unseen: they'd poke through ours)
+            for o in [pv] + list(pv.children_recursive):
+                o.hide_render = True
+        _fairing_halves(col, name, m, blocke, SFAIRING)
+        sas = common.empty(f"{name}-sas", col, blocke, (0, 0, SFAIRING[1] - FAIRING_BASE))
+        tb = bmesh.new()
+        common.beam((0, 0, -0.1), (0, 0, 2.6), 0.16, tb)
+        common.mesh_object(f"{name}-sas-rod", tb, col, m["paint"], sas)
+        common.mesh_object(f"{name}-sas-motor", common.lathe([(0.0, 2.6), (0.45, 2.6), (0.45, 5.6), (0.25, 6.4), (0.0, 6.6)], 32), col,
+                           m["paint"], sas, smooth_angle=35)
     if upper == "lk":                                   # the Soyuz-L: the Block I, the LK under the Molniya's fairing
         import lk
         blocke = _blocki(col, name, m, core)
@@ -192,7 +206,7 @@ def build(col, name="r7", upper=None):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
-    if upper in ("vostok", "voskhod", "sputnik2", "luna", "molniya", "molniya-l", "lk"):
+    if upper in ("vostok", "voskhod", "sputnik2", "luna", "molniya", "molniya-l", "lk", "soyuz"):
         for o in [fairing, sat] + list(sat.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
@@ -341,6 +355,7 @@ def _luna_upper(col, name, m, core):
 
 BLOCKI = (28.2, 34.9)       # the Molniya's Block I (2.66 m across, about 6.7 m)
 BLOCKL = 1.2                # the Block L's radius, about 2.4 m across *(check)*, about 3 m long
+SFAIRING = (34.9, 44.2)     # the Soyuz's fairing over the 7K-OK (about 8 m of ship) *(its length a guess)*
 MFAIRING = (34.9, 42.5)     # the fairing over the Block L and the probe *(check its length)*
 if UPPER == "voskhod":       # the Voskhod on the Block I, its fairing over the whole ship (its backup retro included)
     VOSTOK_AT = BLOCKI[1] + 0.05
@@ -412,8 +427,8 @@ def _blocki(col, name, m, core):
     return blocke
 
 
-def _fairing_halves(col, name, m, blocke):
-    fz0, fz1 = MFAIRING[0] - FAIRING_BASE, MFAIRING[1] - FAIRING_BASE
+def _fairing_halves(col, name, m, blocke, span=None):
+    fz0, fz1 = ((span or MFAIRING)[0] - FAIRING_BASE, (span or MFAIRING)[1] - FAIRING_BASE)
     prof = [(0.0, fz0), (1.36, fz0), (1.36, fz1 - 2.2), (0.9, fz1 - 0.8), (0.35, fz1 - 0.15), (0.0, fz1)]
     for side, half in ((1, "a"), (-1, "b")):
         bm = common.lathe(prof, 64)

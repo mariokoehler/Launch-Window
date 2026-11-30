@@ -58,5 +58,7 @@ injections with the Blok D, the N1's flights, and the LK at the Moon (#148, #149
 
 Its orbit, suborbital flight, retrofire, modules' separation, insertion (the Block I's last burn), reentry preparations,
 duration flights, joint flight and automatic rendezvous are soyuz_space.py's (`ok_*.py`, `LW_SOYUZ=ok`: four panels, the
-docking probe), the same builders as the L1's and the LOK's. Not yet: its pad clips and ascent on the R-7, its deployment
-off the Block I, the docking set and the crew transfer, the spacewalk, the longer durations.
+docking probe), the same builders as the L1's and the LOK's. Its pad clips and ascent (`okp_*.py`) are the R-7's
+(sputnik_prep.py's and on) with r7.py's new "soyuz" upper: the Block I, the 7K-OK under a fairing about 9.3 m long *(a guess)*
+and the escape tower; its panels hidden under the fairing (ours is the ship's own width: the real one was wider, the panels
+folded inside). Not yet: its deployment off the Block I, the docking set and the crew transfer, the spacewalk, the longer durations.
