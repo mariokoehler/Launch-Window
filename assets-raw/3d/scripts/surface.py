@@ -281,7 +281,16 @@ def corrugated(name, color, ribs=0.06, radius=1.0, roughness=0.4, metallic=0.3, 
     return m
 
 
-# --- wear (2026-11-30, being tried: LW_WEAR) ---------------------------------------------------------------------------------
+# --- the look (2026-11-30, after the in-game configuration art; the user's choice) ----------------------------------------------
+# Every detailed craft reads these: ART, each craft in the art's palette (the Soyuz's dark polished metal and olive satin; the
+# others' own: Apollo's silver aluminium, Gemini's black and gold); WEAR, used, not new (wear() below); GREEBLES, small hardware
+# over the hulls (greebles.py). Each has a switch back to the first draft's.
+ART = not os.environ.get("LW_HISTORICAL")             # (the real ships' colours instead)
+WEAR = not os.environ.get("LW_NO_WEAR")
+GREEBLES = not os.environ.get("LW_NO_GREEBLES")
+
+
+# --- wear ------------------------------------------------------------------------------------------------------------------
 # Used, not new: chipped paint at the edges, grime in the joints, scratches, smudged and streaked gloss, dust. The masks are
 # ambientCG's CC0 maps (textures/fetch_wear.py), box-projected in each object's own space (no UVs needed, and they move with
 # the object, so they hold still in a clip); the edges come from an Ambient Occlusion node looking inside the mesh (EEVEE has no

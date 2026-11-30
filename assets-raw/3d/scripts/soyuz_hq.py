@@ -102,7 +102,7 @@ def cells(name):
 
 def materials(name):
     import surface
-    dark = bool(os.environ.get("LW_DARK"))                # (2026-11-30, being tried) the configuration art's darker, high-contrast
+    dark = surface.ART                                     # (2026-11-30) the configuration art's darker, high-contrast
     blanket = (0.11, 0.13, 0.1) if dark else (0.36, 0.42, 0.33)                   # look: dark polished metal, darker blankets
     m = dict(
         green=surface.blanket(f"{name}-hq-green", blanket, pad=0.45, puff=0.3 if dark else 0.55, sheen=0.25 if dark else 0.35),
@@ -124,7 +124,7 @@ def materials(name):
         m["green"] = surface.paint(f"{name}-hq-olive", olive, roughness=0.3, metallic=0.6, panel=(1.6, 1.2), radius=1.0, lines=0.004)
         m["green_ball"] = surface.paint(f"{name}-hq-olive-ball", olive, roughness=0.3, metallic=0.6, panel=(1.6, 1.2), radius=1.13,
                                         lines=0.004)
-    if os.environ.get("LW_WEAR"):                          # (2026-11-30, being tried) used, not new: surface.wear
+    if surface.WEAR:                                       # (2026-11-30) used, not new: surface.wear
         for k in ("grey", "white") + (("green", "green_ball") if dark else ()):
             surface.wear(m[k], "paint")
         for k in ("frame", "nozzle"):
@@ -341,20 +341,20 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         d.location = (2.4, 0, 3.4)
         d.rotation_euler = (0, math.radians(-60), 0)
         whip(f"{name}-dm-whip", col, m, dm, (0.5, 0.2, DM_H), (0.3, 0.2, 1.0), 1.0)
-    if os.environ.get("LW_GREEBLES"):
+    if surface.GREEBLES:
         _greebles(col, name, kind, m, sm, dm, om, prof, bell)
     return root, dm, sm, om
 
 
 def _greebles(col, name, kind, m, sm, dm, om, sm_prof, bell):
-    """(2026-11-30, being tried) small hardware over the hulls (greebles.py): dense on the service module's bands and the LOK's
+    """(2026-11-30) small hardware over the hulls (greebles.py): dense on the service module's bands and the LOK's
     engine unit, a fair amount on the orbital module, none on the descent module; bolt heads round the seams."""
     import greebles
     import surface
     # the small parts' own metal and gold, duller than the frames' (a flat face of polished metal mirrors the sun like a lamp)
     gm = surface.metal(f"{name}-hq-greeble-metal", (0.55, 0.55, 0.53), roughness=0.42)
     gg = common.material(f"{name}-hq-greeble-gold", (0.6, 0.45, 0.2), roughness=0.45, metallic=1.0)
-    if os.environ.get("LW_WEAR"):
+    if surface.WEAR:
         surface.wear(gm, "metal", bare=(0.75, 0.75, 0.72))
     mats = dict(metal=gm, paint=m["grey"], white=m["white"], dark=m["seam"], gold=gg,
                 foil=surface.foil(f"{name}-hq-foil", (0.6, 0.6, 0.58), roughness=0.34))
