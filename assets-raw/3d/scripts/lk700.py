@@ -25,6 +25,15 @@ def build(col, parent=None, name="lk7"):
     shield = common.material(f"{name}-shield", (0.35, 0.27, 0.2), roughness=0.75)
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.05), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    band = dark
+    import surface
+    if surface.ART:                      # (2026-11-30) the configuration art's: white tiles with fine seams, navy bands, a blue window
+        white = surface.paint(f"{name}-white", (0.84, 0.84, 0.82), roughness=0.38, metallic=0.1, panel=(0.75, 0.55), radius=1.5,
+                              lines=0.005, grime=0.06)
+        band = common.material(f"{name}-navy", (0.035, 0.05, 0.13), roughness=0.35, metallic=0.3)
+        glass = common.material(f"{name}-glass", (0.04, 0.09, 0.22), roughness=0.04, metallic=0.2, Coat_Weight=0.8)
+    if surface.WEAR:
+        surface.wear(white, "paint", bare=(0.62, 0.62, 0.6))
     root = common.empty(name, col, parent)
     land = common.empty(f"{name}-landing", col, root)
     common.mesh_object(f"{name}-landing-body", common.lathe([(0.0, LAND[0]), (1.55, LAND[0]), (1.55, LAND[1]), (0.0, LAND[1])], 64), col, white,
@@ -45,7 +54,11 @@ def build(col, parent=None, name="lk7"):
     ret = common.empty(f"{name}-return", col, root)
     common.mesh_object(f"{name}-return-body", common.lathe([(0.0, RET[0]), (1.5, RET[0]), (1.5, RET[1]), (0.0, RET[1])], 64), col, white, ret,
                        smooth_angle=30)
-    common.mesh_object(f"{name}-return-band", common.lathe([(1.51, RET[1] - 0.25), (1.51, RET[1] - 0.12)], 64), col, dark, ret, smooth_angle=30)
+    common.mesh_object(f"{name}-return-band", common.lathe([(1.51, RET[1] - 0.25), (1.51, RET[1] - 0.12)], 64), col, band, ret, smooth_angle=30)
+    if surface.ART:                                       # (the art's double stripe round the landing stage)
+        for z in (LAND[1] - 1.3, LAND[1] - 1.1):
+            common.mesh_object(f"{name}-landing-band{z:.1f}", common.lathe([(1.56, z), (1.56, z + 0.1)], 64), col, band, land,
+                               smooth_angle=30)
     re = common.mesh_object(f"{name}-return-engine", r7._chamber(0.3, 0.6), col, nozzle, ret, smooth_angle=50)
     re.location = (0, 0, RET[0])
     cap = common.empty(f"{name}-capsule", col, root, (0, 0, CAPSULE_AT))
