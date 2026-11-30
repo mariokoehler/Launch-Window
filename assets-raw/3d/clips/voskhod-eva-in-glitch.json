@@ -1,0 +1,14 @@
+{
+ "duration": 5.2,
+ "revealAt": 2.1,
+ "cues": [
+  {
+   "at": 2.15,
+   "sound": "radio-eva-trouble"
+  },
+  {
+   "at": 4.6,
+   "sound": "hatch-open"
+  }
+ ]
+}
