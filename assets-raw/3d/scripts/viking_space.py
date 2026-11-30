@@ -169,7 +169,8 @@ def build_landing(variant, n):
         att = Matrix()
         if variant == "glitch" and t >= LD_CUT:
             if t < LD_HARD:
-                z = 2.4 * (1 - ((t - LD_CUT) / (LD_HARD - LD_CUT)) ** 2) * 0.6
+                zc = 9.0 * (1 - LD_CUT / LD_TOUCH) ** 1.6                  # (from where the success's path was at the cut)
+                z = zc * (1 - ((t - LD_CUT) / (LD_HARD - LD_CUT)) ** 2)
             else:
                 b = t - LD_HARD
                 z = 0.15 * math.exp(-b * 3.0) * abs(math.sin(b * 7.0))

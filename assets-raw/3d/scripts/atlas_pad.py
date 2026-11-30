@@ -135,9 +135,9 @@ TAIL_SHOT = ((Vector((-7.0, -10.5, 2.2)), Vector((0.4, 0.0, 4.8)), 30.0),
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
 STORABLE = atlas.KIND == "gemini"               # the Titan II: no frost, no vapour, no venting
-if atlas.KIND == "redstone":                    # the Redstone's oxygen vent lower down, its finned tail
-    VENT_SHOT = ((Vector((-6.0, -11.0, 17.0)), Vector((0.4, -0.8, 16.4)), 40.0),
-                 (Vector((-6.4, -11.4, 17.3)), Vector((0.4, -0.8, 16.5)), 42.0))
+if atlas.KIND == "redstone":                    # the Redstone's oxygen vent low down (its aft tank), its finned tail
+    VENT_SHOT = ((Vector((-6.0, -11.0, 9.4)), Vector((0.4, -0.8, 8.8)), 40.0),
+                 (Vector((-6.4, -11.4, 9.7)), Vector((0.4, -0.8, 8.9)), 42.0))
     TAIL_SHOT = ((Vector((-6.0, -8.5, 1.8)), Vector((0.3, 0.0, 2.2)), 30.0),
                  (Vector((-6.3, -8.9, 1.9)), Vector((0.3, 0.0, 2.3)), 32.0))
 if atlas.KIND == "titan":                       # the vent high on the shroud, the tail between the solids
@@ -172,6 +172,9 @@ def build_countdown(variant):
     if variant == "failure":
         col = common.collection("exhaust")
         main, solids = atlas_fx.flames(col)
+        if atlas.KIND == "titan":                 # (only the solids at the start)
+            atlas_fx.key([main[0]], 0, 0.0)
+            main = main[1:]
         rnd = random.Random(9)
         fe, fh = int(round(EARLY * FPS)), int(round(HARD * FPS))
         for f in range(n + 1):
@@ -225,6 +228,9 @@ def build_launch(variant):
     lc12.roll_gantry(0.0, 1.0, n, from_pad=False)
     col = common.collection("exhaust")
     main, solids = atlas_fx.flames(col)
+    if atlas.KIND == "titan":                     # the Titan IIIE's core lights near the solids' burnout: at liftoff only they burn
+        atlas_fx.key([main[0]], 0, 0.0)
+        main = main[1:]
     light = bpy.data.lights.new("flame-light", "POINT")
     light.color = (1.0, 0.5, 0.18)
     light.shadow_soft_size = 1.5

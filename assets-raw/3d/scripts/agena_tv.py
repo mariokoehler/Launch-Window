@@ -1,6 +1,6 @@
 """The Agena target vehicle's deployment (`agena-deployment`, Gemini's docking flights): Ranger's (ranger_space.py) with the
 Agena D's target docking adapter (a cone) under the shroud in place of the Ranger, so the shroud opens on the docking cone.
-Its pad clips and ascent are the Atlas-Agena's (the look's rules: `atlas-agena-*`, `ranger-3-ascent`). (shots/gemini.md)
+Its pad clips and ascent are the Atlas-Agena's (the look's rules: `atlas-agena-*`, `ranger-ascent`). (shots/gemini.md)
 
     blender -b --python assets-raw/3d/scripts/agena_tv.py -- <variant> [first last] [--still t] | --sidecars
 """

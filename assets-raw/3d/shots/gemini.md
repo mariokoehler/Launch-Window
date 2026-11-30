@@ -4,7 +4,7 @@ Missions: `gemini-uncrewed-suborbital` ... `gemini-orbital-duration-3` (program 
 preparations`, `-countdown`, `-launch`), `gemini-ascent`, `-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-ii`,
 `-reentry-trim`, `-reentry-preparations`, `-retrofire`, `-retrofire-jettison`, `-reentry`, `-descent-and-splashdown`, `-recovery`,
 `-rendezvous-target-approach`, `-rendezvous`, `-target-approach`, `-docking`, `-insertion`, `agena-deployment`; the Agena target's pad
-clips and ascent through the look's rules (vehicle `atv`: `atlas-agena-*`, `ranger-3-ascent`); the spacewalks: `gemini-eva-setup`,
+clips and ascent through the look's rules (vehicle `atv`: `atlas-agena-*`, `ranger-ascent`); the spacewalks: `gemini-eva-setup`,
 `-eva-experiments`, `-eva-teardown`, `-eva-out`, `-eva-pair`, `-eva-standup-docked`, `-eva-out-docked`, `-eva-photo-docked`.
 
 **What happened** (from recall, not checked tonight: Wikipedia's Project Gemini): 1964-66, the Titan II GLV from LC-19; two

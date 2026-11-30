@@ -22,12 +22,11 @@ across, storable propellants: no frost) between two five-segment solid boosters 
 noses pointed), the Centaur D-1T on top inside the Centaur Standard Shroud (4.3 m across, about 17.7 m, over the
 Centaur and the spacecraft); about 48 m (Wikipedia's Titan IIIE; Encyclopedia Astronautica's Titan 3E) *(check the
 proportions)*. Its names are the Atlas's: `atlas-core` the Titan's two stages (its first stage's engine
-`atlas-sustainer`; drawn lit from liftoff with the solids, though it lit only near their burnout: it is hidden
-between their plumes), `atlas-boosters` the solids (dropped at staging), `atlas-agena` the Centaur, `atlas-shroud-a/-b`
-the shroud.
+`atlas-sustainer`), `atlas-boosters` the solids (dropped at staging), `atlas-agena` the Centaur, `atlas-shroud-a/-b`
+the shroud. (The pad clips and the ascent's ground shot keep the core dark: it lit near the solids' burnout.)
 
 "mercury" builds the Mercury-Atlas (the LV-3B, 1960-63) with the Mercury capsule and its escape tower on its adapter;
-"redstone" the Mercury-Redstone (1960-61): the Redstone (1.78 m across, about 17.7 m, four fins at its tail, its engine's
+"redstone" the Mercury-Redstone (1960-61): the Redstone (1.78 m across, about 17.7 m, four fins at its tail, its aft
 oxygen tank frosting), the capsule and tower on it; about 25 m. In both `atlas-agena` holds the capsule (it parts from the
 booster at the deployment), the shroud's halves are empties (nothing to open). *(check the Redstone's paint and the
 adapters)*
@@ -78,9 +77,9 @@ if KIND == "redstone":
     ADAPTER = (17.0, 18.0)
     AGENA = (18.0, 18.0)
     SHROUD = (18.0, 23.0)
-    LOX = (9.0, 16.5)            # the forward tank, oxygen, frosting *(check which tank)*
+    LOX = (2.2, 9.0)             # the aft tank, oxygen, frosting (alcohol forward: juno1.py's Redstone-derived tankage)
     CG = 7.0
-    VENT = (R, 16.6)
+    VENT = (R, 8.8)
 if KIND == "gemini":
     TANK = (0.0, 28.3)
     TAPER_TOP = 28.3

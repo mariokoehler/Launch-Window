@@ -112,6 +112,9 @@ def build_ascent(variant, n, shot):
         cam = style_tests.camera(location=tuple(ascent_clip.GROUND_CAM), target=tuple(ascent_clip.path(0)), lens=400)
         cam.data.clip_end = 40000
         main, small = atlas_fx.flames(excol)
+        if atlas.KIND == "titan":                 # (the core lights near the solids' burnout, not at liftoff)
+            atlas_fx.key([main[0]], 0, 0.0)
+            main = main[1:]
         for e in main:
             e.scale = (1.6, 1.6, 1.0)
         for f in range(n + 1):

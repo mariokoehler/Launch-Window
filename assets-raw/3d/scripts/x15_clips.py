@@ -481,9 +481,9 @@ def build_landing(variant, n):
         keyed(x, f, Matrix.Translation((pos, edwards.RUNWAY_Y, z)) @ att)
         if t >= skids and v > 5.0 and f % 2 == 0:
             for side in (1, -1):
-                at = Vector((pos - 5.6, side * 0.9, 0.1))
+                at = Vector((pos - 5.6 + rnd.uniform(-1, 1), side * 0.9 + rnd.uniform(-1, 1), 0.1))   # (drawn once a puff)
                 puffs.emit(pcol, dust, f"skid-{f:03d}-{side}", f, range(f, n + 1),
-                           lambda age, at=at: at + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 1.2 * age)),
+                           lambda age, at=at: at + Vector((0, 0, 1.2 * age)),
                            lambda age: 0.4 + 1.6 * math.sqrt(min(age, 1.5) / 1.5),
                            lambda age: min(1.0, age / 0.05) * max(0.0, 0.5 * (1 - age / 1.8)))
     cam = cam_obj(lens=30)

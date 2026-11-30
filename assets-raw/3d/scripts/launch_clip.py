@@ -511,7 +511,33 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
 
 # --- rendering -------------------------------------------------------------------------------
 
+def keycheck_dump(variant):
+    """With LW_KEYCHECK set (keycheck.py), every keyed object's world transform each frame, to that file, instead of a render:
+    the variants compared without rendering (puffs and flames left out)."""
+    import json as _json
+    import os as _os
+    sc = bpy.context.scene
+    skip = {"puffs", "exhaust"}
+    objs = [o for o in bpy.data.objects if o.type in ("MESH", "EMPTY", "CAMERA")
+            and not any(c.name in skip for c in o.users_collection)]
+    out = {"frames": [], "names": [o.name for o in objs]}
+    for f in range(sc.frame_start, sc.frame_end + 1):
+        sc.frame_set(f)
+        row = []
+        for o in objs:
+            m = o.matrix_world
+            row.append([round(v, 4) for v in m.translation] + [round(v, 4) for v in m.to_quaternion()]
+                       + [int(o.hide_render)])
+        out["frames"].append(row)
+    with open(_os.environ["LW_KEYCHECK"], "w", encoding="utf-8") as fh:
+        _json.dump(out, fh)
+
+
 def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
+    import os as _os
+    if _os.environ.get("LW_KEYCHECK"):
+        keycheck_dump(variant)
+        return
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True
@@ -536,6 +562,10 @@ def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
 
 
 def render_still(variant, t, path, samples=24):
+    import os as _os
+    if _os.environ.get("LW_KEYCHECK"):
+        keycheck_dump(variant)
+        return
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
     sc.eevee.use_volume_custom_range = True

@@ -467,10 +467,10 @@ def build_eva_teardown(variant, n):
             o.hide_render = u < 0.05
             o.keyframe_insert("hide_render", frame=f)
         c = smooth((t - 0.5) / 0.5)
-        if variant == "glitch" and t > 0.8:
-            c = 0.5 + 0.5 * smooth((t - 2.6) / 0.8) if t < 3.4 else 1.0
-        if variant == "failure" and t > 0.8:
-            c = 0.5
+        if variant == "glitch":                                       # it jams half shut, then closes (2.6 s)
+            c = min(c, 0.5) if t < 2.6 else 0.5 + 0.5 * smooth((t - 2.6) / 0.8)
+        if variant == "failure":
+            c = min(c, 0.5)
         gemini.key_hatch(0, f, 1 - c)
     eva_camera(cap.matrix_world.translation, n)
 
@@ -484,8 +484,8 @@ def build_eva_standup(variant, n):
     for f in range(n + 1):
         t = f / FPS
         o_ = smooth((t - 0.3) / 0.5)
-        if variant == "glitch" and t > 0.8:
-            o_ = 0.5 + 0.5 * smooth((t - 1.4) / 0.5)
+        if variant == "glitch":                                       # it sticks half open, then opens again (1.4 s)
+            o_ = min(o_, 0.5) if t < 1.4 else 0.5 + 0.5 * smooth((t - 1.4) / 0.5)
         gemini.key_hatch(0, f, o_)
         u = smooth((t - 0.55) / 0.5)
         if variant == "glitch":
