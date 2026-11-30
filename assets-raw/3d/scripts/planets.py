@@ -713,7 +713,7 @@ def build_probe_release(variant, n, craft, lander, push=0.6, late=1.8, spin=0.0,
     bpy.context.view_layer.update()
     lo = bpy.data.objects[lander]
     rel = along.inverted() @ rs.unparent(lo)
-    when = late if variant == "glitch" else push
+    when = late if variant == "glitch" else push + 0.1      # (it moves a tenth after the bang, at the fork: keycheck.py)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
