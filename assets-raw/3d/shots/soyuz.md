@@ -69,7 +69,8 @@ crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked n
 the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. The stand-up, the exit onto the hull, the standing
 there and the way in (`oke_standup`, `oke_egress`, `oke_standing`, `oke_ingress`; lok_eva.py's `build_hatch`): at the orbital
 module's side hatch; glitch: the hatch stiff (up late), a foot slipping, the suit snagging at the rim; failure: it can't get
-up, goes back in, or can't get in and waits outside. Not yet: its deployment off the Block I.
+up, goes back in, or can't get in and waits outside. Its deployment (`ok_deploy.py`) is lk_space.py's (the LK off
+its Block I: the same drawn timings) with the 7K-OK, its panels unfolding once clear (folded along the Block I before).
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).
 
