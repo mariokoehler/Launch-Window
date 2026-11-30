@@ -419,6 +419,7 @@ def _csm_ms(build):
         ms.CRAFT = lambda col, name="apcsm": csm(col)
         ms.CAM_SCALE = 2.6
         ms.RETROS = ["sat5-sps"]
+        ms.RETRO_SIZE = (0.95, 6.0)                       # (the SPS's bell and flame, not a retrorocket's)
         build(v, n)
     return run
 
