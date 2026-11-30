@@ -187,6 +187,103 @@ def build_rendezvous(variant, n):
     gs.pair_camera(Vector((front - 10.0, -30.0, 7.0)), Vector((front - 6.0, 0, 0.0)), n)
 
 
+# --- two of them docking (the 7K-OK's Kosmos 186/188 and Soyuz 4/5): gemini_space.py's stories, the same drawn timings ---
+
+def soyuz_pair():
+    """The target at the origin, its docking drogue toward -X; the chaser (`craft`) keyed by the clip, nose along +X.
+    Returns (chaser, front, nose): `front` the target's docking face, `nose` the chaser's from its root."""
+    ms.CRAFT = craft
+    cap, globe, air = ms.capsule_scene(1.6e5)
+    tgt = soyuz.build(common.collection("sb"), KIND, name="sb")[0]
+    bpy.context.view_layer.update()
+    nose = max((o.matrix_world @ Vector(c)).z for o in tgt.children_recursive         # (measured: the probe's tip)
+               if o.type == "MESH" and not o.hide_render for c in o.bound_box) - tgt.matrix_world.translation.z
+    tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
+    return cap, -nose, nose
+
+
+def build_target_approach(variant, n):
+    """Closing on the target (40 m to 6 m), braking. Glitch: closing too fast, a hard brake stops it short. Failure: it can't
+    brake and slides past."""
+    import gemini_space as gs
+    cap, front, nose = soyuz_pair()
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 6.0 + 34.0 * (1 - smooth(t / 3.2))
+        y = 0.0
+        if variant == "glitch" and t > 1.9:
+            gap = max(4.0, 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 14.0 * smooth((t - 1.9) / 0.9))
+        if variant == "failure" and t > 1.9:
+            gap = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 9.0 * (t - 1.9)
+            y = 3.5 * smooth((t - 1.9) / 1.0)
+        gs.chaser_at(cap, f, front - nose - gap, y, 0.0)
+    for k, tp in enumerate([0.2] + ([2.4] if variant != "success" else [])):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 80 + k)
+    gs.pair_camera(Vector((front - 14.0, -30.0, 7.0)), Vector((front - 7.0, 0, 0.0)), n)
+
+
+def build_docking(variant, n):
+    """Probe into drogue (contact 1.8 s). Glitch: it bounces off and goes in again. Failure: contact, then it backs away."""
+    import gemini_space as gs
+    cap, front, nose = soyuz_pair()
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 5.0 * (1 - smooth(t / 1.8))
+        if variant == "glitch" and t > 1.8:
+            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
+        if variant == "failure" and t > 1.8:
+            gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
+        gs.chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
+    for k, tp in enumerate([0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
+    gs.pair_camera(Vector((front - 6.0, -18.0, 4.5)), Vector((front - 3.0, 0, 0.0)), n)
+
+
+def build_undocking(variant, n):
+    """The latches let go (0.8 s), a puff (0.9), the chaser backs off. Glitch: they hold; the second try (2.33) works. Failure:
+    they hold again: it jerks and stays (lunar_gemini_space.py's undocking)."""
+    import gemini_space as gs
+    import lunar_gemini_space as lgs
+    cap, front, nose = soyuz_pair()
+    pcol = common.collection("puffs")
+    go = {"success": 0.9, "glitch": 2.333, "failure": None}[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        x = front - nose
+        if go is not None and t > go:
+            w = t - go
+            x -= 0.35 * w + 0.05 * w * w
+        if variant == "failure" and 2.333 < t < 2.9:
+            x -= 0.06 * math.sin(math.pi * (t - 2.333) / 0.567)
+        gs.chaser_at(cap, f, x)
+    for k, tp in enumerate([0.9] + ([2.333] if variant != "success" else [])):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((1, 0, 0)), 70 + k)
+    for tp in lgs.UD[variant]:
+        space_fx.gas(pcol, f"latch{tp}", Vector((front, 0, 0)), int(round(tp * FPS)), n, count=4, reach=0.4, size=0.1)
+    gs.pair_camera(Vector((front - 6.0, -18.0, 4.5)), Vector((front - 3.0, 0, 0.0)), n)
+
+
+def build_rv_approach(variant, n):
+    """The chaser's burn closing on the target (drawn nearer). Glitch: the burn short, it stops farther off. Failure: it
+    drifts away (gemini_space.py's)."""
+    import gemini_space as gs
+    cap, front, nose = soyuz_pair()
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 70.0 - 55.0 * smooth(t / 2.6)
+        if variant == "glitch" and t > 2.1:
+            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) - 4.0 * smooth((t - 2.1) / 1.0)
+        if variant == "failure" and t > 2.1:
+            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) + 6.0 * (t - 2.1) ** 1.5
+        gs.chaser_at(cap, f, front - nose - gap, 3.0, 0.8)
+    for k, tp in enumerate((0.3, 0.9, 1.5)):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 60 + k)
+    gs.pair_camera(Vector((front - 38.0, -44.0, 10.0)), Vector((front - 24.0, 0, 0)), n)
+
+
 DP_BOLTS, DP_PART, DP_RETRY = 1.0, 1.8, 2.3       # the bolts fire in every variant; the success parts at the fork (1.8 s)
 
 
@@ -234,11 +331,13 @@ CLIPS_OF = {"deploy": f"{PREFIX}-blok-d-deployment" if KIND == "lok" else f"{PRE
             "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "rendezvous": f"{PREFIX}-rendezvous", "duration2": f"{PREFIX}-duration-level-ii",
             "insertion": f"{PREFIX}-insertion", "reentry": f"{PREFIX}-reentry", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
             "duration": f"{PREFIX}-duration-level-i", "prep": f"{PREFIX}-reentry-preparations", "trim": f"{PREFIX}-reentry-trim",
-            "retrofire": f"{PREFIX}-retrofire"}
+            "retrofire": f"{PREFIX}-retrofire", "target": f"{PREFIX}-target-approach", "docking": f"{PREFIX}-docking",
+            "undocking": f"{PREFIX}-undocking", "rv_approach": f"{PREFIX}-rendezvous-target-approach"}
 BUILD = {"deploy": build_deploy, "deorbit": build_deorbit, "jettison": build_jettison, "omsep": build_om_sep,
          "joint": ms.build_rendezvous, "rendezvous": build_rendezvous, "duration2": ms.build_duration, "insertion": lambda v, n: build_insertion(v, n),
          "reentry": ms.build_reentry, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
-         "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire}
+         "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire, "target": build_target_approach,
+         "docking": build_docking, "undocking": build_undocking, "rv_approach": build_rv_approach}
 VF = {"separate": f"{PREFIX}-modules-separation", "landing": "soyuz-descent", "soft": "soyuz-landing-and-recovery"}
 if KIND == "lk700":
     VF = {"separate": "lk-700-modules-separation", "landing": "lk-700-descent-chutes", "soft": "lk-700-landing-and-recovery"}
