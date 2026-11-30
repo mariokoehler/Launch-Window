@@ -32,4 +32,8 @@ the descent stage the landing module, the ascent stage the ascent module). In lu
 backing off the LM (lunar_gemini_space's undocking: the latches at 0.9 s; glitch: they hold, the second try works; failure:
 they hold), closing on the ascent stage and docking (gemini_space's: contact at 1.8 s; glitch: a bounce; failure: it backs
 away), and backing off the empty ascent stage for its jettison (the undocking's story) *(the CSM backs off rather than the LM
-flying away, for both partings)*. Not yet: the transposition, docking and extraction, the samples, the rover and the moonwalk.
+flying away, for both partings)*. The transposition, docking and extraction (`aps_transposition`, `aps_dock_sivb`, `aps_extraction`): the CSM lets go
+(0.4 s), the adapter's panels swing open 45 deg *(as on Apollo 7 to 9; later flights threw them off)*, it draws ahead and
+turns round (1.0 to 3.0 s; glitch: it overshoots and is brought back; failure: the turn won't stop); docks on the LM's
+tunnel in the adapter (gemini_space's docking story); draws the LM out (springs at 0.75 s; glitch: it holds, the second pull
+frees it; failure: it holds twice and the CSM's latches give at 2.6 s). Not yet: the samples, the rover and the moonwalk.

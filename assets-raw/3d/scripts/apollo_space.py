@@ -24,7 +24,7 @@ os.environ.setdefault("LW_TITAN_TOP", "da")             # (lunar_trip.py's own d
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
@@ -169,6 +169,125 @@ def build_reentry_prep(variant, n):
                   jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="apcsm-sm")
 
 
+# --- transposition, docking and extraction: the CSM turns round and pulls the LM out of the S-IVB --------
+
+CSM_MID = (saturn5.SM[0] + saturn5.CM[1]) / 2 - STACK_AT   # the CSM's middle, along the stack (+X in these clips)
+CSM_HALF = (saturn5.CM[1] - saturn5.SM[0]) / 2
+LM_TOP = saturn5.SLA[0] + 0.6 + 4.9 - STACK_AT             # the LM's docking tunnel, folded in the adapter (saturn5.lm's 4.9)
+DOCKED_OFF = LM_TOP - (CSM_MID - CSM_HALF)                  # the CSM's shift, turned round, nose on the LM's tunnel
+PANELS_OPEN = math.radians(45)                             # the adapter's panels hinged open *(Apollo 7-9; jettisoned later)*
+
+
+def td_scene(n):
+    """The S-IVB, its adapter and the LM along +X over the Earth, the CSM loose (keyed by the clip through `csm_at`)."""
+    ms.CRAFT = lambda col, name="apstack": stack(col)
+    cap, globe, air = ms.capsule_scene(1.6e5)
+    keyed(cap, 0, Matrix.Rotation(math.radians(90), 4, "Y"))
+    bpy.context.view_layer.update()
+    csm_o = bpy.data.objects["sat5-csm"]
+    m0 = csm_o.matrix_world.copy()
+    csm_o.parent = None
+    csm_o.matrix_world = m0
+    c0 = Vector((CSM_MID, 0.0, 0.0))
+
+    def csm_at(f, off, turn, side=0.0):
+        keyed(csm_o, f, Matrix.Translation((off, side, 0.0)) @ Matrix.Translation(c0) @ Matrix.Rotation(turn, 4, "Y")
+              @ Matrix.Translation(-c0) @ m0)
+    return cap, csm_o, csm_at
+
+
+def open_panels(n, t0, t1):
+    for k in range(4):
+        pnl = bpy.data.objects[f"sat5-sla-panel{k}"]
+        a = k * math.pi / 2 + math.pi / 4
+        axis = Vector((-math.sin(a), math.cos(a), 0.0))
+        pnl.rotation_mode = "QUATERNION"
+        for f in range(n + 1):
+            u = launch_clip.smooth((f / FPS - t0) / (t1 - t0)) if t1 > t0 else 1.0
+            pnl.rotation_quaternion = Quaternion(axis, PANELS_OPEN * u)
+            pnl.keyframe_insert("rotation_quaternion", frame=f)
+
+
+TP_SEP, TP_TURN = 0.4, (1.0, 3.0)
+
+
+def build_transposition(variant, n):
+    """The CSM lets go of the adapter (0.4 s), the panels swing open, it draws ahead and turns round (1.0 to 3.0 s) to face
+    the LM. Glitch: the turn overshoots and is brought back (to 4.6 s). Failure: the turn won't stop: it keeps turning,
+    drifting off."""
+    cap, csm_o, csm_at = td_scene(n)
+    open_panels(n, TP_SEP, TP_SEP + 1.0)
+    pcol = common.collection("puffs")
+    a, b = TP_TURN
+    for f in range(n + 1):
+        t = f / FPS
+        off = 14.0 * launch_clip.smooth((t - TP_SEP) / 2.4)
+        turn = math.pi * launch_clip.smooth((t - a) / (b - a))
+        side = 0.0
+        if variant == "glitch" and t > 2.5:
+            turn += math.radians(32) * math.sin(math.pi * min(1.0, (t - 2.5) / 2.1))
+        if variant == "failure" and t > 2.5:
+            rate = math.pi * 1.5 / (b - a) * 0.25                  # (the smoothstep's slope at 2.5 s)
+            turn = math.pi * launch_clip.smooth((2.5 - a) / (b - a)) + rate * (t - 2.5) * (1 + 0.3 * (t - 2.5))
+            side = -0.6 * (t - 2.5) ** 2
+        csm_at(f, off, turn, side)
+    space_fx.gas(pcol, "sla-pyros", Vector((LM_TOP + 3.0, 0, 0)), int(round(TP_SEP * FPS)), n, count=10, reach=3.0, size=0.7)
+    for k, tp in enumerate([1.0] + ([3.1, 4.2] if variant == "glitch" else [2.9, 3.6] if variant == "failure" else [2.9])):
+        bpy.context.scene.frame_set(int(round(tp * FPS)))
+        at = csm_o.matrix_world @ Vector((0, 0, saturn5.SM[0] + 2.0))
+        space_fx.gas(pcol, f"rcs{k}", at.to_3d(), int(round(tp * FPS)), n, count=4, reach=1.2, size=0.25)
+    gs.pair_camera(Vector((30.0, -62.0, 14.0)), Vector((30.0, 0, 0.0)), n)
+
+
+def build_dock_sivb(variant, n):
+    """Turned round, the CSM closes on the LM's tunnel in the opened adapter (contact 1.8 s). Glitch: it bounces off and goes
+    in again. Failure: contact, then it backs away (the docking aborted)."""
+    cap, csm_o, csm_at = td_scene(n)
+    open_panels(n, 0.0, 0.0)
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 6.0 * (1 - launch_clip.smooth(t / 1.8))
+        if variant == "glitch" and t > 1.8:
+            gap = 0.7 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
+        if variant == "failure" and t > 1.8:
+            gap = 1.8 * launch_clip.smooth((t - 2.4) / 1.4) + 1.1 * max(0.0, t - 3.2)
+        csm_at(f, DOCKED_OFF + gap, math.pi)
+    gs.pair_camera(Vector((LM_TOP + 4.0, -30.0, 9.0)), Vector((LM_TOP + 2.0, 0, 0.0)), n)
+
+
+EX_PULL, EX_RETRY, EX_BREAK = 0.75, 1.9, 2.6
+
+
+def build_extraction(variant, n):
+    """Docked to the LM, the CSM draws it out of the adapter (springs from 0.75 s). Glitch: the LM holds (a jerk), the second
+    pull (1.9) frees it. Failure: it holds twice, and the CSM's latches give (2.6): it comes away alone."""
+    cap, csm_o, csm_at = td_scene(n)
+    open_panels(n, 0.0, 0.0)
+    lm_o = bpy.data.objects["sat5-lm"]
+    bpy.context.view_layer.update()
+    l0 = lm_o.matrix_world.copy()
+    lm_o.parent = None
+    lm_o.matrix_world = l0
+    pcol = common.collection("puffs")
+    go = {"success": EX_PULL, "glitch": EX_RETRY, "failure": None}[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        jerk = 0.0
+        for tj in ([EX_PULL] if variant != "success" else []) + ([EX_RETRY + 0.2] if variant == "failure" else []):
+            if tj < t < tj + 0.5:
+                jerk = 0.25 * math.sin(math.pi * (t - tj) / 0.5)
+        out = 0.0 if go is None or t < go else 0.9 * (t - go) + 0.15 * (t - go) ** 2
+        csm_off = DOCKED_OFF + out + jerk
+        if variant == "failure" and t > EX_BREAK:
+            csm_off += 0.8 * (t - EX_BREAK) + 0.2 * (t - EX_BREAK) ** 2
+        csm_at(f, csm_off, math.pi)
+        keyed(lm_o, f, Matrix.Translation((out, 0, 0)) @ l0)
+    for k, tp in enumerate([EX_PULL] + ([EX_RETRY] if variant != "success" else []) + ([EX_BREAK] if variant == "failure" else [])):
+        space_fx.gas(pcol, f"springs{k}", Vector((LM_TOP - 4.0, 0, 0)), int(round(tp * FPS)), n, count=6, reach=1.5, size=0.35)
+    gs.pair_camera(Vector((LM_TOP + 3.0, -34.0, 10.0)), Vector((LM_TOP + 1.0, 0, 0.0)), n)
+
+
 # --- home: the descent under three mains, the splashdown and the recovery ------------------------------
 
 MAIN_COLLAPSE = 2.9                                       # the glitch: one of the three mains folds up (as on Apollo 15)
@@ -297,11 +416,13 @@ def recovery_sidecar(v):
 CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-stack", "tli": "apollo-tli", "tlc": "apollo-tlc-csm",
             "approach": "apollo-lunar-approach-csm", "flyby": "apollo-lunar-flyby", "tec": "apollo-tec", "loi": "apollo-loi-csm",
             "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations", "reentry": "apollo-reentry",
-            "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery"}
+            "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery",
+            "transposition": "apollo-transposition", "dock_sivb": "apollo-docking-sivb", "extraction": "apollo-extraction"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
-         "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery}
+         "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery,
+         "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction}
 SIDECAR = {"descent": lambda v: __import__("soyuz_return").splash_sidecar(v), "recovery": recovery_sidecar, "tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D, "recovery": RC_D}
 
