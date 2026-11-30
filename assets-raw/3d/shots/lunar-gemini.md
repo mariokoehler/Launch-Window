@@ -25,3 +25,13 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
 7. **The Transtage test:** Gemini's approach and docking with the Transtage's cone as the target; the docked burn as
    the Agena's; undocking: the latches let go at 0.8 s (glitch: they hold, a second try at 2.2 works; failure: they hold
    again, Gemini jerks and stays).
+8. **Gemini EOR's lander test** (#118; `lunar_gemini.py`'s "eor" and `langley()`, `eor_space.py`, `geo_*.py`; the user's
+   art): Gemini (its capsule and retro section) on a white service module, the Langley lander in an open bay behind it,
+   a flared skirt with dark panels and the engine aft; on the Titan IIIC as the others. The lander: a round gold deck on
+   four tanks, a seat with its back and console, the engine under it, four legs folded up. The crossings: out of Gemini's
+   hatch along the outside to the lander (glitch: a tumble at 2.2, steadied; failure: the visor fogs, back). The lander
+   rises out of its bay's top (0.9 s; glitch: a second try at 2.2; failure: the latches hold), flies its engine test (0.8
+   to 3.4 s) and restart (to 2.2) with the pilot standing at the console, comes back in (contact 1.8 s), and is cast off
+   empty; Gemini lets the whole trunk go for the way home (its equipment section's timing). The descent and recovery are
+   Gemini's own clips, by the look's rules (`gemini-descent-and-splashdown`, `gemini-recovery`). Still to do: the S-IVB
+   tug's flight (#119).

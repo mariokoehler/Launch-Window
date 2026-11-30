@@ -44,7 +44,7 @@ import space_fx  # noqa: E402
 FPS = 30
 smooth = launch_clip.smooth
 keyed = rs.keyed
-PREFIX = {"gemini-transtage": "gemini-transtage", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da"}[TOP]
+PREFIX = {"gemini-transtage": "gemini-transtage", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da", "eor": "gemini-eor"}[TOP]
 ALONE = {"craft": TOP}                    # what flies in the orbit clips ("gemini": the capsule alone, after the Transtage)
 
 
@@ -59,7 +59,7 @@ def craft(col, name="gm"):
 
 
 ms.CRAFT = craft
-ms.CAM_SCALE = {"gemini-transtage": 2.4, "transtage": 1.6, "lpm": 2.2, "da": 2.0}[TOP]
+ms.CAM_SCALE = {"gemini-transtage": 2.4, "transtage": 1.6, "lpm": 2.2, "da": 2.0, "eor": 2.4}[TOP]
 ms.JET_AT = Vector((1.5, 0.0, 1.2))
 
 
@@ -266,7 +266,8 @@ CLIPS = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "orbit"
 WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "return"],
          "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking"],
          "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion"],
-         "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"]}[TOP]
+         "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"],
+         "eor": ["ascent", "deploy", "orbit", "insertion"]}[TOP]
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update({w: CLIPS[w] for w in WHICH})
 ms.BUILD.update({"orbit": ms.build_orbit, "hoi": build_hoi, "high": build_high_orbit, "trim": build_trim, "return": build_return,

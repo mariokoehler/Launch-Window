@@ -25,9 +25,11 @@ TT_R, TT_L = 1.525, 4.57
 LPM_H, LPM_R = 2.6, 2.3                  # the propulsion module's height and its open end's radius
 ASC_H, LAND_H, DA_R = 2.2, 2.6, 2.1       # the direct-ascent craft's ascent and landing modules
 
+EOR_SKIRT, EOR_BAY, EOR_SM = (0.0, 2.2), (2.2, 4.2), (4.2, 5.6)     # Gemini EOR's trunk: its flared skirt, the lander's bay, the service module
 ENGINES = {"gemini-transtage": ["tt-engine0", "tt-engine1"], "transtage": ["tt-engine0", "tt-engine1"], "lpm": ["lpm-engine"],
-           "da": ["gd-engine"]}
-LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + 1.1, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4}
+           "da": ["gd-engine"], "eor": ["eor-engine"]}
+LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + 1.1, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
+          "eor": EOR_SM[1] + 5.7 - 1.5}
 
 
 def transtage(col, parent=None, name="tt", cone=False):
@@ -92,6 +94,65 @@ def direct(col, parent=None, name="gd"):
     return root
 
 
+def langley(col, parent=None, name="ll"):
+    """The Langley lander (a one-man open lander, the size of a small car): a round deck on four spherical tanks, the seat and
+    its console on top, the engine under it, four legs folded up *(from the art; no drawings)*."""
+    metal = common.material(f"{name}-metal", (0.72, 0.72, 0.7), roughness=0.4, metallic=0.6)
+    gold = common.material(f"{name}-gold", (0.72, 0.5, 0.2), roughness=0.4, metallic=1.0)
+    dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.5)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    common.mesh_object(f"{name}-deck", common.lathe([(0.0, 0.5), (1.0, 0.5), (1.0, 0.6), (0.0, 0.6)], 6), col, gold, root)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=20, v_segments=10, radius=0.3)
+        common.mesh_object(f"{name}-tank{k}", b, col, metal, root, smooth_angle=60).location = (0.6 * math.cos(a), 0.6 * math.sin(a), 0.25)
+        leg = bmesh.new()
+        common.beam((0.95 * math.cos(a), 0.95 * math.sin(a), 0.5), (1.1 * math.cos(a), 1.1 * math.sin(a), 1.4), 0.04, leg)
+        common.mesh_object(f"{name}-leg{k}", leg, col, metal, root)
+    common.mesh_object(f"{name}-seat", common.box((0.5, 0.5, 0.12), (0.0, 0.0, 0.7)), col, dark, root)
+    common.mesh_object(f"{name}-back", common.box((0.1, 0.5, 0.6), (-0.25, 0.0, 1.0)), col, dark, root)
+    common.mesh_object(f"{name}-console", common.box((0.12, 0.4, 0.35), (0.45, 0.0, 0.85)), col, metal, root)
+    e = common.mesh_object(f"{name}-engine", r7._chamber(0.22, 0.5), col, nozzle, root, smooth_angle=50)
+    e.location = (0, 0, 0.1)
+    return root
+
+
+def eor(col, parent=None, name="eor", lander=True):
+    """Gemini EOR's stack (the user's art): Gemini (its capsule and retro section) on a white service module, the lander's open
+    bay behind it, a flared skirt with the engine aft. `eor-trunk` is everything but Gemini (its way home lets it go)."""
+    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    dark = common.material(f"{name}-dark", (0.1, 0.1, 0.11), roughness=0.5)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    trunk = common.empty(f"{name}-trunk", col, root)
+    common.mesh_object(f"{name}-skirt", common.lathe([(2.3, EOR_SKIRT[0]), (1.5, EOR_SKIRT[1])], 64), col, white, trunk, smooth_angle=30)
+    for k in range(8):                                    # its dark panels
+        a = 2 * math.pi * k / 8
+        p = common.mesh_object(f"{name}-panel{k}", common.box((0.04, 0.7, 2.0), (0, 0, 0)), col, dark, trunk)
+        p.matrix_basis = (Matrix.Translation((1.95 * math.cos(a), 1.95 * math.sin(a), 1.1)) @ Matrix.Rotation(a, 4, "Z")
+                          @ Matrix.Rotation(-math.atan2(0.8, 2.2), 4, "Y"))
+    e = common.mesh_object(f"{name}-engine", r7._chamber(0.5, 1.1), col, nozzle, trunk, smooth_angle=50)
+    e.location = (0, 0, EOR_SKIRT[0] + 0.3)
+    bay = bmesh.new()
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + math.pi / 8
+        common.beam((1.5 * math.cos(a), 1.5 * math.sin(a), EOR_BAY[0]), (1.5 * math.cos(a), 1.5 * math.sin(a), EOR_BAY[1]), 0.05, bay)
+    common.mesh_object(f"{name}-bay", bay, col, dark, trunk)
+    common.mesh_object(f"{name}-bay-floor", common.lathe([(0.0, EOR_BAY[0]), (1.5, EOR_BAY[0]), (1.5, EOR_BAY[0] + 0.08), (0.0, EOR_BAY[0] + 0.08)], 48),
+                       col, dark, trunk)
+    common.mesh_object(f"{name}-sm", common.lathe([(0.0, EOR_SM[0]), (1.5, EOR_SM[0]), (1.5, EOR_SM[1]), (0.0, EOR_SM[1])], 64), col, white, trunk,
+                       smooth_angle=30)
+    g = gemini.build(col, root)
+    g.location = (0, 0, EOR_SM[1] - gemini.EQUIP[1])
+    for o in [bpy.data.objects["gm-equipment"]] + list(bpy.data.objects["gm-equipment"].children_recursive):
+        o.hide_render = True
+    if lander:
+        langley(col, root).location = (0, 0, EOR_BAY[0] + 0.1)
+    return root
+
+
 def stack(top, col, parent=None):
     """The stack in orbit (or on the rocket), its root at its tail."""
     if top in ("gemini-transtage", "transtage"):
@@ -104,6 +165,10 @@ def stack(top, col, parent=None):
         root = common.empty("stack", col, parent)
         lpm(col, root)
         gemini.build(col, root).location = (0, 0, LPM_H)
+        return root
+    if top == "eor":
+        root = common.empty("stack", col, parent)
+        eor(col, root)
         return root
     root = common.empty("stack", col, parent)
     direct(col, root)

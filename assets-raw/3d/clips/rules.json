@@ -437,6 +437,22 @@
     "lk-700"
    ],
    "clip": "soyuz-l1-ascent"
+  },
+  {
+   "step": "descent",
+   "programs": [
+    "gemini-eor",
+    "gemini-eor-earth-orbit"
+   ],
+   "clip": "gemini-descent-and-splashdown"
+  },
+  {
+   "step": "splashdown-and-recovery",
+   "programs": [
+    "gemini-eor",
+    "gemini-eor-earth-orbit"
+   ],
+   "clip": "gemini-recovery"
   }
  ],
  "vehicles": []
