@@ -203,10 +203,12 @@ def build_flag(variant, n):
         if variant == "failure" and t > 3.0:
             tilt = math.radians(85) * smooth((t - 3.0) / 0.5)
         carried = at + Vector((0.5, 0, 0.3))
+        if suit:                                          # (upright in its right hand, gripped 0.7 m up: the carrying walk's)
+            carried = at + Vector((0, 0, 0.85)) + Matrix.Rotation(face, 3, "Z") @ Vector((0.16, -0.22, 0.19 - 0.7))
         base = carried.lerp(plant, smooth((t - 1.4) / 0.3))
         keyed(flag, f, Matrix.Translation(base + Vector((0, 0, -sink))) @ Matrix.Rotation(tilt, 4, "X"))
     if suit:                                              # walk up, push the flag in, stand; the glitch: push it in again
-        astronaut.walk("eva", 0, int(1.6 * FPS), walked)
+        astronaut.walk("eva", 0, int(1.6 * FPS), walked, action="walk_carry_loop_fit")
         astronaut.play("eva", "interact_fit", int(1.45 * FPS), int(2.6 * FPS))
         if variant == "glitch":
             astronaut.play("eva", "interact_fit", int(2.75 * FPS), int(3.7 * FPS))

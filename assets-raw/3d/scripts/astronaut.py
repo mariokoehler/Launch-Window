@@ -246,13 +246,14 @@ def play(name, action, start, end, blend=6, speed=1.0, part=None):
     return s
 
 
-def walk(name, start, end, distances, blend=4):
+def walk(name, start, end, distances, blend=4, action="walk_loop_fit"):
     """The walk cycle from frame `start` to `end`, its phase set each frame by the distance walked so far (`distances[f]`,
-    metres, for f in start..end): a step per ~0.59 m at 1.8 m tall, whatever the pace."""
+    metres, for f in start..end): a step per ~0.59 m at 1.8 m tall, whatever the pace. `action`: "walk_carry_loop_fit" walks
+    with both hands in front (carrying), the same stride."""
     rig = bpy.data.objects.get(f"{name}-suit-rig")
     if rig is None:
         return None
-    s = play(name, "walk_loop_fit", start, end, blend=blend)
+    s = play(name, action, start, end, blend=blend)
     span = s.action_frame_end - s.action_frame_start
     per_m = span / (STRIDE * rig.matrix_basis.to_scale().x)
     s.use_animated_time = True
