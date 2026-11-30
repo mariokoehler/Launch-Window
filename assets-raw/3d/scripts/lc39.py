@@ -17,7 +17,7 @@ DECK = PED + 7.6
 TOWER_AT = (0.0, 18.0)          # the tower's centre, beside the rocket at the origin
 TOWER_W, TOWER_H = 12.0, 116.0
 ARMS = (19.0, 30.0, 45.0, 60.0, 68.0, 78.0, 86.0, 93.0, 100.0)   # the swing arms' heights above the deck *(spaced by eye)*
-COLLIDERS = ("lc39-hardstand", "lc39-platform")
+COLLIDERS = ("lc39-ground", "lc39-hardstand", "lc39-platform")
 
 
 def build(col, name="lc39"):
@@ -26,6 +26,27 @@ def build(col, name="lc39"):
     red = common.material(f"{name}-red", (0.62, 0.16, 0.1), roughness=0.6)
     dark = common.material(f"{name}-dark", (0.12, 0.12, 0.12), roughness=0.8)
     root = common.empty(name, col)
+    import random
+    import lc37
+    lm = lc37._materials()                               # the Cape's ground and scrub, as LC-37's
+    ground = bmesh.new()
+    bmesh.ops.create_grid(ground, x_segments=1, y_segments=1, size=4000)
+    common.mesh_object(f"{name}-ground", ground, col, lm["ground"], root).location.z = -0.03
+    rnd = random.Random(39)
+    scrub = bmesh.new()
+    for ring, count, (w0, w1), (h0, h1) in (((420, 1500), 800, (12, 34), (4, 11)), ((130, 400), 500, (1.5, 5), (0.6, 1.8))):
+        for _ in range(count):
+            a = rnd.uniform(0, 2 * math.pi)
+            dist = rnd.uniform(*ring)
+            b = bmesh.new()
+            bmesh.ops.create_icosphere(b, subdivisions=1, radius=0.5)
+            w, h = rnd.uniform(w0, w1), rnd.uniform(h0, h1)
+            for v in b.verts:
+                v.co.x = v.co.x * w + dist * math.cos(a)
+                v.co.y = v.co.y * w + dist * math.sin(a)
+                v.co.z = (v.co.z + 0.2) * h
+            scrub.from_mesh(lc37._m(b))
+    common.mesh_object(f"{name}-scrub", scrub, col, common.material("lc39-bush", (0.06, 0.08, 0.04), roughness=0.9), root, smooth_angle=60)
     g = bmesh.new()
     bmesh.ops.create_grid(g, x_segments=1, y_segments=1, size=110.0)
     common.mesh_object(f"{name}-hardstand", g, col, concrete, root)

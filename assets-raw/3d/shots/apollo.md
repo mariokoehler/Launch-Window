@@ -13,5 +13,7 @@ service module", "Apollo Lunar Module" and "Mobile launcher platform", NASA SP-4
   launch umbilical tower 116 m above the deck with a hammerhead crane and nine swing arms *(their heights by eye)*, the
   hold-down arms.
 
-**Built:** the hardware only. Next: the pad clips (`apollo-launch-preparations`, `-countdown`, `-launch`), the ascent with
-the staging and the tower jettison, then the stack in Earth orbit and on.
+**Built:** the hardware; the pad clips (`apollo_pad.py`, `ap_*.py`): Pegasus's at LC-37 with the Saturn V and LC-39 in their
+place, the cameras drawn back twice as far, the tower's five highest swing arms swinging, the Cape's ground and scrub round the
+pad. *(No frost is drawn on the Saturn V yet, and its vents and skin vapour sit where the Saturn I's were: both to do.)*
+Next: the ascent with the staging and the tower jettison, then the stack in Earth orbit and on.
