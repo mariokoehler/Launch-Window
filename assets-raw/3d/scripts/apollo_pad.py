@@ -1,7 +1,7 @@
 """Apollo's pad clips at LC-39 (`apollo-launch-preparations`, `-countdown`, `-launch`): pegasus_pad.py's (the Saturn I at LC-37) with
 the Saturn V (saturn5.py) and LC-39's mobile launcher (lc39.py) in their place through stand-ins that answer to the same names,
 the cameras drawn back for a rocket twice as tall (shots/apollo.md). No frost is drawn on the Saturn V yet *(it frosted
-heavily)*; the swing arms are the tower's five highest.
+heavily)*; the swing arms are the tower's five highest; the vents and the skin's vapour at the Saturn V's radii.
 
     blender -b --python assets-raw/3d/scripts/ap_<prep|countdown|launch>.py -- <variant> [first last] [--still t] | --sidecars
 """
@@ -77,8 +77,37 @@ def _scaled(shot):
 pp.WIDE = _scaled(pp.WIDE)
 pp.PREP_PATH = [_scaled(s) for s in pp.PREP_PATH]
 pp.LEAK_AT = Vector((-11.0, -1.0, lc39.DECK + 20.0))     # an S-IC arm's fitting *(placed by eye)*
-pp.ARMS_SHOT = tuple(_scaled(s) for s in pp.ARMS_SHOT)
-pp.VENT_SHOT = tuple(_scaled(s) for s in pp.VENT_SHOT)
+Z_ARMS = lc39.DECK + sum(lc39.ARMS[4:]) / 5               # the five highest swing arms (lc39.ARMS[4:]), and the S-IVB's vents
+Z_VENT = lc39.DECK + saturn5.S4[1] - 1.5
+pp.ARMS_SHOT = ((Vector((22.0, -46.0, Z_ARMS - 4.0)), Vector((-8.0, 0.0, Z_ARMS)), 30.0),
+                (Vector((23.0, -47.0, Z_ARMS - 3.5)), Vector((-8.0, 0.0, Z_ARMS + 0.5)), 32.0))
+pp.VENT_SHOT = ((Vector((26.0, -36.0, Z_VENT + 3.0)), Vector((2.0, -2.0, Z_VENT)), 40.0),
+                (Vector((26.5, -36.6, Z_VENT + 3.4)), Vector((2.0, -2.0, Z_VENT + 0.2)), 42.0))
+
+
+def _vent_points(rest):
+    """The S-IVB's vents near its top, two on the S-IC's oxygen tank (sat1_fx's, at the Saturn V's radii)."""
+    import math
+    pts = []
+    for a, r, z, size in ((math.radians(-60), 3.4, saturn5.S4[1] - 1.5, 1.6), (math.radians(120), 3.4, saturn5.S4[1] - 1.5, 1.6),
+                          (math.radians(-100), 5.15, 30.0, 1.2), (math.radians(10), 5.15, 30.0, 1.2)):
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        pts.append((rest @ Vector((r * math.cos(a), r * math.sin(a), z)), (rest.to_3x3() @ out).normalized(), size))
+    return pts
+
+
+sat1_fx.vent_points = _vent_points
+_skin = sat1_fx.skin_vapour
+
+
+def _skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="sat1-skin"):
+    """sat1_fx's skin vapour off the S-IVB (6.6 m across, not the S-IV's 5.5): its emitter scaled out."""
+    from mathutils import Matrix
+    return _skin(rest @ Matrix.Scale(3.35 / 2.78, 4, Vector((1, 0, 0))) @ Matrix.Scale(3.35 / 2.78, 4, Vector((0, 1, 0))),
+                 col, mat, n, level, toward, fps, seed, name)
+
+
+sat1_fx.skin_vapour = _skin_vapour
 pp.WIDE_SHOT = (pp.WIDE, pp.WIDE)
 
 

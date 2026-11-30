@@ -169,7 +169,7 @@ def build_high(variant, n):
         if variant == "glitch" and t > IGNITE:
             w = t - IGNITE
             wob = math.radians(3.5) * math.sin(2 * math.pi * 1.1 * w) * (min(1.0, w / 0.3) if t < IGNITE + LATE else math.exp(-(t - IGNITE - LATE) / 0.8))
-            m4 = Matrix.Translation((0, 0, 30.0)) @ Matrix.Rotation(wob, 4, "X") @ Matrix.Translation((0, 0, -30.0))
+            m4 = Matrix.Translation((0, 0, MID)) @ Matrix.Rotation(wob, 4, "X") @ Matrix.Translation((0, 0, -MID))
         if variant != "failure" and t > IGNITE:
             m4 = Matrix.Translation((0, 0, 0.5 * 3.0 * (t - IGNITE) ** 2)) @ m4
         s4.matrix_basis = m4

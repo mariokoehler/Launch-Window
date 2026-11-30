@@ -14,7 +14,7 @@ import common
 
 PED = 7.0
 DECK = PED + 7.6
-TOWER_AT = (0.0, 18.0)          # the tower's centre, beside the rocket at the origin
+TOWER_AT = (-18.0, 0.0)         # the tower's centre, beside the rocket at the origin (on -X: the cameras' far left)
 TOWER_W, TOWER_H = 12.0, 116.0
 ARMS = (19.0, 30.0, 45.0, 60.0, 68.0, 78.0, 86.0, 93.0, 100.0)   # the swing arms' heights above the deck *(spaced by eye)*
 COLLIDERS = ("lc39-ground", "lc39-hardstand", "lc39-platform")
@@ -78,17 +78,17 @@ def build(col, name="lc39"):
     common.mesh_object(f"{name}-tower", t, col, red, root)
     crane = bmesh.new()
     common.beam((tx, ty, DECK + TOWER_H), (tx, ty, DECK + TOWER_H + 6.0), 0.5, crane)
-    common.beam((tx, ty - 14.0, DECK + TOWER_H + 6.0), (tx, ty + 10.0, DECK + TOWER_H + 6.0), 0.45, crane)
+    common.beam((tx + 14.0, ty, DECK + TOWER_H + 6.0), (tx - 10.0, ty, DECK + TOWER_H + 6.0), 0.45, crane)
     common.mesh_object(f"{name}-crane", crane, col, red, root)
-    for k, za in enumerate(ARMS):                        # the swing arms, from the tower's face to the rocket
-        arm = common.empty(f"{name}-arm{k}", col, root, (tx, ty - h, DECK + za))
+    for k, za in enumerate(ARMS):                        # the swing arms, from the tower's face (+X) to the rocket
+        arm = common.empty(f"{name}-arm{k}", col, root, (tx + h, ty, DECK + za))
         a = bmesh.new()
-        length = ty - h - (5.5 if za < 66 else 3.6 if za < 85 else 2.2)
+        length = -(tx + h) - (5.5 if za < 66 else 3.6 if za < 85 else 2.2)
         for dz in (0.0, 2.2):
-            for dx in (-1.0, 1.0):
-                common.beam((dx, 0, dz), (dx, -length, dz), 0.12, a)
+            for dy in (-1.0, 1.0):
+                common.beam((0, dy, dz), (length, dy, dz), 0.12, a)
         for i in range(int(length // 2) + 1):
-            common.beam((-1.0, -2.0 * i, 0.0), (1.0, -2.0 * i, 2.2), 0.06, a)
+            common.beam((2.0 * i, -1.0, 0.0), (2.0 * i, 1.0, 2.2), 0.06, a)
         common.mesh_object(f"{name}-arm{k}-truss", a, col, red, arm)
     for k in range(4):                                   # the hold-down arms round the S-IC's base
         an = math.pi / 4 + k * math.pi / 2
