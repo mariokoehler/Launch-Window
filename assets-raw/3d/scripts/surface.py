@@ -234,3 +234,47 @@ def bevel(obj, width=0.015, segments=2):
     mod.angle_limit = math.radians(30)
     mod.harden_normals = False
     return obj
+
+
+def corrugated(name, color, ribs=0.06, radius=1.0, roughness=0.4, metallic=0.3, depth=0.5):
+    """Corrugated sheet (Gemini's shingles, its adapter's ribbed skin): ribs `ribs` metres apart running along the hull (a wave
+    round it), a little uneven in colour and shine."""
+    m, nt, b = _nodes(name, color, roughness, metallic)
+    vec = around(nt, radius)
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "X"
+    wave.inputs["Scale"].default_value = 1.0 / ribs / 6.2832 * 6.2832
+    wave.inputs["Distortion"].default_value = 0.0
+    sc = nt.nodes.new("ShaderNodeVectorMath")
+    sc.operation = "SCALE"
+    sc.inputs["Scale"].default_value = 1.0 / ribs * 0.159
+    nt.links.new(vec, sc.inputs[0])
+    nt.links.new(sc.outputs[0], wave.inputs["Vector"])
+    wave.inputs["Scale"].default_value = 1.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = depth
+    bump.inputs["Distance"].default_value = 0.01
+    side = nt.nodes.new("ShaderNodeSeparateXYZ")          # ribs only on the sides: a flat end (normal along the axis) stays plain
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Normal"], side.inputs[0])
+    az = nt.nodes.new("ShaderNodeMath")
+    az.operation = "ABSOLUTE"
+    nt.links.new(side.outputs["Z"], az.inputs[0])
+    fade = nt.nodes.new("ShaderNodeMapRange")
+    fade.inputs["From Min"].default_value = 0.6
+    fade.inputs["From Max"].default_value = 0.9
+    fade.inputs["To Min"].default_value = 1.0
+    fade.inputs["To Max"].default_value = 0.0
+    nt.links.new(az.outputs[0], fade.inputs["Value"])
+    rib = nt.nodes.new("ShaderNodeMath")
+    rib.operation = "MULTIPLY"
+    nt.links.new(wave.outputs["Fac"], rib.inputs[0])
+    nt.links.new(fade.outputs["Result"], rib.inputs[1])
+    nt.links.new(rib.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    mott = _noise(nt, vec, 3.0)
+    nt.links.new(_mix_color(nt, mott.outputs["Fac"], tuple(c * 0.85 for c in color), tuple(min(1.0, c * 1.1) for c in color)),
+                 b.inputs["Base Color"])
+    rn = _noise(nt, vec, 7.0)
+    nt.links.new(_ramp_value(nt, rn.outputs["Fac"], roughness - 0.08, roughness + 0.12), b.inputs["Roughness"])
+    return m

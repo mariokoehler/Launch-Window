@@ -23,11 +23,21 @@ CAP_H = 3.4                  # the re-entry module to the nose's end
 
 
 def build(col, parent=None, name="gm"):
-    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
-    dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45, metallic=0.4)
+    import os
+    if os.environ.get("LW_GEMINI_SIMPLE"):
+        white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+        dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45, metallic=0.4)
+        silver = common.material(f"{name}-silver", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
+        nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+        glass = silver
+    else:                                                # (2026-11-30) the adapter's ribbed white skin, the capsule's dark
+        import surface                                   # corrugated shingles, glass windows, bare-metal fittings
+        white = surface.corrugated(f"{name}-white", (0.86, 0.86, 0.84), ribs=0.09, radius=1.4, roughness=0.45, metallic=0.0, depth=0.35)
+        dark = surface.corrugated(f"{name}-dark", (0.09, 0.09, 0.1), ribs=0.05, radius=0.9, roughness=0.35, metallic=0.55, depth=0.6)
+        silver = surface.metal(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.25)
+        nozzle = surface.metal(f"{name}-nozzle", (0.1, 0.08, 0.07), roughness=0.32)
+        glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
     shield = common.material(f"{name}-shield", (0.42, 0.33, 0.22), roughness=0.6)
-    silver = common.material(f"{name}-silver", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
-    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
     root = common.empty(name, col, parent)
     eq = common.empty(f"{name}-equipment", col, root)
     common.mesh_object(f"{name}-equipment-shell", common.lathe([(0.0, EQUIP[0]), (1.525, EQUIP[0]), (1.25, EQUIP[1]), (0.0, EQUIP[1])], 64),
@@ -45,7 +55,7 @@ def build(col, parent=None, name="gm"):
     common.mesh_object(f"{name}-cabin", common.lathe([(1.13, 0.02), (0.55, 1.7), (0.0, 1.7)], 64), col, dark, cap, smooth_angle=20)
     common.mesh_object(f"{name}-nose", common.lathe([(0.5, 1.7), (0.45, 3.2), (0.38, 3.4), (0.0, 3.4)], 48), col, dark, cap, smooth_angle=20)
     for k, y in enumerate((-0.3, 0.3)):                    # the two hatches' windows
-        w = common.mesh_object(f"{name}-window{k}", common.box((0.06, 0.22, 0.3), (0.0, 0.0, 0.0)), col, silver, cap)
+        w = common.mesh_object(f"{name}-window{k}", common.box((0.06, 0.22, 0.3), (0.0, 0.0, 0.0)), col, glass, cap)
         w.location = (0.75, y, 1.1)
         w.rotation_euler = (0, math.radians(-19), 0)
     for k, y in enumerate((-0.32, 0.32)):                 # the two hatches over the seats, hinged at their outer edge
@@ -71,9 +81,12 @@ def capsule_only(col, name="gm"):
 def agena_target(col, parent=None, name="tv"):
     """The Agena target vehicle (the Agena D, 1.52 m across, about 7 m, with the target docking adapter: a cone with its
     latches, a ring of lights *(check)*), its root at its engine's end, +Z to the docking cone."""
-    white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    import os
+    import surface
+    detail = not os.environ.get("LW_GEMINI_SIMPLE")
+    white = surface.paint(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(0.8, 1.2), radius=0.76) if detail else         common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.45)
-    silver = common.material(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.3, metallic=1.0)
+    silver = surface.metal(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.25) if detail else         common.material(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.3, metallic=1.0)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
     root = common.empty(name, col, parent)
     common.mesh_object(f"{name}-body", common.lathe([(0.0, 0.6), (0.76, 0.6), (0.76, 6.2), (0.0, 6.2)], 48), col, white, root, smooth_angle=30)
