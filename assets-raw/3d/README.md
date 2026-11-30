@@ -248,6 +248,13 @@ flown shows the simplest, cheapest rocket that can do it (a Redstone for a subor
 Atlas). The replay will sometimes show another rocket than the player's: accepted.
 - The change from a 3D clip to the next step's drawn clip is jarring until the whole mission is 3D.
 
+## Models kept outside the repository
+
+Large or generated models live beside the renders, under `O:/Video/LaunchWindow/replay-3d/models/`, never in git:
+
+- `gemini-suit/`: a Gemini-era spacesuit, the user's own generation (2026-11-30): TRELLIS.2 (MIT; its NVIDIA rasterizer dependencies research and non-commercial use) for the coarse mesh, Hi3D v1.0 (Hi3D Open License 1.0: outputs free to use and distribute) to refine it, rigged with Action Forge (a 71-bone Unreal-mannequin skeleton with fingers). Files: `Gemini_Space_Suit_A-Pose.glb` (unrigged), `..._Rigged.glb`, `..._Rigged_Animated.glb` (5 animations) and `..._Rigged_18_Animations.glb` (the one to use: walk, walk_carry, fixing_kneeling, interact, treechopping, jump_start / jump_loop / jump_land, death01, hit_knockback, laytoidle, sitting_enter / idle / exit, driving_loop, swim_idle_loop, idle_loop, consume). About 1 unit tall (scale it to 1.85 m); 700,000 faces; a stray helper `Icosphere` in the rigged files to delete on import.
+- `nasa-apollo-soyuz/`: NASA's Apollo-Soyuz model, reference only.
+
 ## Sources
 
 The wear maps (`textures/fetch_wear.py`): created using Scratches003, SurfaceImperfections013, SurfaceImperfections015 and Smear004 from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License.
