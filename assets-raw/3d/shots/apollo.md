@@ -1,0 +1,17 @@
+# Apollo (#131 on)
+
+**The hardware** (scripts `saturn5.py`, `lc39.py`; checked 2026-11-30 against Wikipedia's "Saturn V", "Apollo command and
+service module", "Apollo Lunar Module" and "Mobile launcher platform", NASA SP-4029's key facts and SP-4204 appendix B):
+- the Saturn V: the S-IC 42 m tall, 10 m across, five F-1s, four fins (its black roll pattern low, at the intertank and at
+  the top); the S-II 24.8 m, five J-2s; the S-IVB 17.8 m and 6.6 m across with its conical interstage and auxiliary
+  propulsion modules; the instrument unit 0.9 m; the spacecraft-LM adapter 8.5 m tapering to 3.9 m, in four panels; the
+  service module 3.9 m across (its engine bell inside the adapter), the command module a cone 3.2 m tall, the escape tower
+  about 10 m; about 111 m in all *(the stages' exact splits between sources differ by a metre; the paint simplified)*;
+- the lunar module, about 7 m tall on its legs: the descent stage a gold octagon with four legs and footpads (folded in the
+  adapter), the ascent stage grey and black with its tunnel on top *(drawn simply)*;
+- LC-39's mobile launcher: the platform on six 7 m pedestals (its 49 by 41 by 7.6 m plan from memory *(check)*), the red
+  launch umbilical tower 116 m above the deck with a hammerhead crane and nine swing arms *(their heights by eye)*, the
+  hold-down arms.
+
+**Built:** the hardware only. Next: the pad clips (`apollo-launch-preparations`, `-countdown`, `-launch`), the ascent with
+the staging and the tower jettison, then the stack in Earth orbit and on.
