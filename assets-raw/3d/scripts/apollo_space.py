@@ -250,6 +250,77 @@ def build_deploy_csm(variant, n):
     gs.pair_camera(Vector((26.0, -48.0, 11.0)), Vector((26.0, 0, 0.0)), n)
 
 
+def _lm_payload(variant):
+    """Apollo 5's: no CSM, a nose cap on the adapter, the LM inside."""
+    csm_o = bpy.data.objects["sat5-csm"]
+    for o in [csm_o] + list(csm_o.children_recursive):
+        o.hide_render = True
+    white = common.material("ap5-cap", (0.84, 0.84, 0.82), roughness=0.5)
+    top = saturn5.SLA[1] - STACK_AT
+    cap = common.mesh_object("ap5-nosecap", common.lathe([(0.0, top), (saturn5.RSM, top), (1.3, top + 1.2), (0.5, top + 2.2), (0.0, top + 2.4)],
+                                                         64), common.collection("ap5"), white, bpy.data.objects["apstack"], smooth_angle=30)
+    return cap
+
+
+def build_insertion(variant, n, lm=False):
+    """The S-IVB's burn into orbit with its payload (the CSM; Apollo 5's LM under a nose cap): gemini_space.py's docked-burn
+    story, lit at 1.0 s; glitch: it cuts out early (2.6 s); failure: it sputters, a burst at its engine (3.27 s), and quits."""
+    import gemini_space
+    ms.CRAFT = lambda col, name="apstack": stack(col)
+    cap, ga = lgs.scene(1.6e5)
+    keyed(cap, 0, lgs.SIDE)
+    if lm:
+        _lm_payload(variant)
+    else:
+        for o in [bpy.data.objects["sat5-lm"]] + list(bpy.data.objects["sat5-lm"].children_recursive):
+            o.hide_render = True
+    fl = lgs.burn_flames(common.collection("exhaust"), ["sat5-s4-j2"], size=2.0)
+    pcol = common.collection("puffs")
+    rnd = random.Random(11)
+    end = 4.6 if variant == "success" else (gemini_space.IN_CUT if variant == "glitch" else gemini_space.IN_BANG)
+    for f in range(n + 1):
+        t = f / FPS
+        on = gemini_space.IN_FIRE <= t < end
+        k = min(1.0, (t - gemini_space.IN_FIRE) / 0.12) * (1 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t > 2.5 and on:
+            k *= 0.4 + 0.6 * rnd.random()
+        for e in fl:
+            rs.key_flame(e, f, k, 1.0)
+    if variant == "failure":
+        space_fx.gas(pcol, "bang", Vector((-1.5, 0, 0)), int(round(gemini_space.IN_BANG * FPS)), n, count=10, reach=3.0, size=0.8)
+    gs.pair_camera(Vector((12.0, -48.0, 12.0)), Vector((14.0, 0, 0.0)), n)
+
+
+def build_lm_deploy(variant, n):
+    """Apollo 5's LM leaving the adapter: the nose cap and the panels thrown off (1.0 s, every variant), the LM drawn out on
+    its springs at the fork (1.8 s); glitch: it holds, a second try (2.3) frees it; failure: it holds."""
+    cap, csm_o, csm_at = td_scene(n)
+    for o in [csm_o] + list(csm_o.children_recursive):
+        o.hide_render = True
+    nose = _lm_payload(variant)
+    n0 = nose.matrix_world.copy()
+    nose.parent = None
+    nose.matrix_world = n0
+    open_panels(n, 0.8, 1.8)
+    lm_o = bpy.data.objects["sat5-lm"]
+    bpy.context.view_layer.update()
+    l0 = lm_o.matrix_world.copy()
+    lm_o.parent = None
+    lm_o.matrix_world = l0
+    go = {"success": 1.8, "glitch": 2.3, "failure": None}[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        w = max(0.0, t - 1.0)
+        keyed(nose, f, Matrix.Translation((3.0 * w, 0, 0.6 * w)) @ n0 @ Matrix.Rotation(math.radians(30) * w, 4, "Y"))
+        u = 0.0 if go is None else max(0.0, t - go)
+        keyed(lm_o, f, Matrix.Translation((1.2 * u + 0.2 * u * u, 0, 0)) @ l0)
+    pcol = common.collection("puffs")
+    space_fx.gas(pcol, "sla-pyros", Vector((LM_TOP + 2.0, 0, 0)), int(round(1.0 * FPS)), n, count=10, reach=3.0, size=0.7)
+    if variant == "glitch":
+        space_fx.gas(pcol, "springs2", Vector((LM_TOP - 4.0, 0, 0)), int(round(2.3 * FPS)), n, count=6, reach=1.5, size=0.35)
+    gs.pair_camera(Vector((LM_TOP + 2.0, -36.0, 10.0)), Vector((LM_TOP, 0, 0.0)), n)
+
+
 TP_SEP, TP_TURN = 0.4, (1.0, 3.0)
 
 
@@ -507,14 +578,16 @@ CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-st
             "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery",
             "transposition": "apollo-transposition", "dock_sivb": "apollo-docking-sivb", "extraction": "apollo-extraction",
             "suborbital": "apollo-suborbital-flight", "retrofire": "apollo-retrofire", "trim": "apollo-reentry-trim",
-            "deploy_csm": "apollo-deployment", "csm_orbit": "apollo-earth-orbit", "duration1": "apollo-duration-level-i", "duration2": "apollo-duration-level-ii"}
+            "deploy_csm": "apollo-deployment", "csm_orbit": "apollo-earth-orbit", "insertion": "apollo-insertion",
+            "lm_insertion": "apollo-lm-insertion", "lm_deploy": "apollo-lm-deployment", "duration1": "apollo-duration-level-i", "duration2": "apollo-duration-level-ii"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
          "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery,
          "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction,
          "suborbital": _csm_ms(ms.build_suborbital), "retrofire": _csm_ms(ms.build_retrofire), "trim": _csm_ms(ms.build_trim),
-         "deploy_csm": build_deploy_csm, "csm_orbit": _csm_ms(ms.build_orbit), "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
+         "deploy_csm": build_deploy_csm, "csm_orbit": _csm_ms(ms.build_orbit), "insertion": build_insertion,
+         "lm_insertion": lambda v, n: build_insertion(v, n, lm=True), "lm_deploy": build_lm_deploy, "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
 SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
 

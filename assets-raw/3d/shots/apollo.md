@@ -71,3 +71,7 @@ in front and the service module behind, the camera drawn back for the CSM.
 The spacewalk (#166; `ae_*.py`, lok_eva.py's `LW_EVA_CRAFT=apollo`): the LOK's (out of the hatch on the tether, along the rail,
 the photo) from the command module's side hatch, the rail aft along the service module *(the deep-space spacewalks' route
 to its bay; Apollo 9's was from the LM's porch)*.
+The insertions (#157, #159; `aps_insertion`, `aps_lm_insertion`): the S-IVB's burn into orbit with the CSM, or with Apollo 5's
+LM under a nose cap (gemini_space.py's docked-burn story and timings). Apollo 5's LM deployment (`aps_lm_deploy`): the cap and
+the adapter's panels thrown off (1.0 s), the LM drawn out at the fork (1.8 s); glitch: a second try (2.3 s); failure: it holds
+*(the S-IVB drawn is the Saturn V's)*.
