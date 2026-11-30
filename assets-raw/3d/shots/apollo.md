@@ -38,5 +38,7 @@ turns round (1.0 to 3.0 s; glitch: it overshoots and is brought back; failure: t
 tunnel in the adapter (gemini_space's docking story); draws the LM out (springs at 0.75 s; glitch: it holds, the second pull
 frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (glitch: a trip at 2.6 s, down on a knee and up;
 failure: down, slow to rise, back toward the LM); a rock taken up with the tongs into the bag at the hip (glitch: it slips
-at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. Not yet:
-the rover.
+at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. The rover (`am_rover`): a simple Lunar Roving Vehicle
+(frame, wire wheels under fenders, two seats, the umbrella antenna and the TV camera) *(its track and wheelbase from memory:
+check)* with two crew, dust off its rear wheels, the camera following; glitch: a bump throws it up (2.4 s) and it lands hard
+and drives on; failure: a drive goes (2.4 s), it slews and stops.

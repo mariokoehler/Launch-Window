@@ -165,7 +165,9 @@ def _surface(n):
     import astronaut
     spot = da_moon.site()
     lmr = lm_named(common.collection("gd"))
-    rs.keyed(lmr, 0, Matrix.Translation(spot + Vector((-7.0, 5.0, PAD_BOTTOM))))
+    import lunar_ground
+    lx, ly = spot.x - 7.0, spot.y + 5.0
+    rs.keyed(lmr, 0, Matrix.Translation((lx, ly, lunar_ground.height(lx, ly) + PAD_BOTTOM)))
     return spot, astronaut.build(common.collection("eva"))
 
 
@@ -280,17 +282,147 @@ def build_samples(variant, n):
     rs.blur(0.2)
 
 
+# --- the rover -------------------------------------------------------------------------------------------
+
+LRV_L, LRV_W, WHEEL_R = 3.1, 1.83, 0.41                    # the Lunar Roving Vehicle: 3.1 m long, its wheels 0.82 m across
+WHEELBASE = 2.3                                            # *(the track and wheelbase from memory: check)*
+
+
+def lrv(col, name="lrv"):
+    """The Lunar Roving Vehicle, drawn simply: an open frame, four wire-mesh wheels under fenders, two seats, the high-gain
+    umbrella antenna on its mast at the front and the TV camera. Its root on the ground under its middle, +X forward;
+    `<name>-wheel<k>` spin about their Y."""
+    import bmesh
+    metal = common.material(f"{name}-metal", (0.62, 0.62, 0.6), roughness=0.45, metallic=0.7)
+    mesh = common.material(f"{name}-mesh", (0.3, 0.3, 0.28), roughness=0.6, metallic=0.5)
+    seat = common.material(f"{name}-seat", (0.55, 0.5, 0.42), roughness=0.8)
+    white = common.material(f"{name}-white", (0.85, 0.85, 0.82), roughness=0.5)
+    root = common.empty(name, col)
+    body = common.empty(f"{name}-body", col, root, (0, 0, 0))
+    fb = bmesh.new()
+    z = WHEEL_R + 0.12
+    for y in (-0.55, 0.55):
+        common.beam((-LRV_L / 2, y, z), (LRV_L / 2, y, z), 0.035, fb)
+    for x in (-LRV_L / 2, -0.4, 0.4, LRV_L / 2):
+        common.beam((x, -0.55, z), (x, 0.55, z), 0.03, fb)
+    for x in (-WHEELBASE / 2, WHEELBASE / 2):              # the suspension arms out to the wheels
+        for y in (-1, 1):
+            common.beam((x, 0.5 * y, z), (x, (LRV_W / 2 - 0.12) * y, WHEEL_R), 0.03, fb)
+    common.beam((1.25, -0.2, z), (1.25, -0.2, z + 1.5), 0.02, fb)       # the antenna's mast
+    common.mesh_object(f"{name}-frame", fb, col, metal, body)
+    common.mesh_object(f"{name}-floor", common.box((LRV_L - 0.3, 1.1, 0.04), (0, 0, z + 0.03)), col, mesh, body)
+    for y in (-0.33, 0.33):                                 # the seats, their backs
+        common.mesh_object(f"{name}-seat{y}", common.box((0.5, 0.48, 0.06), (-0.25, y, z + 0.32)), col, seat, body)
+        common.mesh_object(f"{name}-back{y}", common.box((0.06, 0.48, 0.5), (-0.5, y, z + 0.6)), col, seat, body)
+    common.mesh_object(f"{name}-console", common.box((0.15, 0.4, 0.45), (0.35, 0.0, z + 0.4)), col, metal, body)
+    dish = common.mesh_object(f"{name}-dish", common.lathe([(0.0, 0.0), (0.45, 0.12), (0.5, 0.16)], 32), col, white, body,
+                              smooth_angle=40)
+    dish.location = (1.25, -0.2, z + 1.5)
+    dish.rotation_euler = (0, math.radians(-60), 0)
+    common.mesh_object(f"{name}-tv", common.box((0.25, 0.12, 0.12), (1.45, 0.25, z + 0.55)), col, white, body)
+    for k, (x, y) in enumerate(((WHEELBASE / 2, LRV_W / 2), (WHEELBASE / 2, -LRV_W / 2), (-WHEELBASE / 2, LRV_W / 2),
+                                (-WHEELBASE / 2, -LRV_W / 2))):
+        w = common.empty(f"{name}-wheel{k}", col, root, (x, y, WHEEL_R))
+        wb = bmesh.new()
+        bmesh.ops.create_cone(wb, cap_ends=True, segments=32, radius1=WHEEL_R, radius2=WHEEL_R, depth=0.23)
+        wo = common.mesh_object(f"{name}-tyre{k}", wb, col, mesh, w)
+        wo.rotation_euler = (math.radians(90), 0, 0)
+        hb = bmesh.new()
+        for i in range(6):                                  # the spokes' chevrons, to see it turn
+            a = i * math.pi / 3
+            common.beam((0, 0, 0), (0.95 * WHEEL_R * math.cos(a), 0.12 if y > 0 else -0.12, 0.95 * WHEEL_R * math.sin(a)), 0.02, hb)
+        common.mesh_object(f"{name}-hub{k}", hb, col, metal, w)
+        fen = common.mesh_object(f"{name}-fender{k}", common.box((0.9, 0.27, 0.03), (x, y, 2 * WHEEL_R + 0.06)), col, mesh, body)
+    return root
+
+
+RV_BUMP, RV_STALL = 2.4, 2.4                                # glitch: the bump (it flies, lands at 2.8); failure: it slows
+
+
+def build_rover(variant, n):
+    """The rover across the plain, two crew aboard, dust thrown off its wheels. Glitch: a bump throws it up (2.4 s), it lands
+    hard (2.8) and drives on. Failure: a drive goes (2.4): it slews and slows to a stop by 3.4."""
+    import astronaut
+    import puffs
+    import random
+    import lunar_ground
+    spot = da_moon.site()
+    lm_r = lm_named(common.collection("gd"))
+    import lunar_ground
+    lx, ly = spot.x - 14.0, spot.y + 9.0                   # (on the ground where it stands, not at the spot's height)
+    rs.keyed(lm_r, 0, Matrix.Translation((lx, ly, lunar_ground.height(lx, ly) + PAD_BOTTOM)))
+    rov = lrv(common.collection("lrv"))
+    crew = []
+    for k, y in enumerate((-0.33, 0.33)):
+        a = astronaut.build(common.collection(f"crew{k}"), name=f"crew{k}")
+        a.parent = bpy.data.objects["lrv-body"]
+        a.location = (-0.2, y, WHEEL_R + 0.12 + 0.75)
+        a.rotation_euler = (0, math.radians(-15), 0)
+        crew.append(a)
+    pcol = common.collection("puffs")
+    dust = da_moon.dust_mat()
+    rnd = random.Random(17)
+    x, v, spin = -9.0, 2.6, 0.0
+    head = 0.0
+    track = []
+    for f in range(n + 1):
+        t = f / FPS
+        if variant == "failure" and t > RV_STALL:
+            v = max(0.0, v - 2.6 / 1.0 / FPS)
+            head = math.radians(14) * launch_clip.smooth((t - RV_STALL) / 1.0)
+        x += v / FPS
+        spin += v / WHEEL_R / FPS
+        hop, pitch = 0.0, 0.0
+        if variant == "glitch" and RV_BUMP < t < RV_BUMP + 0.6:
+            u = (t - RV_BUMP) / 0.6
+            hop = 0.5 * math.sin(math.pi * u)
+            pitch = math.radians(-10) * math.sin(2 * math.pi * u)
+        gx, gy = spot.x + x, spot.y
+        gz = lunar_ground.height(gx, gy)
+        track.append(Vector((gx, gy, gz)))
+        rs.keyed(rov, f, Matrix.Translation((gx, gy, gz + hop)) @ Matrix.Rotation(head, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y"))
+        for k in range(4):
+            wl = bpy.data.objects[f"lrv-wheel{k}"]
+            wl.rotation_euler = (0, spin, 0)
+            wl.keyframe_insert("rotation_euler", frame=f)
+        for k, a in enumerate(crew):
+            astronaut.pose(f"crew{k}", f, t, "work")
+        if v > 0.5 and hop == 0.0 and f % 2 == 0:            # the rooster tails off the rear wheels
+            for k in (2, 3):
+                bpy.context.scene.frame_set(f)
+                at = (bpy.data.objects[f"lrv-wheel{k}"].matrix_world.translation).copy()
+                d = Vector((-1.0, rnd.uniform(-0.3, 0.3), 0.9)).normalized()
+                puffs.emit(pcol, dust, f"dust-{f}-{k}", f, range(f, n + 1),
+                           lambda age, at=at, d=d: at + d * (2.0 * age) + Vector((0, 0, -0.8 * age * age)),
+                           lambda age: 0.15 + 0.5 * min(age, 1.0), lambda age: max(0.0, 0.45 * (1 - age / 1.0)))
+        if variant == "glitch" and f == int(round((RV_BUMP + 0.6) * FPS)):
+            space_dust = [Vector((spot.x + x, spot.y, gz))]
+            for j in range(8):
+                d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0.4)).normalized()
+                puffs.emit(pcol, dust, f"thud-{j}", f, range(f, n + 1),
+                           lambda age, d=d, c=space_dust[0]: c + d * (2.5 * (1 - math.exp(-age / 0.3))),
+                           lambda age: 0.4 + 0.8 * min(age, 1.0), lambda age: max(0.0, 0.5 * (1 - age / 1.4)))
+    import style_tests
+    cam = style_tests.camera(location=tuple(track[0] + Vector((3.0, -10.0, 2.0))), target=tuple(track[0]), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 2.0e4
+    lag = Vector()                                         # (it follows the rover, smoothed: its bumps stay in the picture)
+    for f in range(n + 1):
+        lag = track[f] if f == 0 else lag.lerp(track[f], 0.12)
+        rs.cam_keys(cam, f, lag + Vector((3.5, -10.0, 2.0)), lag + Vector((0.6, 0.0, 0.9)))
+    rs.blur(0.2)
+
+
 CLIPS_OF = {"tlc": "apollo-tlc", "loi": "apollo-loi", "lorbit": "apollo-lunar-orbit", "descent": "apollo-powered-descent",
             "landing": "apollo-lunar-landing", "flag": "apollo-flag", "liftoff": "apollo-lunar-liftoff", "ascent": "apollo-lunar-ascent",
             "undock": "apollo-undocking-moon", "dock": "apollo-docking-asc-moon", "jettison": "apollo-lem-jettison-moon",
-            "moonwalk": "apollo-moonwalk", "samples": "apollo-samples"}
+            "moonwalk": "apollo-moonwalk", "samples": "apollo-samples", "rover": "apollo-rover-drive"}
 BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=True, cam=1.7),
          "loi": with_alone("csm-lm", lambda v, n: lt.build_moon_burn(v, n, "loi"), folded=True),
          "lorbit": with_alone("csm-lm", lt.build_moon_orbit),
          "descent": lambda v, n: _descent(v, n), "landing": da_moon.build_landing, "flag": da_moon.build_flag,
          "liftoff": da_moon.build_liftoff, "ascent": da_moon.build_ascent,
          "undock": lambda v, n: build_parting(v, n, False), "dock": build_docking, "jettison": lambda v, n: build_parting(v, n, True),
-         "moonwalk": build_moonwalk, "samples": build_samples}
+         "moonwalk": build_moonwalk, "samples": build_samples, "rover": build_rover}
 SIDECAR = {"tlc": zf.coast_sidecar}
 DURATION = {"tlc": zf.CO_D}
 
