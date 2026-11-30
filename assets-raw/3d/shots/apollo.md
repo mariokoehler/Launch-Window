@@ -75,3 +75,5 @@ The insertions (#157, #159; `aps_insertion`, `aps_lm_insertion`): the S-IVB's bu
 LM under a nose cap (gemini_space.py's docked-burn story and timings). Apollo 5's LM deployment (`aps_lm_deploy`): the cap and
 the adapter's panels thrown off (1.0 s), the LM drawn out at the fork (1.8 s); glitch: a second try (2.3 s); failure: it holds
 *(the S-IVB drawn is the Saturn V's)*.
+The spacewalk to the LM (#160; `ae_lm.py`): lk_crew.py's crossing with the docked CSM and LM, from the command module's side
+hatch to the LM's front hatch *(Apollo 9's spacewalk was out of the LM's hatch onto its porch; the game's clip is a crossing)*.

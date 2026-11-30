@@ -78,4 +78,6 @@ The LOK's and the LK-700's injections on the Block D (`bd_lok_tli`, `bd_lk700_tl
 that craft on the stage (`LW_SOYUZ`; the LK-700 through zond5_flight.py's payload hook); the LK-700's deployment for the Moon
 (`bd_lk700_deploy`) is its own deployment's pictures under the "-tl" name. The stacks in parking orbit before the
 injection (`bd_orbit.py`, `bdo_*.py`) are mercury_space.py's orbit with Zond 5's orbit stack (the Block D and the craft).
-Not yet: the N1's injection, the Block D's separation at the Moon.
+The N1 flight's injection (`bd_n1_tli`) is Zond 5's with lk_crew.py's
+docked LOK and LK on the Block D *(the N1's Blok G, which did the injection, not drawn: the Block D stands in)*; the Block D's
+separation at the Moon (`bd_n1_sep`) is soyuz_space.py's Block D deployment with that pair, the Moon below.
