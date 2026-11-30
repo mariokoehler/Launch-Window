@@ -22,6 +22,7 @@ from pathlib import Path
 
 os.environ.setdefault("LW_TITAN_TOP", "da")             # (lunar_trip.py's own default craft, replaced below)
 
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
@@ -168,15 +169,141 @@ def build_reentry_prep(variant, n):
                   jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="apcsm-sm")
 
 
+# --- home: the descent under three mains, the splashdown and the recovery ------------------------------
+
+MAIN_COLLAPSE = 2.9                                       # the glitch: one of the three mains folds up (as on Apollo 15)
+
+
+def _three_mains(variant, n):
+    """soyuz_return's one main made Apollo's cluster of three: the canopy and its lines copied twice, the three splayed 34 deg
+    about the riser's foot. Glitch: the third streams from MAIN_COLLAPSE (the other two bring it down, faster)."""
+    root = bpy.data.objects["main"]
+    kids = list(root.children)
+    col = root.users_collection[0]
+
+    def clone(o, parent):
+        c = o.copy()
+        col.objects.link(c)
+        c.parent = parent
+        for ch in o.children:
+            clone(ch, c)
+        return c
+
+    for k in range(3):
+        piv = common.empty(f"main-pivot{k}", col, root)
+        piv.rotation_euler = (math.radians(34), 0, math.radians(120 * k + 30))
+        if k == 0:
+            for c in kids:
+                c.parent = piv
+            continue
+        for c in kids:
+            clone(c, piv)
+        if k == 2 and variant == "glitch":
+            for f in range(n + 1):
+                u = launch_clip.smooth((f / FPS - MAIN_COLLAPSE) / 0.5)
+                piv.scale = (1 - 0.85 * u, 1 - 0.85 * u, 1 - 0.2 * u)
+                piv.keyframe_insert("scale", frame=f)
+
+
+def build_descent(variant, n, shot):
+    import soyuz_return
+    old_fill = soyuz_return._fill
+    if variant == "glitch":                                # (all three fill; then one folds: _three_mains)
+        soyuz_return._fill = lambda v, t, f: old_fill("success", t, f)
+    try:
+        ms.build_splash(variant, n, shot)
+    finally:
+        soyuz_return._fill = old_fill
+    _three_mains(variant, n)
+
+
+RC_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}
+RC_R = {"success": 1.2, "glitch": 1.8, "failure": 1.8}
+RC_TURN, RC_BAGS = 1.8, 3.2                               # glitch: it rolls apex down (Stable 2), the bags right it
+RC_SINK = 1.8
+
+
+def build_recovery(variant, n):
+    """The command module afloat, a helicopter over it (shared to 0.7 s). Success: it floats upright, the
+    helicopter comes lower. Glitch: it turns over apex down (Stable 2, as several Apollo crews landed), the three uprighting
+    bags fill and right it. Failure: it lists, takes water and settles low, awash."""
+    import gemini_space
+    import recovery
+    import style_tests
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (1.0, 2000.0)
+    col = common.collection("recovery")
+    recovery.ocean(col)
+    style_tests.look_clean()
+    o = bpy.data.objects.get("lox-vent")
+    if o:
+        bpy.data.objects.remove(o, do_unlink=True)
+    ccol = common.collection("cm")
+    cap = common.empty("apcm-float", ccol)
+    rv = common.empty("apcm-rv", ccol, cap)
+    rv.rotation_euler = (math.pi, 0, 0)                   # the shield down (at z = -1.3), the apex up
+    cm_rv(ccol, rv)
+    h = saturn5.CM[1] - saturn5.CM[0]
+    apex = Vector((0, 0, h - 1.3))
+    bag_mat = common.material("apcm-bag", (0.92, 0.9, 0.84), roughness=0.6)
+    bags = []
+    for k in range(3):
+        a = math.radians(120 * k)
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=12, radius=0.75)
+        bg = common.mesh_object(f"apcm-bag{k}", b, ccol, bag_mat, cap, smooth_angle=60)
+        bg.location = apex + Vector((0.55 * math.cos(a), 0.55 * math.sin(a), 0.3))
+        bags.append(bg)
+    heli = gemini_space.helicopter(common.collection("heli"))
+    for f in range(n + 1):
+        t = f / FPS
+        bob = 0.12 * math.sin(2 * math.pi * 0.35 * t)
+        lean = math.radians(12) + math.radians(3) * math.sin(2 * math.pi * 0.3 * t)
+        z = 0.2 + bob
+        roll = 0.0
+        fill = 0.0
+        if variant == "glitch":
+            roll = math.radians(170) * launch_clip.smooth((t - RC_TURN) / 1.0)
+            fill = launch_clip.smooth((t - RC_BAGS) / 0.9)
+            roll -= math.radians(170) * launch_clip.smooth((t - RC_BAGS - 0.6) / 1.6)
+            z -= 0.9 * math.sin(max(roll, 0.0) / 2)
+        if variant == "failure" and t > RC_SINK:
+            w = t - RC_SINK
+            z -= 1.3 * launch_clip.smooth(w / 3.0)
+            lean += math.radians(30) * launch_clip.smooth(w / 2.0)
+        keyed(cap, f, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(lean + roll, 4, "Y"))
+        for bg in bags:
+            bg.scale = (max(fill, 0.02),) * 3
+            bg.keyframe_insert("scale", frame=f)
+            bg.hide_render = fill < 0.03
+            bg.keyframe_insert("hide_render", frame=f)
+        down = 2.5 * launch_clip.smooth((t - RC_R["success"]) / 3.0) if variant == "success" else 0.0
+        hover = Vector((-16.0, 16.0, 10.0 - down + 0.4 * math.sin(2 * math.pi * 0.25 * t)))
+        keyed(heli, f, Matrix.Translation(hover) @ Matrix.Rotation(math.radians(6) * math.sin(2 * math.pi * 0.2 * t), 4, "X"))
+    c0, a0 = Vector((15.0, -19.0, 4.5)), Vector((-1.5, 0.0, 3.2))
+    camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    camo.data.clip_end = 40000
+    for f in range(n + 1):
+        gemini_space.cam_keys(camo, f, c0 + Vector((-0.3, 0.2, 0.0)) * (f / FPS), a0)
+    rs.blur(0.2)
+
+
+def recovery_sidecar(v):
+    cues = [dict(at=RC_R[v] + 0.05, sound={"success": "radio-recovery-good", "glitch": "radio-recovery-list",
+                                            "failure": "radio-capsule-sinking"}[v])]
+    return dict(duration=RC_D[v], revealAt=RC_R[v], cues=cues)
+
+
 CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-stack", "tli": "apollo-tli", "tlc": "apollo-tlc-csm",
             "approach": "apollo-lunar-approach-csm", "flyby": "apollo-lunar-flyby", "tec": "apollo-tec", "loi": "apollo-loi-csm",
-            "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations", "reentry": "apollo-reentry"}
+            "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations", "reentry": "apollo-reentry",
+            "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
-         "prep": build_reentry_prep, "reentry": ms.build_reentry}
-SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
-DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
+         "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery}
+SIDECAR = {"descent": lambda v: __import__("soyuz_return").splash_sidecar(v), "recovery": recovery_sidecar, "tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
+DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D, "recovery": RC_D}
 
 
 def write_sidecars():
@@ -200,6 +327,30 @@ def main(which):
     if which == "reentry":                                # (biosat_return's own timing)
         n = int(round(__import__("biosat_return").RE_DURATION[variant] * FPS))
     sc.frame_start, sc.frame_end = 0, n
+    if which == "descent":                                # (two shots, as Mercury's: high under the chutes, low at the splash)
+        import soyuz_return
+        n = int(round(soyuz_return.SP_D[variant] * FPS))
+        shots = [("high", 0), ("low", int(round(soyuz_return.CUT[variant] * FPS)))]
+
+        def build(shot):
+            sc.frame_start, sc.frame_end = 0, n
+            build_descent(variant, n, shot)
+            sc.frame_start, sc.frame_end = 0, n
+        if "--still" in argv:
+            t = float(argv[argv.index("--still") + 1])
+            build([s for s, f0 in shots if f0 <= int(round(t * FPS))][-1])
+            launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
+            return
+        nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+        first = nums[0] if nums else 0
+        last = nums[1] if len(nums) > 1 else n
+        for i, (shot, f0) in enumerate(shots):
+            f1 = shots[i + 1][1] - 1 if i + 1 < len(shots) else n
+            lo, hi = max(first, f0), min(last, f1)
+            if lo <= hi:
+                build(shot)
+                launch_clip.render_frames(variant, lo, hi, clip=clip)
+        return
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n
     if "--still" in argv:

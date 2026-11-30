@@ -1,0 +1,22 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.6,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "decoupler"
+  },
+  {
+   "at": 2.65,
+   "sound": "radio-main-chute-failed"
+  },
+  {
+   "at": 3.633,
+   "sound": "splash"
+  },
+  {
+   "at": 4.833,
+   "sound": "radio-capsule-sinking"
+  }
+ ]
+}
