@@ -66,8 +66,10 @@ folded inside). Its docking set (`ok_target`, `ok_docking`, `ok_undocking`,
 7K-OKs (the same drawn timings); the nose measured from the model *(the target carries a probe too, not a drogue)*.
 Soyuz 4 and 5's crossing (`ok_cross.py`) is lk_crew.py's
 crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked nose to nose, hatch to hatch on the same side;
-the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. Not yet: its deployment off the Block I, the stand-up
-and the exits (`soyuz-eva-standup`, `-eva-out-standing`, `soyuz-transfer-egress`, `-ingress`: timings of their own).
+the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. The stand-up, the exit onto the hull, the standing
+there and the way in (`oke_standup`, `oke_egress`, `oke_standing`, `oke_ingress`; lok_eva.py's `build_hatch`): at the orbital
+module's side hatch; glitch: the hatch stiff (up late), a foot slipping, the suit snagging at the rim; failure: it can't get
+up, goes back in, or can't get in and waits outside. Not yet: its deployment off the Block I.
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).
 

@@ -142,7 +142,59 @@ def build_rail(variant, n):
     ve.camera_on(mouth, axis, side, n, back=10.0)
 
 
+def build_hatch(variant, n, kind):
+    """The 7K-OK's short hatch clips (`kind`): "standup" (up through the open hatch to the waist, a look round; glitch: the
+    hatch stiff, up late at 1.6 s; failure: it can't get up), "egress" (out of the hatch onto the hull, the line clipped;
+    the same glitch and failure), "standing" (out and standing on the hull by the rail by 1.2 s; glitch: a foot slips, 1.6 s,
+    caught; failure: back in), "ingress" (from the hull in through the other ship's hatch by 2.1 s; glitch: the suit snags at
+    the rim, in at 3.0; failure: it can't get in, waiting outside)."""
+    mouth, axis, side = scene(n)
+    ecol = common.collection("eva")
+    w = astronaut.build(ecol)
+    tt = ve.tether(common.collection("tether"))
+    inside, waist, hull = mouth - axis * 1.0, mouth + axis * 0.35, mouth + axis * 0.9 + side * 0.9
+    for f in range(n + 1):
+        t = f / FPS
+        lean = 0.0
+        if kind in ("standup", "egress"):
+            t0 = 0.3 if variant == "success" else (1.3 if variant == "glitch" else 0.3)
+            u = smooth((t - t0) / 0.7)
+            if variant == "failure":
+                u = 0.35 * smooth((t - 0.3) / 0.6)
+            at = inside.lerp(waist, u)
+            if kind == "egress" and variant != "failure":
+                at = at.lerp(hull, smooth((t - t0 - 0.9) / 1.0))
+        elif kind == "standing":
+            u = smooth((t - 0.2) / 0.9)
+            at = inside.lerp(waist, u).lerp(hull, smooth((t - 0.7) / 0.6))
+            if variant == "glitch" and t > 1.6:
+                lean = math.radians(50) * smooth((t - 1.6) / 0.3) * (1 - smooth((t - 2.2) / 0.6))
+                at = at + axis * 0.5 * smooth((t - 1.6) / 0.3) * (1 - smooth((t - 2.2) / 0.6))
+            if variant == "failure" and t > 1.6:
+                at = at.lerp(inside, smooth((t - 1.6) / 1.4))
+        else:                                                # ingress: from the hull in through the hatch
+            end = {"success": 2.1, "glitch": 3.0, "failure": None}[variant]
+            at = hull.lerp(waist, smooth(t / 1.1))
+            if end is not None:
+                at = at.lerp(inside, smooth((t - (end - 0.9)) / 0.9))
+            if variant == "glitch" and 1.6 < t < 2.3:
+                lean = math.radians(15) * math.sin(math.pi * (t - 1.6) / 0.7)
+            if variant == "failure" and t > 1.6:
+                at = waist.lerp(hull, smooth((t - 1.6) / 1.2))
+        hidden = (at - inside).length < 0.25
+        m3 = Matrix.Rotation(lean, 4, side) @ ve.body_frame(axis, side, 0.0)
+        ve.key_walker(w, f, at, m3, hidden)
+        astronaut.pose("eva", f, t, "climb")
+        ve.key_line(tt, f, mouth, at + axis * 0.3, hidden or kind == "standup")
+    ve.camera_on(mouth, axis, side, n, back=7.0)
+
+
 BUILD = {"out": ve.build_out, "rail": build_rail, "photo": ve.build_film}
+if CRAFT == "ok":                                            # the 7K-OK's (Soyuz 4 and 5's) hatch clips, by their game names
+    CLIPS.update({"standup": "soyuz-eva-standup", "standing": "soyuz-eva-out-standing", "egress": "soyuz-transfer-egress",
+                  "ingress": "soyuz-transfer-ingress"})
+    for _k in ("standup", "standing", "egress", "ingress"):
+        BUILD[_k] = (lambda k: (lambda v, n: build_hatch(v, n, k)))(_k)
 
 
 def write_sidecars():
