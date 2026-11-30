@@ -39,13 +39,15 @@ CG = 17.0
 KIND = os.environ.get("LW_SATURN", "1")   # "1b-tug": the Saturn IB, the S-IVB on it Gemini EOR's tug (its nose a cone over its
 S4_R = 2.745                              # docking ring), no Apollo, no tower *(the tug's nose a guess)*
 J2 = KIND != "1"
-if KIND == "1b-tug":
+if KIND in ("1b-tug", "1b-lm"):
     S4 = (24.5, 42.3)                     # the S-IVB: 6.6 m across, 17.8 m long
     IU = (42.3, 43.2)
     ADAPTER = (43.2, 46.6)
     SM = CM = (46.6, 46.6)
     LES = (46.6, 46.6)
     S4_R = 3.3
+if KIND == "1b-lm":                       # Apollo 5's: the adapter with the LM inside (unseen), a nose cone in the CSM's place
+    ADAPTER = (43.2, 54.4)                # (the adapter 8.5 m, 6.6 to 3.9 m across; the cone about 2.7 m *(a guess)*)
 
 
 def _materials():
@@ -129,9 +131,15 @@ def build(col, name="sat1"):
                        m["black"], stage4, smooth_angle=30)
     iu = common.mesh_object(f"{name}-iu", common.lathe([(0.0, IU[0]), (S4_R, IU[0]), (S4_R, IU[1]), (0.0, IU[1])], 96),
                             col, m["metal"], stage4, smooth_angle=30)
-    adapter = common.mesh_object(f"{name}-adapter", common.lathe([(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]),
-                                                                 (1.96 if not J2 else 0.9, ADAPTER[1]), (0.0, ADAPTER[1])], 96),
-                                 col, m["white"], stage4, smooth_angle=30)
+    prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96 if not J2 else 0.9, ADAPTER[1]), (0.0, ADAPTER[1])]
+    if KIND == "1b-lm":
+        top = ADAPTER[0] + 8.5
+        prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
+    adapter = common.mesh_object(f"{name}-adapter", common.lathe(prof, 96), col, m["white"], stage4, smooth_angle=30)
+    if KIND == "1b-lm":
+        csm = common.empty(f"{name}-csm", col, stage4)
+        common.empty(f"{name}-les", col, csm)
+        return root
     if J2:                                                         # the tug's docking ring under the nose cone, and no Apollo
         common.mesh_object(f"{name}-tug-ring", common.lathe([(0.0, IU[1]), (1.0, IU[1]), (1.0, IU[1] + 0.6), (0.7, IU[1] + 0.6),
                                                              (0.0, IU[1] + 0.3)], 48), col, m["metal"], stage4, smooth_angle=30)

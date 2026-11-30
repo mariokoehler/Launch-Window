@@ -56,5 +56,7 @@ as the target (gemini_space.py's stories) *(Apollo 9's rendezvous; Apollo 7 prac
 The LM's tests (#159, #160; `apollo_lm.py`, `alm_*.py`): lk_space.py's engine test, staging and orbit with the LM in the
 LK's place (the same drawn timings): the descent engine's burn (Apollo 5's and Apollo 9's), the ascent stage lifting off the
 descent stage on its own engine, the ascent engine's burn alone, the LM and its ascent stage in Earth orbit *(Apollo 9's
-descent-engine burns were made docked to the CSM; drawn here alone, as Apollo 5's)*. Not yet: Apollo 5's pad clips, ascent,
-insertion and deployment (the Saturn IB with the LM), the spacewalk to the LM (`apollo-eva-lm`), the high orbit.
+descent-engine burns were made docked to the CSM; drawn here alone, as Apollo 5's)*. Apollo 5's pad clips and ascent (`apm_*.py`) are the
+tug's (pegasus_pad.py's and pegasus_ascent.py's) with saturn1.py's new "1b-lm" kind: the Saturn IB's S-IVB and instrument unit,
+the adapter with the LM inside (unseen) and a nose cone in the CSM's place *(the cone's shape a guess)*. Not yet: its
+insertion and deployment, the spacewalk to the LM (`apollo-eva-lm`), the high orbit.
