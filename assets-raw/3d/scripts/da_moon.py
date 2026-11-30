@@ -43,6 +43,7 @@ import style_tests  # noqa: E402
 FPS = 30
 smooth = launch_clip.smooth
 keyed = rs.keyed
+DESCENT_VIEW = 15.0                                        # the descent's camera distance (a smaller craft sets less)
 FOOT = 1.08                                               # the pads' bottom below the craft's root
 
 
@@ -125,7 +126,7 @@ def build_landing(variant, n):
 def build_descent(variant, n):
     """Engine first over the Moon, braking, pitching upright."""
     lt.ALONE = "da-legs"
-    lg.LENGTH["da-legs"] = 15.0                            # (the camera drawn back: it stands up 8 m tall, and aborts upward)
+    lg.LENGTH["da-legs"] = DESCENT_VIEW                     # (the camera drawn back: it stands up 8 m tall, and aborts upward)
     craft = lt.moon_scene(n)
     gm, asc, land = bpy.data.objects["gm"], bpy.data.objects["gd-ascent"], bpy.data.objects["gd-landing"]
     bpy.context.view_layer.update()

@@ -68,5 +68,8 @@ looks the same from outside. Their sidecars are the crewed ones' copies.
 Its flights to the Moon and home (`lt_eor_*.py`; lunar_trip.py's "eor" top): the injection on the module's own engine
 *(the tug's S-IVB may have done it: check)*, the coasts, the lunar orbit and its burns, the Earth approach letting the module
 go; home without the lander (left in lunar orbit). The uncrewed copies (`-tli-empty`, `-tlc-empty`, `-lunar-approach-empty`,
-`-lunar-flyby-empty`, `-loi-empty`, `-lunar-orbit-empty`) are the same pictures under their names (`geoe_*.py`). Not yet: the
-lander's flights at the Moon (#140, #141) and the modules' separation at the Moon.
+`-lunar-flyby-empty`, `-loi-empty`, `-lunar-orbit-empty`) are the same pictures under their names (`geoe_*.py`). 
+At the Moon (`eor_moon.py`, `eom_*.py`): the crossings, the lander out, its docking and its cast-off in lunar orbit are
+eor_space.py's with the Moon below; the trunk let go on the way home is eor_space.py's with the bay empty; Langley's descent,
+landing, flag, liftoff and ascent are da_moon.py's stories with Langley as the craft. Langley is one stage: it lifts off whole
+and its abort climbs away whole *(as drawn in the user's art: check)*.
