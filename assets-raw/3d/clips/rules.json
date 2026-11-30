@@ -397,6 +397,46 @@
     "soyuz-7k-l3"
    ],
    "clip": "soyuz-l1-ascent"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "lk-700-earth-orbit"
+   ],
+   "after": "ascent",
+   "clip": "lk-700-insertion"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "lk-700-earth-orbit",
+    "lk-700"
+   ],
+   "clip": "soyuz-l1-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "lk-700-earth-orbit",
+    "lk-700"
+   ],
+   "clip": "soyuz-l1-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "lk-700-earth-orbit",
+    "lk-700"
+   ],
+   "clip": "soyuz-l1-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "lk-700-earth-orbit",
+    "lk-700"
+   ],
+   "clip": "soyuz-l1-ascent"
   }
  ],
  "vehicles": []

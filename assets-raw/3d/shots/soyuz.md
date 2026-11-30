@@ -35,3 +35,11 @@ The LK: shots/lk.md.
 8. **The LOK's spacewalk:** voskhod_eva.py's figure from a hatch on the orbital module's side (no lid drawn); along the
    handrail to its end by the probe and back (glitch: the hand slips at 1.9, a puff of its gun brings it back at 2.5;
    failure: the visor fogs at 2.5 and it is hauled in); the photo as Voskhod's filming, its beats after this clip's fork.
+9. **The LK-700** (#107-116; `lk700.py`, `LW_SOYUZ=lk700`, entry scripts `lk7_*.py`; never built, from the user's art and
+   design.md §1.1): the capsule in front (a cone, its heat shield at its base), the return stage, a dark lattice
+   interstage and the landing stage aft with its six legs folded along it, its engine at the root. The Earth-orbit tests
+   are BASPM's invention on the 7K-OK's steps, so: the landing stage is the retro pack (its engine burns the retrofire and
+   it is let go after), the modules' separation parts the capsule from the return stage, and the capsule comes home as
+   the Soyuz's descent module does (biosat_return's re-entry, the descent, the soft landing). Its launch is Zond 5's
+   Proton (the look's rules: the UR-700 was never built), its insertion the LK's (a Block I standing in). Still to do:
+   its spacewalk (#117).

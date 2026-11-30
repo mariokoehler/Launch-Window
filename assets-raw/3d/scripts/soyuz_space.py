@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 KIND = os.environ.setdefault("LW_SOYUZ", "l1")
-os.environ.setdefault("LW_PROTON", "l1")
+os.environ.setdefault("LW_PROTON", "lk700" if KIND == "lk700" else "l1")    # (the LK-700 rides a plain fairing's payload hook)
 
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -37,13 +37,21 @@ import vostok_flight as vf  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
-PREFIX = {"l1": "soyuz-l1", "lok": "soyuz-lok"}.get(KIND, "soyuz")
+PREFIX = {"l1": "soyuz-l1", "lok": "soyuz-lok", "lk700": "lk-700"}.get(KIND, "soyuz")
+SHIP = "lk7" if KIND == "lk700" else "soyuz"              # the craft's root object
 
 
 STAGE = {"sm": True, "om": True}           # what is still on (the LOK's jettisons drop the service module, then the orbital module)
 
 
 def craft(col, name="soyuz"):
+    if KIND == "lk700":
+        import lk700
+        root = lk700.build(col, name="lk7")
+        if not STAGE["sm"]:                               # (the landing stage, its retro pack, gone)
+            for o in [bpy.data.objects["lk7-landing"]] + list(bpy.data.objects["lk7-landing"].children_recursive):
+                o.hide_render = True
+        return root
     root, dm, sm, om = soyuz.build(col, KIND, name=name)
     for part, obj in (("sm", sm), ("om", om)):
         if obj is not None and not STAGE[part]:
@@ -60,10 +68,38 @@ ms.RETRO_SIZE = (0.4, 4.0)
 ms.PACK = "soyuz-sm"
 if KIND == "lok":
     ms.CAM_SCALE = 2.6
+if KIND == "lk700":
+    import lk700
+    ms.CAM_SCALE = 2.8
+    ms.RETROS = ["lk7-engine"]
+    ms.RETRO_SIZE = (0.45, 4.5)
+    ms.PACK = "lk7-landing"
+    ms.JET_AT = Vector((1.5, 0.0, 6.0))
+
+    def _lk7_rv(col, rv):
+        """The capsule for the re-entry: its heat shield 1.3 m out along the rv's +Z."""
+        root = lk700.build(col, rv, name="lk7")
+        for nm in ("lk7-landing", "lk7-return"):
+            for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
+                o.hide_render = True
+        root.location = (0, 0, 1.3 + lk700.CAPSULE_AT)
+        root.rotation_euler = (math.pi, 0, 0)
+        return root
+    ms.RV_CRAFT = _lk7_rv
+    ms.RV_TOP = lk700.CAP_H
+    ms.SHIELD_R = lk700.CAP_R
 
 
 def _sep_ship():
     """The Soyuz along +X for the modules' separation: the descent module in front, the service module behind."""
+    if KIND == "lk700":                                   # the capsule from the return stage (the landing stage long gone)
+        import lk700
+        root = lk700.build(common.collection("vostok"), name="lk7")
+        root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
+        for o in [bpy.data.objects["lk7-landing"]] + list(bpy.data.objects["lk7-landing"].children_recursive):
+            o.hide_render = True
+        bpy.context.view_layer.update()
+        return root, bpy.data.objects["lk7-capsule"], bpy.data.objects["lk7-return"], lk700.CAPSULE_AT
     root, dm, sm, om = soyuz.build(common.collection("vostok"), KIND)
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
@@ -101,7 +137,7 @@ def build_jettison(variant, n):
     """The burn done, the service module (with its engine unit) let go (1.15 s, at the fork); glitch: a second try (2.8); failure:
     it holds."""
     ms.orbit_clip(variant, n, ms.hold(ms.RETRO_M), {}, jettison=lambda v: {"success": 1.15, "glitch": 2.8, "failure": None}[v],
-                  jettison_obj="soyuz-sm")
+                  jettison_obj=ms.PACK)
 
 
 def build_om_sep(variant, n):
@@ -156,6 +192,9 @@ DP_BOLTS, DP_PART, DP_RETRY = 1.0, 1.8, 2.3       # the bolts fire in every vari
 def build_deploy(variant, n):
     """The L1 on its Block D (Zond 5's stack), the bolts at 1.0 s; the Block D falls back."""
     import zond5_flight as zf
+    if KIND == "lk700":
+        import lk700
+        zf.PAYLOAD_BUILD = lambda col, parent: lk700.build(col, parent, name="lk7")
     vf.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     cam = style_tests.camera(location=(4.0, -14.0, 2.0), target=(6.0, 0, 0.4), lens=30)
@@ -165,7 +204,7 @@ def build_deploy(variant, n):
     for o in list(bpy.data.objects):                     # the third stage long gone (hidden: the Block D hangs from it)
         if o.name.startswith("proton-s3") and o.type == "MESH":
             o.hide_render = True
-    ship = bpy.data.objects["soyuz"]
+    ship = bpy.data.objects[SHIP]
     bpy.context.view_layer.update()
     s0 = ship.matrix_world.copy()
     ship.parent = None
@@ -191,23 +230,39 @@ def build_deploy(variant, n):
 
 CLIPS_OF = {"deploy": f"{PREFIX}-blok-d-deployment" if KIND == "lok" else f"{PREFIX}-deployment",
             "deorbit": f"{PREFIX}-deorbit-burn", "jettison": f"{PREFIX}-retrofire-jettison",
-            "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "rendezvous": f"{PREFIX}-rendezvous", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
+            "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "rendezvous": f"{PREFIX}-rendezvous", "duration2": f"{PREFIX}-duration-level-ii",
+            "insertion": f"{PREFIX}-insertion", "reentry": f"{PREFIX}-reentry", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
             "duration": f"{PREFIX}-duration-level-i", "prep": f"{PREFIX}-reentry-preparations", "trim": f"{PREFIX}-reentry-trim",
             "retrofire": f"{PREFIX}-retrofire"}
 BUILD = {"deploy": build_deploy, "deorbit": build_deorbit, "jettison": build_jettison, "omsep": build_om_sep,
-         "joint": ms.build_rendezvous, "rendezvous": build_rendezvous, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
+         "joint": ms.build_rendezvous, "rendezvous": build_rendezvous, "duration2": ms.build_duration, "insertion": lambda v, n: build_insertion(v, n),
+         "reentry": ms.build_reentry, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
          "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire}
 VF = {"separate": f"{PREFIX}-modules-separation", "landing": "soyuz-descent", "soft": "soyuz-landing-and-recovery"}
+if KIND == "lk700":
+    VF = {"separate": "lk-700-modules-separation", "landing": "lk-700-descent-chutes", "soft": "lk-700-landing-and-recovery"}
+
+
+def build_insertion(variant, n):
+    """The rocket's last burn with the craft on it (lk_space.py's, the Block I standing in for the stage)."""
+    import lk_space
+    ms.CRAFT = craft
+    lk_space.STACK_CAM[:] = [Vector((4.0, -30.0, 6.0)), Vector((4.0, 0, 0))]
+    lk_space.build_insertion(variant, n)
+
 
 
 def _vf_names():
     """vostok_flight's clips by the Soyuz's names (its own timings for the separation and descent; the drawn for the landing)."""
     for which, clip in VF.items():
         c, d, side, b = vf.CLIPS_OF[which] if which in vf.CLIPS_OF else vf.CLIPS_OF_ALL[which]
-        vf.CLIPS_OF[which] = (clip, d, side if which != "soft" else (lambda v: rs.drawn("soyuz-landing-and-recovery", v)), b)
+        vf.CLIPS_OF[which] = (clip, d, side if which != "soft" else (lambda v, c=clip: rs.drawn(c, v)), b)
 
 
-ONLY = {"l1": ("deploy", "suborbital", "orbit", "duration", "prep", "trim", "retrofire")}
+ONLY = {"l1": ("deploy", "suborbital", "orbit", "duration", "prep", "trim", "retrofire"),
+        "lok": ("deploy", "suborbital", "orbit", "duration", "prep", "trim", "retrofire", "deorbit", "jettison", "omsep", "joint",
+                "rendezvous"),
+        "lk700": ("deploy", "suborbital", "orbit", "duration", "duration2", "retrofire", "deorbit", "jettison", "insertion", "reentry")}
 
 
 def write_sidecars():
@@ -217,7 +272,8 @@ def write_sidecars():
             continue
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = __import__("biosat_return").reentry_sidecar(v) if which == "reentry" else rs.drawn(clip, v)
+            p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
     _vf_names()
     for which in VF:
@@ -240,6 +296,9 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(rs.D(clip)[variant] * FPS))
+    if which == "reentry":                                # (biosat_return's own timing)
+        import biosat_return
+        n = int(round(biosat_return.RE_DURATION[variant] * FPS))
     sc.frame_start, sc.frame_end = 0, n
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n

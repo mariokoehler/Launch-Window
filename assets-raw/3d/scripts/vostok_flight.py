@@ -41,6 +41,15 @@ AIR_DESCENT = VOSKHOD or bool(SOYUZ)       # the descent ends in the air (the la
 def lander():
     """(body, base, top) for the landing clips: what comes down (its origin), its origin's height above the ground once
     down, and where the chute's lines meet above its origin. The Vostok's sphere, or the Soyuz's descent module."""
+    if SOYUZ == "lk700":                                     # the LK-700's capsule (soyuz_space.py's)
+        import lk700
+        root = lk700.build(common.collection("soyuz"))
+        cap = bpy.data.objects["lk7-capsule"]
+        for nm in ("lk7-landing", "lk7-return"):
+            for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
+                bpy.data.objects.remove(o, do_unlink=True)
+        cap.parent = None
+        return cap, 0.1, lk700.CAP_H
     if SOYUZ:
         import soyuz
         root, dm, sm, om = soyuz.build(common.collection("soyuz"), SOYUZ)
@@ -418,9 +427,12 @@ def build_separate(variant, n, shot):
                 cable.hide_render = True
                 cable.keyframe_insert("hide_render", frame=f)
     space_fx.gas(pcol, "straps", joint + Vector((0, 0, 0)), int(round(MS_SEP * FPS)), n, count=8, reach=1.0, size=0.25)
+    shift = Vector((jx - vostok_ship.MODULE, 0, 0))          # (framed on the joint: a longer craft's is further along)
+    back = 1.0 if jx < 4.0 else 1.7
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, Vector((2.5, -8.0, 1.6)) + Vector((0.15, -0.3, 0.05)) * t, Vector((2.0, 0, 0.3)))
+        cam_keys(cam, f, shift + Vector((0.5, 0, 0)) * (back - 1) + Vector((0.5, -8.0 * back, 1.6 * back)) + Vector((2.0, 0, 0))
+                 + Vector((0.15, -0.3, 0.05)) * t, shift + Vector((2.0, 0, 0.3)))
     blur()
 
 
