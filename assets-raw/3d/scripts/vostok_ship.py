@@ -10,10 +10,14 @@ halves (the modules' separation moves `sphere`); straps are on the module.
 """
 import math
 
+import os
+
 import bmesh
 import bpy
 
 import common
+
+VOSKHOD = os.environ.get("LW_VOSKHOD", "")      # "1": the Voskhod (the backup retro on the sphere's top); "airlock": also Volga
 
 MODULE = 2.25           # the instrument module's length
 WIDEST = (1.21, 1.45)   # its widest radius, and how far up (nearer the sphere)
@@ -78,6 +82,29 @@ def build(col, parent=None, name="vostok"):
     whip = bmesh.new()
     common.beam((0, 0, SPHERE_R), (0, 0, SPHERE_R + 1.4), 0.012, whip)
     common.mesh_object(f"{name}-whip", whip, col, metal, sphere)
+    if VOSKHOD:                                                 # the backup solid retrorocket on the sphere's crown
+        bk = common.empty(f"{name}-backup", col, sphere, (0, 0, SPHERE_R - 0.06))
+        common.mesh_object(f"{name}-backup-body", common.lathe([(0.0, 0.0), (0.38, 0.0), (0.38, 0.7), (0.28, 0.85), (0.0, 0.85)], 32), col,
+                           metal, bk, smooth_angle=30)
+        for k in range(3):
+            a = 2 * math.pi * k / 3
+            o = common.mesh_object(f"{name}-backup-nozzle{k}", common.lathe([(0.0, 0.0), (0.07, 0.0), (0.11, 0.18), (0.0, 0.18)], 16), col,
+                                   nozzle, bk, smooth_angle=50)
+            o.location = (0.18 * math.cos(a), 0.18 * math.sin(a), 0.82)
+    if VOSKHOD == "airlock":                                    # Volga, the inflatable airlock, over the hatch
+        fabric = common.material(f"{name}-fabric", (0.86, 0.85, 0.8), roughness=0.85)
+        al = common.empty(f"{name}-airlock", col, sphere)
+        al.location = n * (SPHERE_R - 0.25)
+        al.rotation_euler = Vector((0, 0, 1)).rotation_difference(n).to_euler()
+        common.mesh_object(f"{name}-airlock-body", common.lathe([(0.0, 0.0), (0.6, 0.0), (0.6, 2.3), (0.0, 2.3)], 48), col, fabric, al,
+                           smooth_angle=30)
+        for z in (0.5, 1.15, 1.8):
+            common.mesh_object(f"{name}-airlock-rib{z}", common.lathe([(0.615, z), (0.615, z + 0.08)], 48), col, metal, al, smooth_angle=30)
+        common.mesh_object(f"{name}-airlock-rim", common.lathe([(0.62, 2.25), (0.62, 2.35), (0.42, 2.35), (0.42, 2.3)], 48), col, dark, al,
+                           smooth_angle=30)
+        lid = common.empty(f"{name}-airlock-lid", col, al, (0.42, 0, 2.35))      # hinged at its edge
+        common.mesh_object(f"{name}-airlock-lid-disc", common.lathe([(0.0, 0.0), (0.42, 0.0), (0.42, 0.04), (0.0, 0.04)], 32), col, dark, lid,
+                           smooth_angle=30).location = (-0.42, 0, 0)
     return root, sphere, module
 
 

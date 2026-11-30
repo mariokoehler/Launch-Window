@@ -54,6 +54,8 @@ def build_shutdown(variant, n):
 
 CLIPS_OF = {"suborbital": "vostok-suborbital-flight", "trim": "vostok-reentry-trim", "shutdown": "vostok-retro-shutdown",
             "duration1": "vostok-duration-level-i", "duration2": "vostok-duration-level-ii", "rendezvous": "vostok-rendezvous"}
+if vostok_ship.VOSKHOD:                     # the Voskhod's (vh_*.py): the same clips by its names, its drawn timings
+    CLIPS_OF = {k: c.replace("vostok-", "voskhod-") for k, c in CLIPS_OF.items() if k != "duration2"}
 BUILD = {"suborbital": ms.build_suborbital, "trim": ms.build_trim, "shutdown": build_shutdown, "duration1": ms.build_duration,
          "duration2": ms.build_duration, "rendezvous": ms.build_rendezvous}
 

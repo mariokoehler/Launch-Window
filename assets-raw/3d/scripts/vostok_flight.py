@@ -8,6 +8,7 @@ earliest reveal. (shots/vostok.md)
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -32,6 +33,7 @@ import vostok_ship  # noqa: E402
 
 FPS = 30
 CLIPS = earth_orbit_clip.CLIPS
+VOSKHOD = bool(vostok_ship.VOSKHOD)        # LW_VOSKHOD (set by vh_*.py): the Voskhod's clips (shots/voskhod.md)
 SUN = Vector((0.35, -0.45, 0.82))
 smooth = launch_clip.smooth
 fresh = biosat_return.fresh
@@ -92,7 +94,7 @@ def build_deploy(variant, n, shot):
     cam = style_tests.camera(location=(3.5, -11.0, 1.4), target=(2.0, 0, 0.6), lens=30)
     globe, air = space(2.3e5, (55.0, 70.0))
     earth_turn(globe, air, n, math.radians(0.065) * 6)
-    root = r7.build(common.collection("r7"), upper="vostok")
+    root = r7.build(common.collection("r7"), upper="voskhod" if VOSKHOD else "vostok")
     keep = bpy.data.objects["r7-blocke"]
     keepers = {keep} | set(keep.children_recursive)
     for o in list(bpy.data.objects):
@@ -445,6 +447,8 @@ LD_R = {"success": 2.4, "glitch": 3.4, "failure": 2.6}
 LD_DROGUE, LD_MAIN, LD_LATE = 0.5, 1.9, 3.0
 LD_CUT = 3.1
 LD_LAND = {"success": 5.6, "glitch": 4.85, "failure": 3.9}
+if VOSKHOD:                                 # its descent ends in the air (the landing is its own clip), but a failed main's
+    LD_LAND = {"success": 7.4, "glitch": 7.0, "failure": 3.9}
 
 
 def _ld_speed(variant, t):
@@ -549,7 +553,7 @@ def build_landing(variant, n, shot):
     for f in range(n + 1):
         t = f / FPS
         bpy.context.view_layer.update()
-        if t < LD_DROGUE:
+        if t < LD_DROGUE or VOSKHOD:                         # (the Voskhod's crew stayed aboard: no hatch blown)
             hm = sphere.matrix_world @ Matrix.Translation(Vector((-0.6, -0.55, 0.58)).normalized() * 1.14) @ \
                 Vector((0, 0, 1)).rotation_difference(Vector((-0.6, -0.55, 0.58)).normalized()).to_matrix().to_4x4()
         else:
@@ -562,7 +566,7 @@ def build_landing(variant, n, shot):
     dust = puffs.material("puff-dust", density=3.0, white=(0.55, 0.48, 0.36), dark=(0.3, 0.26, 0.2))
     fl = int(round(land_t * FPS))
     big = {"success": 1.0, "glitch": 1.4, "failure": 2.2}[variant]
-    for j in range(16):
+    for j in range(16 if fl <= n else 0):                    # (none if it lands after the clip: the Voskhod's descent)
         d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.0, 0.5))).normalized()
         puffs.emit(common.collection("puffs"), dust, f"dust-{j}", fl, range(fl, n + 1),
                    lambda age, d=d: Vector((0, 0, 0.4)) + d * (3.5 * big * (1 - math.exp(-age / 0.3))) + Vector((0.5, 0.2, 0.5)) * age,
@@ -594,7 +598,140 @@ def landing_sidecar(v):
         cues.append(dict(at=LD_LAND[v], sound="radio-hard-landing"))
     if v == "failure":
         cues.append(dict(at=LD_LAND[v], sound="explosion-debris"))
+    cues = [c for c in cues if c["at"] < LD_D[v]]              # (the Voskhod's descent ends in the air)
     return dict(duration=LD_D[v], revealAt=LD_R[v], cues=sorted(cues, key=lambda c: c["at"]))
+
+
+# --- the Voskhod's soft landing and recovery --------------------------------------------------------
+
+SOFT_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}
+SOFT_FALL, SOFT_DOWN = 7.0, 1.1                              # metres a second under the main; the touch (the drawn reveal 1.2)
+SOFT_FIRE = {"success": 1.0, "glitch": 0.8, "failure": None}  # the braking rocket in the lines; the glitch's fires high
+SOFT_GUST, SOFT_TEAR, SOFT_HELI = 0.75, 0.8, 2.433
+SOFT_TOUCH = {"success": SOFT_DOWN, "glitch": SOFT_DOWN,
+              "failure": SOFT_TEAR + (-SOFT_FALL + math.sqrt(SOFT_FALL ** 2 + 4 * 4.9 * SOFT_FALL * (SOFT_DOWN - SOFT_TEAR))) / 9.8}
+
+
+def _soft_z(variant, t):
+    """The sphere's base above the ground: the same in every variant until the glitch's early rocket and the failure's tear
+    (0.8 s; the earliest reveal 1.2)."""
+    z = SOFT_FALL * (SOFT_DOWN - t)
+    if variant == "success" and t > SOFT_FIRE["success"]:      # the rocket brakes the last of it
+        fire = SOFT_FIRE["success"]
+        z = SOFT_FALL * (SOFT_DOWN - fire) * (1 - smooth((t - fire) / (SOFT_DOWN - fire)))
+    if variant == "failure" and t > SOFT_TEAR:                 # torn loose: it falls, faster and faster
+        u = t - SOFT_TEAR
+        z = SOFT_FALL * (SOFT_DOWN - SOFT_TEAR) - SOFT_FALL * u - 4.9 * u * u
+    return max(0.0, z)
+
+
+def build_soft(variant, n, shot):
+    """Under the full main, the steppe coming up; the braking rocket in the lines fires just before the touch (1.1 s) and it
+    settles; the recovery helicopter comes in (2.4). Glitch: a gust swings it (0.75), the rocket fires high (0.8), it comes
+    down hard (1.1) and tips onto its side. Failure: the gust, the main tears loose (0.8), it falls and hits (1.05): dust,
+    and it lies dented. (touchdown.jsx's story on the drawn reveals.)"""
+    from gemini_space import helicopter
+    fresh()
+    sc = bpy.context.scene
+    launch_clip.VOLUME_RANGE = (1.0, 1500.0)
+    col = common.collection("steppe")
+    m = site1._materials()
+    import bmesh
+    g = bmesh.new()
+    bmesh.ops.create_grid(g, x_segments=1, y_segments=1, size=40000)
+    common.mesh_object("steppe-ground", g, col, m["steppe"])
+    style_tests.look_clean()
+    o = bpy.data.objects.get("lox-vent")
+    if o:
+        bpy.data.objects.remove(o, do_unlink=True)
+    root, sphere, module = vostok_ship.build(common.collection("vostok"))
+    for o in [module] + list(module.children_recursive):
+        bpy.data.objects.remove(o, do_unlink=True)
+    sphere.parent = None
+    chutes = common.collection("chutes")
+    main_root, main, sim = recovery.cloth_canopy(chutes, "main", 5.5)
+    lines = bpy.data.objects["main-lines"]
+    pcol = common.collection("puffs")
+    R = vostok_ship.SPHERE_R
+    touch = SOFT_TOUCH[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        z = _soft_z(variant, t)
+        pos = Vector((0.0, 0.0, z + R))
+        sway = math.radians(3) * math.sin(t * 2.1)
+        if variant != "success" and t > SOFT_GUST:
+            sway += math.radians(16) * smooth((t - SOFT_GUST) / 0.5) * math.sin(2.4 * (t - SOFT_GUST) + 0.4)
+        tip = 0.0
+        if t >= touch:
+            u = t - touch
+            sway = 0.0
+            if variant == "glitch":
+                pos += Vector((1.2 * (1 - math.exp(-u / 0.4)), 0, 0))
+                tip = math.radians(95) * (1 - math.exp(-u / 0.35))
+            elif variant == "failure":
+                pos.z = R - 0.35 * smooth(u / 0.08)
+                tip = math.radians(25) * smooth(u / 0.15)
+            else:
+                tip = math.radians(6) * smooth(u / 0.5)
+        keyed(sphere, f, Matrix.Translation(pos) @ Matrix.Rotation(sway + tip, 4, "Y"))
+        top = pos + Vector((0, 0, R + 0.9))
+        fill = 1.0
+        if variant == "failure" and t > SOFT_TEAR:
+            u = t - SOFT_TEAR
+            main_root.location = (Vector((0, 0, _soft_z(variant, SOFT_TEAR) + R + 0.9)) + Vector((3.0 * u, 1.0 * u, 2.0 * u)))
+            fill = max(0.3, 1.0 - 0.5 * u)
+        elif t >= touch:
+            u = t - touch
+            main_root.location = top + Vector((4.0 * smooth(u / 1.2), 0, -5.5 * smooth(u / 1.2)))
+            fill = max(0.05, 1.0 - smooth(u / 1.2))
+        else:
+            main_root.location = top
+        hem = recovery.key_fill(sim, f, fill)
+        lines.scale = (hem, hem, 1.0)
+        lines.keyframe_insert("scale", frame=f)
+        main_root.keyframe_insert("location", frame=f)
+    fire = SOFT_FIRE[variant]
+    fire_mat = puffs.material("puff-fire", density=4.0, white=(0.2, 0.18, 0.16), dark=(0.04, 0.035, 0.03), heat=9.0, heat_color=(1.0, 0.45, 0.1))
+    dust = puffs.material("puff-dust", density=3.0, white=(0.55, 0.48, 0.36), dark=(0.3, 0.26, 0.2))
+    rnd = random.Random(12)
+    if fire is not None:                                     # the braking rocket's flash under the base, kicking up dust
+        ff = int(round(fire * FPS))
+        base_z = _soft_z(variant, fire)
+        for j in range(8):
+            d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), -1.0)).normalized()
+            puffs.emit(pcol, fire_mat, f"brake-{j}", ff, range(ff, n + 1),
+                       lambda age, d=d: Vector((0, 0, base_z)) + d * 1.2 * (1 - math.exp(-age / 0.08)),
+                       lambda age: 0.5 + 1.0 * min(age, 0.2) / 0.2, lambda age: max(0.0, 1.0 - age / 0.35))
+    fl = int(round(touch * FPS))
+    big = {"success": 0.9, "glitch": 1.3, "failure": 2.0}[variant]
+    for j in range(16):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.0, 0.5))).normalized()
+        puffs.emit(pcol, dust, f"dust-{j}", fl, range(fl, n + 1),
+                   lambda age, d=d: Vector((0, 0, 0.4)) + d * (3.5 * big * (1 - math.exp(-age / 0.3))) + Vector((0.5, 0.2, 0.5)) * age,
+                   lambda age: big * (0.5 + 1.5 * math.sqrt(min(age, 2.0) / 2.0)),
+                   lambda age: min(1.0, age / 0.04) * max(0.0, 0.8 * (1 - age / 2.5)))
+    heli = helicopter(common.collection("heli"))
+    for f in range(n + 1):
+        t = f / FPS
+        u = smooth((t - SOFT_HELI) / 2.4)
+        keyed(heli, f, Matrix.Translation(Vector((120.0, 60.0, 40.0)).lerp(Vector((18.0, 14.0, 22.0)), u)
+                                          + Vector((0, 0, 0.4 * math.sin(t * 1.7)))) @ Matrix.Rotation(math.radians(200), 4, "Z"))
+        heli.hide_render = t < SOFT_HELI - 0.05
+        heli.keyframe_insert("hide_render", frame=f)
+        for c in heli.children_recursive:
+            c.hide_render = t < SOFT_HELI - 0.05
+            c.keyframe_insert("hide_render", frame=f)
+    cam = style_tests.camera(location=(16.0, -26.0, 2.4), target=(0, 0, 5.0), lens=30)
+    cam.data.clip_end = 40000
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, Vector((16.0, -26.0, 2.4)) + Vector((-0.3, 0.2, 0.0)) * t, Vector((0, 0, 4.5 - 1.2 * smooth(t / 3.0))), 30.0)
+    recovery.preroll(n)
+    blur(0.4)
+
+
+def soft_sidecar(v):
+    return __import__("ranger_space").drawn("voskhod-landing-and-recovery", v)
 
 
 # --- entry -----------------------------------------------------------------------------------------
@@ -606,6 +743,10 @@ CLIPS_OF = {"deploy": ("vostok-deployment", DEP_D, dep_sidecar, build_deploy),
             "separate": ("vostok-modules-separation", MS_D, separate_sidecar, build_separate),
             "reentry": ("vostok-reentry", biosat_return.RE_DURATION, biosat_return.reentry_sidecar, build_reentry),
             "landing": ("vostok-descent-and-landing", LD_D, landing_sidecar, build_landing)}
+if VOSKHOD:                                 # the Voskhod's: the same clips by its names, its descent in the air, its soft landing
+    CLIPS_OF = {k: (c.replace("vostok-", "voskhod-").replace("descent-and-landing", "descent"), d, sc, b)
+                for k, (c, d, sc, b) in CLIPS_OF.items()}
+    CLIPS_OF["soft"] = ("voskhod-landing-and-recovery", SOFT_D, soft_sidecar, build_soft)
 
 
 def write_sidecars():
@@ -627,6 +768,12 @@ def main(which):
     sc.frame_start, sc.frame_end = 0, n
     build(variant, n, "one")
     sc.frame_start, sc.frame_end = 0, n
+    if VOSKHOD and which in ("separate", "reentry", "landing", "soft"):     # its backup retro gone by then *(its fate unconfirmed)*
+        for o in bpy.data.objects:
+            if "-backup" in o.name:
+                o.hide_render = True
+                if o.animation_data:
+                    o.animation_data_clear()
     if "--still" in argv:
         t = float(argv[argv.index("--still") + 1])
         launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")

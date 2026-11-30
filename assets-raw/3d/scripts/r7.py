@@ -160,8 +160,8 @@ def build(col, name="r7", upper=None):
         common.mesh_object(f"{name}-core-band{zb}", common.lathe([(r, zb), (r, zt)], 96), col, m["dark"], core,
                            smooth_angle=35)
 
-    if upper == "vostok":
-        _vostok_upper(col, name, m, core)
+    if upper in ("vostok", "voskhod"):
+        _vostok_upper(col, name, m, core, upper == "voskhod")
     if upper == "sputnik2":
         _sputnik2_upper(col, name, m, core)
     if upper == "luna":
@@ -187,7 +187,7 @@ def build(col, name="r7", upper=None):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
-    if upper in ("vostok", "sputnik2", "luna", "molniya", "molniya-l"):
+    if upper in ("vostok", "voskhod", "sputnik2", "luna", "molniya", "molniya-l"):
         for o in [fairing, sat] + list(sat.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
@@ -238,14 +238,17 @@ def _blocke(col, name, m, core):
     return blocke
 
 
-def _vostok_upper(col, name, m, core):
-    """The Block E on its truss, the Vostok, the fairing over the sphere."""
+def _vostok_upper(col, name, m, core, voskhod=False):
+    """The Block E on its truss, the Vostok, the fairing over the sphere. The Voskhod's: the Molniya's Block I, the whole ship
+    under a longer fairing (`VOSTOK_AT`, `VFAIRING` set for it when `LW_R7_UPPER` is "voskhod")."""
     import vostok_ship
-    blocke = _blocke(col, name, m, core)
+    blocke = _blocki(col, name, m, core) if voskhod else _blocke(col, name, m, core)
     ship, sphere, module = vostok_ship.build(col, blocke, name=f"{name}-vostok")
     ship.location = (0, 0, VOSTOK_AT - FAIRING_BASE)
     fz0, fz1 = VFAIRING[0] - FAIRING_BASE, VFAIRING[1] - FAIRING_BASE
     prof = [(0.0, fz0), (1.32, fz0), (1.32, fz0 + 2.6), (0.9, fz0 + 3.9), (0.35, fz1 - 0.2), (0.0, fz1)]
+    if voskhod:
+        prof = [(0.0, fz0), (1.36, fz0), (1.36, fz0 + 3.6), (0.95, fz1 - 1.1), (0.35, fz1 - 0.2), (0.0, fz1)]
     for side, half in ((1, "a"), (-1, "b")):
         bm = common.lathe(prof, 64)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -334,6 +337,9 @@ def _luna_upper(col, name, m, core):
 BLOCKI = (28.2, 34.9)       # the Molniya's Block I (2.66 m across, about 6.7 m)
 BLOCKL = 1.2                # the Block L's radius, about 2.4 m across *(check)*, about 3 m long
 MFAIRING = (34.9, 42.5)     # the fairing over the Block L and the probe *(check its length)*
+if UPPER == "voskhod":       # the Voskhod on the Block I, its fairing over the whole ship (its backup retro included)
+    VOSTOK_AT = BLOCKI[1] + 0.05
+    VFAIRING = (BLOCKI[1], BLOCKI[1] + 6.6)
 
 
 def _probe_on(col, parent, name, z):
@@ -380,6 +386,28 @@ def _molniya_upper(col, name, m, core, l_only):
     ch.location = (0, 0, z0 - 0.75)
     bl = _blockl(col, name, m, blocke, z1, False)
     _probe_on(col, bl, name, 3.45)
+    _fairing_halves(col, name, m, blocke)
+
+
+def _blocki(col, name, m, core):
+    """The Block I on its truss (the Molniya's and the Voskhod's third stage), named as the Block E."""
+    blocke = common.empty(f"{name}-blocke", col, core, (0, 0, FAIRING_BASE))
+    truss = bmesh.new()
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        b = a + math.pi / 8
+        common.beam((1.0 * math.cos(a), 1.0 * math.sin(a), 0.0), (1.15 * math.cos(b), 1.15 * math.sin(b), BLOCKI[0] - FAIRING_BASE), 0.07, truss)
+    common.mesh_object(f"{name}-blocke-truss", truss, col, m["tail"], blocke)
+    z0, z1 = BLOCKI[0] - FAIRING_BASE, BLOCKI[1] - FAIRING_BASE
+    common.mesh_object(f"{name}-blocke-body", common.lathe([(0.0, z0), (1.18, z0), (1.33, z0 + 0.4), (1.33, z1), (0.0, z1)], 64), col, m["core"],
+                       blocke, smooth_angle=30)
+    common.mesh_object(f"{name}-blocke-band", common.lathe([(1.34, z1 - 0.35), (1.34, z1 - 0.1)], 64), col, m["dark"], blocke, smooth_angle=30)
+    ch = common.mesh_object(f"{name}-blocke-chamber", _chamber(0.42, 0.9), col, m["nozzle"], blocke, smooth_angle=50)
+    ch.location = (0, 0, z0 - 0.75)
+    return blocke
+
+
+def _fairing_halves(col, name, m, blocke):
     fz0, fz1 = MFAIRING[0] - FAIRING_BASE, MFAIRING[1] - FAIRING_BASE
     prof = [(0.0, fz0), (1.36, fz0), (1.36, fz1 - 2.2), (0.9, fz1 - 0.8), (0.35, fz1 - 0.15), (0.0, fz1)]
     for side, half in ((1, "a"), (-1, "b")):
