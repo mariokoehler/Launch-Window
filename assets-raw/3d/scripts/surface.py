@@ -192,15 +192,36 @@ def metal(name, color=(0.75, 0.75, 0.73), roughness=0.22):
     return m
 
 
-def foil(name, color=(0.78, 0.56, 0.22), roughness=0.25):
-    """Crinkled metal foil: a noisy bump breaks its highlights into patches."""
+def foil(name, color=(0.78, 0.56, 0.22), roughness=0.25, crinkle=3.5):
+    """Crinkled metal foil: large wrinkles (a stretched Voronoi's ridges) and finer crumpling (noise) break its highlights into
+    facets and patches, its colour a little uneven where the sun catches it."""
     m, nt, b = _nodes(name, color, roughness, 1.0)
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    n = _noise(nt, tc.outputs["Object"], 14.0, 6.0)
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.6
-    nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = crinkle
+    vo.inputs["Randomness"].default_value = 1.0
+    warp = _noise(nt, tc.outputs["Object"], 2.0, 3.0)    # (the cells' edges wander: wrinkles, not tiles)
+    add = nt.nodes.new("ShaderNodeVectorMath")
+    add.operation = "MULTIPLY_ADD"
+    add.inputs[1].default_value = (0.35, 0.35, 0.35)
+    nt.links.new(warp.outputs["Color"], add.inputs[0])
+    nt.links.new(tc.outputs["Object"], add.inputs[2])
+    nt.links.new(add.outputs[0], vo.inputs["Vector"])
+    fine = _noise(nt, tc.outputs["Object"], crinkle * 6, 8.0)
+    big = nt.nodes.new("ShaderNodeBump")
+    big.inputs["Strength"].default_value = 0.9
+    big.inputs["Distance"].default_value = 0.05
+    nt.links.new(vo.outputs["Distance"], big.inputs["Height"])
+    small = nt.nodes.new("ShaderNodeBump")
+    small.inputs["Strength"].default_value = 0.35
+    nt.links.new(fine.outputs["Fac"], small.inputs["Height"])
+    nt.links.new(big.outputs["Normal"], small.inputs["Normal"])
+    nt.links.new(small.outputs["Normal"], b.inputs["Normal"])
+    tint = _noise(nt, tc.outputs["Object"], 1.5, 2.0)
+    nt.links.new(_mix_color(nt, tint.outputs["Fac"], tuple(c * 0.75 for c in color), tuple(min(1.0, c * 1.1) for c in color)),
+                 b.inputs["Base Color"])
+    nt.links.new(_ramp_value(nt, fine.outputs["Fac"], roughness - 0.1, roughness + 0.15), b.inputs["Roughness"])
     return m
 
 

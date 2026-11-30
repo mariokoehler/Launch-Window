@@ -84,3 +84,10 @@ saturn5.py's `_csm_detail`: the service module brushed aluminium with its eight 
 quads with four nozzles each, the S-band high-gain antenna on its boom at the aft end and two scimitar antennas; the command
 module's reflective foil skin, five windows, the hatch's outline and the docking probe. Each piece rides on the part the clips
 move (the service module's jettison takes its own). Positions from photographs *(approximate)*.
+
+## A more detailed LM (2026-11-30; `LW_SAT5_SIMPLE` for the plain one)
+
+saturn5.py's `_lm_detail`: the descent stage in crinkled gold foil (surface.foil: wrinkles and crumpling) with black patches,
+the ladder and porch on the front leg, secondary struts, contact probes under three pads; the ascent stage panelled grey, its
+triangular windows and square hatch, the quads' nozzles, the rendezvous radar, the S-band steerable dish, two VHF antennas,
+the docking hatch's rim *(placed from photographs)*.

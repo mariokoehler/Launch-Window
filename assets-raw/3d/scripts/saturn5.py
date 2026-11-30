@@ -269,7 +269,89 @@ def lm(col, parent=None, name="lm", folded=False):
         a = math.pi / 4 + k * math.pi / 2
         q = common.mesh_object(f"{name}-quad{k}", common.box((0.3, 0.3, 0.5), (0, 0, 0)), col, m["metal"], asc)
         q.location = (2.0 * math.cos(a), 2.0 * math.sin(a), 1.6)
+    if not os.environ.get("LW_SAT5_SIMPLE"):
+        _lm_detail(col, name, ds, asc, m, folded)
     return root
+
+
+def _lm_detail(col, name, ds, asc, m, folded):
+    """The LM in more detail (2026-11-30; LW_SAT5_SIMPLE for the plain one), each piece on the stage the clips move: the
+    descent stage in crinkled gold foil with black patches, the ladder and porch on the front leg (+X), secondary struts, the
+    contact probes under three pads; the ascent stage panelled grey, its triangular windows and square hatch on the front, the
+    quads' nozzles, the rendezvous radar dish, the S-band steerable dish, two VHF antennas, the docking hatch's rim on top
+    *(placed from photographs)*."""
+    import surface
+    gold = surface.foil(f"{name}-foil-gold", (0.8, 0.58, 0.22), roughness=0.3)
+    black = surface.foil(f"{name}-foil-black", (0.05, 0.05, 0.055), roughness=0.35)
+    grey = surface.paint(f"{name}-asc-paint", (0.42, 0.43, 0.44), roughness=0.38, metallic=0.35, panel=(0.9, 0.7), radius=1.8, lines=0.005)
+    alu = surface.metal(f"{name}-alu", (0.8, 0.8, 0.78), roughness=0.3)
+    glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
+    body = bpy.data.objects[f"{name}-descent-body"]
+    body.data.materials.clear()
+    body.data.materials.append(gold)
+    for k in (1, 3, 5, 7):                               # black foil on four of the eight faces' lower halves
+        a = k * math.pi / 4 + math.pi / 8
+        r = 2.1 * math.cos(math.pi / 8) + 0.01
+        o = common.mesh_object(f"{name}-descent-patch{k}", common.box((0.02, 1.3, 0.7), (0, 0, 0)), col, black, ds)
+        o.location = (r * math.cos(a), r * math.sin(a), 0.45)
+        o.rotation_euler = (0, 0, a)
+    for k in range(4):
+        leg = bpy.data.objects[f"{name}-leg{k}"]
+        lb = bmesh.new()                                 # the secondary struts back to the stage
+        common.beam((0.0, 0.5, -0.4), (1.6, 0, -1.7), 0.035, lb)
+        common.beam((0.0, -0.5, -0.4), (1.6, 0, -1.7), 0.035, lb)
+        common.mesh_object(f"{name}-leg{k}-struts2", lb, col, alu, leg)
+        if k != 0:                                       # the contact probes (not on the ladder's leg)
+            pb = bmesh.new()
+            common.beam((2.4, 0, -2.75), (2.4, 0, -4.2), 0.012, pb)
+            common.mesh_object(f"{name}-leg{k}-probe", pb, col, alu, leg)
+    if not folded:                                       # the ladder down the front leg, the porch at its top
+        leg = bpy.data.objects[f"{name}-leg0"]
+        lb = bmesh.new()
+        for i in range(8):
+            t = (i + 0.5) / 8
+            p0 = Vector((0.15, 0, -0.15)).lerp(Vector((2.2, 0, -2.4)), t)
+            common.beam(tuple(p0 + Vector((0, -0.3, 0))), tuple(p0 + Vector((0, 0.3, 0))), 0.02, lb)
+        for y in (-0.3, 0.3):
+            common.beam((0.15, y, -0.15), (2.2, y, -2.4), 0.025, lb)
+        common.mesh_object(f"{name}-ladder", lb, col, alu, leg)
+        common.mesh_object(f"{name}-porch", common.box((0.8, 0.8, 0.05), (2.35, 0, 1.68)), col, alu, ds)
+    a_body = bpy.data.objects[f"{name}-ascent-body"]
+    a_body.data.materials.clear()
+    a_body.data.materials.append(grey)
+    front = bpy.data.objects[f"{name}-ascent-front"]
+    front.data.materials.clear()
+    front.data.materials.append(black)
+    for k, y in enumerate((-0.42, 0.42)):                # the two triangular windows, tilted down
+        tri = bmesh.new()
+        vs = [tri.verts.new(v) for v in ((1.86, y * 0.35, 1.95), (1.86, y * 1.5, 1.95), (1.86, y * 1.0, 1.55))]
+        tri.faces.new(vs)
+        o = common.mesh_object(f"{name}-window{k}", tri, col, glass, asc)
+    common.mesh_object(f"{name}-hatch", common.box((0.02, 0.8, 0.8), (1.86, 0, 0.75)), col, alu, asc)
+    for k in range(4):                                   # the quads' nozzles: up, down, the two sides
+        q = bpy.data.objects[f"{name}-quad{k}"]
+        for j, (rx, ry) in enumerate(((0, 0), (math.pi, 0), (math.pi / 2, 0), (-math.pi / 2, 0))):
+            nz = common.mesh_object(f"{name}-quad{k}-n{j}", common.lathe([(0.0, 0.0), (0.035, 0.0), (0.07, 0.14), (0.0, 0.14)], 16), col, m["nozzle"],
+                                    q, smooth_angle=50)
+            nz.location = (0, 0, 0.25) if j == 0 else ((0, 0, -0.25) if j == 1 else (0, 0.15 * (1 if j == 2 else -1), 0))
+            nz.rotation_euler = (rx, ry, 0)
+    rr = common.mesh_object(f"{name}-radar", common.lathe([(0.0, 0.0), (0.18, 0.03), (0.38, 0.12), (0.37, 0.13), (0.0, 0.03)], 32), col, alu, asc,
+                            smooth_angle=40)
+    rr.location = (1.3, 0.0, 2.75)
+    rr.rotation_euler = (0, math.radians(60), 0)
+    sb = bmesh.new()                                     # the S-band steerable dish on its boom (to the right, up)
+    common.beam((-0.6, -1.4, 2.2), (-0.9, -1.9, 3.1), 0.03, sb)
+    common.mesh_object(f"{name}-sband-boom", sb, col, alu, asc)
+    sd = common.mesh_object(f"{name}-sband", common.lathe([(0.0, 0.0), (0.15, 0.02), (0.32, 0.09), (0.31, 0.1), (0.0, 0.02)], 32), col,
+                            m["white"], asc, smooth_angle=40)
+    sd.location = (-0.9, -1.9, 3.1)
+    sd.rotation_euler = (math.radians(30), 0, 0)
+    for k, (x, y) in enumerate(((-0.4, 0.9), (-1.0, -0.5))):    # the VHF antennas
+        vb = bmesh.new()
+        common.beam((x, y, 2.5), (x * 1.3, y * 1.3, 3.5), 0.012, vb)
+        common.mesh_object(f"{name}-vhf{k}", vb, col, alu, asc)
+    common.mesh_object(f"{name}-tunnel-rim", common.lathe([(0.55, 3.15), (0.62, 3.15), (0.62, 3.22), (0.55, 3.22)], 32), col, alu, asc,
+                       smooth_angle=40)
 
 
 if __name__ == "__main__":
