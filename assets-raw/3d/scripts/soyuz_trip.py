@@ -44,6 +44,7 @@ lg.ENGINES[KIND] = ["lk7-engine"] if KIND == "lk700" else ["soyuz-engine"]
 lg.LENGTH[KIND] = 15.0 if KIND == "lk700" else 9.0
 if KIND == "lk700":                                        # (the coasts' camera drawn back for the longer craft)
     zf.CO_CAM, zf.CO_AIM = zf.CO_CAM * 2.0, zf.CO_AIM * 2.0
+    zf.FB_CAM = zf.FB_CAM * 2.0                          # (the flyby's camera too: only its distance, its aim at the limb kept)
 
 WHICH = {"l1": ["approach"], "lok": ["tlc", "approach", "flyby", "tec", "loi", "orbit", "tei"],
          "lk700": ["tlc", "approach", "flyby", "tec", "loi", "orbit", "tei"]}[KIND]

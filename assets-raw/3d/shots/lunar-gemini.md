@@ -65,8 +65,8 @@ The empty Gemini's launch, ascent, insertion, deployment and orbit (`gemini-eor-
 tug (`gemini-eor-tug-approach-empty`, `-tug-docking-empty`) are the crewed clips' pictures under the empty copies' names
 (`empty_as.py`, `geoe_*.py`; `LW_CLIP_AS` in launch_clip.render_frames): their drawn timings are the same and an empty capsule
 looks the same from outside. Their sidecars are the crewed ones' copies. 
-Its flights to the Moon and home (`lt_eor_*.py`; lunar_trip.py's "eor" top): the injection on the module's own engine
-*(the tug's S-IVB may have done it: check)*, the coasts, the lunar orbit and its burns, the Earth approach letting the module
+Its flights to the Moon and home (`lt_eor_*.py`; lunar_trip.py's "eor" top): the injection the tug's burn, docked (tugs_btm.py's
+pictures under the injection's name: the same drawn timings), the coasts, the lunar orbit and its burns, the Earth approach letting the module
 go; home without the lander (left in lunar orbit). The uncrewed copies (`-tli-empty`, `-tlc-empty`, `-lunar-approach-empty`,
 `-lunar-flyby-empty`, `-loi-empty`, `-lunar-orbit-empty`) are the same pictures under their names (`geoe_*.py`). 
 At the Moon (`eor_moon.py`, `eom_*.py`): the crossings, the lander out, its docking and its cast-off in lunar orbit are

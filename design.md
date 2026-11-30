@@ -719,7 +719,8 @@ The last three added (checked 2026-11-12):
   (appendix B), apollomaniacs.com (mobile launcher).
 - **Apollo's flight details** (the 3D experiment's, 2026-11-30): the spacecraft-LM adapter's panels hinged open to 45 degrees
   and stayed on the S-IVB through Apollo 7 (one stuck short there); from Apollo 8 on they were thrown off at the CSM's
-  separation (NASA SP-4029's Apollo 7 summary and Apollo 8 spacecraft history). From memory, unchecked: one of Apollo 15's
+  separation (per search results citing NASA SP-4029's Apollo 7 summary and Apollo 8 spacecraft history; the pages
+  themselves not opened). From memory, unchecked: one of Apollo 15's
   three mains failed and it came down on two; several command modules floated apex down (Stable 2) until three bags at the
   apex righted them; the Lunar Roving Vehicle about 3.1 m long with wheels about 0.82 m across (its track and wheelbase
   guessed).
