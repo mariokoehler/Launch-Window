@@ -45,7 +45,6 @@ and drives on; failure: a drive goes (2.4 s), it slews and stops.
 
 In Earth orbit (#155-163; `aps_csm_orbit`, `aps_trim`, `aps_duration1`, `aps_duration2`): Mercury's builders with the CSM (the
 same drawn timings). The retrofire and the suborbital flight (`aps_retrofire`,
-`aps_suborbital`) burn the SPS as Mercury's retros, its flame the SPS's size *(the SPS's bell doesn't show at the service
-module's aft face: check saturn5.py)*. Not yet: the
+`aps_suborbital`) burn the SPS as Mercury's retros, its flame the SPS's size (the SPS's bell hangs below the service module). Not yet: the
 deployment off the Saturn IB, the insertion, the modules' separation (its own timing), the LM's Earth-orbit tests, the
 spacewalk and the rendezvous.

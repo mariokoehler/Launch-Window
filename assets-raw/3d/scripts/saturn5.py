@@ -125,7 +125,7 @@ def build(col, name="sat5", with_lm=True):
         q = common.mesh_object(f"{name}-quad{k}", common.box((0.35, 0.6, 0.6), (0, 0, 0)), col, m["metal"], csm)
         q.location = ((RSM + 0.15) * math.cos(a + 0.4), (RSM + 0.15) * math.sin(a + 0.4), SM[1] - 1.0)
     e = common.mesh_object(f"{name}-sps", r7._chamber(1.25, 2.9), col, m["nozzle"], csm, smooth_angle=50)
-    e.location = (0, 0, SM[0])
+    e.location = (0, 0, SM[0] - 2.75)                    # (its exit the origin: the bell hangs below the service module, in the adapter)
     common.mesh_object(f"{name}-cm", common.lathe([(0.0, CM[0]), (RSM, CM[0]), (RSM - 0.05, CM[0] + 0.3), (0.45, CM[1]), (0.0, CM[1])], 96), col,
                        m["white"], csm, smooth_angle=30)
     les = common.empty(f"{name}-les", col, csm)
