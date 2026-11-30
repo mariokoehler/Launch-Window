@@ -34,4 +34,6 @@ The LK's and the LK-700's powered descent, landing, flag, samples and liftoff, a
 (`lander_moon.py`, `lm_<kind>_*.py`, `LW_LANDER`) are da_moon.py's stories (the direct-ascent Gemini's) and apollo_moon.py's
 moonwalk and samples with these landers (the same drawn timings). The LK's Blok E both lands and lifts off, leaving the
 landing unit; the LK-700's return stage and capsule lift off its landing stage. Not yet: the LK's tests in lunar orbit and
-the crossings there (#148), the LK-700's way home after the ascent (#154).
+the crossings there (#148), The LK-700's way home after the ascent (`-tei-asc`, `-tec-asc`;
+`st_lk700_*_asc.py`, `LW_SOYUZ_ASC`) is soyuz_trip.py's with the landing stage left on the Moon, the return stage's
+engine burning; its reentry preparations (`lk7_prep_asc.py`) soyuz_space.py's, the same.

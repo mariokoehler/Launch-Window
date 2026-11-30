@@ -26,12 +26,17 @@ import zond5_flight as zf  # noqa: E402
 
 FPS = 30
 PREFIX = {"l1": "soyuz-l1", "lok": "soyuz-lok", "lk700": "lk-700"}[KIND]
+ASC = KIND == "lk700" and os.environ.get("LW_SOYUZ_ASC") == "1"   # the LK-700 home from the Moon: its landing stage left there
 
 
 def craft_root(col):
     if KIND == "lk700":
         import lk700
-        return lk700.build(col, name="lk7")
+        root = lk700.build(col, name="lk7")
+        if ASC:
+            for o in [bpy.data.objects["lk7-landing"]] + list(bpy.data.objects["lk7-landing"].children_recursive):
+                o.hide_render = True
+        return root
     import soyuz
     return soyuz.build(col, KIND)[0]
 
@@ -40,7 +45,7 @@ lt.ALONE = KIND
 lt.craft_root = craft_root
 rs.SHIP = craft_root
 rs.VIEW = 1.8
-lg.ENGINES[KIND] = ["lk7-engine"] if KIND == "lk700" else ["soyuz-engine"]
+lg.ENGINES[KIND] = (["lk7-return-engine"] if ASC else ["lk7-engine"]) if KIND == "lk700" else ["soyuz-engine"]
 lg.LENGTH[KIND] = 15.0 if KIND == "lk700" else 9.0
 if KIND == "lk700":                                        # (the coasts' camera drawn back for the longer craft)
     zf.CO_CAM, zf.CO_AIM = zf.CO_CAM * 2.0, zf.CO_AIM * 2.0
@@ -48,8 +53,12 @@ if KIND == "lk700":                                        # (the coasts' camera
 
 WHICH = {"l1": ["approach"], "lok": ["tlc", "approach", "flyby", "tec", "loi", "orbit", "tei"],
          "lk700": ["tlc", "approach", "flyby", "tec", "loi", "orbit", "tei"]}[KIND]
+if ASC:
+    WHICH = ["tei", "tec"]
 CLIPS = {"tlc": f"{PREFIX}-tlc", "approach": f"{PREFIX}-lunar-approach", "flyby": f"{PREFIX}-lunar-flyby", "tec": f"{PREFIX}-tec",
          "loi": f"{PREFIX}-loi", "orbit": f"{PREFIX}-lunar-orbit", "tei": f"{PREFIX}-tei"}
+if ASC:
+    CLIPS = {w: c + "-asc" for w, c in CLIPS.items()}
 
 
 def write_sidecars():
