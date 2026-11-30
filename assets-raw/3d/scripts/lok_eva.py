@@ -156,14 +156,18 @@ def build_hatch(variant, n, kind):
     for f in range(n + 1):
         t = f / FPS
         lean = 0.0
-        if kind in ("standup", "egress"):
-            t0 = 0.3 if variant == "success" else (1.3 if variant == "glitch" else 0.3)
-            u = smooth((t - t0) / 0.7)
-            if variant == "failure":
-                u = 0.35 * smooth((t - 0.3) / 0.6)
+        if kind in ("standup", "egress"):                   # (alike to the fork, 0.5 s: then stuck, or held back)
+            up = lambda x: smooth((x - 0.3) / 0.7)
+            u = up(t)
+            out_at = 1.2
+            if variant == "glitch" and t > 0.55:               # the hatch stiff: held, then up at 1.3 s
+                u = up(0.55) + (1 - up(0.55)) * smooth((t - 1.3) / 0.7)
+                out_at = 2.2
+            if variant == "failure" and t > 0.55:              # it can't get up: back down
+                u = up(0.55) * (1 - smooth((t - 1.0) / 0.8))
             at = inside.lerp(waist, u)
             if kind == "egress" and variant != "failure":
-                at = at.lerp(hull, smooth((t - t0 - 0.9) / 1.0))
+                at = at.lerp(hull, smooth((t - out_at) / 1.0))
         elif kind == "standing":
             u = smooth((t - 0.2) / 0.9)
             at = inside.lerp(waist, u).lerp(hull, smooth((t - 0.7) / 0.6))
@@ -173,14 +177,13 @@ def build_hatch(variant, n, kind):
             if variant == "failure" and t > 1.6:
                 at = at.lerp(inside, smooth((t - 1.6) / 1.4))
         else:                                                # ingress: from the hull in through the hatch
-            end = {"success": 2.1, "glitch": 3.0, "failure": None}[variant]
-            at = hull.lerp(waist, smooth(t / 1.1))
-            if end is not None:
-                at = at.lerp(inside, smooth((t - (end - 0.9)) / 0.9))
-            if variant == "glitch" and 1.6 < t < 2.3:
-                lean = math.radians(15) * math.sin(math.pi * (t - 1.6) / 0.7)
-            if variant == "failure" and t > 1.6:
-                at = waist.lerp(hull, smooth((t - 1.6) / 1.2))
+            path = lambda x: hull.lerp(waist, smooth(x / 1.1)).lerp(inside, smooth((x - 1.2) / 0.9))   # in by 2.1 s
+            at = path(t)
+            if variant == "glitch" and t > 1.6:                # the suit snags at the rim (to 2.4 s), then in by 3.0
+                at = path(1.6).lerp(inside, smooth((t - 2.4) / 0.6))
+                lean = math.radians(15) * math.sin(math.pi * min(1.0, (t - 1.6) / 0.8))
+            if variant == "failure" and t > 1.6:               # it can't get in: back out onto the hull, waiting
+                at = path(1.6).lerp(hull, smooth((t - 1.8) / 1.2))
         hidden = (at - inside).length < 0.25
         m3 = Matrix.Rotation(lean, 4, side) @ ve.body_frame(axis, side, 0.0)
         ve.key_walker(w, f, at, m3, hidden)
