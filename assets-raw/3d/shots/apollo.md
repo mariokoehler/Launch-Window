@@ -24,5 +24,10 @@ Orbiter scenes); the reentry preparations letting the service module go; the re-
 command module the vehicle); the descent under three mains (soyuz_return's splash, the canopy copied twice; glitch: one main
 folds up from 2.9 s, as on Apollo 15; failure: they never fill) *(the two drogues drawn as one)*; the splashdown and recovery
 (the module afloat, a helicopter over it; glitch: it turns apex down, Stable 2, and the three uprighting bags right it;
-failure: it lists and settles awash) *(no swimmers or flotation collar yet)*. Next: the transposition and docking, the LM's
-flights, and on.
+failure: it lists and settles awash) *(no swimmers or flotation collar yet)*. 
+With the lunar module (#135, #136; `apollo_moon.py`, `am_*.py`): the docked CSM and LM to the Moon, the burn into lunar orbit
+and the orbit (lunar_trip.py's, the LM's legs folded until lunar orbit *(the folded legs drawn roughly)*); the LM's powered
+descent, landing, flag, liftoff and lunar ascent (da_moon.py's stories, the direct-ascent Gemini's, with the LM in its place:
+the descent stage the landing module, the ascent stage the ascent module). Not yet: the transposition, docking and
+extraction, the undocking and the docking in lunar orbit, the ascent stage's jettison, the samples, the rover and the
+moonwalk.
