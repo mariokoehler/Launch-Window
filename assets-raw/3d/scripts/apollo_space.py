@@ -468,6 +468,8 @@ def _csm_ms(build):
         ms.CAM_SCALE = 2.6
         ms.RETROS = ["sat5-sps"]
         ms.RETRO_SIZE = (0.95, 6.0)                       # (the SPS's bell and flame, not a retrorocket's)
+        ms._retro_burn = lambda variant: [{"success": [(1.0, 4.4)], "glitch": [(1.0, 2.3), (2.7, 4.6)],
+                                           "failure": [(1.0, 2.6)]}[variant]]   # (one engine: lit alike, then it parts)
         build(v, n)
     return run
 
