@@ -223,6 +223,33 @@ def open_panels(n, t0, t1, gone=False):
             pnl.keyframe_insert("location", frame=f)
 
 
+def build_deploy_csm(variant, n):
+    """The CSM leaving the S-IVB in orbit (Apollo 7's, with no LM: the adapter's panels open and stay hinged at 45 deg, as on
+    that flight). The bolts and the panels at 1.0 s in every variant; the success parts at the fork (1.8 s); glitch: it holds,
+    a second try (2.3) frees it; failure: it holds."""
+    cap, csm_o, csm_at = td_scene(n)
+    bpy.data.objects["sat5-lm"].hide_render = True
+    for o in bpy.data.objects["sat5-lm"].children_recursive:
+        o.hide_render = True
+    for k in range(4):                                    # (hinged open, and left there)
+        pnl = bpy.data.objects[f"sat5-sla-panel{k}"]
+        a = k * math.pi / 2 + math.pi / 4
+        pnl.rotation_mode = "QUATERNION"
+        for f in range(n + 1):
+            u = launch_clip.smooth((f / FPS - 1.0) / 1.0)
+            pnl.rotation_quaternion = Quaternion(Vector((-math.sin(a), math.cos(a), 0.0)), PANELS_OPEN * u)
+            pnl.keyframe_insert("rotation_quaternion", frame=f)
+    go = {"success": 1.8, "glitch": 2.3, "failure": None}[variant]
+    for f in range(n + 1):
+        u = 0.0 if go is None else max(0.0, f / FPS - go)
+        csm_at(f, 2.0 * u + 0.5 * u * u, 0.0)
+    pcol = common.collection("puffs")
+    space_fx.gas(pcol, "bolts", Vector((LM_TOP + 3.0, 0, 0)), int(round(1.0 * FPS)), n, count=8, reach=2.5, size=0.6)
+    if variant == "glitch":
+        space_fx.gas(pcol, "bolts2", Vector((LM_TOP + 3.0, 0, 0)), int(round(2.3 * FPS)), n, count=8, reach=3.0, size=0.8)
+    gs.pair_camera(Vector((26.0, -48.0, 11.0)), Vector((26.0, 0, 0.0)), n)
+
+
 TP_SEP, TP_TURN = 0.4, (1.0, 3.0)
 
 
@@ -480,14 +507,14 @@ CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-st
             "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery",
             "transposition": "apollo-transposition", "dock_sivb": "apollo-docking-sivb", "extraction": "apollo-extraction",
             "suborbital": "apollo-suborbital-flight", "retrofire": "apollo-retrofire", "trim": "apollo-reentry-trim",
-            "csm_orbit": "apollo-earth-orbit", "duration1": "apollo-duration-level-i", "duration2": "apollo-duration-level-ii"}
+            "deploy_csm": "apollo-deployment", "csm_orbit": "apollo-earth-orbit", "duration1": "apollo-duration-level-i", "duration2": "apollo-duration-level-ii"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
          "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery,
          "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction,
          "suborbital": _csm_ms(ms.build_suborbital), "retrofire": _csm_ms(ms.build_retrofire), "trim": _csm_ms(ms.build_trim),
-         "csm_orbit": _csm_ms(ms.build_orbit), "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
+         "deploy_csm": build_deploy_csm, "csm_orbit": _csm_ms(ms.build_orbit), "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
 SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
 

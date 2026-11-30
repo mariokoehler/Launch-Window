@@ -62,3 +62,7 @@ the adapter with the LM inside (unseen) and a nose cone in the CSM's place *(the
 insertion and deployment, the spacewalk to the LM (`apollo-eva-lm`).
 The high orbit (#161; `am_hoi`, `am_high`): the docked CSM and LM, the SPS burning (the lunar Geminis' injection timings),
 then the far Earth below (lunar_gemini_space.py's high orbit).
+
+The deployment (#155; `aps_deploy_csm`): the CSM leaving the S-IVB with no LM aboard, the adapter's panels opening and left
+hinged at 45 deg (as on Apollo 7); the bolts at 1.0 s in every variant, the success parting at 1.8 s, the glitch's second try
+at 2.3 s, the failure holding *(the S-IVB drawn is the Saturn V's: the Saturn IB's looked much the same)*.
