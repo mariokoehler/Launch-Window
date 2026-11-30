@@ -67,3 +67,8 @@ folded inside). Its docking set (`ok_target`, `ok_docking`, `ok_undocking`,
 Not yet: its deployment off the Block I, the crew transfer, the spacewalk.
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).
+
+The LOK's and the LK-700's injections on the Block D (`bd_lok_tli`, `bd_lk700_tli`) are Zond 5's (the same drawn timings) with
+that craft on the stage (`LW_SOYUZ`; the LK-700 through zond5_flight.py's payload hook); the LK-700's deployment for the Moon
+(`bd_lk700_deploy`) is its own deployment's pictures under the "-tl" name. Not yet: the stacks in Earth orbit before the
+injection, the N1's injection, the Block D's separation at the Moon.
