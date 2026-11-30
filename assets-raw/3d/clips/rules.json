@@ -453,6 +453,15 @@
     "gemini-eor-earth-orbit"
    ],
    "clip": "gemini-recovery"
+  },
+  {
+   "step": "reentry",
+   "programs": [
+    "circumlunar-gemini",
+    "lunar-orbital-gemini",
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-reentry"
   }
  ],
  "vehicles": []

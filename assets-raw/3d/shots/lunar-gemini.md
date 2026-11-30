@@ -40,3 +40,10 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    cone pushed off at 1.8 s (the bolts at 1.0 in every variant; glitch: a second try at 2.3; failure: it stays on);
    Gemini EOR's approach and docking are Gemini's with the stack as the chaser, its nose into the ring; the burn to the
    high orbit is the heat-shield test's, the tug's J-2 burning, then letting go.
+10. **To the Moon** (#120-126; `lunar_trip.py`, `lt_<gt|tt|lpm|da>_*.py`): the injection is the heat-shield test's burn (the
+    same drawn timings; the Transtage lets Gemini go after); the coasts and the flyby are Zond 5's, the lunar approach
+    Ranger's, each with the craft through its hook; the Earth approach turns heat shield first over a big Earth and lets
+    the adapter go (the propulsion module with it; the direct-ascent craft's modules). The re-entry from the Moon plays
+    Gemini's re-entry (the look's rules). The direct-ascent craft burns for the Moon on its own engine *(the 2D clips gave it
+    a hydrogen stage, left out)*. Still to do: the lunar orbits and their burns (#124, #128), the direct ascent's stack in
+    Earth orbit (#126) and its landing (#130).

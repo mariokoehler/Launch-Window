@@ -264,7 +264,7 @@ CLIPS = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "orbit"
          "target": "transtage-target-approach", "docking": "transtage-docking", "docked_hoi": "gemini-transtage-docked-hoi",
          "undocking": "transtage-undocking"}
 WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "return"],
-         "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking"],
+         "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking", "orbit"],
          "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion"],
          "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"],
          "eor": ["ascent", "deploy", "orbit", "insertion"]}[TOP]
