@@ -165,6 +165,8 @@ def build_ascent(variant, n, shot):
     sc.frame_set(0)
     bpy.context.view_layer.update()
     for k, h in enumerate(halves + ([sas] if sas else [])):
+        sc.frame_set(0)                              # (each read at frame 0: the loop below leaves the scene later on)
+        bpy.context.view_layer.update()
         h0 = h.matrix_world.copy()
         h.parent = None
         h.matrix_world = h0

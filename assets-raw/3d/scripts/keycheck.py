@@ -2,7 +2,9 @@
 - **parting early:** any object (not a puff or flame) whose place or visibility differs from the success's before the fork
   (0.5 s before the clip's earliest reveal), beyond 2 cm;
 - **pops:** a jump in one frame much larger than the object's usual step (over 25 cm and 8 times its median step), in any
-  variant.
+  variant (not cameras, whose jumps are cuts, nor the first frames, where a later shot starts).
+A hidden part counts as 1 m away from a shown one. A clip of several shots dumps only the shot its still falls in (a cut
+failure's own shot then reads as parting from the start: check those by eye).
 
     python assets-raw/3d/scripts/keycheck.py <entry script> <clip> [<entry script> <clip> ...]
 """
@@ -47,6 +49,7 @@ def check(entry, clip):
     problems = []
     base = data["success"]
     idx = {n: i for i, n in enumerate(base["names"])}
+    early = {}
     for v in ("glitch", "failure"):
         d = data[v]
         for j, name in enumerate(d["names"]):
@@ -54,16 +57,22 @@ def check(entry, clip):
             if i is None:
                 continue
             worst = 0.0
-            for f in range(min(ff, len(d["frames"]) - 1, len(base["frames"]) - 1) + 1):
+            for f in range(min(ff, len(d["frames"]), len(base["frames"]))):      # (up to the fork, not at it)
                 a, b = base["frames"][f][i], d["frames"][f][j]
                 dist = sum((a[k] - b[k]) ** 2 for k in range(3)) ** 0.5
                 if a[7] != b[7]:
                     dist = max(dist, 1.0)
                 worst = max(worst, dist)
             if worst > 0.02:
-                problems.append(f"{v} parts early: {name} ({worst:.2f} m before {fork:.2f} s)")
+                early.setdefault(v, []).append((worst, name))
+    for v, parts in early.items():                   # the worst few a variant
+        parts.sort(reverse=True)
+        problems.append(f"{v} parts early: " + ", ".join(f"{nm} ({w:.2f} m)" for w, nm in parts[:4])
+                        + (f" and {len(parts) - 4} more" if len(parts) > 4 else "") + f" (before {fork:.2f} s)")
     for v, d in data.items():
         for j, name in enumerate(d["names"]):
+            if name.startswith("cam"):                # (a camera's jump is a cut)
+                continue
             steps = []
             for f in range(1, len(d["frames"])):
                 a, b = d["frames"][f - 1][j], d["frames"][f][j]
@@ -73,7 +82,7 @@ def check(entry, clip):
                 continue
             med = median(moving)
             for f, s in enumerate(steps, 1):
-                if s > 0.25 and s > 8 * med:
+                if f > 2 and s > 0.25 and s > 8 * med:
                     problems.append(f"{v} pops: {name} {s:.2f} m at frame {f} ({f / 30:.2f} s; usual {med:.3f})")
                     break
     print(f"{clip:44s} fork {fork:.2f} s: " + ("ok" if not problems else f"{len(problems)} problem(s)"))
