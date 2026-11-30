@@ -1,4 +1,4 @@
-"""The Soyuz in more detail (behind `LW_SOYUZ_HQ`, soyuz.py's `build` hands over to it): the same dimensions, part names and
+"""The Soyuz in more detail (soyuz.py's `build` hands over to it unless `LW_SOYUZ_SIMPLE` is set): the same dimensions, part names and
 anchor points as soyuz.py's, so every clip that moves a Soyuz moves this one, with more on it:
 - **the service module:** the flared aft skirt, the ribbed radiator band, the narrower instrument section and the transfer
   compartment's cone up to the descent module, seams between them; four attitude-thruster clusters round the skirt; the main
@@ -8,7 +8,8 @@ anchor points as soyuz.py's, so every clip that moves a Soyuz moves this one, wi
 - **the orbital module** (7K-OK, LOK): the quilted sphere, its side hatch (`<name>-om-hatch`, a lid that swings open about
   its hinge: rotate its local X), two windows, the whip antennas, the Igla rendezvous antenna on its boom (7K-OK), the
   handrails, and the docking gear: the active ship's probe (`<name>-om-probe`), the passive one's drogue (a ship named "sb");
-- **the solar panels:** frames with cell grids (a procedural texture), four segments a wing on the 7K-OK, two on the L1.
+- **the solar panels:** frames with cell grids (a procedural texture), four segments a wing on the 7K-OK, two on the L1, on
+  chained hinges: folding the root (its pivot's Y, as the clips do) folds them into an accordion (drivers).
 
 Sizes as soyuz.py's (its constants): the service module 2.7 m with the transfer compartment, the descent module 2.24 m tall and
 2.2 m across, the orbital module a 2.26 m sphere; the details placed from photographs and NASA's Apollo-Soyuz model (its Soyuz
@@ -102,7 +103,8 @@ def cells(name):
 def materials(name):
     import surface
     return dict(
-        green=surface.blanket(f"{name}-hq-green", (0.36, 0.42, 0.33), pad=0.45, puff=0.55),      # the blankets' grey-green, quilted
+        green=surface.blanket(f"{name}-hq-green", (0.36, 0.42, 0.33), pad=0.45, puff=0.55),
+        green_ball=surface.blanket(f"{name}-hq-green-ball", (0.36, 0.42, 0.33), pad=0.45, puff=0.55, radius=1.13, sphere=True),      # the blankets' grey-green, quilted
         grey=surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), roughness=0.3, metallic=0.15, panel=(0.85, 0.55)),   # (painted: glossy)
         white=surface.paint(f"{name}-hq-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(2.0, 2.0), lines=0.004),
         seam=common.material(f"{name}-hq-seam", (0.08, 0.08, 0.08), roughness=0.6),
@@ -201,24 +203,38 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         bk.location = (0.75, 0.0, -LOK_UNIT + 0.1)
 
     # the solar panels: a root strut, a hinge, segments in a frame (deployed at rotation 0; rotate the pivot's Y to fold)
-    for side in ((1, -1) if kind != "lok" else ()):
-        p = common.empty(f"{name}-panel{side}", col, sm, (side * 1.36, 0, 0.9))
-        p.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+    ARM = 0.7                                             # the root strut: the fold's hinge this far out, so the folded stack
+    for side in ((1, -1) if kind != "lok" else ()):       # (its 1.24 m height then radial) stands clear of the hull
+        base = common.empty(f"{name}-panel{side}-root", col, sm, (side * 1.36, 0, 0.9))
+        base.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
         arm = bmesh.new()
-        common.beam((0, 0, 0), (0.5, 0, 0), 0.05, arm)
-        common.beam((0, 0, -0.25), (0.5, 0, 0), 0.025, arm)
-        common.beam((0, 0, 0.25), (0.5, 0, 0), 0.025, arm)
-        common.mesh_object(f"{name}-panel{side}-arm", arm, col, m["frame"], p)
-        common.mesh_object(f"{name}-panel{side}-hinge", common.box((0.08, 0.12, 0.5), (0.5, 0, 0)), col, m["grey"], p)
+        common.beam((0, 0, 0), (ARM, 0, 0), 0.05, arm)
+        common.beam((0, 0, -0.25), (ARM, 0, 0), 0.025, arm)
+        common.beam((0, 0, 0.25), (ARM, 0, 0), 0.025, arm)
+        common.mesh_object(f"{name}-panel{side}-arm", arm, col, m["frame"], base)
+        common.mesh_object(f"{name}-panel{side}-hinge", common.box((0.08, 0.12, 0.5), (ARM, 0, 0)), col, m["grey"], base)
+        p = common.empty(f"{name}-panel{side}", col, base, (ARM, 0, 0))    # the pivot the clips turn (its Y: 90 deg folded)
         nseg = 4 if kind == "ok" else 2
-        for i in range(nseg):
-            x0 = 0.55 + i * 1.0
-            common.mesh_object(f"{name}-panel{side}-cell{i}", common.box((0.92, 0.025, 1.24), (x0 + 0.48, 0, 0)), col, m["cells"], p)
+        prev = p                                          # the segments on chained hinges: an accordion that folds as the
+        for i in range(nseg):                             # root does (a driver on each hinge reads the root's fold)
+            seg = common.empty(f"{name}-panel{side}-seg{i}", col, prev, (0.05 if i == 0 else 1.0, 0.0 if i == 0 else (0.03 if i % 2 else -0.03), 0))
+            if i > 0:
+                fold = seg.driver_add("rotation_euler", 2).driver
+                fold.type = "SCRIPTED"
+                v = fold.variables.new()
+                v.name = "fold"
+                v.type = "TRANSFORMS"
+                v.targets[0].id = p
+                v.targets[0].transform_type = "ROT_Y"
+                v.targets[0].transform_space = "LOCAL_SPACE"
+                fold.expression = "fold * 2.0" if i % 2 else "-fold * 2.0"     # 90 deg at the root: 180 deg here, zigzag
+            common.mesh_object(f"{name}-panel{side}-cell{i}", common.box((0.92, 0.025, 1.24), (0.48, 0, 0)), col, m["cells"], seg)
             fr = bmesh.new()
-            for (a, b) in (((x0, -0.64), (x0 + 0.96, -0.64)), ((x0, 0.64), (x0 + 0.96, 0.64)), ((x0, -0.64), (x0, 0.64)),
-                           ((x0 + 0.96, -0.64), (x0 + 0.96, 0.64))):
+            for (a, b) in (((0.0, -0.64), (0.96, -0.64)), ((0.0, 0.64), (0.96, 0.64)), ((0.0, -0.64), (0.0, 0.64)),
+                           ((0.96, -0.64), (0.96, 0.64))):
                 common.beam((a[0], 0, a[1]), (b[0], 0, b[1]), 0.018, fr)
-            common.mesh_object(f"{name}-panel{side}-frame{i}", fr, col, m["frame"], p)
+            common.mesh_object(f"{name}-panel{side}-frame{i}", fr, col, m["frame"], seg)
+            prev = seg
 
     # the descent module: the bell under its blanket, the heat shield, windows, the periscope, the parachute lid
     dm = common.empty(f"{name}-dm", col, root, (0, 0, SM + 0.05))
@@ -247,7 +263,7 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         om = common.empty(f"{name}-om", col, dm, (0, 0, DM_H + 0.05))
         b = bmesh.new()
         bmesh.ops.create_uvsphere(b, u_segments=64, v_segments=32, radius=OM_R)
-        o = common.mesh_object(f"{name}-om-body", b, col, m["green"], om, smooth_angle=60)
+        o = common.mesh_object(f"{name}-om-body", b, col, m["green_ball"], om, smooth_angle=60)
         o.location = (0, 0, OM_C)
         ring(f"{name}-om-equator", col, m["seam"], om, OM_R, OM_C - 0.015)
         h = common.empty(f"{name}-om-hatch-frame", col, om)

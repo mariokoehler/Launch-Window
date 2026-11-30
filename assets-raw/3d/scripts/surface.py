@@ -25,8 +25,10 @@ def _nodes(name, color, roughness, metallic=0.0):
     return m, nt, b
 
 
-def around(nt, radius=1.2):
-    """Cylindrical coordinates in the object's space: (angle * radius, z, 0); returns the output socket."""
+def around(nt, radius=1.2, sphere=False):
+    """Cylindrical coordinates in the object's space: (angle * radius, z, 0); returns the output socket. `sphere`: the height
+    is the latitude's arc instead (atan2(z, the distance from the axis) * radius), so pads keep their size to the poles of a
+    sphere centred on the object's origin."""
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Object"], sep.inputs[0])
@@ -40,7 +42,33 @@ def around(nt, radius=1.2):
     nt.links.new(at.outputs[0], mul.inputs[0])
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
     nt.links.new(mul.outputs[0], comb.inputs["X"])
-    nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+    if sphere:
+        rr = nt.nodes.new("ShaderNodeVectorMath")         # the distance from the axis
+        rr.operation = "LENGTH"
+        xy = nt.nodes.new("ShaderNodeCombineXYZ")
+        nt.links.new(sep.outputs["X"], xy.inputs["X"])
+        nt.links.new(sep.outputs["Y"], xy.inputs["Y"])
+        nt.links.new(xy.outputs[0], rr.inputs[0])
+        lat = nt.nodes.new("ShaderNodeMath")
+        lat.operation = "ARCTAN2"
+        nt.links.new(sep.outputs["Z"], lat.inputs[0])
+        nt.links.new(rr.outputs["Value"], lat.inputs[1])
+        arc = nt.nodes.new("ShaderNodeMath")
+        arc.operation = "MULTIPLY"
+        arc.inputs[1].default_value = radius
+        nt.links.new(lat.outputs[0], arc.inputs[0])
+        nt.links.new(arc.outputs[0], comb.inputs["Y"])
+        # (round the poles the pads' width shrinks with the circles of latitude: scale the angle by cos(latitude))
+        cos = nt.nodes.new("ShaderNodeMath")
+        cos.operation = "COSINE"
+        nt.links.new(lat.outputs[0], cos.inputs[0])
+        w = nt.nodes.new("ShaderNodeMath")
+        w.operation = "MULTIPLY"
+        nt.links.new(mul.outputs[0], w.inputs[0])
+        nt.links.new(cos.outputs[0], w.inputs[1])
+        nt.links.new(w.outputs[0], comb.inputs["X"])
+    else:
+        nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
     return comb.outputs[0]
 
 
@@ -76,10 +104,10 @@ def _mix_color(nt, fac, a, b):
     return mx.outputs[2]
 
 
-def blanket(name, color, pad=0.28, radius=1.2, puff=0.35, sheen=0.35):
-    """Quilted thermal blanket: pads `pad` metres square round a hull of about `radius`."""
+def blanket(name, color, pad=0.28, radius=1.2, puff=0.35, sheen=0.35, sphere=False):
+    """Quilted thermal blanket: pads `pad` metres square round a hull of about `radius` (`sphere`: a sphere's, around()'s)."""
     m, nt, b = _nodes(name, color, 0.85)
-    vec = around(nt, radius)
+    vec = around(nt, radius, sphere)
     br = nt.nodes.new("ShaderNodeTexBrick")
     br.offset = 0.5
     br.inputs["Scale"].default_value = 1.0 / pad

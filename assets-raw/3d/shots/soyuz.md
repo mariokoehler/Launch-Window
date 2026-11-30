@@ -82,7 +82,7 @@ The N1 flight's injection (`bd_n1_tli`) is Zond 5's with lk_crew.py's
 docked LOK and LK on the Block D *(the N1's Blok G, which did the injection, not drawn: the Block D stands in)*; the Block D's
 separation at the Moon (`bd_n1_sep`) is soyuz_space.py's Block D deployment with that pair, the Moon below.
 
-## A more detailed Soyuz (2026-11-30, behind `LW_SOYUZ_HQ`)
+## A more detailed Soyuz (2026-11-30; the default since, `LW_SOYUZ_SIMPLE` for the plain one)
 
 `soyuz_hq.py`: the same dimensions, part names and anchors as soyuz.py's (its `build` hands over when the switch is set), with
 the service module's flared skirt, ribbed radiator band, seams and thruster clusters, the main engine and its backup, the
@@ -94,3 +94,5 @@ Its materials (surface.py): quilted blankets, glossy paint with panel lines and 
 nozzles and docking gear. With them, every space scene's world (earth.sky) shows the camera black space but lights the
 surfaces from below with the Earth's blue-white (the Moon's grey in the lunar scenes), so metal has something to mirror and
 shadowed sides some light: every clip from here on, old models included.
+The panels fold accordion-style (each segment on a hinge driven by the root's fold), at a hinge 0.7 m out on the root strut so
+the folded stack stands clear of the hull; the orbital module's pads keep their size to its ends (mapped over the sphere).
