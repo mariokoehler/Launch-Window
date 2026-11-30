@@ -363,6 +363,7 @@ def retro_sidecar(v):
 MS_D = {"success": 5.6, "glitch": 5.6, "failure": 6.4}
 MS_R = {"success": 1.8, "glitch": 3.6, "failure": 3.8}
 MS_SEP, MS_PART = 1.3, 3.4
+STRAP_OPEN = (0.7, math.radians(80))         # the released straps: how long they take to swing open, and how far
 
 
 def build_separate(variant, n, shot):
@@ -426,6 +427,13 @@ def build_separate(variant, n, shot):
             if cable is not None:
                 cable.hide_render = True
                 cable.keyframe_insert("hide_render", frame=f)
+    straps = [o for o in (bpy.data.objects.get(f"vostok-strap{k}") for k in range(4)) if o is not None]
+    for f in range(n + 1):                                  # the straps, released, spring open and clear the sphere (they stay
+        t = f / FPS                                         # on the module); where the release fails they hold
+        u = 0.0 if variant == "failure" else smooth((t - MS_SEP) / STRAP_OPEN[0])
+        for s in straps:
+            s.rotation_euler.x = STRAP_OPEN[1] * u
+            s.keyframe_insert("rotation_euler", index=0, frame=f)
     space_fx.gas(pcol, "straps", joint + Vector((0, 0, 0)), int(round(MS_SEP * FPS)), n, count=8, reach=1.0, size=0.25)
     shift = Vector((jx - vostok_ship.MODULE, 0, 0))          # (framed on the joint: a longer craft's is further along)
     back = 1.0 if jx < 4.0 else 1.7

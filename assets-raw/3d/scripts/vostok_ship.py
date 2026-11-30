@@ -72,18 +72,24 @@ def build(col, parent=None, name="vostok"):
         common.beam((0.55 * math.cos(a), 0.55 * math.sin(a), 0.1), (1.3 * math.cos(a), 1.3 * math.sin(a), -0.9), 0.015, rod)
         common.mesh_object(f"{name}-antenna{k}", rod, col, metal, module)
     # the straps over the sphere, from the module's top ring to a fitting on the sphere's crown
+    # (each strap on its own hinge at its foot, `<name>-strap<k>`: rotate its local X to swing it open, outward, as the
+    # separation releases them; they stay on the module)
     zc = MODULE + SPHERE_R - 0.12
-    straps = bmesh.new()
+    from mathutils import Matrix, Vector
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
+        rr = SPHERE_R + 0.025
         pts = []
         for i in range(13):
             th = math.radians(-50 + 140 * i / 12)          # from below the equator over towards the crown
-            rr = SPHERE_R + 0.025
-            pts.append((rr * math.cos(th) * math.cos(a), rr * math.cos(th) * math.sin(a), zc + rr * math.sin(th)))
+            pts.append(Vector((rr * math.cos(th) * math.cos(a), rr * math.cos(th) * math.sin(a), zc + rr * math.sin(th))))
+        hinge = common.empty(f"{name}-strap{k}", col, module, tuple(pts[0]))
+        hinge.rotation_euler = (0.0, 0.0, a + math.pi / 2)  # its X along the hull's tangent: +X swings the strap outward
+        inv = (Matrix.Translation(pts[0]) @ Matrix.Rotation(a + math.pi / 2, 4, "Z")).inverted()
+        strap = bmesh.new()
         for p0, p1 in zip(pts, pts[1:]):
-            common.beam(p0, p1, 0.05, straps)
-    common.mesh_object(f"{name}-straps", straps, col, metal, module)
+            common.beam(tuple(inv @ p0), tuple(inv @ p1), 0.05, strap)
+        common.mesh_object(f"{name}-strap{k}-band", strap, col, metal, hinge)
     sphere = common.empty(f"{name}-sphere", col, root, (0, 0, zc))
     b = bmesh.new()
     bmesh.ops.create_uvsphere(b, u_segments=64, v_segments=32, radius=SPHERE_R)
