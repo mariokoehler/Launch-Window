@@ -242,8 +242,8 @@ def build_deorbit(variant, n):
     def burn(v):
         if v == "success":
             return [[(2.2, 4.4)], [(2.5, 4.8)], [(2.8, 5.4)]]
-        if v == "glitch":
-            return [[(2.2, 4.4)], [(2.5, 4.8)], [(3.5, 6.0)]]
+        if v == "glitch":                                 # (the third cuts out after the fork and relights late, burning long:
+            return [[(2.2, 4.4)], [(2.5, 4.8)], [(2.8, 3.4), (3.8, 6.0)]]   # lit late, 3.5 s, it parted before the fork)
         return [[(2.2, 3.8)], [(2.5, 3.8)], [(2.8, 3.8)]]
     orbit_clip(variant, n, att, {"success": [0.3, 1.6], "glitch": [0.3, 1.6], "failure": [0.3, 1.6]}, retro=burn)
 
