@@ -5,6 +5,15 @@
   {
    "at": 1.85,
    "sound": "radio-recovery-list"
+  },
+  {
+   "at": 2.433,
+   "sound": "helicopter",
+   "loop": true
+  },
+  {
+   "at": 2.633,
+   "sound": "splash"
   }
  ]
 }

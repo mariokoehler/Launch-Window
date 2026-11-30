@@ -21,9 +21,9 @@ The ascent (`apollo_ascent.py`): Pegasus's climb with the Saturn V, the S-IC fal
 off the S-II (the bolts at 1.0 s in every variant, parting at 1.8) and in Earth orbit; the S-IVB's injection (the lunar
 Geminis' burn timings); the CSM alone to the Moon, round it or into orbit and home (lunar_trip.py's Zond 5, Ranger and Lunar
 Orbiter scenes); the reentry preparations letting the service module go; the re-entry (Mercury's, the
-command module the vehicle); the descent under three mains (soyuz_return's splash, the canopy copied twice; glitch: one main
+command module the vehicle); the descent under three mains (soyuz_return's splash builder's high shot to the end, the canopy copied twice; glitch: one main
 folds up from 2.9 s, as on Apollo 15; failure: they never fill) *(the two drogues drawn as one)*; the splashdown and recovery
-(the module afloat, a helicopter over it; glitch: it turns apex down, Stable 2, and the three uprighting bags right it;
+(it comes down on its risers and splashes at the game's splash cue, 2.43 s; then afloat, a helicopter over it; glitch: it turns apex down, Stable 2, and the three uprighting bags right it;
 failure: it lists and settles awash) *(no swimmers or flotation collar yet)*. 
 With the lunar module (#135, #136; `apollo_moon.py`, `am_*.py`): the docked CSM and LM to the Moon, the burn into lunar orbit
 and the orbit (lunar_trip.py's, the LM's legs folded until lunar orbit *(the folded legs drawn roughly)*); the LM's powered

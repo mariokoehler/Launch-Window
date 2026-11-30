@@ -338,12 +338,15 @@ def build_descent(variant, n, shot):
 
 RC_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}
 RC_R = {"success": 1.2, "glitch": 1.8, "failure": 1.8}
-RC_TURN, RC_BAGS = 1.8, 3.2                               # glitch: it rolls apex down (Stable 2), the bags right it
-RC_SINK = 1.8
+SPLASH = {"success": 2.433, "glitch": 2.633, "failure": 2.233}   # the game's splash cues (the drawn sidecars)
+RC_Z0, RC_V0, RC_FORK = 22.0, 9.0, 0.7                    # down from above the frame under the mains (9 m/s), alike to 0.7 s
+RC_TURN, RC_BAGS = 2.9, 3.9                               # glitch: it rolls apex down (Stable 2), the bags right it
+RC_SINK = 2.5
 
 
 def build_recovery(variant, n):
-    """The command module afloat, a helicopter over it (shared to 0.7 s). Success: it floats upright, the
+    """The command module comes down on its risers (the mains above the frame) and splashes at the game's cue (SPLASH), a
+    helicopter over it (alike to 0.7 s; the failure comes down faster, the glitch slower). Success: it floats upright, the
     helicopter comes lower. Glitch: it turns over apex down (Stable 2, as several Apollo crews landed), the three uprighting
     bags fill and right it. Failure: it lists, takes water and settles low, awash."""
     import gemini_space
@@ -374,11 +377,41 @@ def build_recovery(variant, n):
         bg.location = apex + Vector((0.55 * math.cos(a), 0.55 * math.sin(a), 0.3))
         bags.append(bg)
     heli = gemini_space.helicopter(common.collection("heli"))
+    rb = bmesh.new()                                      # the risers up to the mains, out of the frame
+    for k in range(3):
+        a = math.radians(120 * k + 30)
+        common.beam(apex, apex + Vector((5.0 * math.cos(a), 5.0 * math.sin(a), 30.0)), 0.03, rb)
+    risers = common.mesh_object("apcm-risers", rb, ccol, common.material("riser", (0.9, 0.9, 0.86), roughness=0.7), cap)
+    sp = SPLASH[variant]
+    v = (RC_Z0 - RC_V0 * RC_FORK - 0.2) / (sp - RC_FORK)
+    import puffs
+    import random
+    pcol = common.collection("puffs")
+    spray = puffs.material("puff-spray", density=4.0, white=(0.95, 0.97, 1.0))
+    rnd = random.Random(5)
+    big = {"success": 1.0, "glitch": 0.9, "failure": 1.4}[variant]
+    fs = int(round(sp * FPS))
+    for j in range(30):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.4, 2.2))).normalized()
+        sv = rnd.uniform(4.0, 9.0) * big
+        puffs.emit(pcol, spray, f"splash-{j}", fs, range(fs, n + 1),
+                   lambda age, d=d, sv=sv: Vector((d.x * 1.8, d.y * 1.8, 0.2)) + Vector((d.x * sv * 0.5, d.y * sv * 0.5, d.z * sv)) * age
+                   + Vector((0, 0, -4.9 * age * age)),
+                   lambda age: (0.3 + 0.8 * math.sqrt(min(age, 1.0))) * big,
+                   lambda age: min(1.0, age / 0.03) * max(0.0, 0.55 * (1 - age / 1.1)))
     for f in range(n + 1):
         t = f / FPS
-        bob = 0.12 * math.sin(2 * math.pi * 0.35 * t)
-        lean = math.radians(12) + math.radians(3) * math.sin(2 * math.pi * 0.3 * t)
-        z = 0.2 + bob
+        bob = 0.12 * math.sin(2 * math.pi * 0.35 * t) * launch_clip.smooth((t - sp) / 0.4)
+        lean = (math.radians(12) + math.radians(3) * math.sin(2 * math.pi * 0.3 * t)) * launch_clip.smooth((t - sp) / 0.8)
+        if t < RC_FORK:
+            z = RC_Z0 - RC_V0 * t
+        elif t < sp:
+            z = RC_Z0 - RC_V0 * RC_FORK - v * (t - RC_FORK)
+        else:                                             # in, a dip and back up to float
+            u = t - sp
+            z = 0.2 - 0.9 * math.exp(-u * 2.2) * math.sin(u * 5.0) + bob
+        risers.hide_render = t > sp + 0.3                 # (the mains cut away on the water)
+        risers.keyframe_insert("hide_render", frame=f)
         roll = 0.0
         fill = 0.0
         if variant == "glitch":
@@ -438,8 +471,8 @@ BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": 
          "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction,
          "suborbital": _csm_ms(ms.build_suborbital), "retrofire": _csm_ms(ms.build_retrofire), "trim": _csm_ms(ms.build_trim),
          "csm_orbit": _csm_ms(ms.build_orbit), "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
-SIDECAR = {"descent": lambda v: __import__("soyuz_return").splash_sidecar(v), "recovery": recovery_sidecar, "tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
-DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D, "recovery": RC_D}
+SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
+DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
 
 
 def write_sidecars():
@@ -465,8 +498,8 @@ def main(which):
     sc.frame_start, sc.frame_end = 0, n
     if which == "descent":                                # (two shots, as Mercury's: high under the chutes, low at the splash)
         import soyuz_return
-        n = int(round(soyuz_return.SP_D[variant] * FPS))
-        shots = [("high", 0), ("low", int(round(soyuz_return.CUT[variant] * FPS)))]
+        n = int(round(rs.D(clip)[variant] * FPS))          # (the drawn timing: it ends under the mains; the splash is the
+        shots = [("high", 0)]                             #  recovery clip's, at the game's splash cue)
 
         def build(shot):
             sc.frame_start, sc.frame_end = 0, n

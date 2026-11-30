@@ -4,7 +4,16 @@
  "cues": [
   {
    "at": 1.25,
-   "sound": "radio-recovery-good"
+   "sound": "radio-splashdown-good"
+  },
+  {
+   "at": 2.433,
+   "sound": "helicopter",
+   "loop": true
+  },
+  {
+   "at": 2.433,
+   "sound": "splash"
   }
  ]
 }

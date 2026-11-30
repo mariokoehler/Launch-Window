@@ -1,13 +1,12 @@
-"""lunar_trip.py's `tli` clip with the da stack (shots/lunar-gemini.md).
+"""`gemini-eor-tli`: the tug's burn for the Moon, docked (tug_space.py's `btm`, the same drawn timings), under the injection's
+name (empty_as.py; shots/lunar-gemini.md). Gemini EOR flies to the Moon on the S-IVB tug it docked with.
 
     blender -b --python assets-raw/3d/scripts/lt_eor_tli.py -- <variant> [first last] [--still t]
 """
 import os
-import sys
+import runpy
 from pathlib import Path
 
-os.environ["LW_TITAN_TOP"] = "eor"
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import lunar_trip  # noqa: E402
-
-lunar_trip.main("tli")
+os.environ["LW_CLIP_AS"] = "gemini-eor-tli"
+os.environ["LW_CLIP_SCRIPT"] = "tugs_btm.py"
+runpy.run_path(str(Path(__file__).resolve().parent / "empty_as.py"), run_name="__main__")
