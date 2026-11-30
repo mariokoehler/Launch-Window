@@ -1,0 +1,18 @@
+{
+ "duration": 6.4,
+ "revealAt": 1.2,
+ "cues": [
+  {
+   "at": 0.8,
+   "sound": "decoupler"
+  },
+  {
+   "at": 0.9,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 1.25,
+   "sound": "radio-undocked"
+  }
+ ]
+}

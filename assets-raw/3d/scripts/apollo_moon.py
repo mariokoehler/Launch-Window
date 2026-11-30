@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import bpy  # noqa: E402
-from mathutils import Matrix  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import apollo_space  # noqa: E402  (its CSM, the lunar_trip hooks)
 import common  # noqa: E402
@@ -91,13 +91,82 @@ def with_alone(alone, build, folded=False, cam=1.0):
     return run
 
 
+# --- in lunar orbit: the CSM and the LM apart and together ---------------------------------------------
+
+NOSE = saturn5.CM[1] - saturn5.SM[0]                      # the CSM's nose (the command module's apex) from its root
+ON_X = Matrix.Rotation(math.radians(90), 4, "Y")          # the CSM's nose along +X (lunar_trip's lone())
+
+
+def moon_pair(n, ascent_only):
+    """Over the Moon (lunar_trip's scene): the LM at the origin, its top (the docking tunnel) toward -X; the CSM, keyed by the
+    clip, nose along +X. Returns (csm, lm, front): `front` the tunnel's x."""
+    lt.ALONE = "apollo-csm"
+    csm = lt.moon_scene(n)
+    lmr = lm_named(common.collection("lmc"), ascent_only=ascent_only)
+    lmr.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y") @ Matrix.Translation((0, 0, -(ASC_AT if ascent_only else 0.0)))
+    bpy.context.view_layer.update()
+    return csm, lmr, -(TUNNEL_TOP - (ASC_AT if ascent_only else 0.0))
+
+
+def _pair_camera(front, n):
+    import gemini_space as gs
+    gs.pair_camera(Vector((front - 9.0, -24.0, 7.0)), Vector((front - 3.0, 0, 0.0)), n)
+
+
+def build_parting(variant, n, ascent_only):
+    """lunar_gemini_space's undocking with the CSM backing off the LM (or, for the jettison, the empty ascent stage): the
+    latches go (0.9 s). Glitch: they hold; the second try (2.33) works. Failure: they hold again: it jerks and stays."""
+    import gemini_space as gs
+    import lunar_gemini_space as lgs
+    import space_fx
+    csm, lmr, front = moon_pair(n, ascent_only)
+    pcol = common.collection("puffs")
+    go = {"success": 0.9, "glitch": 2.333, "failure": None}[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        x = front - NOSE
+        if go is not None and t > go:
+            w = t - go
+            x -= 0.45 * w + 0.08 * w * w
+        if variant == "failure" and 2.333 < t < 2.9:
+            x -= 0.06 * math.sin(math.pi * (t - 2.333) / 0.567)
+        rs.keyed(csm, f, Matrix.Translation((x, 0, 0)) @ ON_X)
+    for k, tp in enumerate([0.9] + ([2.333] if variant != "success" else [])):
+        gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((1, 0, 0)), 70 + k)
+    for tp in lgs.UD[variant]:
+        space_fx.gas(pcol, f"latch{tp}", Vector((front, 0, 0)), int(round(tp * FPS)), n, count=4, reach=0.5, size=0.12)
+    _pair_camera(front, n)
+
+
+def build_docking(variant, n):
+    """gemini_space's docking with the CSM closing on the ascent stage (contact 1.8 s). Glitch: it bounces off and goes in
+    again. Failure: contact, then it backs away (the docking aborted)."""
+    import gemini_space as gs
+    csm, lmr, front = moon_pair(n, True)
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 6.0 * (1 - launch_clip.smooth(t / 1.8))
+        if variant == "glitch" and t > 1.8:
+            gap = 0.7 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
+        if variant == "failure" and t > 1.8:
+            gap = 1.8 * launch_clip.smooth((t - 2.4) / 1.4) + 1.1 * max(0.0, t - 3.2)
+        rs.keyed(csm, f, Matrix.Translation((front - NOSE - gap, 0, 0)) @ ON_X)
+    times = [0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])
+    for k, tp in enumerate(times):
+        gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
+    _pair_camera(front, n)
+
+
 CLIPS_OF = {"tlc": "apollo-tlc", "loi": "apollo-loi", "lorbit": "apollo-lunar-orbit", "descent": "apollo-powered-descent",
-            "landing": "apollo-lunar-landing", "flag": "apollo-flag", "liftoff": "apollo-lunar-liftoff", "ascent": "apollo-lunar-ascent"}
+            "landing": "apollo-lunar-landing", "flag": "apollo-flag", "liftoff": "apollo-lunar-liftoff", "ascent": "apollo-lunar-ascent",
+            "undock": "apollo-undocking-moon", "dock": "apollo-docking-asc-moon", "jettison": "apollo-lem-jettison-moon"}
 BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=True, cam=1.7),
          "loi": with_alone("csm-lm", lambda v, n: lt.build_moon_burn(v, n, "loi"), folded=True),
          "lorbit": with_alone("csm-lm", lt.build_moon_orbit),
          "descent": lambda v, n: _descent(v, n), "landing": da_moon.build_landing, "flag": da_moon.build_flag,
-         "liftoff": da_moon.build_liftoff, "ascent": da_moon.build_ascent}
+         "liftoff": da_moon.build_liftoff, "ascent": da_moon.build_ascent,
+         "undock": lambda v, n: build_parting(v, n, False), "dock": build_docking, "jettison": lambda v, n: build_parting(v, n, True)}
 SIDECAR = {"tlc": zf.coast_sidecar}
 DURATION = {"tlc": zf.CO_D}
 
