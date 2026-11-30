@@ -53,3 +53,10 @@ timings) *(the LOK's own engine burns into and out of lunar orbit: the Blok D's 
 modules' separations after a Moon flight (`soyuz-l1-`, `soyuz-lok-`, `lk-700-modules-separation-moon`) are the Earth-orbit
 ones' pictures under their names (`moon_*.py`, empty_as.py; the same drawn timings). Not yet: the stacks in Earth orbit, the
 injections with the Blok D, the N1's flights, and the LK at the Moon (#148, #149).
+
+## The 7K-OK (#171-186)
+
+Its orbit, suborbital flight, retrofire, modules' separation, insertion (the Block I's last burn), reentry preparations,
+duration flights, joint flight and automatic rendezvous are soyuz_space.py's (`ok_*.py`, `LW_SOYUZ=ok`: four panels, the
+docking probe), the same builders as the L1's and the LOK's. Not yet: its pad clips and ascent on the R-7, its deployment
+off the Block I, the docking set and the crew transfer, the spacewalk, the longer durations.
