@@ -74,6 +74,7 @@ def _suited(col, parent, name, path):
         aims[("leg", side)] = common.empty(f"{name}-leg{side}-aim", col, leg, (0.0, 0.0, -AIM))
     with bpy.data.libraries.load(str(path), link=False) as (src, dst):
         dst.objects = ["suit-rig", "suit-body"]
+        dst.actions = [a for a in src.actions if a not in bpy.data.actions]      # (its animations, once a session)
     rig, body = dst.objects
     for o in (rig, body):
         col.objects.link(o)
@@ -128,3 +129,82 @@ def pose(name, f, t, mode="float", phase=0.0, toward=None, mix=0.0):
 
 if __name__ == "__main__":
     build(common.collection("eva"))
+
+
+# --- the suit's own animations (2026-11-30): the user's Action Forge library, in the cache ------------------------------------
+# A clip that uses them frees the suit from the stick figure's aims (`free`) and plays actions on NLA strips (`play`); a walk
+# is driven by the distance walked (`walk`), so the feet don't slide whatever the speed. With the stick figure these do nothing
+# and return False (the caller keeps `pose`).
+
+STRIDE = 0.651                       # the walk cycle's root travel, the suit's units (its 32 frames: two steps)
+
+
+def suited(name="eva"):
+    return bpy.data.objects.get(f"{name}-suit-rig") is not None
+
+
+def free(name="eva"):
+    """The suit's limbs no longer follow the stick figure's (its aims off): its actions alone pose it."""
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None:
+        return False
+    for pb in rig.pose.bones:
+        for c in pb.constraints:
+            c.influence = 0.0
+    return True
+
+
+def _in_place(action):
+    """A copy of `action` without the root bone's travel (the clips move the walker themselves)."""
+    name = f"{action.name}-in-place"
+    a = bpy.data.actions.get(name)
+    if a is not None:
+        return a
+    a = action.copy()
+    a.name = name
+    for layer in a.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for fc in [fc for fc in bag.fcurves if fc.data_path == 'pose.bones["root"].location']:
+                    bag.fcurves.remove(fc)
+    return a
+
+
+def play(name, action, start, end, blend=6, speed=1.0):
+    """Play the suit's `action` (e.g. "interact_fit") from frame `start` to `end`, looped to fill it, blended in and out over
+    `blend` frames over whatever plays before; its pose held after. Returns the strip (None for the stick figure)."""
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None:
+        return None
+    src = bpy.data.actions[action]
+    a = _in_place(src)
+    ad = rig.animation_data or rig.animation_data_create()
+    track = ad.nla_tracks.new()
+    track.name = f"{name}-{action}-{int(start)}"
+    s = track.strips.new(track.name, int(start), a)
+    if hasattr(s, "action_slot") and s.action_slot is None and len(a.slots):
+        s.action_slot = a.slots[0]
+    s.scale = 1.0 / speed
+    length = (s.action_frame_end - s.action_frame_start) / speed
+    s.repeat = max(1.0, (end - start) / max(length, 1.0))
+    s.blend_in = min(blend, (s.frame_end - s.frame_start) / 2)
+    s.extrapolation = "HOLD_FORWARD"
+    s.blend_type = "REPLACE"
+    return s
+
+
+def walk(name, start, end, distances, blend=4):
+    """The walk cycle from frame `start` to `end`, its phase set each frame by the distance walked so far (`distances[f]`,
+    metres, for f in start..end): a step per ~0.59 m at 1.8 m tall, whatever the pace."""
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None:
+        return None
+    s = play(name, "walk_loop_fit", start, end, blend=blend)
+    span = s.action_frame_end - s.action_frame_start
+    per_m = span / (STRIDE * rig.matrix_basis.to_scale().x)
+    s.use_animated_time = True
+    s.use_animated_time_cyclic = True
+    for f in range(int(start), int(end) + 1):
+        s.strip_time = s.action_frame_start + distances[f] * per_m
+        s.keyframe_insert("strip_time", frame=f)
+    return s

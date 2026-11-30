@@ -178,14 +178,19 @@ def build_flag(variant, n):
     common.mesh_object("flag-pole", b, flagc, pole_mat, flag)
     common.mesh_object("flag-cloth", common.box((0.02, 0.9, 0.6), (0, 0.45, 1.85)), flagc, cloth, flag)
     plant = spot + Vector((0.0, 0.0, 0.0))
-    start = spot + Vector((-4.5, 2.4, 0.0))
+    suit = astronaut.free("eva")                          # (the suit walks up on its own legs: astronaut.py's animations)
+    start = spot + (Vector((-2.4, 1.1, 0.0)) if suit else Vector((-4.5, 2.4, 0.0)))
+    walked = {}
     for f in range(n + 1):
         t = f / FPS
         u = smooth(t / 1.5)
         at = start.lerp(plant + Vector((-0.6, 0, 0)), u)
-        hop = 0.12 * abs(math.sin(math.pi * 2.0 * t)) * (1 - u if u < 1 else 0)
-        keyed(w, f, Matrix.Translation(at + Vector((0, 0, 0.85 + hop))) @ Matrix.Rotation(math.radians(-10), 4, "Z"))
-        astronaut.pose("eva", f, t, "work")
+        walked[f] = (at - start).length
+        hop = 0.0 if suit else 0.12 * abs(math.sin(math.pi * 2.0 * t)) * (1 - u if u < 1 else 0)
+        face = math.atan2((plant - start).y, (plant - start).x) if suit else math.radians(-10)
+        keyed(w, f, Matrix.Translation(at + Vector((0, 0, 0.85 + hop))) @ Matrix.Rotation(face, 4, "Z"))
+        if not suit:
+            astronaut.pose("eva", f, t, "work")
         # the flag: carried, then pushed in (1.6 to 2.4)
         sink = 0.45 * smooth((t - 1.6) / 0.8)
         tilt = 0.0
@@ -200,6 +205,12 @@ def build_flag(variant, n):
         carried = at + Vector((0.5, 0, 0.3))
         base = carried.lerp(plant, smooth((t - 1.4) / 0.3))
         keyed(flag, f, Matrix.Translation(base + Vector((0, 0, -sink))) @ Matrix.Rotation(tilt, 4, "X"))
+    if suit:                                              # walk up, push the flag in, stand; the glitch: push it in again
+        astronaut.walk("eva", 0, int(1.6 * FPS), walked)
+        astronaut.play("eva", "interact_fit", int(1.45 * FPS), int(2.6 * FPS))
+        if variant == "glitch":
+            astronaut.play("eva", "interact_fit", int(2.75 * FPS), int(3.7 * FPS))
+        astronaut.play("eva", "idle_loop_fit", int((3.8 if variant == "glitch" else 2.7) * FPS), n + 1)
     surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n, back=(6.0, -9.0, 1.6))
 
 
