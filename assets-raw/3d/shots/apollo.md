@@ -91,3 +91,10 @@ saturn5.py's `_lm_detail`: the descent stage in crinkled gold foil (surface.foil
 the ladder and porch on the front leg, secondary struts, contact probes under three pads; the ascent stage panelled grey, its
 triangular windows and square hatch, the quads' nozzles, the rendezvous radar, the S-band steerable dish, two VHF antennas,
 the docking hatch's rim *(placed from photographs)*.
+
+## The lunar surface (2026-11-30)
+
+lunar_ground.py's regolith has texture at three scales (undulation, lumpy soil, grain), tiny pitted craters and speckled
+grains; craters go down to 1 m; stones (8 to 60 cm) and a few boulders lie round the centre, clear of the landing spot and of
+a corridor along +X where the rovers drive. The Apollo-style sites (da_moon.py's: the LM's, the LK's, Langley's) cap their
+craters at 120 m, a flat mare plain as Apollo's sites were chosen; the other landers keep their own sites.

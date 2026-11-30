@@ -50,7 +50,7 @@ FOOT = 1.08                                               # the pads' bottom bel
 def site():
     rs.fresh()
     rs.black_space(sun_elev=16, sun_rot=140, below="moon")
-    lunar_ground.build(common.collection("ground"), radius=8000.0, seed=5, relief=0.0004)
+    lunar_ground.build(common.collection("ground"), radius=8000.0, seed=5, relief=0.0004, largest=120.0)   # (a mare site)
     return Vector((0.0, 0.0, lunar_ground.height(0.0, 0.0)))
 
 

@@ -19,6 +19,7 @@ import random
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 
 import common
 
@@ -35,14 +36,14 @@ def _grid(radius, rings, segments, inner):
     return np.concatenate([[0.0], xs]), np.concatenate([[0.0], ys]), rs
 
 
-def _craters(radius, seed, smallest=2.0):
+def _craters(radius, seed, smallest=2.0, largest=4000.0):
     """(x, y, diameter, depth factor, rim factor) for every crater: in levels of halving size, each
     level's craters inside a disc shrinking with them (a crater D wide only within 150 D of the
     centre: farther off it spans under a pixel from the cameras' heights there), about an eighth of
     each level's disc covered."""
     rnd = random.Random(seed)
     out = []
-    d = min(radius / 8.0, 4000.0)
+    d = min(radius / 8.0, largest)
     while d >= smallest:
         reach = min(radius, 150.0 * d)
         n = int(4 * 0.08 * (reach / d) ** 2) + 4
@@ -93,6 +94,9 @@ def _heights(x, y, craters, radius, seed, amp=0.002):
 
 
 def material(name="regolith"):
+    """Regolith (2026-11-30, more texture): grey and matt, lighter and darker at three scales (broad patches, metre-sized
+    blotches, a speckle of grains); its relief in the bump at three scales too (a gentle undulation, the lumpy soil, the fine
+    grain) and pocked with tiny craters (a Voronoi's cells, rimmed), so the ground keeps its texture down to the boots."""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -100,38 +104,138 @@ def material(name="regolith"):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    coords = nt.nodes.new("ShaderNodeTexCoord")
-    big = nt.nodes.new("ShaderNodeTexNoise")
-    big.inputs["Scale"].default_value = 0.0004
-    big.inputs["Detail"].default_value = 10.0
-    nt.links.new(coords.outputs["Object"], big.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.35
-    ramp.color_ramp.elements[0].color = (0.11, 0.105, 0.1, 1)
-    ramp.color_ramp.elements[1].position = 0.7
-    ramp.color_ramp.elements[1].color = (0.2, 0.19, 0.18, 1)
-    nt.links.new(big.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    coords = nt.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def noise(scale, detail=6.0, rough=0.55):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough
+        nt.links.new(coords, n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def op(a, b, kind="ADD"):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = kind
+        for i, v in enumerate((a, b)):
+            if isinstance(v, float):
+                m.inputs[i].default_value = v
+            else:
+                nt.links.new(v, m.inputs[i])
+        return m.outputs[0]
+
+    broad = nt.nodes.new("ShaderNodeValToRGB")          # the colour: broad patches and metre blotches
+    broad.color_ramp.elements[0].position = 0.35
+    broad.color_ramp.elements[0].color = (0.1, 0.095, 0.09, 1)
+    broad.color_ramp.elements[1].position = 0.7
+    broad.color_ramp.elements[1].color = (0.19, 0.18, 0.17, 1)
+    shade = op(op(noise(0.0004, 10.0), 0.6, "MULTIPLY"), op(noise(0.25, 4.0), 0.4, "MULTIPLY"))
+    nt.links.new(shade, broad.inputs["Fac"])
+    grains = nt.nodes.new("ShaderNodeValToRGB")         # a speckle of lighter grains
+    grains.color_ramp.elements[0].position = 0.62
+    grains.color_ramp.elements[0].color = (1.0, 1.0, 1.0, 1)
+    grains.color_ramp.elements[1].position = 0.72
+    grains.color_ramp.elements[1].color = (1.35, 1.35, 1.35, 1)
+    nt.links.new(noise(18.0, 2.0), grains.inputs["Fac"])
+    col = nt.nodes.new("ShaderNodeMix")
+    col.data_type = "RGBA"
+    col.blend_type = "MULTIPLY"
+    col.inputs["Factor"].default_value = 1.0
+    nt.links.new(broad.outputs["Color"], col.inputs[6])
+    nt.links.new(grains.outputs["Color"], col.inputs[7])
+    nt.links.new(col.outputs[2], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 1.0
-    bsdf.inputs["Specular IOR Level"].default_value = 0.2
-    # fine grain in the normal: the surface's texture below the mesh's cells
-    grain = nt.nodes.new("ShaderNodeTexNoise")
-    grain.inputs["Scale"].default_value = 0.6
-    grain.inputs["Detail"].default_value = 8.0
-    nt.links.new(coords.outputs["Object"], grain.inputs["Vector"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.15
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")          # tiny craters: a bowl in each cell, rimmed
+    vor.inputs["Scale"].default_value = 1.6
+    vor.inputs["Randomness"].default_value = 1.0
+    nt.links.new(coords, vor.inputs["Vector"])
+    pit = nt.nodes.new("ShaderNodeMapRange")
+    pit.inputs["From Min"].default_value = 0.0
+    pit.inputs["From Max"].default_value = 0.35
+    pit.inputs["To Min"].default_value = -0.6
+    pit.inputs["To Max"].default_value = 0.0
+    pit.clamp = True
+    nt.links.new(vor.outputs["Distance"], pit.inputs["Value"])
+    height = op(op(op(noise(0.08, 3.0), 2.0, "MULTIPLY"), op(noise(1.1, 6.0, 0.6), 0.9, "MULTIPLY")),
+                op(op(noise(9.0, 8.0, 0.7), 0.35, "MULTIPLY"), op(pit.outputs["Result"], 0.7, "MULTIPLY")))
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    nt.links.new(grain.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.8
+    bump.inputs["Distance"].default_value = 0.08
+    nt.links.new(height, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mat.diffuse_color = (0.15, 0.145, 0.14, 1)
     return mat
 
 
-def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground", relief=0.002):
-    """`relief`: the rolling ground's height, as a share of the radius (a landing site wants it low)."""
+def rocks(col, mat, seed, centre_radius=70.0, count=900, boulders=10, name="lunar-rocks"):
+    """Stones round the centre: many pebbles and stones (5 to 40 cm, mostly small), a few boulders (0.8 to 2 m) farther
+    out, each a lumpy flattened icosphere a little sunk into the regolith (height()); one mesh."""
+    rnd = random.Random(seed + 77)
+    bm = bmesh.new()
+
+    def one(x, y, size):
+        b = bmesh.new()
+        bmesh.ops.create_icosphere(b, subdivisions=2, radius=1.0)
+        ax, ay, az = rnd.uniform(0.7, 1.3), rnd.uniform(0.7, 1.3), rnd.uniform(0.45, 0.8)
+        lumps = [(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized(), rnd.uniform(-0.18, 0.18))
+                 for _ in range(5)]
+        yaw = rnd.uniform(0, 2 * math.pi)
+        z0 = height(x, y)
+        for v in b.verts:
+            d = v.co.normalized()
+            k = 1.0 + sum(w * max(0.0, d.dot(u)) for u, w in lumps)
+            c = Vector((v.co.x * ax, v.co.y * ay, v.co.z * az)) * k * size * 0.5
+            c = Vector((c.x * math.cos(yaw) - c.y * math.sin(yaw), c.x * math.sin(yaw) + c.y * math.cos(yaw), c.z))
+            v.co = c + Vector((x, y, z0 - size * 0.12))
+        tmp = bpy.data.meshes.new("rock-tmp")
+        b.to_mesh(tmp)
+        b.free()
+        bm.from_mesh(tmp)
+        bpy.data.meshes.remove(tmp)
+
+    def clear(x, y, size):                               # nothing under a lander's pads (the centre) or in a rover's way
+        return math.hypot(x, y) < 6.0 + size or (-16.0 < x < 45.0 and abs(y) < 3.0 + size)
+
+    placed = 0
+    while placed < count:
+        r = centre_radius * math.sqrt(rnd.random())
+        a = rnd.uniform(0, 2 * math.pi)
+        x, y, size = r * math.cos(a), r * math.sin(a), 0.08 + 0.55 * rnd.random() ** 3
+        if clear(x, y, size):
+            continue
+        one(x, y, size)
+        placed += 1
+    for _ in range(boulders):
+        r = rnd.uniform(12.0, centre_radius * 1.5)
+        a = rnd.uniform(0, 2 * math.pi)
+        x, y = r * math.cos(a), r * math.sin(a)
+        if not clear(x, y, 2.0):
+            one(x, y, rnd.uniform(0.7, 1.8))
+    return common.mesh_object(name, bm, col, mat, smooth_angle=50)
+
+
+def rock_material(name="lunar-rock"):
+    m = common.material(name, (0.17, 0.165, 0.16), roughness=0.95)
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 12.0
+    n.inputs["Detail"].default_value = 8.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground", relief=0.002, stones=True, largest=4000.0):
+    """`relief`: the rolling ground's height, as a share of the radius (a landing site wants it low); `stones`: rocks() round
+    the centre (where a camera comes down to the surface); `largest`: the biggest craters' size (a mare landing site wants
+    them small: Apollo's sites were chosen flat)."""
     rings = int(math.ceil(math.log(radius / inner) / math.log(1 + 2 * math.pi / segments))) + 1   # square cells
     x, y, rs = _grid(radius, rings, segments, inner)
-    craters = _craters(radius, seed)
+    craters = _craters(radius, seed, smallest=1.0, largest=largest)
     h = _heights(x, y, craters, radius, seed, relief)
     bm = bmesh.new()
     verts = [bm.verts.new((float(a), float(b), float(c))) for a, b, c in zip(x, y, h)]
@@ -146,6 +250,8 @@ def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground"
             bm.faces.new((verts[base0 + j], verts[base1 + j], verts[base1 + j1], verts[base0 + j1]))
     obj = common.mesh_object(name, bm, col, material(), smooth_angle=80)
     _STATE.update(craters=craters, radius=radius, seed=seed, amp=relief)
+    if stones:
+        rocks(col, rock_material(), seed)
     return obj
 
 
