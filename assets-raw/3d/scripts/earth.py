@@ -8,6 +8,7 @@ maps are fetched by textures/fetch_earth.py. Craft and cameras sit near the worl
 Earth's centre is far below: EARTH_AT = (0, 0, -(R + altitude)).
 """
 import math
+import os
 
 import bpy
 from mathutils import Matrix, Vector
@@ -20,6 +21,7 @@ FAR = 2.0e6                     # above this the globe is drawn shrunk (build) a
 FAR_SHRINK = 1.0e-3
 SCALE = 1.2e4                   # how fast the glow thins with height (metres): its scale height
 MAPS = common.TEXTURES / "earth"
+HQ = bool(os.environ.get("LW_EARTH_HQ"))       # (2026-11-30, being tried) the sharper map, land detail, cumulus, the air's veil
 
 
 def earth_at(altitude):
@@ -50,6 +52,52 @@ def _math(nt, op, a, b=None, clamp=False):
     return n.outputs[0]
 
 
+def _clouds_hq(nt, vec, lat, sea, clouds):
+    """The HQ clouds at `vec` (a direction from the Earth's centre, the globe's space): (cover, thickness), each 0 to 1."""
+    warp = _node(nt, "ShaderNodeTexNoise", Scale=2.0, Detail=4.0)
+    nt.links.new(vec, warp.inputs["Vector"])
+    pos = _node(nt, "ShaderNodeVectorMath", _operation="MULTIPLY_ADD")
+    nt.links.new(warp.outputs["Color"], pos.inputs[0])
+    pos.inputs[1].default_value = (0.35, 0.35, 0.35)
+    nt.links.new(vec, pos.inputs[2])
+    p = pos.outputs[0]
+
+    def noise(scale, detail, rough, at=p, lac=2.0, dist=0.0):
+        n = _node(nt, "ShaderNodeTexNoise", Scale=scale, Detail=detail, Roughness=rough, Lacunarity=lac, Distortion=dist)
+        nt.links.new(at, n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    raw = _math(nt, "ADD", noise(5.0, 12.0, 0.62, lac=2.2), _math(nt, "MULTIPLY", noise(60.0, 8.0, 0.6), 0.45))
+    raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", noise(260.0, 6.0, 0.55), 0.15))
+    raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0)), 0.06))
+    raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", noise(1400.0, 4.0, 0.6, dist=0.3), 0.5), 0.12))   # edges eaten
+    lo = 1.1 - clouds * 0.5
+    cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    cover.inputs["From Min"].default_value = lo
+    cover.inputs["From Max"].default_value = lo + 0.05
+    nt.links.new(raw, cover.inputs["Value"])
+    thick = _node(nt, "ShaderNodeMapRange")
+    thick.inputs["From Min"].default_value = lo
+    thick.inputs["From Max"].default_value = lo + 0.3
+    nt.links.new(raw, thick.inputs["Value"])
+    # fair-weather cumulus: fields of it (a hundred-odd km, here and there, a little more over land) of puffs (a few km)
+    # gathered into clumps and streets (tens of km), with clear gaps between
+    where = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    where.inputs["From Min"].default_value = 0.6 - 0.08 * clouds
+    where.inputs["From Max"].default_value = 0.68 - 0.08 * clouds
+    nt.links.new(_math(nt, "ADD", noise(40.0, 3.0, 0.5), _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, sea), 0.04)), where.inputs["Value"])
+    val = _math(nt, "ADD", _math(nt, "MULTIPLY", noise(2600.0, 3.0, 0.5, at=vec, dist=0.4), 0.45),
+                _math(nt, "MULTIPLY", noise(450.0, 3.0, 0.5, at=vec), 0.4))
+    val = _math(nt, "ADD", val, _math(nt, "MULTIPLY", noise(1100.0, 4.0, 0.5, at=vec), 0.15))     # puffs of mixed sizes
+    pop = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    pop.inputs["From Min"].default_value = 0.53
+    pop.inputs["From Max"].default_value = 0.62
+    nt.links.new(val, pop.inputs["Value"])
+    cumulus = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", where.outputs[0], pop.outputs[0]), 0.95)
+    return (_math(nt, "MAXIMUM", cover.outputs[0], cumulus),
+            _math(nt, "MAXIMUM", thick.outputs[0], _math(nt, "MULTIPLY", cumulus, 0.55)))
+
+
 def surface_material(sun_dir, clouds=0.55, name="earth-surface", far=False):
     """Land and sea from the day map, clouds over them, city lights where it's night. `far`: the
     whole disc in view (thousands of km off): the fine cloud fields, which only alias into blotches
@@ -77,7 +125,7 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface", far=False):
     nt.links.new(u, uv.inputs["X"])
     nt.links.new(v, uv.inputs["Y"])
     day = _node(nt, "ShaderNodeTexImage", _interpolation="Cubic")
-    day.image = common.image(MAPS / "day.jpg")
+    day.image = common.image(MAPS / ("day24k.jpg" if HQ and (MAPS / "day24k.jpg").exists() else "day.jpg"))
     nt.links.new(uv.outputs[0], day.inputs["Vector"])
     night = _node(nt, "ShaderNodeTexImage", _interpolation="Cubic")
     night.image = common.image(MAPS / "night.jpg")
@@ -88,42 +136,86 @@ def surface_material(sun_dir, clouds=0.55, name="earth-surface", far=False):
     nt.links.new(day.outputs["Color"], rgb.inputs[0])
     sea = _math(nt, "SUBTRACT", rgb.outputs["Blue"], rgb.outputs["Red"])
     sea = _math(nt, "MULTIPLY", sea, 8.0, clamp=True)
+    land_col = day.outputs["Color"]
+    if HQ and not far:
+        # the ground's detail below the map's pixels (500 m to 2 km): fields, ridges, valleys as light and dark mottling,
+        # on the land only
+        d1 = _node(nt, "ShaderNodeTexNoise", Scale=3200.0, Detail=6.0, Roughness=0.6)
+        nt.links.new(unit.outputs[0], d1.inputs["Vector"])
+        d2 = _node(nt, "ShaderNodeTexNoise", Scale=14000.0, Detail=4.0, Roughness=0.6)
+        nt.links.new(unit.outputs[0], d2.inputs["Vector"])
+        mott = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", d1.outputs["Fac"], 0.5), 0.55),
+                     _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", d2.outputs["Fac"], 0.5), 0.35))
+        gain = _math(nt, "ADD", 1.0, _math(nt, "MULTIPLY", mott, _math(nt, "SUBTRACT", 1.0, sea)))
+        detailed = _node(nt, "ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+        detailed.inputs["Factor"].default_value = 1.0
+        nt.links.new(day.outputs["Color"], detailed.inputs[6])
+        g3 = _node(nt, "ShaderNodeCombineXYZ")
+        for k in ("X", "Y", "Z"):
+            nt.links.new(gain, g3.inputs[k])
+        nt.links.new(g3.outputs[0], detailed.inputs[7])
+        land_col = detailed.outputs[2]
 
-    # clouds: warped fractal noise on the sphere, more of it in the storm belts and the tropics'
-    # convergence zone, less over the subtropical highs
-    warp = _node(nt, "ShaderNodeTexNoise", Scale=2.0, Detail=4.0)
-    nt.links.new(unit.outputs[0], warp.inputs["Vector"])
-    pos = _node(nt, "ShaderNodeVectorMath", _operation="MULTIPLY_ADD")
-    nt.links.new(warp.outputs["Color"], pos.inputs[0])
-    pos.inputs[1].default_value = (0.35, 0.35, 0.35)
-    nt.links.new(unit.outputs[0], pos.inputs[2])
-    cl = _node(nt, "ShaderNodeTexNoise", Scale=5.0, Detail=12.0, Roughness=0.62, Lacunarity=2.2)
-    nt.links.new(pos.outputs[0], cl.inputs["Vector"])
-    # finer cloud fields on top of the weather systems: seen from low orbit, the view spans about
-    # a thousand kilometres, and clouds there show structure down to tens of kilometres
-    fine = _node(nt, "ShaderNodeTexNoise", Scale=60.0, Detail=8.0, Roughness=0.6)
-    nt.links.new(pos.outputs[0], fine.inputs["Vector"])
-    finer = _node(nt, "ShaderNodeTexNoise", Scale=260.0, Detail=6.0, Roughness=0.55)
-    nt.links.new(pos.outputs[0], finer.inputs["Vector"])
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.12 if far else 0.45), cl.outputs["Fac"])
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", finer.outputs["Fac"], 0.0 if far else 0.15), raw)
-    belts = _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0))      # +1 at the equator, +-60°
-    raw = _math(nt, "ADD", _math(nt, "MULTIPLY", belts, 0.06), raw)
-    cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
-    lo = (0.86 if far else 1.1) - clouds * 0.5          # (far: the fine fields' lift is gone, so the threshold drops with it)
-    cover.inputs["From Min"].default_value = lo
-    cover.inputs["From Max"].default_value = lo + (0.3 if far else 0.12)
-    nt.links.new(raw, cover.inputs["Value"])
-    cloud = cover.outputs[0]
+    thick = shadow = None
+    if HQ and not far:
+        # (2026-11-30) clouds with crisp, cauliflower edges, thick cores bright and thin edges greyer, fair-weather cumulus
+        # fields, and the clouds' shadows on the ground (the same field sampled a few km towards the sun)
+        cloud, thick = _clouds_hq(nt, unit.outputs[0], lat, sea, clouds)
+        toward = _node(nt, "ShaderNodeVectorMath", _operation="MULTIPLY_ADD")
+        nt.links.new(unit.outputs[0], toward.inputs[2])
+        toward.inputs[0].default_value = tuple(Vector(sun_dir).normalized())
+        toward.inputs[1].default_value = (0.0006, 0.0006, 0.0006)
+        shadow, _ = _clouds_hq(nt, toward.outputs[0], lat, sea, clouds)
+    else:
+        # clouds: warped fractal noise on the sphere, more of it in the storm belts and the tropics'
+        # convergence zone, less over the subtropical highs
+        warp = _node(nt, "ShaderNodeTexNoise", Scale=2.0, Detail=4.0)
+        nt.links.new(unit.outputs[0], warp.inputs["Vector"])
+        pos = _node(nt, "ShaderNodeVectorMath", _operation="MULTIPLY_ADD")
+        nt.links.new(warp.outputs["Color"], pos.inputs[0])
+        pos.inputs[1].default_value = (0.35, 0.35, 0.35)
+        nt.links.new(unit.outputs[0], pos.inputs[2])
+        cl = _node(nt, "ShaderNodeTexNoise", Scale=5.0, Detail=12.0, Roughness=0.62, Lacunarity=2.2)
+        nt.links.new(pos.outputs[0], cl.inputs["Vector"])
+        # finer cloud fields on top of the weather systems: seen from low orbit, the view spans about
+        # a thousand kilometres, and clouds there show structure down to tens of kilometres
+        fine = _node(nt, "ShaderNodeTexNoise", Scale=60.0, Detail=8.0, Roughness=0.6)
+        nt.links.new(pos.outputs[0], fine.inputs["Vector"])
+        finer = _node(nt, "ShaderNodeTexNoise", Scale=260.0, Detail=6.0, Roughness=0.55)
+        nt.links.new(pos.outputs[0], finer.inputs["Vector"])
+        raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fine.outputs["Fac"], 0.12 if far else 0.45), cl.outputs["Fac"])
+        raw = _math(nt, "ADD", _math(nt, "MULTIPLY", finer.outputs["Fac"], 0.0 if far else 0.15), raw)
+        belts = _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0))      # +1 at the equator, +-60°
+        raw = _math(nt, "ADD", _math(nt, "MULTIPLY", belts, 0.06), raw)
+        cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+        lo = (0.86 if far else 1.1) - clouds * 0.5          # (far: the fine fields' lift is gone, so the threshold drops with it)
+        cover.inputs["From Min"].default_value = lo
+        cover.inputs["From Max"].default_value = lo + (0.3 if far else 0.12)
+        nt.links.new(raw, cover.inputs["Value"])
+        cloud = cover.outputs[0]
 
     # by day: the map with the clouds over it; the sea glossy
     tint = _node(nt, "ShaderNodeMix", _data_type="RGBA")
     nt.links.new(cloud, tint.inputs["Factor"])
-    nt.links.new(day.outputs["Color"], tint.inputs[6])
+    if shadow is not None:                          # the ground under a cloud's shadow darker
+        shade = _node(nt, "ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+        nt.links.new(_math(nt, "MULTIPLY", shadow, 0.65), shade.inputs["Factor"])
+        nt.links.new(land_col, shade.inputs[6])
+        shade.inputs[7].default_value = (0.25, 0.27, 0.32, 1)
+        land_col = shade.outputs[2]
+    nt.links.new(land_col, tint.inputs[6])
     tint.inputs[7].default_value = (0.92, 0.93, 0.95, 1)
+    if thick is not None:                           # thin cloud greyer (the ground through it), thick cloud bright white
+        body = _node(nt, "ShaderNodeMix", _data_type="RGBA")
+        nt.links.new(thick, body.inputs["Factor"])
+        body.inputs[6].default_value = (0.6, 0.63, 0.68, 1)
+        body.inputs[7].default_value = (0.96, 0.97, 0.99, 1)
+        nt.links.new(body.outputs[2], tint.inputs[7])
     # haze: towards the horizon the air between the eye and the ground turns it blue
     lw = _node(nt, "ShaderNodeLayerWeight", Blend=0.3)
     haze = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 4.0), 0.55)
+    if HQ:                                              # the air's veil over everything, even straight down (Rayleigh's blue)
+        haze = _math(nt, "ADD", haze, float(os.environ.get("LW_EARTH_VEIL", "0.08")))
     hazed = _node(nt, "ShaderNodeMix", _data_type="RGBA")
     nt.links.new(haze, hazed.inputs["Factor"])
     nt.links.new(tint.outputs[2], hazed.inputs[6])

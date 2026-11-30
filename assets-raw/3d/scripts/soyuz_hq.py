@@ -324,7 +324,43 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         d.location = (2.4, 0, 3.4)
         d.rotation_euler = (0, math.radians(-60), 0)
         whip(f"{name}-dm-whip", col, m, dm, (0.5, 0.2, DM_H), (0.3, 0.2, 1.0), 1.0)
+    if os.environ.get("LW_GREEBLES"):
+        _greebles(col, name, kind, m, sm, dm, om, prof, bell)
     return root, dm, sm, om
+
+
+def _greebles(col, name, kind, m, sm, dm, om, sm_prof, bell):
+    """(2026-11-30, being tried) small hardware over the hulls (greebles.py): dense on the service module's bands and the LOK's
+    engine unit, sparse on the descent module's blanket, a fair amount on the orbital module; bolt heads round the seams."""
+    import greebles
+    mats = dict(metal=m["frame"], paint=m["grey"], white=m["white"], dark=m["seam"], gold=m["gold"])
+    greebles.scatter(f"{name}-sm-skirt", col, sm, mats, (0.08, 0.32), 11, density=4.0, profile=sm_prof, pipes=3, rails=0, rows=1,
+                     avoid=[(math.pi / 4 + k * math.pi / 2, 0.42, 0.25) for k in range(4)])
+    greebles.scatter(f"{name}-sm-upper", col, sm, mats, (1.74, 2.08), 12, density=4.0, profile=sm_prof, pipes=2, rails=0,
+                     avoid=[(0.0, 1.9, 0.3), (math.pi, 1.9, 0.3)])
+    greebles.scatter(f"{name}-sm-cone", col, sm, mats, (2.22, 2.62), 13, density=4.5, profile=sm_prof, pipes=3, rails=1, rows=1,
+                     stringers=24)
+    for z, r in ((0.36, 1.3), (2.1, 1.1)):
+        greebles.bolts(f"{name}-sm-seam{z}", col, sm, m["frame"], r, z, count=96)
+    if kind == "lok":
+        unit = [(1.0, -LOK_UNIT), (1.3, -LOK_UNIT + 0.4), (1.36, -0.15)]
+        greebles.scatter(f"{name}-unit", col, sm, mats, (-LOK_UNIT + 0.45, -0.25), 14, density=3.5, profile=unit, pipes=6, rails=1,
+                         stringers=32,
+                         avoid=[(math.pi / 4 + k * math.pi / 2, -LOK_UNIT * 0.55, 0.5) for k in range(4)])
+    greebles.scatter(f"{name}-dm", col, dm, mats, (0.25, 1.9), 15, density=1.0, profile=bell, pipes=1, rails=1,
+                     avoid=[(0.3, 1.05, 0.22), (2.4, 1.05, 0.22), (-0.55, 1.0, 0.25), (3.4, 0.85, 0.45)],
+                     kinds={"box": 3, "plate": 1, "dome": 2, "bottle": 0.5})
+    greebles.bolts(f"{name}-dm-seam", col, dm, m["frame"], DM_R, 0.1, count=96)
+    if om is not None:
+        av = [(-math.pi / 2, OM_C, 0.62), (0.4, OM_C + 0.25, 0.18), (2.1, OM_C + 0.25, 0.18)]
+        av += [(az, OM_C + 0.6, 0.12) for az in (0.9, 2.6, 3.9, 5.4)]
+        if kind == "lok":
+            av += [(0.0, OM_C + dz, 0.16) for dz in (-0.9, -0.6, -0.3, 0.0, 0.3, 0.6, 0.9)]
+        if kind == "ok":
+            av += [(math.pi / 2, OM_C + 0.75, 0.25)]
+        greebles.scatter(f"{name}-om", col, om, mats, (OM_C - 0.7, OM_C + 0.8), 16, density=2.5, sphere=(OM_R, OM_C), pipes=2, rails=1,
+                         avoid=av)
+        greebles.bolts(f"{name}-om-seam", col, om, m["frame"], OM_R, OM_C, count=120, size=0.01)
 
 
 # --- a turntable check --------------------------------------------------------------------------------------
