@@ -34,6 +34,8 @@ import vostok_flight as vf  # noqa: E402
 FPS = 30
 smooth = launch_clip.smooth
 CRAFT = os.environ.get("LW_EVA_CRAFT", "lok")             # "lk700": the LK-700's spacewalk (lk7e_*.py), from its return stage
+if CRAFT == "apollo":                                       # (Apollo's crews in apollo_moon's CREW_SUIT: voskhod_eva builds them)
+    astronaut.DEFAULT_SUIT = os.environ.get("LW_APOLLO_SUIT") or None
 PREFIX = {"lok": "soyuz-lok", "lk700": "lk-700", "apollo": "apollo", "ok": "soyuz"}[CRAFT]   # "ok": the 7K-OK's (oke_*.py)   # "apollo": the CSM's (ae_*.py)
 CLIPS = {"out": f"{PREFIX}-eva-out", "rail": f"{PREFIX}-eva-rail", "photo": f"{PREFIX}-eva-photo"}
 RAIL = {}

@@ -22,6 +22,7 @@ SUITS = {"gemini": Path("O:/Video/LaunchWindow/replay-3d/models/gemini-suit/gemi
 SUITS_ON = not os.environ.get("LW_NO_SUITS")       # (the stick figure everywhere with it set)
 SUIT_HEIGHT = 1.8                    # (the stick figure's 1.77 m, feet to helmet)
 FEET = 0.86                          # the suit's soles below the waist (the Moon clips stand the waist 0.85 m up: a cm of dust)
+DEFAULT_SUIT = None                  # the suit for a build() that names none (set by a clip whose shared builders it can't reach)
 AIM = 5.0                            # the aim points this far along each limb: the suit's bones then parallel the stick's
 
 
@@ -37,6 +38,7 @@ def _limb(col, name, parent, length, r, mat, at):
 
 
 def build(col, parent=None, name="eva", suit=None):
+    suit = suit or DEFAULT_SUIT
     if suit and SUITS_ON and suit in SUITS and SUITS[suit].exists():
         return _suited(col, parent, name, SUITS[suit])
     suit = common.material(f"{name}-suit", (0.88, 0.88, 0.85), roughness=0.75)

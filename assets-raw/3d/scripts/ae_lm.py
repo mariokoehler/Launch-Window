@@ -32,6 +32,8 @@ def csm_lm_pair(col, name="pair"):
 
 
 lk_crew.pair = csm_lm_pair
+import astronaut  # noqa: E402
+astronaut.DEFAULT_SUIT = apollo_moon.CREW_SUIT                 # (lk_crew builds the walker)
 lk_crew.CLIPS_OF["to_lk"] = CLIP
 if "--sidecars" in sys.argv:
     for v in ("success", "glitch", "failure"):

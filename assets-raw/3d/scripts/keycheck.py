@@ -2,7 +2,7 @@
 - **parting early:** any object (not a puff or flame) whose place or visibility differs from the success's before the fork
   (0.5 s before the clip's earliest reveal), beyond 2 cm;
 - **pops:** a jump in one frame much larger than the object's usual step (over 25 cm and 8 times its median step), in any
-  variant (not cameras, whose jumps are cuts, nor the first frames, where a later shot starts).
+  variant (not cameras, whose jumps are cuts, nor the first frames, where a later shot starts, nor the suit's limb aims).
 A hidden part counts as 1 m away from a shown one, one turned more than 3 degrees from it as 0.5 m; flames count (their
 visibility tells a burn apart), puffs don't. A clip of several shots dumps only the shot its still falls in (a cut
 failure's own shot then reads as parting from the start: check those by eye).
@@ -82,6 +82,8 @@ def check(entry, clip):
         for j, name in enumerate(d["names"]):
             if name.startswith("cam") or "flame" in name or "exit" in name:     # (a camera's jump is a cut; flames scale)
                 continue
+            if name.endswith("-aim"):                     # (astronaut.py's suit aims: 5 m out along a limb, they swing 9 times
+                continue                                  # its hand's step; the same limbs pass as the stick figure's)
             steps = []
             for f in range(1, len(d["frames"])):
                 a, b = d["frames"][f - 1][j], d["frames"][f][j]
