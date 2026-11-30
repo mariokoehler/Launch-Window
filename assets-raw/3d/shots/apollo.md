@@ -68,3 +68,6 @@ hinged at 45 deg (as on Apollo 7); the bolts at 1.0 s in every variant, the succ
 at 2.3 s, the failure holding *(the S-IVB drawn is the Saturn V's: the Saturn IB's looked much the same)*.
 The modules' separation (#155; `aps_sep.py`): vostok_flight.py's (the Soyuz family's story and timings) with the command module
 in front and the service module behind, the camera drawn back for the CSM.
+The spacewalk (#166; `ae_*.py`, lok_eva.py's `LW_EVA_CRAFT=apollo`): the LOK's (out of the hatch on the tether, along the rail,
+the photo) from the command module's side hatch, the rail aft along the service module *(the deep-space spacewalks' route
+to its bay; Apollo 9's was from the LM's porch)*.
