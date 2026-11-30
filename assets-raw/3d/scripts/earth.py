@@ -21,7 +21,7 @@ FAR = 2.0e6                     # above this the globe is drawn shrunk (build) a
 FAR_SHRINK = 1.0e-3
 SCALE = 1.2e4                   # how fast the glow thins with height (metres): its scale height
 MAPS = common.TEXTURES / "earth"
-HQ = bool(os.environ.get("LW_EARTH_HQ"))       # (2026-11-30, being tried) the sharper map, land detail, cumulus, the air's veil
+HQ = not os.environ.get("LW_EARTH_SIMPLE")      # (2026-11-30, the default since) the sharper map, land detail, cumulus, the air's veil
 
 
 def earth_at(altitude):
