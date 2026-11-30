@@ -25,6 +25,9 @@ import vostok_ship  # noqa: E402
 FPS = 30
 
 
+ms.RV_SIDE = 3.2                                          # (the joint flight's overshoot passes clear: the module 2.4 m across)
+
+
 def craft(col, name="vostok"):
     root, sphere, module = vostok_ship.build(col, name=name)
     return root

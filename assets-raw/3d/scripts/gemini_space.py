@@ -240,6 +240,7 @@ def build_target_approach(variant, n):
     it can't brake: it slides past the Agena."""
     cap, tgt, front = pair_scene("agena")
     pcol = common.collection("puffs")
+    nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2              # (the gap is the nose's: a longer chaser ends as far off)
     for f in range(n + 1):
         t = f / FPS
         gap = 6.0 + 34.0 * (1 - smooth(t / 3.2))
@@ -251,7 +252,7 @@ def build_target_approach(variant, n):
             g0 = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2))
             gap = g0 - 9.0 * (t - 1.9)
             y = 2.5 * smooth((t - 1.9) / 1.0)
-        chaser_at(cap, f, front - gap, y, 0.0)
+        chaser_at(cap, f, front - nose - gap, y, 0.0)
     times = [0.2] + ([2.4] if variant != "success" else [])
     for k, tp in enumerate(times):
         puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 80 + k)

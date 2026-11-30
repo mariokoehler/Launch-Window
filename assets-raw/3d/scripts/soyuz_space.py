@@ -66,6 +66,7 @@ ms.CAM_SCALE = 1.9
 ms.RETROS = ["soyuz-engine"]
 ms.RETRO_SIZE = (0.4, 4.0)
 ms.PACK = "soyuz-sm"
+ms.RV_SIDE = 3.8                                          # (the joint flight's overshoot passes clear of a 2.9 m craft)
 if KIND == "lok":
     ms.CAM_SCALE = 2.6
 if KIND == "lk700":

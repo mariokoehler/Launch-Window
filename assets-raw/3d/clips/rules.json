@@ -387,6 +387,24 @@
    "programs": [
     "soyuz-7k-l3-earth-orbit"
    ],
+   "after": "ascent",
+   "later": "docking",
+   "clip": "soyuz-lok-insertion-lk"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
+   "after": "ascent",
+   "later": "lk-lander-deployment",
+   "clip": "lk-insertion"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
    "later": "lk-lander-deployment",
    "clip": "lk-ascent"
   },
@@ -397,14 +415,6 @@
     "soyuz-7k-l3"
    ],
    "clip": "soyuz-l1-ascent"
-  },
-  {
-   "step": "ascent",
-   "programs": [
-    "lk-700-earth-orbit"
-   ],
-   "after": "ascent",
-   "clip": "lk-700-insertion"
   },
   {
    "step": "launch-preparations",
@@ -429,6 +439,22 @@
     "lk-700"
    ],
    "clip": "soyuz-l1-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "lk-700-earth-orbit"
+   ],
+   "after": "ascent",
+   "clip": "lk-700-insertion"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "lk-700"
+   ],
+   "after": "lunar-liftoff",
+   "clip": "lk-700-lunar-ascent"
   },
   {
    "step": "ascent",

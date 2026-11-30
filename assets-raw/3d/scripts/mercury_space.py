@@ -292,6 +292,7 @@ def build_duration(variant, n):
 
 
 RV_BURN = (1.6, 2.6)
+RV_SIDE = 1.5              # how far beside the first the second passes (a wider craft wider: vostok_extra.py, soyuz_space.py)
 
 
 def build_rendezvous(variant, n):
@@ -309,7 +310,7 @@ def build_rendezvous(variant, n):
             gap = max(gap, 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 2.0 * smooth((t - 2.1) / 1.0))
         if variant == "failure" and t > 2.1:
             gap = 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 9.0 * (t - 2.1)
-        keyed(other, f, Matrix.Translation((gap, 1.5, 0.3)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+        keyed(other, f, Matrix.Translation((gap, RV_SIDE, 0.3)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
     for k, tp in enumerate([1.6, 2.0, 2.4] if variant != "failure" else [1.6]):
         bpy.context.scene.frame_set(int(round(tp * FPS)))
         at = other.matrix_world.translation + Vector((-0.6, 0, 0))

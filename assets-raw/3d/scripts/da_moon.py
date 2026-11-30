@@ -187,11 +187,12 @@ def build_flag(variant, n):
         # the flag: carried, then pushed in (1.6 to 2.4)
         sink = 0.45 * smooth((t - 1.6) / 0.8)
         tilt = 0.0
-        if variant == "glitch":
+        if variant == "glitch":                           # it falls, is pulled out and pushed in again (no jump: keycheck.py)
             if 2.3 < t < 3.3:
                 tilt = math.radians(80) * smooth((t - 2.3) / 0.4) * (1 - smooth((t - 2.9) / 0.4))
             if t >= 2.3:
-                sink = 0.45 * smooth((t - 3.0) / 0.3) if t < 3.3 else 0.45
+                s0 = 0.45 * smooth((2.3 - 1.6) / 0.8)
+                sink = s0 * (1 - smooth((t - 2.3) / 0.4)) + 0.45 * smooth((t - 3.0) / 0.3)
         if variant == "failure" and t > 3.0:
             tilt = math.radians(85) * smooth((t - 3.0) / 0.5)
         carried = at + Vector((0.5, 0, 0.3))
@@ -223,9 +224,11 @@ def build_liftoff(variant, n):
         if variant == "failure" and t >= 2.4:
             k = 0.0
         if t >= lit:
-            acc = 3.0 if k > 0.5 else -1.62
+            acc = 3.0 if k > 0.5 else -4.0                     # (its fall back drawn quicker than the Moon's 1.6: it lands)
             v += acc / FPS
             climb = max(0.0, climb + v / FPS)
+            if climb == 0.0:
+                v = 0.0
         side = 0.0
         if variant == "failure" and t > 2.4:
             side = 1.8 * smooth((t - 2.4) / 1.0)
