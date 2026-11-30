@@ -84,6 +84,25 @@ def csm(col, name="apcsm"):
     return holder
 
 
+def cm_rv(col, rv):
+    """The command module for the re-entry, on `rv`: its heat shield 1.3 m out along the rv's +Z (mercury_space's RV_CRAFT)."""
+    white = common.material("apcm-white", (0.84, 0.84, 0.82), roughness=0.4, metallic=0.3)
+    shield = common.material("apcm-shield", (0.35, 0.27, 0.2), roughness=0.75)
+    h = saturn5.CM[1] - saturn5.CM[0]
+    cm = common.empty("apcm", col, rv)
+    common.mesh_object("apcm-body", common.lathe([(0.0, 0.0), (saturn5.RSM, 0.0), (saturn5.RSM - 0.05, 0.3), (0.45, h), (0.0, h)], 96), col,
+                       white, cm, smooth_angle=30)
+    common.mesh_object("apcm-shield", common.lathe([(0.0, -0.18), (1.2, -0.12), (saturn5.RSM, 0.0), (0.0, 0.0)], 96), col, shield, cm,
+                       smooth_angle=40)
+    cm.location = (0, 0, 1.3)
+    cm.rotation_euler = (math.pi, 0, 0)
+    return cm
+
+
+ms.RV_CRAFT = cm_rv
+ms.RV_TOP = saturn5.CM[1] - saturn5.CM[0]
+ms.SHIELD_R = saturn5.RSM
+
 lg.ENGINES["apollo-csm"] = ["sat5-sps"]
 lg.LENGTH["apollo-csm"] = 11.0
 lt.ALONE = "apollo-csm"
@@ -151,11 +170,11 @@ def build_reentry_prep(variant, n):
 
 CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-stack", "tli": "apollo-tli", "tlc": "apollo-tlc-csm",
             "approach": "apollo-lunar-approach-csm", "flyby": "apollo-lunar-flyby", "tec": "apollo-tec", "loi": "apollo-loi-csm",
-            "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations"}
+            "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations", "reentry": "apollo-reentry"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
-         "prep": build_reentry_prep}
+         "prep": build_reentry_prep, "reentry": ms.build_reentry}
 SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
 
@@ -165,7 +184,8 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            d = SIDECAR[which](v) if which in SIDECAR else rs.drawn(clip, v)
+            d = SIDECAR[which](v) if which in SIDECAR else (__import__("biosat_return").reentry_sidecar(v) if which == "reentry"
+                                                             else rs.drawn(clip, v))
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -177,6 +197,8 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round((DURATION[which][variant] if which in DURATION else rs.D(clip)[variant]) * FPS))
+    if which == "reentry":                                # (biosat_return's own timing)
+        n = int(round(__import__("biosat_return").RE_DURATION[variant] * FPS))
     sc.frame_start, sc.frame_end = 0, n
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n

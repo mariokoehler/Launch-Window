@@ -20,5 +20,6 @@ The ascent (`apollo_ascent.py`): Pegasus's climb with the Saturn V, the S-IC fal
 *(five)*, the escape tower firing away. The uncrewed flights (#131, #133; `apollo_space.py`, `aps_*.py`): the stack (the S-IVB, the adapter with the LM, the CSM)
 off the S-II (the bolts at 1.0 s in every variant, parting at 1.8) and in Earth orbit; the S-IVB's injection (the lunar
 Geminis' burn timings); the CSM alone to the Moon, round it or into orbit and home (lunar_trip.py's Zond 5, Ranger and Lunar
-Orbiter scenes); the reentry preparations letting the service module go. Next: the re-entry, descent and splashdown with
+Orbiter scenes); the reentry preparations letting the service module go; the re-entry (Mercury's, the command module the vehicle). Next: the
+descent and splashdown with
 Apollo's three mains, the transposition and docking, the LM's flights, and on.
