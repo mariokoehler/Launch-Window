@@ -30,18 +30,29 @@ def build(col, parent=None, name="gm"):
         silver = common.material(f"{name}-silver", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
         nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
         glass = silver
-    else:                                                # (2026-11-30) the adapter's ribbed white skin, the capsule's dark
+    else:                                                # (2026-11-30) the adapter's ribbed skin, the capsule's dark
         import surface                                   # corrugated shingles, glass windows, bare-metal fittings
-        white = surface.corrugated(f"{name}-white", (0.86, 0.86, 0.84), ribs=0.09, radius=1.4, roughness=0.45, metallic=0.0, depth=0.35)
-        dark = surface.corrugated(f"{name}-dark", (0.09, 0.09, 0.1), ribs=0.05, radius=0.9, roughness=0.35, metallic=0.55, depth=0.6)
+        art = surface.ART                                # (the configuration art's: the adapter polished silver, not white;
+        if art:                                          # the capsule navy-black metal; gold foil in the adapter's open end)
+            white = surface.corrugated(f"{name}-white", (0.7, 0.71, 0.7), ribs=0.09, radius=1.4, roughness=0.22, metallic=0.9, depth=0.35)
+            dark = surface.corrugated(f"{name}-dark", (0.05, 0.055, 0.075), ribs=0.05, radius=0.9, roughness=0.3, metallic=0.7, depth=0.6)
+        else:
+            white = surface.corrugated(f"{name}-white", (0.86, 0.86, 0.84), ribs=0.09, radius=1.4, roughness=0.45, metallic=0.0, depth=0.35)
+            dark = surface.corrugated(f"{name}-dark", (0.09, 0.09, 0.1), ribs=0.05, radius=0.9, roughness=0.35, metallic=0.55, depth=0.6)
         silver = surface.metal(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.25)
         nozzle = surface.metal(f"{name}-nozzle", (0.1, 0.08, 0.07), roughness=0.32)
         glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
+        if surface.WEAR:
+            surface.wear(white, "metal" if art else "paint", bare=(0.9, 0.9, 0.88))
+            surface.wear(dark, "paint", bare=(0.5, 0.5, 0.5))
+            surface.wear(silver, "metal", bare=(0.9, 0.9, 0.88))
+            surface.wear(nozzle, "metal", bare=(0.4, 0.38, 0.36))
     shield = common.material(f"{name}-shield", (0.42, 0.33, 0.22), roughness=0.6)
     root = common.empty(name, col, parent)
     eq = common.empty(f"{name}-equipment", col, root)
-    common.mesh_object(f"{name}-equipment-shell", common.lathe([(0.0, EQUIP[0]), (1.525, EQUIP[0]), (1.25, EQUIP[1]), (0.0, EQUIP[1])], 64),
-                       col, white, eq, smooth_angle=30)
+    open_aft = not os.environ.get("LW_GEMINI_SIMPLE") and __import__("surface").ART     # (the art: an open end, foil inside)
+    shell = [(1.525, EQUIP[0]), (1.25, EQUIP[1]), (0.0, EQUIP[1])] if open_aft else         [(0.0, EQUIP[0]), (1.525, EQUIP[0]), (1.25, EQUIP[1]), (0.0, EQUIP[1])]
+    common.mesh_object(f"{name}-equipment-shell", common.lathe(shell, 64), col, white, eq, smooth_angle=30)
     rt = common.empty(f"{name}-retro", col, root)
     common.mesh_object(f"{name}-retro-shell", common.lathe([(1.25, RETRO[0]), (1.15, RETRO[1]), (0.0, RETRO[1]), (0.0, RETRO[0])], 64), col,
                        white, rt, smooth_angle=30)
@@ -54,6 +65,8 @@ def build(col, parent=None, name="gm"):
                        cap, smooth_angle=35)
     common.mesh_object(f"{name}-cabin", common.lathe([(1.13, 0.02), (0.55, 1.7), (0.0, 1.7)], 64), col, dark, cap, smooth_angle=20)
     common.mesh_object(f"{name}-nose", common.lathe([(0.5, 1.7), (0.45, 3.2), (0.38, 3.4), (0.0, 3.4)], 48), col, dark, cap, smooth_angle=20)
+    if not os.environ.get("LW_GEMINI_SIMPLE"):
+        _art_detail(col, name, eq, rt, silver, dark)
     for k, y in enumerate((-0.3, 0.3)):                    # the two hatches' windows
         w = common.mesh_object(f"{name}-window{k}", common.box((0.06, 0.22, 0.3), (0.0, 0.0, 0.0)), col, glass, cap)
         w.location = (0.75, y, 1.1)
@@ -66,6 +79,45 @@ def build(col, parent=None, name="gm"):
     common.beam((0.0, 0.0, 3.4), (0.0, 0.0, 3.62), 0.03, bar)
     common.mesh_object(f"{name}-docking-bar", bar, col, silver, cap)
     return root
+
+
+def _art_detail(col, name, eq, rt, silver, dark):
+    """(2026-11-30) The configuration art's adapter: gold foil across its open aft end, small hardware over the equipment and retro
+    sections' skin (greebles.py; parented to them, so they jettison and hide with them). The capsule stays clean: it re-enters."""
+    import surface
+    if surface.ART:                                      # the open end: a dark lining, a domed foil bulkhead set back, tanks and
+        foil = surface.foil(f"{name}-aft-foil", (0.8, 0.58, 0.24), roughness=0.22, crinkle=6.0)     # boxes in front of it
+        lining = common.material(f"{name}-aft-lining", (0.04, 0.04, 0.045), roughness=0.6)
+        common.mesh_object(f"{name}-aft-lining", common.lathe([(1.515, EQUIP[0] + 0.005), (1.43, EQUIP[0] + 0.45)], 64), col, lining, eq,
+                           smooth_angle=40)
+        common.mesh_object(f"{name}-aft-foil", common.lathe([(1.43, EQUIP[0] + 0.45), (0.9, EQUIP[0] + 0.55), (0.0, EQUIP[0] + 0.62)], 64),
+                           col, foil, eq, smooth_angle=50)
+        import bmesh
+        inner = bmesh.new()
+        for k in range(3):                               # spherical tanks wrapped in foil
+            a = 0.6 + k * 2.1
+            bmesh.ops.create_uvsphere(inner, u_segments=24, v_segments=12, radius=0.26,
+                                      matrix=__import__("mathutils").Matrix.Translation((0.85 * math.cos(a), 0.85 * math.sin(a), EQUIP[0] + 0.42)))
+        common.mesh_object(f"{name}-aft-tanks", inner, col, foil, eq, smooth_angle=60)
+        boxes = bmesh.new()
+        for k in range(5):                               # electronics in black boxes, a cable run
+            a = 1.6 + k * 1.25
+            r = 0.45 if k % 2 else 1.05
+            bmesh.ops.create_cube(boxes, size=1.0, matrix=__import__("mathutils").Matrix.Translation((r * math.cos(a), r * math.sin(a), EQUIP[0] + 0.46))
+                                  @ __import__("mathutils").Matrix.Rotation(a, 4, "Z") @ __import__("mathutils").Matrix.Diagonal((0.28, 0.2, 0.16, 1)))
+        common.mesh_object(f"{name}-aft-boxes", boxes, col, lining, eq)
+    if surface.GREEBLES:
+        import greebles
+        gm = surface.metal(f"{name}-greeble-metal", (0.55, 0.55, 0.53), roughness=0.42)
+        if surface.WEAR:
+            surface.wear(gm, "metal", bare=(0.75, 0.75, 0.72))
+        mats = dict(metal=gm, paint=dark, dark=common.material(f"{name}-greeble-dark", (0.05, 0.05, 0.05), roughness=0.6),
+                    gold=common.material(f"{name}-greeble-gold", (0.6, 0.45, 0.2), roughness=0.45, metallic=1.0),
+                    foil=surface.foil(f"{name}-greeble-foil", (0.6, 0.6, 0.58), roughness=0.34))
+        greebles.scatter(f"{name}-equipment", col, eq, mats, (EQUIP[0] + 0.15, EQUIP[1] - 0.12), 21, density=1.6,
+                         profile=[(1.525, EQUIP[0]), (1.25, EQUIP[1])], pipes=4, rails=1, rows=2)
+        greebles.scatter(f"{name}-retro", col, rt, mats, (RETRO[0] + 0.08, RETRO[1] - 0.1), 22, density=1.6,
+                         profile=[(1.25, RETRO[0]), (1.15, RETRO[1])], pipes=2, rails=0, rows=1)
 
 
 def capsule_only(col, name="gm"):
@@ -84,10 +136,18 @@ def agena_target(col, parent=None, name="tv"):
     import os
     import surface
     detail = not os.environ.get("LW_GEMINI_SIMPLE")
-    white = surface.paint(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(0.8, 1.2), radius=0.76) if detail else         common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
+    if detail and surface.ART:                            # (the configuration art's: ribbed silver)
+        white = surface.corrugated(f"{name}-white", (0.72, 0.72, 0.71), ribs=0.07, radius=0.76, roughness=0.22, metallic=0.9, depth=0.3)
+    elif detail:
+        white = surface.paint(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(0.8, 1.2), radius=0.76)
+    else:
+        white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.45)
     silver = surface.metal(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.25) if detail else         common.material(f"{name}-silver", (0.72, 0.72, 0.7), roughness=0.3, metallic=1.0)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    if detail and surface.WEAR:
+        surface.wear(white, "metal" if surface.ART else "paint", bare=(0.9, 0.9, 0.88))
+        surface.wear(silver, "metal", bare=(0.9, 0.9, 0.88))
     root = common.empty(name, col, parent)
     common.mesh_object(f"{name}-body", common.lathe([(0.0, 0.6), (0.76, 0.6), (0.76, 6.2), (0.0, 6.2)], 48), col, white, root, smooth_angle=30)
     common.mesh_object(f"{name}-aft", common.lathe([(0.77, 0.6), (0.77, 2.0)], 48), col, dark, root, smooth_angle=30)
