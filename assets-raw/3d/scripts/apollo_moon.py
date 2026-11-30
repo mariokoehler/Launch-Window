@@ -238,6 +238,7 @@ def build_samples(variant, n):
     bag.location = (0.0, 0.32, -0.05)
     tip = Vector((0.25 + 0.75, -0.2, 0.15 - 0.75))
     held_from = SA_PICK[0] + 0.7
+    grab = None
     for f in range(n + 1):
         t = f / FPS
         a, b = SA_PICK
@@ -252,9 +253,14 @@ def build_samples(variant, n):
         held = held_from <= t
         if variant != "success" and t >= SA_SLIP:
             held = variant == "glitch" and t >= SA_SLIP + 1.1
-        in_bag = launch_clip.smooth((t - b) / 0.5) if held else 0.0
+        if held and grab is None:                         # taken up: it eases from where it lay onto the tongs (keycheck.py)
+            grab = (t, rock.location.copy() - tip_w)
+        if not held:
+            grab = None
         if held:
-            pos = tip_w.lerp(bag_w, in_bag)
+            ease = 1 - launch_clip.smooth((t - grab[0]) / 0.4)
+            in_bag = launch_clip.smooth((t - max(b, grab[0] + 0.5)) / 0.5)    # (after each grab: the glitch's second too)
+            pos = (tip_w + grab[1] * ease).lerp(bag_w, in_bag)
         elif t < held_from:
             pos = r0
         else:                                                 # dropped at the slip: it falls, and in the failure rolls off
@@ -270,9 +276,8 @@ def build_samples(variant, n):
             pos = Vector((p0.x, p0.y, z)) + roll
         rock.location = pos
         rock.keyframe_insert("location", frame=f)
-        if variant == "failure" and t > SA_SLIP:
-            rock.rotation_euler = (0.0, 3.0 * (t - SA_SLIP), 0.0)
-            rock.keyframe_insert("rotation_euler", frame=f)
+        rock.rotation_euler = (0.0, 3.0 * (t - SA_SLIP) if variant == "failure" and t > SA_SLIP else 0.0, 0.0)
+        rock.keyframe_insert("rotation_euler", frame=f)                 # (every frame: keyed late, it turned early)
     import style_tests                                      # (low, on the hands and the rock: surface_camera aims 2.5 m up)
     c0, a0 = at + Vector((3.2, -5.0, 1.3)), at + Vector((0.5, 0.0, 0.55))
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
