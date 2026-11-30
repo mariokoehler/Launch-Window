@@ -214,7 +214,7 @@ def build_cruise(variant, n):
         if variant == "failure" and t > CR_FORK:
             bank = math.radians(22) * smooth((t - CR_FORK) / 1.5)
         if variant == "glitch" and t > CR_FORK:
-            wob = math.radians(2.5) * math.sin(2 * math.pi * 1.5 * (t - CR_FORK)) * (1 - smooth((t - 4.0) / 1.0))
+            wob = math.radians(2.5) * math.sin(2 * math.pi * 1.5 * (t - CR_FORK)) * (1 - smooth((t - 4.0) / 1.0))                 * smooth((t - CR_FORK) / 0.25)                # (eased in: begun at full roll rate, its wingtips jerked)
         turn = Vector((0, -12.0 * max(0.0, t - CR_FORK) ** 2, 0)) if variant == "failure" else Vector()
         keyed(b, f, Matrix.Translation(Vector((0, 0, bob)) + turn) @ Matrix.Rotation(-bank, 4, "X") @ Matrix.Rotation(wob, 4, "X"))
         venting = f % 3 == 0 and (t < CR_FORK or variant != "glitch" or t > CR_FORK + 0.8)
@@ -316,7 +316,7 @@ def build_peak(variant, n):
         nose = math.radians(30) - math.radians(28) * smooth(t / 6.0)              # over the top
         drift = 0.0
         if variant == "glitch" and t > PK_FORK:
-            drift = math.radians(12) * math.sin(2 * math.pi * 0.8 * (t - PK_FORK)) * (1 - smooth((t - 4.2) / 1.2))
+            drift = math.radians(12) * math.sin(2 * math.pi * 0.8 * (t - PK_FORK)) * (1 - smooth((t - 4.2) / 1.2))                 * smooth((t - PK_FORK) / 0.2)                 # (eased in: begun at full yaw rate, its tail jerked)
         if variant == "failure" and t > PK_FORK:
             rot += math.radians(70) * smooth((t - PK_FORK) / 1.0) / FPS
         keyed(x, f, pitch(nose) @ Matrix.Rotation(drift, 4, "Z") @ Matrix.Rotation(rot, 4, Vector((0.3, 0.6, 1)).normalized()))
