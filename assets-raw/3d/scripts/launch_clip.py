@@ -513,14 +513,17 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
 
 def keycheck_dump(variant):
     """With LW_KEYCHECK set (keycheck.py), every keyed object's world transform each frame, to that file, instead of a render:
-    the variants compared without rendering (puffs and flames left out)."""
+    the variants compared without rendering (puffs and flames left out); a suit's head, hands and feet (astronaut.py's rig)
+    as objects named `<rig>:<bone>`."""
     import json as _json
     import os as _os
     sc = bpy.context.scene
     skip = {"puffs"}                                   # (flames kept: their visibility tells a burn apart)
     objs = [o for o in bpy.data.objects if o.type in ("MESH", "EMPTY", "CAMERA")
             and not any(c.name in skip for c in o.users_collection)]
-    out = {"frames": [], "names": [o.name for o in objs]}
+    rigs = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.endswith("-suit-rig")]
+    bones = [(r, b) for r in rigs for b in ("Head", "hand_l", "hand_r", "foot_l", "foot_r") if b in r.pose.bones]
+    out = {"frames": [], "names": [o.name for o in objs] + [f"{r.name}:{b}" for r, b in bones]}   # (the suit's pose too)
     for f in range(sc.frame_start, sc.frame_end + 1):
         sc.frame_set(f)
         row = []
@@ -528,6 +531,10 @@ def keycheck_dump(variant):
             m = o.matrix_world
             row.append([round(v, 4) for v in m.translation] + [round(v, 4) for v in m.to_quaternion()]
                        + [int(o.hide_render)])
+        for r, b in bones:
+            m = r.matrix_world @ r.pose.bones[b].matrix
+            hidden = r.hide_render or any(ch.hide_render for ch in r.children)
+            row.append([round(v, 4) for v in m.translation] + [round(v, 4) for v in m.to_quaternion()] + [int(hidden)])
         out["frames"].append(row)
     with open(_os.environ["LW_KEYCHECK"], "w", encoding="utf-8") as fh:
         _json.dump(out, fh)
