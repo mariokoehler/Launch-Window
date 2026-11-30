@@ -1,0 +1,68 @@
+"""Builds the cached spacesuit astronaut.py loads (once; the clips' parallel renders must not race to make it): the user's
+rigged, animated Gemini suit (models/gemini-suit/ on the NAS, see the 3D README) imported, the tool's stray `Icosphere` dropped,
+its playing action and NLA tracks cleared to the rest pose (the 18 actions kept, with fake users, for later), the mesh decimated
+under its armature (weights kept, checked), the textures packed; saved beside the GLB.
+
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_suit_cache.py [-- <ratio>]
+"""
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models\gemini-suit")
+SRC = MODELS / "Gemini_Space_Suit_Rigged_18_Animations.glb"
+OUT = MODELS / "gemini_suit_cache.blend"
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+RATIO = float(argv[0]) if argv else 0.2
+
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.import_scene.gltf(filepath=str(SRC))
+ico = bpy.data.objects.get("Icosphere")
+if ico is not None:
+    bpy.data.objects.remove(ico, do_unlink=True)
+rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+body = next(o for o in bpy.data.objects if o.type == "MESH")
+rig.name, body.name = "suit-rig", "suit-body"
+
+ad = rig.animation_data
+for a in bpy.data.actions:
+    a.use_fake_user = True
+if ad is not None:
+    ad.action = None
+    for t in list(ad.nla_tracks):
+        ad.nla_tracks.remove(t)
+for pb in rig.pose.bones:
+    pb.location = (0, 0, 0)
+    pb.rotation_mode = "QUATERNION"
+    pb.rotation_quaternion = (1, 0, 0, 0)
+    pb.scale = (1, 1, 1)
+bpy.context.view_layer.update()
+
+before = len(body.data.polygons)
+dec = body.modifiers.new("decimate", "DECIMATE")
+dec.ratio = RATIO
+bpy.context.view_layer.objects.active = body
+body.select_set(True)
+while body.modifiers[0] != dec:
+    bpy.ops.object.modifier_move_up(modifier=dec.name)
+bpy.ops.object.modifier_apply(modifier=dec.name)
+me = body.data
+unweighted = sum(1 for v in me.vertices if not any(e.weight > 0.01 for e in v.groups))
+print(f"decimated {before} -> {len(me.polygons)} faces; unweighted vertices: {unweighted}; modifiers: {[m.type for m in body.modifiers]}")
+
+pts = [body.matrix_world @ Vector(c) for c in body.bound_box]
+zmin, zmax = min(p.z for p in pts), max(p.z for p in pts)
+pelvis = rig.matrix_world @ rig.data.bones["pelvis"].head_local
+head = rig.matrix_world @ rig.data.bones["Head"].head_local
+rig["height"] = zmax - zmin                                  # (astronaut.py scales and places by these)
+rig["floor"] = zmin
+rig["pelvis"] = tuple(pelvis)
+rig["head"] = tuple(head)
+print("height %.3f floor %.3f pelvis %s head %s" % (zmax - zmin, zmin, tuple(round(x, 3) for x in pelvis), tuple(round(x, 3) for x in head)))
+print("actions:", sorted(a.name for a in bpy.data.actions))
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT), compress=True)
+print("saved", OUT)

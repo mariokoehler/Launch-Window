@@ -69,7 +69,7 @@ def unparent_keep(o):
 def walker(seated=None):
     import voskhod_eva as ve
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit="gemini")
     fg = ve.fog(ecol, w)
     return w, fg, ve
 

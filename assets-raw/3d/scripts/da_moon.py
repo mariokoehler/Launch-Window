@@ -45,6 +45,7 @@ smooth = launch_clip.smooth
 keyed = rs.keyed
 DESCENT_VIEW = 15.0                                        # the descent's camera distance (a smaller craft sets less)
 FOOT = 1.08                                               # the pads' bottom below the craft's root
+CREW_SUIT = "gemini"                                      # the walker's suit (astronaut.py's; lander_moon.py's cosmonauts: None)
 
 
 def site():
@@ -166,7 +167,7 @@ def build_flag(variant, n):
     craft = legged(common.collection("gd"))
     keyed(craft, 0, Matrix.Translation(spot + Vector((-6.0, 3.0, FOOT))))
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=CREW_SUIT)
     pole_mat = common.material("pole", (0.75, 0.75, 0.75), roughness=0.4, metallic=0.8)
     cloth = common.material("flag", (0.85, 0.85, 0.82), roughness=0.8)
     flagc = common.collection("flag")

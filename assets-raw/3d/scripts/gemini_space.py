@@ -350,7 +350,7 @@ UP = Vector((0, 0, 1))                       # out of the hatches (the Gemini li
 
 def walker(name="eva"):
     import astronaut
-    return astronaut.build(common.collection(name), name=name)
+    return astronaut.build(common.collection(name), name=name, suit="gemini")
 
 
 def key_walker(w, f, at, face=0.0, tumble=0.0, mode="float", t=0.0, name="eva"):

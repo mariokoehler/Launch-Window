@@ -84,6 +84,7 @@ def craft_root(col):
 lt.craft_root = craft_root
 rs.SHIP = craft_root
 da_moon.legged = lander_named
+da_moon.CREW_SUIT = None                                    # (cosmonauts: no Gemini suit; the stick figure until theirs exists)
 apollo_moon.lm_named = lander_named                       # (the moonwalk's and the samples' lander behind the figure)
 lg.ENGINES["da-legs"] = ["gd-engine"]
 lg.ENGINES["da-asc"] = ["gd-asc-engine"]

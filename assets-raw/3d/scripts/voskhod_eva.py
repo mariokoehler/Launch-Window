@@ -105,6 +105,10 @@ def fog(col, w):
     o = common.mesh_object("eva-fog", b, col, common.material("fog", (0.92, 0.92, 0.9), roughness=0.9), w, smooth_angle=60)
     o.location = (0.075, 0, 0.78)
     o.scale = (0.72, 1.02, 0.82)
+    if w.get("visor_at") is not None:                       # (astronaut.py's suit: over its helmet, a little larger)
+        o.location = tuple(w["visor_at"])
+        k = w["visor_r"] * 1.04 / 0.165
+        o.scale = (k, k, k)
     return o
 
 
