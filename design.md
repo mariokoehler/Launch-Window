@@ -717,6 +717,12 @@ The last three added (checked 2026-11-12):
   lift-off, five at it). The platform's plan (49 by 41 by 7.6 m) is unchecked. Sources: Wikipedia ("Saturn V", "Apollo
   command and service module", "Apollo Lunar Module", "Mobile launcher platform"), NASA SP-4029 (key facts), NASA SP-4204
   (appendix B), apollomaniacs.com (mobile launcher).
+- **Apollo's flight details** (the 3D experiment's, 2026-11-30): the spacecraft-LM adapter's panels hinged open to 45 degrees
+  and stayed on the S-IVB through Apollo 7 (one stuck short there); from Apollo 8 on they were thrown off at the CSM's
+  separation (NASA SP-4029's Apollo 7 summary and Apollo 8 spacecraft history). From memory, unchecked: one of Apollo 15's
+  three mains failed and it came down on two; several command modules floated apex down (Stable 2) until three bags at the
+  apex righted them; the Lunar Roving Vehicle about 3.1 m long with wheels about 0.82 m across (its track and wheelbase
+  guessed).
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no
