@@ -102,6 +102,60 @@ def _painted(name, color, frost):
     bsdf.inputs["Roughness"].default_value = 0.5
     bsdf.inputs["Coat Weight"].default_value = 0.15
     c = ramp.outputs["Color"]
+    import os
+    if not os.environ.get("LW_PAINT_SIMPLE"):            # (2026-11-30) panel lines, uneven shine, a little grime
+        import surface
+        vec = surface.around(nt, 1.5)
+        br = nt.nodes.new("ShaderNodeTexBrick")
+        br.offset = 0.5
+        br.inputs["Scale"].default_value = 1.0
+        br.inputs["Mortar Size"].default_value = 0.018
+        br.inputs["Brick Width"].default_value = 1.2
+        br.inputs["Row Height"].default_value = 1.6
+        nt.links.new(vec, br.inputs["Vector"])
+        line = br.outputs["Fac"]
+        inv = nt.nodes.new("ShaderNodeMath")
+        inv.operation = "SUBTRACT"
+        inv.inputs[0].default_value = 1.0
+        nt.links.new(line, inv.inputs[1])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.3
+        bump.inputs["Distance"].default_value = 0.004
+        nt.links.new(inv.outputs[0], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+        lined = nt.nodes.new("ShaderNodeMix")
+        lined.data_type = "RGBA"
+        nt.links.new(line, lined.inputs["Factor"])
+        nt.links.new(c, lined.inputs[6])
+        lined.inputs[7].default_value = (color[0] * 0.4, color[1] * 0.4, color[2] * 0.4, 1)
+        grime = nt.nodes.new("ShaderNodeTexNoise")       # streaks of grime down the body
+        stretch = nt.nodes.new("ShaderNodeMapping")
+        stretch.inputs["Scale"].default_value = (5.0, 5.0, 0.35)
+        nt.links.new(coords.outputs["Object"], stretch.inputs["Vector"])
+        nt.links.new(stretch.outputs["Vector"], grime.inputs["Vector"])
+        grime.inputs["Scale"].default_value = 1.2
+        grime.inputs["Detail"].default_value = 6.0
+        dirty = nt.nodes.new("ShaderNodeMix")
+        dirty.data_type = "RGBA"
+        dirty.blend_type = "MULTIPLY"
+        gm = nt.nodes.new("ShaderNodeMapRange")
+        gm.inputs["From Min"].default_value = 0.45
+        gm.inputs["From Max"].default_value = 0.75
+        gm.inputs["To Min"].default_value = 0.0
+        gm.inputs["To Max"].default_value = 0.6
+        nt.links.new(grime.outputs["Fac"], gm.inputs["Value"])
+        nt.links.new(gm.outputs["Result"], dirty.inputs["Factor"])
+        nt.links.new(lined.outputs[2], dirty.inputs[6])
+        dirty.inputs[7].default_value = (0.45, 0.43, 0.4, 1)
+        c = dirty.outputs[2]
+        rn = nt.nodes.new("ShaderNodeTexNoise")          # the shine: blotchy, a little streaked
+        rn.inputs["Scale"].default_value = 3.0
+        nt.links.new(stretch.outputs["Vector"], rn.inputs["Vector"])
+        rr = nt.nodes.new("ShaderNodeMapRange")
+        rr.inputs["To Min"].default_value = 0.32
+        rr.inputs["To Max"].default_value = 0.6
+        nt.links.new(rn.outputs["Fac"], rr.inputs["Value"])
+        nt.links.new(rr.outputs["Result"], bsdf.inputs["Roughness"])
     if frost is not None:
         c = common._frost(nt, coords, sep, bsdf, c, frost, 0.5)
     nt.links.new(c, bsdf.inputs["Base Color"])

@@ -315,6 +315,8 @@ def _frost(nt, coords, sep, bsdf, color, band, roughness):
     bump.inputs["Strength"].default_value = 0.9
     bump.inputs["Distance"].default_value = 0.02
     nt.links.new(math("MULTIPLY", fine.outputs["Fac"], f), bump.inputs["Height"])
+    if bsdf.inputs["Normal"].is_linked:                  # (on top of the paint's own bump: its panel lines)
+        nt.links.new(bsdf.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     # frost is matte: no clear coat where it lies
     coat = nt.nodes.new("ShaderNodeMix")
