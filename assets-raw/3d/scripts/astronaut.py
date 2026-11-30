@@ -48,21 +48,32 @@ def build(col, parent=None, name="eva"):
     return root
 
 
-def pose(name, f, t, mode="float", phase=0.0):
+def _angles(mode, w, side):
+    if mode == "work":
+        arm = (side * math.radians(10), math.radians(-70 - 12 * math.sin(2 * math.pi * 0.7 * w + side)), 0)
+    elif mode == "climb":
+        arm = (side * math.radians(15), math.radians(-150 + 10 * math.sin(2 * math.pi * 0.5 * w + side)), 0)
+    else:
+        arm = (side * math.radians(25 + 10 * math.sin(2 * math.pi * 0.3 * w)), math.radians(-25), 0)
+    leg = (side * math.radians(6), math.radians(8 * math.sin(2 * math.pi * 0.25 * w + side)), 0)
+    return arm, leg
+
+
+def pose(name, f, t, mode="float", phase=0.0, toward=None, mix=0.0):
+    """Keys the limbs in `mode`, blended `mix` (0 to 1) toward the mode `toward` (a pose changes over time, not in a frame)."""
     w = t + phase
     for side in (1, -1):
         arm = bpy.data.objects[f"{name}-arm{side}"]
         leg = bpy.data.objects[f"{name}-leg{side}"]
-        if mode == "work":
-            arm.rotation_euler = (side * math.radians(10), math.radians(-70 - 12 * math.sin(2 * math.pi * 0.7 * w + side)), 0)
-        elif mode == "climb":
-            arm.rotation_euler = (side * math.radians(15), math.radians(-150 + 10 * math.sin(2 * math.pi * 0.5 * w + side)), 0)
-        else:
-            arm.rotation_euler = (side * math.radians(25 + 10 * math.sin(2 * math.pi * 0.3 * w)), math.radians(-25), 0)
-        leg.rotation_euler = (side * math.radians(6), math.radians(8 * math.sin(2 * math.pi * 0.25 * w + side)), 0)
+        a0, l0 = _angles(mode, w, side)
+        if toward and mix > 0:
+            a1, l1 = _angles(toward, w, side)
+            a0 = tuple(x + (y - x) * mix for x, y in zip(a0, a1))
+            l0 = tuple(x + (y - x) * mix for x, y in zip(l0, l1))
+        arm.rotation_euler = a0
+        leg.rotation_euler = l0
         arm.keyframe_insert("rotation_euler", frame=f)
         leg.keyframe_insert("rotation_euler", frame=f)
-
 
 if __name__ == "__main__":
     build(common.collection("eva"))

@@ -120,7 +120,7 @@ def build_rail(variant, n):
                 hidden = t > 4.1
         m3 = Matrix.Rotation(tumble, 4, side) @ ve.body_frame(axis, side, 0.0)
         ve.key_walker(w, f, at, m3, hidden)
-        astronaut.pose("eva", f, t, "climb" if t < 4.2 else "float")
+        astronaut.pose("eva", f, t, "climb", toward="float", mix=smooth((t - 4.0) / 0.6))
         ve.key_line(tt, f, mouth, at + axis * 0.3, hidden)
         fg.hide_render = not (variant == "failure" and t >= 2.5) or hidden
         fg.keyframe_insert("hide_render", frame=f)

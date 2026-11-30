@@ -151,7 +151,8 @@ def build_out(variant, n):
         m3 = Matrix.Rotation(tumble, 4, axis.cross(side).normalized()) @ body_frame(axis, side, roll)
         hidden = t < 1.0 or (variant == "failure" and t > 4.85)
         key_walker(w, f, at, m3, hidden)
-        astronaut.pose("eva", f, t, "climb" if t < 2.0 or (variant == "failure" and t > 3.6) else "float")
+        back_in = variant == "failure" and t > 3.6
+        astronaut.pose("eva", f, t, "climb", toward="float", mix=smooth((t - 1.7) / 0.6) * (1 - smooth((t - 3.6) / 0.6) if back_in else 1))
         key_line(tt, f, mouth, at + axis * 0.3, hidden)
         fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
         fg.keyframe_insert("hide_render", frame=f)
