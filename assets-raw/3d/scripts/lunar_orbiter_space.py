@@ -51,7 +51,7 @@ OR_FORK = 3.1
 def build_orbit(variant, n):
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.1, 80.0)
-    rs.black_space(sun_elev=25, sun_rot=210)
+    rs.black_space(sun_elev=25, sun_rot=210, below="moon")
     sunlamp = next(o for o in bpy.data.objects if o.type == "LIGHT")
     e0 = sunlamp.data.energy
     cam = style_tests.camera(location=(4.5, -7.5, 2.5), target=(0.0, 0.0, -0.4), lens=30)

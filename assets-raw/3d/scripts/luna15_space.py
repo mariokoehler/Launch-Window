@@ -190,7 +190,7 @@ def build_tpi(variant, n):
 # --- on the Moon: landing, drilling, lifting off ---------------------------------------------------
 
 def site(relief=0.0004):
-    rs.black_space(sun_elev=16, sun_rot=140)          # low, from the cameras' side (+X, -Y)
+    rs.black_space(sun_elev=16, sun_rot=140, below="moon")          # low, from the cameras' side (+X, -Y)
     lunar_ground.build(common.collection("ground"), radius=8000.0, seed=5, relief=relief)
     best = None
     for i in range(-6, 7):

@@ -76,7 +76,7 @@ def build_landing(variant, n):
     rs.fresh()
     sc = bpy.context.scene
     launch_clip.VOLUME_RANGE = (0.5, 200.0)
-    rs.black_space(sun_elev=18, sun_rot=150)
+    rs.black_space(sun_elev=18, sun_rot=150, below="moon")
     lunar_ground.build(common.collection("ground"), radius=8000.0, seed=3, relief=0.0004)    # a fairly level mare
     spot = flat_spot()
     lander = surveyor.build(common.collection("sv"))

@@ -103,13 +103,13 @@ def materials(name):
     import surface
     return dict(
         green=surface.blanket(f"{name}-hq-green", (0.36, 0.42, 0.33), pad=0.45, puff=0.55),      # the blankets' grey-green, quilted
-        grey=surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), panel=(0.85, 0.55)),
+        grey=surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), roughness=0.3, metallic=0.15, panel=(0.85, 0.55)),   # (painted: glossy)
         white=surface.paint(f"{name}-hq-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(2.0, 2.0), lines=0.004),
         seam=common.material(f"{name}-hq-seam", (0.08, 0.08, 0.08), roughness=0.6),
         shield=common.material(f"{name}-hq-shield", (0.32, 0.24, 0.17), roughness=0.8),
         cells=cells(f"{name}-hq-cells"),
-        frame=common.material(f"{name}-hq-frame", (0.7, 0.7, 0.68), roughness=0.4, metallic=0.6),
-        nozzle=common.material(f"{name}-hq-nozzle", (0.08, 0.06, 0.05), roughness=0.35, metallic=0.9),
+        frame=surface.metal(f"{name}-hq-frame", (0.72, 0.72, 0.7), roughness=0.22),
+        nozzle=surface.metal(f"{name}-hq-nozzle", (0.12, 0.1, 0.09), roughness=0.3),
         glass=common.material(f"{name}-hq-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8),
         gold=common.material(f"{name}-hq-gold", (0.75, 0.55, 0.22), roughness=0.35, metallic=1.0),
     )

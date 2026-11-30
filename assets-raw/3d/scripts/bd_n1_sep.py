@@ -34,7 +34,7 @@ def _moon_space(altitude, over, clouds=0.7):
     """The Moon below in the Earth's place, the sun and black sky; an empty for the air (earth_turn turns both)."""
     import moon
     import style_tests
-    rs.black_space(sun_elev=25, sun_rot=210)
+    rs.black_space(sun_elev=25, sun_rot=210, below="moon")
     h = 1.2e5 * rs.MOON_SCALE
     c = Vector((0, 0, -(moon.R * rs.MOON_SCALE + h)))
     m = moon.build(common.collection("moono"), c, Vector((0, 0, 1)), turn=20.0)

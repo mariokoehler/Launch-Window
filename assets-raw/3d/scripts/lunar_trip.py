@@ -96,7 +96,7 @@ def moon_scene(n):
     import style_tests
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.1, 120.0)
-    rs.black_space(sun_elev=25, sun_rot=210)
+    rs.black_space(sun_elev=25, sun_rot=210, below="moon")
     h = 1.2e5 * rs.MOON_SCALE
     c = Vector((0, 0, -(moon.R * rs.MOON_SCALE + h)))
     m = moon.build(common.collection("moono"), c, Vector((0, 0, 1)), turn=20.0)

@@ -230,8 +230,13 @@ def atmosphere_material(sun_dir, centre, name="earth-atmosphere", shrink=1.0):
     return mat
 
 
-def sky(stars=0.6, name="lw-space"):
-    """Black space with faint stars (the sunlit Earth outshines all but a few)."""
+BELOW = {"earth": ((0.42, 0.55, 0.78), 1.0), "moon": ((0.42, 0.41, 0.4), 0.45)}   # what lights a craft from below: colour, strength
+
+
+def sky(stars=0.6, name="lw-space", below="earth"):
+    """Black space with faint stars (the sunlit Earth outshines all but a few), as the camera sees it. What the surfaces see
+    (their reflections and their soft light) is the world below them too: the lower sky bright with the Earth's blue-white
+    (or the Moon's grey: `below`, None for neither), so metal has something to mirror and shadowed sides some light."""
     world = bpy.data.worlds.get(name) or bpy.data.worlds.new(name)
     bpy.context.scene.world = world
     world.use_nodes = True
@@ -252,7 +257,27 @@ def sky(stars=0.6, name="lw-space"):
                 _math(nt, "POWER", bright.outputs["Fac"], 6.0))
     nt.links.new(_math(nt, "MULTIPLY", lum, stars * 40.0), bg.inputs["Strength"])
     bg.inputs["Color"].default_value = (1, 1, 1, 1)
-    nt.links.new(bg.outputs[0], out.inputs["Surface"])
+    if below is None:
+        nt.links.new(bg.outputs[0], out.inputs["Surface"])
+        return world
+    colour, strength = BELOW[below]
+    sep = _node(nt, "ShaderNodeSeparateXYZ")               # the direction's height: the lower half the body below, its limb soft
+    nt.links.new(coords.outputs["Generated"], sep.inputs[0])
+    ramp = _node(nt, "ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.36
+    ramp.color_ramp.elements[0].color = (*colour, 1)
+    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1)
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    lit = _node(nt, "ShaderNodeBackground")
+    nt.links.new(ramp.outputs["Color"], lit.inputs["Color"])
+    lit.inputs["Strength"].default_value = strength
+    lp = _node(nt, "ShaderNodeLightPath")
+    mix = _node(nt, "ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    nt.links.new(lit.outputs[0], mix.inputs[1])            # the surfaces see the lit world below
+    nt.links.new(bg.outputs[0], mix.inputs[2])             # the camera sees black space and its stars
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
     return world
 
 

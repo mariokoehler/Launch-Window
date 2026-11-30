@@ -5,6 +5,7 @@ radius across, the height up), which keeps pads and panel lines square on a cyli
 - `blanket`: thermal blankets: quilted pads (a brick pattern's cells) puffed by a bump, their stitched seams darker and
   rougher, a soft cloth sheen, a little mottling;
 - `paint`: painted metal: panel lines (thin, darker, a slight groove), the colour and the roughness a little uneven;
+- `metal`: bare metal, fully metallic, its shine streaked;
 - `foil`: crinkled metal foil (gold or silver), its highlights broken up by a noise bump;
 - `bevel(obj, width)`: rounded edges on a mesh (a Bevel modifier, normals kept smooth), so its edges catch the light.
 """
@@ -137,8 +138,29 @@ def paint(name, color, roughness=0.45, metallic=0.3, panel=(0.9, 0.6), radius=1.
     base = _mix_color(nt, mott.outputs["Fac"], tuple(c * (1 - grime) for c in color), tuple(min(1.0, c * (1 + grime * 0.5)) for c in color))
     col = _mix_color(nt, line, base, tuple(c * 0.45 for c in color))
     nt.links.new(col, b.inputs["Base Color"])
-    rough = _noise(nt, vec, 9.0)
-    nt.links.new(_ramp_value(nt, rough.outputs["Fac"], roughness - 0.1, roughness + 0.15), b.inputs["Roughness"])
+    rough = _noise(nt, vec, 9.0)                           # blotches, and streaks along the hull (handling, wiping)
+    stretch = nt.nodes.new("ShaderNodeMapping")
+    stretch.inputs["Scale"].default_value = (14.0, 0.8, 1.0)
+    nt.links.new(vec, stretch.inputs["Vector"])
+    streak = _noise(nt, stretch.outputs["Vector"], 3.0, 6.0)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY_ADD"
+    both.inputs[2].default_value = 0.0
+    nt.links.new(rough.outputs["Fac"], both.inputs[0])
+    nt.links.new(streak.outputs["Fac"], both.inputs[1])
+    nt.links.new(_ramp_value(nt, both.outputs[0], roughness - 0.12, roughness + 0.2), b.inputs["Roughness"])
+    return m
+
+
+def metal(name, color=(0.75, 0.75, 0.73), roughness=0.22):
+    """Bare metal: fully metallic, its roughness streaked (machining, handling), so its reflections break up."""
+    m, nt, b = _nodes(name, color, roughness, 1.0)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    stretch = nt.nodes.new("ShaderNodeMapping")
+    stretch.inputs["Scale"].default_value = (1.0, 1.0, 12.0)
+    nt.links.new(tc.outputs["Object"], stretch.inputs["Vector"])
+    streak = _noise(nt, stretch.outputs["Vector"], 6.0, 6.0)
+    nt.links.new(_ramp_value(nt, streak.outputs["Fac"], roughness - 0.08, roughness + 0.14), b.inputs["Roughness"])
     return m
 
 

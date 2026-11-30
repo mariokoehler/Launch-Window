@@ -58,11 +58,11 @@ def space(altitude, over, clouds=0.7):
     return globe, bpy.data.objects["earth-atmosphere"]
 
 
-def black_space(sun_elev=25, sun_rot=210):
+def black_space(sun_elev=25, sun_rot=210, below=None):
     sc = bpy.context.scene
     style_tests.render_settings(samples=24)
     style_tests.clear_lights()
-    earth.sky()
+    earth.sky(below=below)                                 # ("moon": the Moon below lights a craft with its grey)
     style_tests.sun(elevation=sun_elev, rotation=sun_rot, strength=4.0)
     sc.view_settings.exposure = -0.3
 

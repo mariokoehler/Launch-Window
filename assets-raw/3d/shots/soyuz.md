@@ -90,3 +90,7 @@ panels' roots, hinges, frames and cell grids, the descent module's windows, peri
 hatch (a lid on a hinge), windows, whips, handrails, the 7K-OK's Igla antenna, the active ship's probe and the passive one's
 drogue (a ship named "sb"). Reference: photographs and NASA's Apollo-Soyuz model (`O:/Video/LaunchWindow/models/`, not in
 the repo) *(positions approximate)*. Comparison stills: `previews/soyuz-hq/`.
+Its materials (surface.py): quilted blankets, glossy paint with panel lines and streaked shine, bare metal for the frames,
+nozzles and docking gear. With them, every space scene's world (earth.sky) shows the camera black space but lights the
+surfaces from below with the Earth's blue-white (the Moon's grey in the lunar scenes), so metal has something to mirror and
+shadowed sides some light: every clip from here on, old models included.
