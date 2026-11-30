@@ -1,7 +1,8 @@
 """Checks a clip's keyed motion without rendering (launch_clip.keycheck_dump): every variant built at its fork, then
 - **parting early:** any object (not a puff or flame) whose place or visibility differs from the success's before the fork
   (0.5 s before the clip's earliest reveal), beyond 2 cm;
-- **pops:** a jump in one frame much larger than the object's usual step (over 25 cm and 8 times its median step), in any
+- **pops:** a jump in one frame much larger than the object's usual step (over 25 cm, 8 times its median step and 3 times
+  the step before: a far planet easing away isn't one), in any
   variant (not cameras, whose jumps are cuts, nor the first frames, where a later shot starts, nor the suit's limb aims).
 A hidden part counts as 1 m away from a shown one, one turned more than 3 degrees from it as 0.5 m; flames count (their
 visibility tells a burn apart), puffs don't. A clip of several shots dumps only the shot its still falls in (a cut
@@ -93,7 +94,7 @@ def check(entry, clip):
                 continue
             med = median(moving)
             for f, s in enumerate(steps, 1):
-                if f > 2 and s > 0.25 and s > 8 * med:
+                if f > 2 and s > 0.25 and s > 8 * med and s > 3 * steps[f - 2]:     # (a jump, not a smooth speeding up)
                     problems.append(f"{v} pops: {name} {s:.2f} m at frame {f} ({f / 30:.2f} s; usual {med:.3f})")
                     break
     print(f"{clip:44s} fork {fork:.2f} s: " + ("ok" if not problems else f"{len(problems)} problem(s)"))
