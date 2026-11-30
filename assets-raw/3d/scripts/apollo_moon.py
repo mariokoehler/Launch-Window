@@ -194,6 +194,7 @@ def _rock(name, at, r=0.18):
 
 
 MW_TRIP = 2.6                                              # the walk's trip (glitch and failure part here)
+MW_SUIT_UP = (1.2, 2.4)                                    # the suit back on its feet after the trip: glitch, failure (s)
 
 
 def build_moonwalk(variant, n):
@@ -201,12 +202,22 @@ def build_moonwalk(variant, n):
     and on. Failure: down at the trip, slow to rise, and back toward the LM."""
     import astronaut
     spot, w = _surface(n)
+    suit = astronaut.free("eva")                          # (the suit walks on its own legs; its stumble and fall are its own)
     pos, back = spot + Vector((-4.0, 2.5, 0.0)), 0.0
+    walked, dist = {}, 0.0
     for f in range(n + 1):
         t = f / FPS
         speed = 1.6
         lean, drop, head = math.radians(8), 0.0, math.radians(-30)
-        if variant != "success" and t > MW_TRIP:
+        if suit and variant != "success" and t > MW_TRIP:      # (its own actions pose the trip: it only stops, no slide)
+            u = t - MW_TRIP
+            halt = launch_clip.smooth(u / 0.4)
+            if variant == "glitch":
+                speed *= 1 - halt * (1 - launch_clip.smooth((u - MW_SUIT_UP[0]) / 0.4))
+            else:
+                back = launch_clip.smooth((u - MW_SUIT_UP[1]) / 0.8)
+                speed = 1.6 * (1 - halt) - 0.9 * back
+        elif variant != "success" and t > MW_TRIP:
             u = t - MW_TRIP
             down = launch_clip.smooth(u / 0.35)
             up = launch_clip.smooth((u - (0.9 if variant == "glitch" else 1.6)) / 0.8)
@@ -217,12 +228,34 @@ def build_moonwalk(variant, n):
             if variant == "failure" and u > 1.6:
                 back = launch_clip.smooth((u - 1.6) / 0.8)
                 speed = -0.9 * back
-        pos = pos + Vector((math.cos(head), math.sin(head), 0.0)) * speed / FPS
+        step = Vector((math.cos(head), math.sin(head), 0.0)) * speed / FPS
+        pos = pos + step
+        dist += step.length
+        walked[f] = dist
         hop = 0.25 * abs(math.sin(math.pi * 1.4 * t)) * (speed > 0.3)
         turn = head + math.pi * back
+        if suit:
+            hop, drop, lean = 0.0, 0.0, 0.0
         rs.keyed(w, f, Matrix.Translation(pos + Vector((0, 0, 0.85 + hop - drop))) @ Matrix.Rotation(turn, 4, "Z")
                  @ Matrix.Rotation(lean, 4, "Y"))
-        astronaut.pose("eva", f, t, "work")
+        if not suit:
+            astronaut.pose("eva", f, t, "work")
+    if suit:
+        ft = int(MW_TRIP * FPS)
+        if variant == "success":
+            astronaut.walk("eva", 0, n, walked)
+        elif variant == "glitch":                         # down on a knee, up, and on
+            up = ft + int(MW_SUIT_UP[0] * FPS)
+            astronaut.walk("eva", 0, ft + 2, walked)
+            astronaut.play("eva", "fixing_kneeling_fit", ft, up, blend=3, speed=1.6, part=(0, 22))
+            astronaut.play("eva", "fixing_kneeling_fit", up - 12, up + 4, blend=4, speed=1.2, part=(108, 124))
+            astronaut.walk("eva", up, n, walked, blend=6)
+        else:                                             # flat on the back, slow to rise, back toward the LM
+            up = ft + int(MW_SUIT_UP[1] * FPS)
+            astronaut.walk("eva", 0, ft + 2, walked)
+            astronaut.play("eva", "death01_fit", ft, up, blend=3, speed=1.5)
+            astronaut.play("eva", "laytoidle_fit", ft + int(1.6 * FPS), up, blend=4, speed=1.5)
+            astronaut.walk("eva", up, n, walked, blend=6)
     da_moon.surface_camera(spot + Vector((-1.5, 1.0, 0.0)), n, back=(4.5, -10.0, 1.6))
 
 

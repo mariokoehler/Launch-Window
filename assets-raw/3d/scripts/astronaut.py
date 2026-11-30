@@ -170,9 +170,10 @@ def _in_place(action):
     return a
 
 
-def play(name, action, start, end, blend=6, speed=1.0):
-    """Play the suit's `action` (e.g. "interact_fit") from frame `start` to `end`, looped to fill it, blended in and out over
-    `blend` frames over whatever plays before; its pose held after. Returns the strip (None for the stick figure)."""
+def play(name, action, start, end, blend=6, speed=1.0, part=None):
+    """Play the suit's `action` (e.g. "interact_fit") from frame `start` to `end` (a `_loop` action looped to fill it, any other
+    once), blended in over `blend` frames over whatever plays before; its last pose held after; `part` = (first, last) plays
+    only those of the action's frames. Returns the strip (None for the stick figure)."""
     rig = bpy.data.objects.get(f"{name}-suit-rig")
     if rig is None:
         return None
@@ -184,9 +185,12 @@ def play(name, action, start, end, blend=6, speed=1.0):
     s = track.strips.new(track.name, int(start), a)
     if hasattr(s, "action_slot") and s.action_slot is None and len(a.slots):
         s.action_slot = a.slots[0]
+    if part:
+        s.action_frame_end, s.action_frame_start = part[1], part[0]
     s.scale = 1.0 / speed
     length = (s.action_frame_end - s.action_frame_start) / speed
-    s.repeat = max(1.0, (end - start) / max(length, 1.0))
+    if "_loop" in action:
+        s.repeat = max(1.0, (end - start) / max(length, 1.0))
     s.blend_in = min(blend, (s.frame_end - s.frame_start) / 2)
     s.extrapolation = "HOLD_FORWARD"
     s.blend_type = "REPLACE"
