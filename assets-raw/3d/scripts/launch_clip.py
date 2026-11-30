@@ -251,7 +251,7 @@ def build(variant):
     # hide the booster at the breakup; the fragments take over
     if variant == "failure":
         fb = int(round(BREAKUP * FPS))
-        for o in parts:
+        for o in [x for x in parts if not x.hide_render]:     # (a hidden part stays hidden)
             for f, hide in ((fb - 1, False), (fb, True)):
                 o.hide_render = hide
                 o.keyframe_insert("hide_render", frame=f)
@@ -449,7 +449,7 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
             obj.hide_render = hide
             obj.keyframe_insert("hide_render", frame=f)
     # the rocket's own parts go at the breakup
-    for o in [booster] + attached + up_parts:
+    for o in [x for x in [booster] + attached + up_parts if not x.hide_render]:     # (a hidden part stays hidden)
         for f, hide in ((fb - 1, False), (fb, True)):
             o.hide_render = hide
             o.keyframe_insert("hide_render", frame=f)

@@ -130,7 +130,7 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
     rest = root.matrix_world.copy()
     pieces = []
     core = bpy.data.objects["r7-core"]
-    core_parts = [core] + [o for o in core.children_recursive if o.type == "MESH"]
+    core_parts = [core] + [o for o in core.children_recursive if o.type == "MESH" and not o.hide_render]
     upper = [o for o in core_parts if _mid_z(o, rest) > 18.2 or o.name.startswith("r7-sputnik")
              or o.name.startswith("r7-fairing")]
     lower = [o for o in core_parts if o not in upper]
@@ -145,7 +145,7 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
     pieces.append((obj, 6000, Matrix.Translation(mid)))
     for k in range(4):
         holder = bpy.data.objects[f"r7-strapon{k}"]
-        parts = [o for o in holder.children_recursive if o.type == "MESH"]
+        parts = [o for o in holder.children_recursive if o.type == "MESH" and not o.hide_render]
         obj, mid = physics.joined(f"frag-strapon{k}", parts, rest, col)
         pieces.append((obj, 7000, Matrix.Translation(mid)))
     skin = bpy.data.materials["r7-paint"]
@@ -181,7 +181,7 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
         for f, hide in ((0, True), (fb - 1, True), (fb, False)):
             obj.hide_render = hide
             obj.keyframe_insert("hide_render", frame=f)
-    rocket = [o for o in root.children_recursive if o.type == "MESH" and o.name.startswith("r7-")]
+    rocket = [o for o in root.children_recursive if o.type == "MESH" and o.name.startswith("r7-") and not o.hide_render]
     for o in rocket:
         for f, hide in ((fb - 1, False), (fb, True)):
             o.hide_render = hide
