@@ -27,6 +27,16 @@ def build(col, parent=None, name="mc", tower=True):
     red = common.material(f"{name}-red", (0.62, 0.1, 0.06), roughness=0.5)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    import surface
+    if surface.ART:                      # (2026-11-30) the configuration art's: dark gunmetal shingles with a sheen, beaded along the
+        shingles = surface.corrugated(f"{name}-shingles", (0.1, 0.1, 0.11), ribs=0.035, radius=0.7, roughness=0.3, metallic=0.75,
+                                      depth=0.5)                                 # cone; the nose, the retropack polished silver
+        silver = surface.metal(f"{name}-silver", (0.78, 0.78, 0.76), roughness=0.22)
+        shield = common.material(f"{name}-shield", (0.3, 0.17, 0.1), roughness=0.42, metallic=0.35)        # (copper-brown)
+        red = common.material(f"{name}-red", (0.55, 0.08, 0.05), roughness=0.4, metallic=0.2)
+    if surface.WEAR:
+        surface.wear(shingles, "paint", bare=(0.5, 0.5, 0.5))
+        surface.wear(silver, "metal", bare=(0.9, 0.9, 0.88))
     root = common.empty(name, col, parent)
     common.mesh_object(f"{name}-shield", common.lathe([(0.0, -0.12), (0.6, -0.1), (R_BASE, -0.02), (R_BASE, 0.02), (0.0, 0.02)], 64), col,
                        shield, root, smooth_angle=35)

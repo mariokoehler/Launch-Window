@@ -408,8 +408,25 @@ def sky(stars=0.6, name="lw-space", below="earth"):
     ramp.color_ramp.elements[1].position = 0.52
     ramp.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1)
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    below_col = ramp.outputs["Color"]
+    if below == "earth" and HQ:          # (2026-11-30) clouds over the sea in it, averaging the flat fill's brightness: a mirror (Vostok's
+        cl = _node(nt, "ShaderNodeTexNoise", Scale=10.0, Detail=8.0, Roughness=0.6)    # sphere, the LK) shows an Earth, not a blue wash
+        nt.links.new(coords.outputs["Generated"], cl.inputs["Vector"])
+        cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+        cover.inputs["From Min"].default_value = 0.5
+        cover.inputs["From Max"].default_value = 0.68
+        nt.links.new(cl.outputs["Fac"], cover.inputs["Value"])
+        tint = _node(nt, "ShaderNodeMix", _data_type="RGBA")
+        nt.links.new(cover.outputs[0], tint.inputs["Factor"])
+        tint.inputs[6].default_value = (0.68, 0.72, 0.85, 1)                      # the sea (under the fill's blue)
+        tint.inputs[7].default_value = (1.5, 1.42, 1.3, 1)                        # cloud
+        mul = _node(nt, "ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(ramp.outputs["Color"], mul.inputs[6])
+        nt.links.new(tint.outputs[2], mul.inputs[7])
+        below_col = mul.outputs[2]
     lit = _node(nt, "ShaderNodeBackground")
-    nt.links.new(ramp.outputs["Color"], lit.inputs["Color"])
+    nt.links.new(below_col, lit.inputs["Color"])
     lit.inputs["Strength"].default_value = strength
     lp = _node(nt, "ShaderNodeLightPath")
     mix = _node(nt, "ShaderNodeMixShader")

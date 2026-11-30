@@ -31,11 +31,33 @@ def build(col, parent=None, name="vostok"):
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
     dark = common.material(f"{name}-dark", (0.07, 0.07, 0.07), roughness=0.5, metallic=0.4)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    import surface
+    if surface.ART:                      # (2026-11-30) the configuration art's: a polished silver sphere, the module ribbed silver,
+        grey = surface.metal(f"{name}-sphere", (0.85, 0.85, 0.83), roughness=0.09)      # its tanks dark (Voskhod's olive green)
+        metal = surface.corrugated(f"{name}-metal", (0.72, 0.72, 0.7), ribs=0.07, radius=1.0, roughness=0.25, metallic=0.9, depth=0.3)
+        dark = common.material(f"{name}-dark", (0.22, 0.22, 0.23), roughness=0.22, metallic=0.9)        # (the hatch: dark polished)
+        bottle = (common.material(f"{name}-bottle", (0.17, 0.21, 0.12), roughness=0.32, metallic=0.4) if VOSKHOD else
+                  common.material(f"{name}-bottle", (0.12, 0.12, 0.13), roughness=0.3, metallic=0.8))
+    if surface.WEAR:
+        surface.wear(grey, "metal" if surface.ART else "paint", bare=(0.9, 0.9, 0.88), amount=0.7)
+        surface.wear(metal, "metal", bare=(0.9, 0.9, 0.88))
     root = common.empty(name, col, parent)
     module = common.empty(f"{name}-module", col, root)
     r, h = WIDEST
     prof = [(0.0, 0.0), (0.55, 0.0), (r, h), (0.95, MODULE), (0.0, MODULE)]
     common.mesh_object(f"{name}-module-body", common.lathe(prof, 64), col, metal, module, smooth_angle=20)
+    if surface.GREEBLES:                 # small hardware on the module's two cones (it never re-enters), clear of the tanks' ring
+        import greebles
+        gm = surface.metal(f"{name}-greeble-metal", (0.55, 0.55, 0.53), roughness=0.42)
+        if surface.WEAR:
+            surface.wear(gm, "metal", bare=(0.75, 0.75, 0.72))
+        mats = dict(metal=gm, paint=bottle, dark=dark, gold=common.material(f"{name}-greeble-gold", (0.6, 0.45, 0.2), roughness=0.45,
+                                                                            metallic=1.0),
+                    foil=surface.foil(f"{name}-greeble-foil", (0.6, 0.6, 0.58), roughness=0.34))
+        greebles.scatter(f"{name}-module-lower", col, module, mats, (0.3, h - 0.28), 31, density=2.2, profile=prof, pipes=4, rails=0,
+                         rows=2)
+        greebles.scatter(f"{name}-module-upper", col, module, mats, (h + 0.28, MODULE - 0.15), 32, density=2.2, profile=prof, pipes=2,
+                         rails=0, rows=1, avoid=[(k * math.pi / 2 + math.pi / 4, MODULE - 0.1, 0.12) for k in range(4)])
     for k in range(16):
         a = 2 * math.pi * k / 16
         b = bmesh.new()

@@ -30,6 +30,15 @@ def build(col, parent=None, name="lk", legs=False):
     dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.5)
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.05), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    import surface
+    if surface.ART:                      # (2026-11-30) the configuration art's: the cabin and tanks satin-polished silver, gold foil,
+        metal = surface.metal(f"{name}-metal", (0.84, 0.84, 0.82), roughness=0.1)          # a blue-tinted window
+        gold = surface.foil(f"{name}-gold", (0.78, 0.56, 0.22), roughness=0.3)
+        grey = surface.paint(f"{name}-grey", (0.5, 0.5, 0.5), roughness=0.35, metallic=0.6, panel=(0.6, 0.6), radius=1.0, lines=0.004)
+        glass = common.material(f"{name}-glass", (0.04, 0.09, 0.22), roughness=0.04, metallic=0.2, Coat_Weight=0.8)
+    if surface.WEAR:
+        surface.wear(metal, "metal", bare=(0.92, 0.92, 0.9))
+        surface.wear(grey, "paint", bare=(0.8, 0.8, 0.78))
     root = common.empty(name, col, parent)
     lpu = common.empty(f"{name}-lpu", col, root)
     frame = bmesh.new()
