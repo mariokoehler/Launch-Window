@@ -193,7 +193,7 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   `agena_tv.py`, `vostok_extra.py`, `voskhod_eva.py`, `lunar_gemini_space.py`, `eor_space.py`, `soyuz_space.py`
   (`LW_SOYUZ`: the 7K-L1, the 7K-LOK, the LK-700), `soyuz_return.py`, `lok_eva.py`, `lk_space.py`, `lk_crew.py`, `eor_space.py`,
   `tug_space.py`, `lunar_trip.py` (any craft to the Moon and back, into lunar orbit and out), `da_moon.py`, `apollo_pad.py`
-  and `apollo_ascent.py` (Pegasus's pad clips and climb with the Saturn V through stand-ins), `apollo_space.py`, `apollo_moon.py`; `empty_as.py` (one clip's pictures under another's name), `eor_moon.py`, `soyuz_trip.py`.
+  and `apollo_ascent.py` (Pegasus's pad clips and climb with the Saturn V through stand-ins), `apollo_space.py`, `apollo_moon.py`; `empty_as.py` (one clip's pictures under another's name), `eor_moon.py`, `soyuz_trip.py`, `apollo_lm.py`.
 - **Later the same night:** `saturn5.py` (the Saturn V, the CSM, the LM), `lc39.py` (LC-39's mobile launcher), `lk700.py`,
   `lk.py`; `saturn1.py`'s "1b-tug" kind (the Saturn IB).
 

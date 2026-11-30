@@ -52,3 +52,9 @@ spacewalk and the rendezvous.
 Apollo 9's tests in Earth orbit (#160, #170; `am_undock_e`, `am_dock_e`, `am_jettison_e`, `am_rv_approach`, `am_rendezvous`):
 the lunar-orbit partings and docking with the Earth below; the rendezvous approach and station keeping with the ascent stage
 as the target (gemini_space.py's stories) *(Apollo 9's rendezvous; Apollo 7 practised on its S-IVB instead)*.
+
+The LM's tests (#159, #160; `apollo_lm.py`, `alm_*.py`): lk_space.py's engine test, staging and orbit with the LM in the
+LK's place (the same drawn timings): the descent engine's burn (Apollo 5's and Apollo 9's), the ascent stage lifting off the
+descent stage on its own engine, the ascent engine's burn alone, the LM and its ascent stage in Earth orbit *(Apollo 9's
+descent-engine burns were made docked to the CSM; drawn here alone, as Apollo 5's)*. Not yet: Apollo 5's pad clips, ascent,
+insertion and deployment (the Saturn IB with the LM), the spacewalk to the LM (`apollo-eva-lm`), the high orbit.
