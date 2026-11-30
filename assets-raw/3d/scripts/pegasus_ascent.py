@@ -219,7 +219,7 @@ def space_breakup(root, fb, n, col, pcol):
     rnd = random.Random(31)
     bpy.context.scene.frame_set(fb - 1)
     bpy.context.view_layer.update()
-    meshes = [o for o in root.children_recursive if o.type == "MESH"]
+    meshes = [o for o in root.children_recursive if o.type == "MESH" and not o.hide_render]   # (hidden parts stay hidden)
     groups = {}
     for o in meshes:
         key = next((g for g, keys, _ in sat1_fx.GROUPS if any(f"-{k}" in o.name for k in keys)), "s4")
