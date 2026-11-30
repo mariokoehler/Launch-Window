@@ -21,6 +21,7 @@ FAR = 2.0e6                     # above this the globe is drawn shrunk (build) a
 FAR_SHRINK = 1.0e-3
 SCALE = 1.2e4                   # how fast the glow thins with height (metres): its scale height
 MAPS = common.TEXTURES / "earth"
+PROC = bool(os.environ.get("LW_EARTH_PROC"))     # (2026-11-30, being tried) BlenderKit's "Procedural Earth" instead of the maps
 HQ = not os.environ.get("LW_EARTH_SIMPLE")      # (2026-11-30, the default since) the sharper map, land detail, cumulus, the air's veil
 
 
@@ -50,6 +51,52 @@ def _math(nt, op, a, b=None, clamp=False):
         else:
             nt.links.new(v, n.inputs[i])
     return n.outputs[0]
+
+
+def proc_material(local_sun, name="earth-proc"):
+    """BlenderKit's "Procedural Earth" (by diaverx miky; free, royalty-free licence: renders may use it, the file itself is not
+    redistributed, so it isn't in the repository: the BlenderKit add-on downloads it into ~/blenderkit_data). Made for a sphere
+    about a unit across, so its object coordinates are scaled to ours; its own cyan rim is cut (our atmosphere shell glows);
+    its city lights only where the sun is down. Its continents are invented (the user's fine with that: the configuration art's
+    are too). None when the file isn't there."""
+    import glob
+    hits = sorted(glob.glob(os.path.join(os.path.expanduser("~"), "blenderkit_data", "materials", "procedural-earth_*", "*.blend")))
+    if not hits:
+        print("earth.proc_material: BlenderKit's Procedural Earth isn't downloaded")
+        return None
+    old = bpy.data.materials.get(name)
+    if old is not None:
+        bpy.data.materials.remove(old)
+    with bpy.data.libraries.load(hits[0], link=False) as (src, dst):
+        dst.materials = ["Procedural Earth"]
+    m = dst.materials[0]
+    m.name = name
+    nt = m.node_tree
+    for tc in [n for n in nt.nodes if n.type == "TEX_COORD"]:
+        links = list(tc.outputs["Object"].links)
+        if not links:
+            continue
+        sc = _node(nt, "ShaderNodeVectorMath", _operation="SCALE")
+        sc.inputs["Scale"].default_value = 1.0 / R
+        nt.links.new(tc.outputs["Object"], sc.inputs[0])
+        for link in links:
+            nt.links.new(sc.outputs[0], link.to_socket)
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+    nt.links.new(nt.nodes["Mix Shader.002"].outputs[0], out.inputs["Surface"])          # (its rim glow off)
+    lights = nt.nodes["Mix Shader.001"]                                                  # land | city lights
+    fac = lights.inputs[0].links[0].from_socket
+    coords = _node(nt, "ShaderNodeTexCoord")
+    unit = _node(nt, "ShaderNodeVectorMath", _operation="NORMALIZE")
+    nt.links.new(coords.outputs["Object"], unit.inputs[0])
+    sun = _node(nt, "ShaderNodeVectorMath", _operation="DOT_PRODUCT")
+    nt.links.new(unit.outputs[0], sun.inputs[0])
+    sun.inputs[1].default_value = tuple(Vector(local_sun).normalized())
+    night = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
+    night.inputs["From Min"].default_value = 0.05
+    night.inputs["From Max"].default_value = -0.12
+    nt.links.new(sun.outputs["Value"], night.inputs["Value"])
+    nt.links.new(_math(nt, "MULTIPLY", fac, night.outputs[0]), lights.inputs[0])
+    return m
 
 
 def _clouds_hq(nt, vec, lat, sea, clouds):
@@ -391,7 +438,7 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     centre = earth_at(altitude) * shrink
     rot = turn(over)
     local_sun = rot.transposed() @ sun_dir          # the shaders work in the globe's own space
-    surf = surface_material(local_sun, clouds, far=altitude > FAR)
+    surf = (proc_material(local_sun) if PROC else None) or surface_material(local_sun, clouds, far=altitude > FAR)
     globe = bpy.data.meshes.new("earth")
     import bmesh
     bm = bmesh.new()
