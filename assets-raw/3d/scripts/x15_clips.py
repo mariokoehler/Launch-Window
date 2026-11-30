@@ -395,7 +395,11 @@ def build_descent(variant, n):
         keyed(x, f, Matrix.Translation((0, 0, -2.0 * t)) @ pitch(math.radians(22) + osc))
     tf = DS_FIN[variant]
     if tf is not None and PLANE == "x15":
-        f0 = unparent(fin)
+        bpy.context.scene.frame_set(0)                     # (its place on the X-15 at the first frame, as _fin_rel reads it:
+        f0 = unparent(fin)                                 # taken at the clip's end, it rode 12 m off the plane)
+        pts = [c.matrix_local @ Vector(v) for c in fin.children if c.type == "MESH" for v in c.bound_box]
+        cen = Vector([(min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in range(3)])   # (it tumbles about itself,
+                                                                                    # not about the plane's middle 5 m ahead)
         for f in range(n + 1):
             t = f / FPS
             bpy.context.scene.frame_set(f)
@@ -403,8 +407,9 @@ def build_descent(variant, n):
                 keyed(fin, f, x.matrix_world @ _fin_rel(x, f0))
             else:
                 w = t - tf
-                keyed(fin, f, Matrix.Translation((-14.0 * w * w, 0, -2.0 * t - 5.0 * w * w)) @ _fin_at(x, f0, tf)
-                      @ Matrix.Rotation(math.radians(80) * w, 4, "Y"))
+                keyed(fin, f, Matrix.Translation((-14.0 * w * w, 0, -2.0 * w - 5.0 * w * w)) @ _fin_at(x, f0, tf)   # (from the drop:
+                                                                                    # the plane's sink since it, not since 0)
+                      @ Matrix.Translation(cen) @ Matrix.Rotation(math.radians(80) * w, 4, "Y") @ Matrix.Translation(-cen))
     if variant == "failure":
         parts = [o for o in x.children_recursive if o.type == "MESH" and not o.name.startswith("x15-gear")]
         space_fx.break_apart({o.name: [o] for o in parts}, Vector((0, 0, -2.0 * DS_BREAK)), int(round(DS_BREAK * FPS)), n, excol, pcol,
