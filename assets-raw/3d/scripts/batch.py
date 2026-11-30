@@ -3,15 +3,29 @@
     python assets-raw/3d/scripts/batch.py <clip>:<script> [<clip>:<script> ...] [--variants success,glitch,failure]
 
 A clip that fails is reported and skipped; the rest go on. The cue check runs first and stops the
-batch if a sidecar names a sound the game doesn't have.
+batch if a sidecar names a sound the game doesn't have. The renders live on the NAS (O:): before each
+clip the batch waits for it to be reachable, and a clip that failed because it went away (the NAS's
+nightly shutdown) is tried once more when it's back.
 """
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+OUT = Path(r"O:\Video\LaunchWindow\replay-3d")
+
+
+def wait_for_out():
+    if OUT.exists():
+        return
+    print(f"waiting for {OUT} (the NAS)", flush=True)
+    t0 = time.time()
+    while not OUT.exists():
+        time.sleep(60)
+    print(f"{OUT} back after {(time.time() - t0) / 60:.0f} min", flush=True)
 
 
 def run(args):
@@ -29,8 +43,14 @@ def main():
     for job in a.jobs:
         clip, script = job.split(":")
         for v in a.variants.split(","):
-            if run([str(HERE / "render_parallel.py"), clip, v, "--script", script]) or \
-                    run([str(HERE / "publish_clip.py"), f"{clip}-{v}"]):
+            for attempt in (1, 2):
+                wait_for_out()
+                ok = not (run([str(HERE / "render_parallel.py"), clip, v, "--script", script]) or
+                          run([str(HERE / "publish_clip.py"), f"{clip}-{v}"]))
+                if ok or OUT.exists():                 # (a real failure, not the NAS gone: no second try)
+                    break
+                print(f"{clip}-{v}: the NAS went away; trying again when it's back", flush=True)
+            if not ok:
                 failed.append(f"{clip}-{v}")
                 print(f"FAILED {clip}-{v}")
     run([str(HERE.parent / "shots" / "make_index.py")])
