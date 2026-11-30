@@ -58,3 +58,11 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
     failure: it dies at 2.4 and falls beside), climb to orbit, and fly home as their own craft (`-tei-asc`, `-tec-asc`,
     `-earth-approach-asc`, the ascent module let go before the air). *(Apollo's drawn stories; no legs or flag hardware is
     known for the proposal.)*
+
+## 12. Gemini EOR's uncrewed flights (#138)
+
+The empty Gemini's launch, ascent, insertion, deployment and orbit (`gemini-eor-empty-*`) and its approach and docking to the
+tug (`gemini-eor-tug-approach-empty`, `-tug-docking-empty`) are the crewed clips' pictures under the empty copies' names
+(`empty_as.py`, `geoe_*.py`; `LW_CLIP_AS` in launch_clip.render_frames): their drawn timings are the same and an empty capsule
+looks the same from outside. Their sidecars are the crewed ones' copies. Not yet: the flights to the Moon (`-tli-empty` on),
+the lander's flights there (#140, #141).

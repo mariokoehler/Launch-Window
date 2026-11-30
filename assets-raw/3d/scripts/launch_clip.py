@@ -535,6 +535,7 @@ def keycheck_dump(variant):
 
 def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     import os as _os
+    clip = _os.environ.get("LW_CLIP_AS") or clip              # (one clip's pictures under another's name: empty_as.py)
     if _os.environ.get("LW_KEYCHECK"):
         keycheck_dump(variant)
         return
