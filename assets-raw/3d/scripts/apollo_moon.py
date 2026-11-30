@@ -11,6 +11,7 @@
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -73,6 +74,8 @@ lt.craft_root = craft_root
 rs.SHIP = craft_root
 da_moon.legged = lm_named
 da_moon.FOOT = PAD_BOTTOM
+CREW_SUIT = os.environ.get("LW_APOLLO_SUIT") or None        # (the crews' suit, astronaut.py's: the user's choice, pending; the
+da_moon.CREW_SUIT = CREW_SUIT                               # Gemini suit to preview with LW_APOLLO_SUIT=gemini)
 lg.LAND_H = ASC_AT
 lg.ENGINES["csm-lm"] = ["sat5-sps"]
 lg.LENGTH["csm-lm"] = saturn5.CM[1] - saturn5.SM[0] + TUNNEL_TOP + 1.5
@@ -176,7 +179,7 @@ def _surface(n):
     import lunar_ground
     lx, ly = spot.x - 7.0, spot.y + 5.0
     rs.keyed(lmr, 0, Matrix.Translation((lx, ly, lunar_ground.height(lx, ly) + PAD_BOTTOM)))
-    return spot, astronaut.build(common.collection("eva"))
+    return spot, astronaut.build(common.collection("eva"), suit=CREW_SUIT)
 
 
 def _rock(name, at, r=0.18):
@@ -367,7 +370,7 @@ def build_rover(variant, n):
     rov = lrv(common.collection("lrv"))
     crew = []
     for k, y in enumerate((-0.33, 0.33)):
-        a = astronaut.build(common.collection(f"crew{k}"), name=f"crew{k}")
+        a = astronaut.build(common.collection(f"crew{k}"), name=f"crew{k}", suit=CREW_SUIT)
         a.parent = bpy.data.objects["lrv-body"]
         a.location = (-0.2, y, WHEEL_R + 0.12 + 0.75)
         a.rotation_euler = (0, math.radians(-15), 0)
