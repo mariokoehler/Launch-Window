@@ -45,5 +45,7 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
     Ranger's, each with the craft through its hook; the Earth approach turns heat shield first over a big Earth and lets
     the adapter go (the propulsion module with it; the direct-ascent craft's modules). The re-entry from the Moon plays
     Gemini's re-entry (the look's rules). The direct-ascent craft burns for the Moon on its own engine *(the 2D clips gave it
-    a hydrogen stage, left out)*. Still to do: the lunar orbits and their burns (#124, #128), the direct ascent's stack in
-    Earth orbit (#126) and its landing (#130).
+    a hydrogen stage, left out)*. The lunar orbit (#124, #128) is Lunar Orbiter's scene with the craft;
+    its injection turns the engine forward and brakes (1.0 to 3.6 s; glitch: cut at 2.35, relit 2.9; failure: the relight
+    sputters), the burn for home the same aft (1.0 to 3.4; glitch: cut at 2.2, relit 2.7; failure: cut at 2.2). Still to do:
+    the direct ascent's stack in Earth orbit (#126) and its landing (#130).

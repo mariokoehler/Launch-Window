@@ -82,15 +82,90 @@ def build_earth_approach(variant, n):
                   cam=lgs.FAR_CAM())                       # (steeply down: the Earth's big disc behind it)
 
 
+def moon_scene(n):
+    """Low over the Moon (Lunar Orbiter's scene), the craft along +X; returns (craft, camera)."""
+    import moon
+    import style_tests
+    rs.fresh()
+    launch_clip.VOLUME_RANGE = (0.1, 120.0)
+    rs.black_space(sun_elev=25, sun_rot=210)
+    h = 1.2e5 * rs.MOON_SCALE
+    c = Vector((0, 0, -(moon.R * rs.MOON_SCALE + h)))
+    m = moon.build(common.collection("moono"), c, Vector((0, 0, 1)), turn=20.0)
+    m.scale = (rs.MOON_SCALE,) * 3
+    bpy.context.view_layer.update()
+    base = m.matrix_world.copy()
+    for f in range(n + 1):
+        t = f / FPS
+        m.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(-1.6) * t, 4, "Y") @ Matrix.Translation(-c) @ base
+        m.keyframe_insert("location", frame=f)
+        m.keyframe_insert("rotation_euler", frame=f)
+    craft = lone(common.collection("craft"))
+    L = lg.LENGTH[ALONE] if ALONE in lg.LENGTH else 6.0
+    cam = style_tests.camera(location=(L * 0.5, -L * 1.6, L * 0.5), target=(L * 0.4, 0.0, -0.3), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
+    for f in range(n + 1):
+        rs.cam_keys(cam, f, Vector((L * 0.5, -L * 1.6, L * 0.5)) + Vector((0.05, -0.04, 0.0)) * (f / FPS), Vector((L * 0.4, 0.0, -0.3)))
+    rs.blur(0.2)
+    return craft
+
+
+BURNS = {"loi": {"success": [(1.0, 3.6)], "glitch": [(1.0, 2.35), (2.9, 4.2)], "failure": [(1.0, 2.35), (2.9, 3.1)]},
+         "tei": {"success": [(1.0, 3.4)], "glitch": [(1.0, 2.2), (2.7, 3.9)], "failure": [(1.0, 2.2)]}}
+
+
+def build_moon_burn(variant, n, which):
+    """Into lunar orbit (the engine forward, braking) or out of it for home: the engine's burn; glitch: it cuts out and
+    relights; failure: it cuts out (the relight sputters)."""
+    import random
+    craft = moon_scene(n)
+    if which == "loi":                                    # turned round: the engine leads
+        rs.keyed(craft, 0, Matrix.Rotation(math.radians(-90), 4, "Y"))
+    excol = common.collection("exhaust")
+    import exhaust
+    fl = []
+    for k, nm in enumerate(lg.ENGINES[ALONE] if ALONE in lg.ENGINES else []):
+        e = common.empty(f"mb-exit{k}", excol, bpy.data.objects[nm], (0, 0, 0))
+        exhaust.flame(e, excol, nozzle_r=0.45, length=5.0, name=f"mb-flame{k}")
+        fl.append(e)
+    rnd = random.Random(3)
+    plan = BURNS[which][variant]
+    for f in range(n + 1):
+        t = f / FPS
+        on = any(a <= t < b for a, b in plan)
+        k = (1.0 + 0.05 * math.sin(f * 2.9)) if on else 0.0
+        if variant == "failure" and len(plan) > 1 and t >= plan[1][0]:
+            k *= 0.2 + 0.5 * rnd.random()
+        for e in fl:
+            rs.key_flame(e, f, k, 1.0)
+
+
+def build_moon_orbit(variant, n):
+    """In lunar orbit (Lunar Orbiter's story): glitch: its attitude drifts and is caught; failure: it tumbles."""
+    craft = moon_scene(n)
+    p0 = craft.matrix_world.copy()
+    for f in range(n + 1):
+        t = f / FPS
+        att = Matrix()
+        if variant == "glitch" and t > 3.1:
+            att = Matrix.Rotation(math.radians(25) * launch_clip.smooth((t - 3.1) / 0.6) * (1 - launch_clip.smooth((t - 4.4) / 1.2)),
+                                  4, Vector((1.0, 0.4, 0.0)).normalized())
+        if variant == "failure" and t > 3.1:
+            att = Matrix.Rotation(math.radians(70) * (t - 3.1) ** 1.3, 4, Vector((1.0, 0.6, 0.3)).normalized())
+        rs.keyed(craft, f, att @ p0)
+
+
 CLIPS = {"tli": (f"{PREFIX}-tli" if TOP != "gemini-transtage" else "gemini-transtage-tli"),
          "tlc": f"{PREFIX}-tlc", "approach": f"{PREFIX}-lunar-approach", "flyby": f"{PREFIX}-lunar-flyby",
-         "tec": f"{PREFIX}-tec", "earth": f"{PREFIX}-earth-approach"}
+         "tec": f"{PREFIX}-tec", "earth": f"{PREFIX}-earth-approach",
+         "loi": f"{PREFIX}-loi", "orbit": f"{PREFIX}-lunar-orbit", "tei": f"{PREFIX}-tei"}
 WHICH = {"gemini-transtage": ["tli", "tlc", "approach", "flyby", "tec", "earth"],
          "transtage": ["tli", "tlc", "approach", "flyby"],
-         "lpm": ["tli", "tlc", "flyby", "tec", "earth"],
-         "da": ["tli", "tlc", "approach", "flyby", "tec", "earth"]}[TOP]
+         "lpm": ["tli", "tlc", "flyby", "tec", "earth", "loi", "orbit", "tei"],
+         "da": ["tli", "tlc", "approach", "flyby", "tec", "earth", "loi", "orbit", "tei"]}[TOP]
 BUILD = {"tli": lgs.build_hoi, "tlc": lambda v, n: zf.build_coast(v, n), "tec": lambda v, n: zf.build_coast(v, n, home=True),
-         "approach": rs.build_approach, "flyby": zf.build_flyby, "earth": build_earth_approach}
+         "approach": rs.build_approach, "flyby": zf.build_flyby, "earth": build_earth_approach,
+         "loi": lambda v, n: build_moon_burn(v, n, "loi"), "orbit": build_moon_orbit, "tei": lambda v, n: build_moon_burn(v, n, "tei")}
 SIDECAR = {"tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D}
 
