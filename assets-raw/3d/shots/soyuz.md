@@ -44,3 +44,12 @@ The LK: shots/lk.md.
    Proton (the look's rules: the UR-700 was never built), its insertion the LK's (a Block I standing in).
    The spacewalk (#117, `lk7e_*.py`): the LOK's (lok_eva.py, `LW_EVA_CRAFT=lk700`) from a hatch on the return stage, the rail
    along it to the capsule.
+
+## To the Moon (#142-154)
+
+The 7K-L1's lunar approach, the 7K-LOK's and the LK-700's coasts, flybys, approaches, lunar orbits and their burns
+(`soyuz_trip.py`, `st_<kind>_<which>.py`, `LW_SOYUZ`) are lunar_trip.py's builders with these craft (the same drawn
+timings) *(the LOK's own engine burns into and out of lunar orbit: the Blok D's part in the braking is not drawn)*. The
+modules' separations after a Moon flight (`soyuz-l1-`, `soyuz-lok-`, `lk-700-modules-separation-moon`) are the Earth-orbit
+ones' pictures under their names (`moon_*.py`, empty_as.py; the same drawn timings). Not yet: the stacks in Earth orbit, the
+injections with the Blok D, the N1's flights, and the LK at the Moon (#148, #149).

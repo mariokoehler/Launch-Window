@@ -1,0 +1,21 @@
+{
+ "duration": 6.4,
+ "revealAt": 3.8,
+ "cues": [
+  {
+   "at": 1.3,
+   "sound": "decoupler"
+  },
+  {
+   "at": 3.8499999999999996,
+   "sound": "radio-separation-failed"
+  },
+  {
+   "at": 4.5,
+   "sound": "reentry-plasma",
+   "loop": true,
+   "until": 6.4,
+   "fade": 0.5
+  }
+ ]
+}
