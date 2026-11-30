@@ -37,11 +37,18 @@ import vostok_flight as vf  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
-PREFIX = "soyuz-l1" if KIND == "l1" else "soyuz"
+PREFIX = {"l1": "soyuz-l1", "lok": "soyuz-lok"}.get(KIND, "soyuz")
+
+
+STAGE = {"sm": True, "om": True}           # what is still on (the LOK's jettisons drop the service module, then the orbital module)
 
 
 def craft(col, name="soyuz"):
-    root, dm, sm, om = soyuz.build(col, KIND)
+    root, dm, sm, om = soyuz.build(col, KIND, name=name)
+    for part, obj in (("sm", sm), ("om", om)):
+        if obj is not None and not STAGE[part]:
+            for o in [obj] + list(obj.children_recursive):
+                o.hide_render = True
     return root
 
 
@@ -50,6 +57,9 @@ ms.JET_AT = Vector((1.15, 0.0, 2.4))
 ms.CAM_SCALE = 1.9
 ms.RETROS = ["soyuz-engine"]
 ms.RETRO_SIZE = (0.4, 4.0)
+ms.PACK = "soyuz-sm"
+if KIND == "lok":
+    ms.CAM_SCALE = 2.6
 
 
 def _sep_ship():
@@ -57,10 +67,9 @@ def _sep_ship():
     root, dm, sm, om = soyuz.build(common.collection("vostok"), KIND)
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
-    if om is not None:                                   # the orbital module goes with the service module (forward, the other way)
-        m = om.matrix_world.copy()
-        om.parent = sm
-        om.matrix_world = m
+    if om is not None:                                   # the orbital module gone already (its own separation clip) *(the 2D
+        for o in [om] + list(om.children_recursive):     # clips drop both together; the two-way split is left out)*
+            o.hide_render = True
     return root, dm, sm, soyuz.SM
 
 
@@ -75,6 +84,35 @@ def build_retrofire(variant, n):
     def att(v, t):
         return ms.RETRO_M.copy()
     ms.orbit_clip(variant, n, att, {}, retro=_retro)
+
+
+def build_deorbit(variant, n):
+    """No preparations before it: the thrusters turn it base first (0.3, 1.6 s), the engine burns from 2.2 s. Glitch: it cuts
+    out at 3.4 and relights at 3.9. Failure: it cuts out at 3.8 for good."""
+    def att(v, t):
+        u = smooth((t - 0.3) / 1.6)
+        return Matrix.Rotation(math.radians(140) * (1 - u), 4, "Z") @ ms.RETRO_M
+    def burn(v):
+        return [{"success": [(2.2, 5.2)], "glitch": [(2.2, 3.4), (3.9, 5.8)], "failure": [(2.2, 3.8)]}[v]]
+    ms.orbit_clip(variant, n, att, {"success": [0.3, 1.6], "glitch": [0.3, 1.6], "failure": [0.3, 1.6]}, retro=burn)
+
+
+def build_jettison(variant, n):
+    """The burn done, the service module (with its engine unit) let go (1.0 s); glitch: a second try (2.8); failure: it holds."""
+    ms.orbit_clip(variant, n, ms.hold(ms.RETRO_M), {}, jettison=lambda v: {"success": 1.0, "glitch": 2.8, "failure": None}[v],
+                  jettison_obj="soyuz-sm")
+
+
+def build_om_sep(variant, n):
+    """The orbital module let go off the nose (0.8 s), drifting ahead; glitch: one latch holds, a second try (2.8) frees it;
+    failure: it holds, and the capsule rocks as it reaches the air (3.2)."""
+    ms.JETTISON_DIR = Vector((0, 0, 1))
+    def att(v, t):
+        m = ms.RETRO_M.copy()
+        if v == "failure" and t > 3.2:
+            m = Matrix.Rotation(math.radians(9) * smooth((t - 3.2) / 0.5) * math.sin(5.0 * (t - 3.2)), 4, "Y") @ m
+        return m
+    ms.orbit_clip(variant, n, att, {}, jettison=lambda v: {"success": 0.8, "glitch": 2.8, "failure": None}[v], jettison_obj="soyuz-om")
 
 
 DP_BOLTS, DP_RETRY = 1.0, 2.3
@@ -116,10 +154,13 @@ def build_deploy(variant, n):
     vf.blur()
 
 
-CLIPS_OF = {"deploy": f"{PREFIX}-deployment", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
+CLIPS_OF = {"deploy": f"{PREFIX}-blok-d-deployment" if KIND == "lok" else f"{PREFIX}-deployment",
+            "deorbit": f"{PREFIX}-deorbit-burn", "jettison": f"{PREFIX}-retrofire-jettison",
+            "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
             "duration": f"{PREFIX}-duration-level-i", "prep": f"{PREFIX}-reentry-preparations", "trim": f"{PREFIX}-reentry-trim",
             "retrofire": f"{PREFIX}-retrofire"}
-BUILD = {"deploy": build_deploy, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
+BUILD = {"deploy": build_deploy, "deorbit": build_deorbit, "jettison": build_jettison, "omsep": build_om_sep,
+         "joint": ms.build_rendezvous, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
          "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire}
 VF = {"separate": f"{PREFIX}-modules-separation", "landing": "soyuz-descent", "soft": "soyuz-landing-and-recovery"}
 
@@ -131,9 +172,14 @@ def _vf_names():
         vf.CLIPS_OF[which] = (clip, d, side if which != "soft" else (lambda v: rs.drawn("soyuz-landing-and-recovery", v)), b)
 
 
+ONLY = {"l1": ("deploy", "suborbital", "orbit", "duration", "prep", "trim", "retrofire")}
+
+
 def write_sidecars():
     rs.CLIPS.mkdir(parents=True, exist_ok=True)
     for which, clip in CLIPS_OF.items():
+        if which not in ONLY.get(KIND, CLIPS_OF):
+            continue
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
             p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
@@ -148,6 +194,8 @@ def write_sidecars():
 
 
 def main(which):
+    if which == "omsep":                                  # (the service module long gone)
+        STAGE["sm"] = False
     if which in VF:
         _vf_names()
         return vf.main(which)

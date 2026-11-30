@@ -18,6 +18,7 @@ import bpy
 import common
 
 SM = 2.7
+LOK_UNIT = 1.9           # the LOK's engine unit under its service module *(its length a guess: the LOK 10.06 m end to end)*
 DM_H = 2.24
 DM_R = 1.1
 
@@ -36,8 +37,19 @@ def build(col, kind="l1", parent=None, name="soyuz"):
                        grey, sm, smooth_angle=30)
     common.mesh_object(f"{name}-sm-radiator", common.lathe([(1.37, 0.2), (1.37, 1.55)], 64), col, white, sm, smooth_angle=30)
     ch = common.lathe([(0.0, 0.1), (0.2, 0.1), (0.25, 0.0), (0.45, -0.6), (0.42, -0.6), (0.0, -0.1)], 32)
-    common.mesh_object(f"{name}-engine", ch, col, nozzle, sm, smooth_angle=50)
-    for side in (1, -1):
+    eng = common.mesh_object(f"{name}-engine", ch, col, nozzle, sm, smooth_angle=50)
+    if kind == "lok":                                    # its own engine unit (the LOK's Blok I) aft, fuel cells for wings
+        common.mesh_object(f"{name}-unit-body", common.lathe([(0.0, -LOK_UNIT), (1.0, -LOK_UNIT), (1.3, -LOK_UNIT + 0.4), (1.36, -0.15), (1.36, 0.0),
+                                                              (0.0, 0.0)], 64), col, grey, sm, smooth_angle=30)
+        for k in range(4):                               # its tanks' domes round the waist
+            a = math.pi / 4 + k * math.pi / 2
+            b = bmesh.new()
+            bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=12, radius=0.45)
+            o = common.mesh_object(f"{name}-unit-tank{k}", b, col, white, sm, smooth_angle=60)
+            o.location = (1.05 * math.cos(a), 1.05 * math.sin(a), -LOK_UNIT * 0.55)
+        eng.location = (0, 0, -LOK_UNIT)
+        eng.scale = (1.3, 1.3, 1.3)
+    for side in ((1, -1) if kind != "lok" else ()):
         p = common.empty(f"{name}-panel{side}", col, sm, (side * 1.36, 0, 0.9))
         p.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
         arm = bmesh.new()
@@ -59,7 +71,7 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         o.location = (0.92 * math.cos(az), 0.92 * math.sin(az), 1.0)
         o.rotation_euler = Vector((0, 0, 1)).rotation_difference(n).to_euler()
     om = None
-    if kind == "ok":
+    if kind in ("ok", "lok"):
         om = common.empty(f"{name}-om", col, dm, (0, 0, DM_H + 0.05))
         b = bmesh.new()
         bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=1.13)
@@ -67,6 +79,15 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         o.location = (0, 0, 1.05)
         common.mesh_object(f"{name}-om-dock", common.lathe([(0.0, 2.1), (0.35, 2.1), (0.25, 2.55), (0.0, 2.55)], 24), col, grey, om,
                            smooth_angle=40)
+        if kind == "lok":                                # Kontakt's probe, and the handrail the spacewalker follows
+            probe = bmesh.new()
+            common.beam((0, 0, 2.55), (0, 0, 3.2), 0.05, probe)
+            common.mesh_object(f"{name}-om-probe", probe, col, grey, om)
+            rail = bmesh.new()
+            for i in range(12):
+                th0, th1 = math.radians(-60 + 120 * i / 12), math.radians(-60 + 120 * (i + 1) / 12)
+                common.beam((1.2 * math.cos(th0), 0.0, 1.05 + 1.2 * math.sin(th0)), (1.2 * math.cos(th1), 0.0, 1.05 + 1.2 * math.sin(th1)), 0.025, rail)
+            common.mesh_object(f"{name}-om-rail", rail, col, grey, om)
     else:
         ring = common.lathe([(0.0, DM_H), (0.62, DM_H), (0.62, DM_H + 0.35), (0.0, DM_H + 0.35)], 48)
         common.mesh_object(f"{name}-adapter", ring, col, grey, dm, smooth_angle=30)

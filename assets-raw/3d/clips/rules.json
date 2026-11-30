@@ -333,6 +333,70 @@
    ],
    "vehicle": "atv",
    "clip": "ranger-ascent"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
+   "later": "lk-lander-deployment",
+   "clip": "lk-launch-preparations"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit",
+    "soyuz-7k-l3"
+   ],
+   "clip": "soyuz-l1-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
+   "later": "lk-lander-deployment",
+   "clip": "lk-countdown"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit",
+    "soyuz-7k-l3"
+   ],
+   "clip": "soyuz-l1-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
+   "later": "lk-lander-deployment",
+   "clip": "lk-launch"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit",
+    "soyuz-7k-l3"
+   ],
+   "clip": "soyuz-l1-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit"
+   ],
+   "later": "lk-lander-deployment",
+   "clip": "lk-ascent"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "soyuz-7k-l3-earth-orbit",
+    "soyuz-7k-l3"
+   ],
+   "clip": "soyuz-l1-ascent"
   }
  ],
  "vehicles": []

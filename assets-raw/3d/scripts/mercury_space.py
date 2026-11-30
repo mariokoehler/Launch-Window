@@ -43,6 +43,7 @@ CAM_SCALE = 1.0                                         # the orbit clips' camer
 RETROS = ["mc-retro0", "mc-retro1", "mc-retro2"]        # the retrorockets' nozzles (Gemini's four)
 PACK = "mc-retropack"                                   # what the retro jettison lets go (Gemini's retro section)
 RETRO_SIZE = (0.06, 1.6)                                # a retro's flame: its nozzle's radius and length (the Soyuz's engine bigger)
+JETTISON_DIR = Vector((0, 0, -1))                       # which way (the craft's) a jettisoned part drifts: aft (the Soyuz's orbital module +Z)
 
 
 def rv_craft(col, rv):
@@ -158,7 +159,7 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
         lf = int(round(let * FPS))
         sc.frame_set(lf)
         let_m = cap.matrix_world @ rel
-        away = (cap.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized()
+        away = (cap.matrix_world.to_3x3() @ JETTISON_DIR).normalized()
         for f in range(n + 1):
             t = f / FPS
             sc.frame_set(f)

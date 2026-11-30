@@ -6,6 +6,7 @@
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -53,8 +54,8 @@ def stack(with_ship=True):
     """The Proton (its stages) with the L1 on the Block D."""
     root = proton.build(common.collection("proton"))
     ship = None
-    if with_ship and proton.PAYLOAD == "l1":
-        ship = soyuz.build(common.collection("soyuz"), "l1", bpy.data.objects["proton-payload"])
+    if with_ship and proton.PAYLOAD == "l1":                 # (the LOK's deployment: LW_SOYUZ "lok", soyuz_space.py)
+        ship = soyuz.build(common.collection("soyuz"), os.environ.get("LW_SOYUZ", "l1"), bpy.data.objects["proton-payload"])
     elif with_ship and PAYLOAD_BUILD is not None:
         ship = PAYLOAD_BUILD(common.collection("probe"), bpy.data.objects["proton-payload"])
     elif with_ship:                                  # a Luna under the fairing (LW_PROTON)
@@ -221,7 +222,7 @@ def orbit_stack():
             bpy.data.objects.remove(o, do_unlink=True)
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -proton.BLOCKD[0]))
     bpy.context.view_layer.update()
-    for p in soyuz.panels():
+    for p in (soyuz.panels() if "soyuz-panel1" in bpy.data.objects else []):
         p.rotation_euler.y = 0.0
     return root
 
@@ -456,7 +457,8 @@ def flyby_sidecar(v):
 # --- entry ---------------------------------------------------------------------------------------
 
 CLIPS_OF = {"ascent": ("soyuz-l1-ascent", A_D, ascent_sidecar),
-            "deploy": ("soyuz-l1-deployment-stack", DS_D, deploy_sidecar),
+            "deploy": (os.environ["LW_PREFIX"] + "-deployment" if os.environ.get("LW_PREFIX") else "soyuz-l1-deployment-stack", DS_D,
+                       deploy_sidecar),
             "tli": ("soyuz-l1-tli", TL_D, tli_sidecar),
             "tlc": ("soyuz-l1-tlc", CO_D, coast_sidecar),
             "flyby": ("soyuz-l1-lunar-flyby", FB_D, flyby_sidecar),

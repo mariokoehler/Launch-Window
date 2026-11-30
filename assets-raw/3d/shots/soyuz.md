@@ -3,7 +3,10 @@
 `scripts/soyuz_space.py` (`LW_SOYUZ`: "l1", the 7K-L1 without its orbital module; "ok" for the 7K-OK later), entry
 scripts `sz_*.py`. Built: `soyuz-l1-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-i`,
 `-reentry-preparations`, `-reentry-trim`, `-retrofire`, `-modules-separation`; `soyuz-descent`,
-`soyuz-landing-and-recovery`.
+`soyuz-landing-and-recovery`. The 7K-LOK's (#95-103; `LW_SOYUZ=lok`, entry scripts `lok_*.py`): `soyuz-lok-deployment`,
+`-blok-d-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-i`, `-reentry-preparations`, `-reentry-trim`,
+`-retrofire`, `-deorbit-burn`, `-retrofire-jettison`, `-orbital-module-separation`, `-modules-separation`, `-joint`.
+Still to do: its automatic rendezvous and spacewalks, and the LK (#104-106).
 
 **Decided alone** *(unconfirmed)*:
 1. **The capsule clips** are Mercury's (mercury_space.py, the same drawn timings) with the Soyuz in its place; the
@@ -15,3 +18,14 @@ scripts `sz_*.py`. Built: `soyuz-l1-deployment`, `-suborbital-flight`, `-earth-o
    shield just before the touch (glitch: early, hard, tipped over; failure: the main torn loose).
 3. **The deployment:** the L1 on Zond 5's Block D (the third stage hidden), the bolts at 1.0 s; glitch: a second try at
    2.3; failure: it never parts.
+4. **The LOK** (`soyuz.py`'s "lok" kind; 10.06 m, 2.93 m across: design.md §1.1): the Soyuz's three modules, no wings
+   (fuel cells), its own engine unit under the service module (1.9 m, its tanks' domes round it: a guess), Kontakt's
+   probe on the orbital module's nose and a handrail over it.
+5. **The LOK's launch:** Zond 5's Proton clips (`soyuz-l1-launch-preparations`, `-countdown`, `-launch`, `-ascent`),
+   through the look's rules (the LOK hides under the same fairing; its ascent shows the L1 for a moment when the fairing
+   goes, small and far). The LK's own launch keeps its rule ahead of them. Its deployment: the LOK on its Block D off the
+   third stage (Zond 5's), then off the Block D (the L1's).
+6. **The LOK's jettisons:** the service module with its engine unit after the burn (1.0 s; glitch 2.8; failure: it holds),
+   then the orbital module off the nose, drifting ahead (0.8 s; glitch 2.8; failure: it holds and the capsule rocks in
+   the air); its deorbit burn turns it base first and burns from 2.2 s (glitch: a cut at 3.4, relit 3.9; failure: cut
+   at 3.8). In the modules' separation the orbital module is already gone (the 2D clips let both go at once).
