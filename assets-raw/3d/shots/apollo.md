@@ -66,3 +66,5 @@ then the far Earth below (lunar_gemini_space.py's high orbit).
 The deployment (#155; `aps_deploy_csm`): the CSM leaving the S-IVB with no LM aboard, the adapter's panels opening and left
 hinged at 45 deg (as on Apollo 7); the bolts at 1.0 s in every variant, the success parting at 1.8 s, the glitch's second try
 at 2.3 s, the failure holding *(the S-IVB drawn is the Saturn V's: the Saturn IB's looked much the same)*.
+The modules' separation (#155; `aps_sep.py`): vostok_flight.py's (the Soyuz family's story and timings) with the command module
+in front and the service module behind, the camera drawn back for the CSM.
