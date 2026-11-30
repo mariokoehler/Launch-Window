@@ -54,6 +54,7 @@ ELEVATION = math.radians(24)
 AXIS = Vector((math.cos(ELEVATION), 0.0, math.sin(ELEVATION)))
 SUN = Vector((0.35, -0.6, 0.72))
 CAM = (Vector((-10.0, -64.0, 10.0)), Vector((6.0, 0.0, 2.0)), 30.0)
+MID = 30.0                # the upper stage's middle above the root (apollo_ascent.py's Saturn V: further)
 
 
 def smooth(x):
@@ -119,7 +120,7 @@ def build_high(variant, n):
     earth.build(common.collection("orbit"), SUN, altitude=8.0e4, clouds=0.75, over=(27.0, -72.0))
     style_tests.render_settings(samples=24)
     sc.view_settings.exposure = -0.3
-    rest = Matrix.Translation(-AXIS * 30.0) @ sputnik_ascent.upright(AXIS)       # the S-IV's middle at the origin
+    rest = Matrix.Translation(-AXIS * MID) @ sputnik_ascent.upright(AXIS)       # the S-IV's middle at the origin
     root.matrix_world = rest
     bpy.context.view_layer.update()
     excol = common.collection("exhaust")
@@ -195,7 +196,7 @@ def build_high(variant, n):
                    lambda age: 0.3 + 1.4 * math.sqrt(min(age, 0.6) / 0.6),
                    lambda age: min(1.0, age / 0.02) * max(0.0, 0.45 * (1 - age / 0.7)),
                    None, lambda age: max(0.0, 0.8 - age / 0.2))
-    if variant != "failure" and not saturn1.J2:                       # (the tug's Saturn IB carries no tower)
+    if variant != "failure" and getattr(saturn1, "HAS_LES", not saturn1.J2):   # (the tug's Saturn IB carries no tower)
         ft = int(round(TOWER * FPS))
         for f in range(ft, min(n, ft + 40)):
             sc.frame_set(f)
@@ -337,11 +338,11 @@ def render_range(variant, first, last):
         launch_clip.render_frames(variant, lo, hi, clip=CLIP)
 
 
-if __name__ == "__main__":
+def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--sidecars" in argv:
         write_sidecars()
-        sys.exit(0)
+        return
     variant = argv[0] if argv else "success"
     if "--still" in argv:
         t = float(argv[argv.index("--still") + 1])
@@ -350,3 +351,7 @@ if __name__ == "__main__":
     else:
         nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
         render_range(variant, *(nums + [None, None])[:2])
+
+
+if __name__ == "__main__":
+    main()

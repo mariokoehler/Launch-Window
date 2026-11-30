@@ -16,4 +16,6 @@ service module", "Apollo Lunar Module" and "Mobile launcher platform", NASA SP-4
 **Built:** the hardware; the pad clips (`apollo_pad.py`, `ap_*.py`): Pegasus's at LC-37 with the Saturn V and LC-39 in their
 place, the cameras drawn back twice as far, the tower's five highest swing arms swinging, the Cape's ground and scrub round the
 pad. *(No frost is drawn on the Saturn V yet, and its vents and skin vapour sit where the Saturn I's were: both to do.)*
-Next: the ascent with the staging and the tower jettison, then the stack in Earth orbit and on.
+The ascent (`apollo_ascent.py`): Pegasus's climb with the Saturn V, the S-IC falling away, the S-II's J-2s drawn as one flame
+*(five)*, the escape tower firing away. Next: the stack in Earth orbit (`apollo-deployment-stack`, `-earth-orbit-stack`), the
+injection, the transposition and docking, and on.

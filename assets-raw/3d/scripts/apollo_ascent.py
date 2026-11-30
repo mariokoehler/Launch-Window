@@ -1,0 +1,42 @@
+"""Apollo's ascent (`apollo-ascent`): pegasus_ascent.py's (the Saturn I's climb, its staging and tower jettison) with the Saturn V
+through apollo_pad.py's stand-ins: the S-IC falls away, the S-II's J-2s light (drawn as one flame *(five)*), the escape tower
+goes; the cameras drawn back for a rocket twice as tall (shots/apollo.md).
+
+    blender -b --python assets-raw/3d/scripts/apollo_ascent.py -- <variant> [first last] [--still t] | --sidecars
+"""
+import os
+import sys
+from pathlib import Path
+
+os.environ["LW_SAT_PREFIX"] = "apollo"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import bpy  # noqa: E402
+
+import apollo_pad  # noqa: E402  (its stand-ins installed in sat1_fx and pegasus_pad)
+import common  # noqa: E402
+import saturn5  # noqa: E402
+
+
+def _build(col):
+    root = saturn5.build(col, name="sat1")
+    bpy.data.objects["sat1-s1"].name = "sat1-s1-stage"
+    upper = common.empty("sat1-s4-stage", col, root)      # the S-II and all above it: what goes on after the staging
+    for nm in ("sat1-s2", "sat1-s4", "sat1-sla", "sat1-csm"):
+        bpy.data.objects[nm].parent = upper
+    j2 = bpy.data.objects["sat1-j2-0"]
+    j2.name = "sat1-s4-chamber0"
+    j2.hide_render = False
+    return root
+
+
+apollo_pad.sat5.build = _build
+apollo_pad.sat5.J2 = True
+apollo_pad.sat5.HAS_LES = True
+
+import pegasus_ascent  # noqa: E402
+
+pegasus_ascent.saturn1 = apollo_pad.sat5
+pegasus_ascent.MID = 66.0
+pegasus_ascent.CAM = tuple(v * 2.0 if hasattr(v, "length") else v for v in pegasus_ascent.CAM)
+pegasus_ascent.main()
