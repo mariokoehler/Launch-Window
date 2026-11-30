@@ -206,8 +206,9 @@ def build_suborbital(variant, n):
 
 
 def _retro_burn(variant):
-    """Each retrorocket's burn in turn (the last's end the drawn roar's, less a little); the glitch's last lights late and
-    burns long; the failure's all cut out at 2.6 s."""
+    """Each retrorocket's burn in turn (the last's end the drawn roar's, less a little); the glitch's last cuts out (2.3 s,
+    pushing the capsule off line), relights (2.7) and burns long; the failure's all cut out at 2.6 s. (The glitch's lit as the
+    success's until the fork, keycheck.py: it lit late, 1.6 s early, before 2026-11-30, as apollo_space's does.)"""
     k = len(RETROS)
     step = 0.6 / max(1, k - 1)
     last = 4.2 if k == 3 else 4.4
@@ -216,7 +217,8 @@ def _retro_burn(variant):
         a = 1.0 + step * i
         b = last - (k - 1 - i) * 0.5
         if variant == "glitch" and i == k - 1:
-            a, b = a + 0.7, b + 0.6
+            out.append([(a, 2.3), (2.7, b + 0.6)])
+            continue
         if variant == "failure":
             b = 2.6
         out.append([(a, b)])
@@ -260,7 +262,8 @@ def build_reentry_prep(variant, n):
 
 
 def build_jettison(variant, n):
-    orbit_clip(variant, n, hold(RETRO_M), {}, jettison=lambda v: {"success": 1.0, "glitch": 2.8, "failure": None}[v])
+    orbit_clip(variant, n, hold(RETRO_M), {}, jettison=lambda v: {"success": 1.15, "glitch": 2.8, "failure": None}[v])   # (1.15: no
+                                                                                    # parting before the fork, keycheck.py; soyuz_space's)
 
 
 def build_orbit(variant, n):
