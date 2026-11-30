@@ -48,3 +48,7 @@ same drawn timings). The retrofire and the suborbital flight (`aps_retrofire`,
 `aps_suborbital`) burn the SPS as Mercury's retros, its flame the SPS's size (the SPS's bell hangs below the service module). Not yet: the
 deployment off the Saturn IB, the insertion, the modules' separation (its own timing), the LM's Earth-orbit tests, the
 spacewalk and the rendezvous.
+
+Apollo 9's tests in Earth orbit (#160, #170; `am_undock_e`, `am_dock_e`, `am_jettison_e`, `am_rv_approach`, `am_rendezvous`):
+the lunar-orbit partings and docking with the Earth below; the rendezvous approach and station keeping with the ascent stage
+as the target (gemini_space.py's stories) *(Apollo 9's rendezvous; Apollo 7 practised on its S-IVB instead)*.
