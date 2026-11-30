@@ -77,3 +77,10 @@ the adapter's panels thrown off (1.0 s), the LM drawn out at the fork (1.8 s); g
 *(the S-IVB drawn is the Saturn V's)*.
 The spacewalk to the LM (#160; `ae_lm.py`): lk_crew.py's crossing with the docked CSM and LM, from the command module's side
 hatch to the LM's front hatch *(Apollo 9's spacewalk was out of the LM's hatch onto its porch; the game's clip is a crossing)*.
+
+## A more detailed CSM (2026-11-30; `LW_SAT5_SIMPLE` for the plain one)
+
+saturn5.py's `_csm_detail`: the service module brushed aluminium with its eight radiator panels, rims at the bulkheads, the RCS
+quads with four nozzles each, the S-band high-gain antenna on its boom at the aft end and two scimitar antennas; the command
+module's reflective foil skin, five windows, the hatch's outline and the docking probe. Each piece rides on the part the clips
+move (the service module's jettison takes its own). Positions from photographs *(approximate)*.

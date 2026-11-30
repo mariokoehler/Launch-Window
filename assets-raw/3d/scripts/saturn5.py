@@ -11,8 +11,10 @@ engines and fins), `sat5-s2`, `sat5-s4` (the S-IVB with its interstage cone, the
 `sat5-lm`), `sat5-csm` (service and command modules), `sat5-les` (the escape tower). `lm(col)` builds the lunar module on its own.
 """
 import math
+import os
 
 import bmesh
+from mathutils import Vector
 import bpy
 
 import common
@@ -128,6 +130,8 @@ def build(col, name="sat5", with_lm=True):
     e.location = (0, 0, SM[0] - 2.75)                    # (its exit the origin: the bell hangs below the service module, in the adapter)
     common.mesh_object(f"{name}-cm", common.lathe([(0.0, CM[0]), (RSM, CM[0]), (RSM - 0.05, CM[0] + 0.3), (0.45, CM[1]), (0.0, CM[1])], 96), col,
                        m["white"], csm, smooth_angle=30)
+    if not os.environ.get("LW_SAT5_SIMPLE"):
+        _csm_detail(col, name, csm, m)
     les = common.empty(f"{name}-les", col, csm)
     tower = bmesh.new()
     for k in range(4):
@@ -142,6 +146,92 @@ def build(col, name="sat5", with_lm=True):
     motor = common.lathe([(0.0, CM[1] + 3.0), (0.33, CM[1] + 3.0), (0.33, LES[1] - 1.8), (0.2, LES[1] - 0.8), (0.06, LES[1] - 0.1), (0.0, LES[1])], 32)
     common.mesh_object(f"{name}-les-motor", motor, col, m["white"], les, smooth_angle=40)
     return root
+
+
+def _csm_detail(col, name, csm, m):
+    """The CSM in more detail (2026-11-30; LW_SAT5_SIMPLE for the plain one): each piece on the part the clips move, so the
+    service module's jettison takes its own along. The service module polished aluminium with its radiator panels, the RCS quads
+    with four nozzles each, the S-band high-gain antenna on its boom at the aft end, two scimitar antennas; the command module's
+    reflective foil skin, its windows, the hatch's outline and the docking probe on its apex *(placed from photographs)*."""
+    import surface
+    sm, cm = bpy.data.objects[f"{name}-sm"], bpy.data.objects[f"{name}-cm"]
+    alu = surface.metal(f"{name}-alu", (0.86, 0.86, 0.85), roughness=0.27)
+    rad = surface.paint(f"{name}-radiator", (0.9, 0.9, 0.88), roughness=0.35, metallic=0.0, panel=(0.35, 1.0), radius=RSM, lines=0.02)
+    skin = surface.foil(f"{name}-cm-foil", (0.82, 0.82, 0.84), roughness=0.3)
+    glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
+    sm.data.materials.clear()
+    sm.data.materials.append(alu)
+    cm.data.materials.clear()
+    cm.data.materials.append(skin)
+    surface.bevel(sm, 0.02)
+    for k, z in enumerate((SM[0] + 0.05, SM[1] - 0.08)):  # the bulkheads' rims
+        common.mesh_object(f"{name}-sm-rim{k}", common.lathe([(RSM + 0.015, z), (RSM + 0.015, z + 0.05)], 96), col, m["black"], sm, smooth_angle=40)
+    for k in range(8):                                   # the radiator panels round the upper half, between the quads
+        a = k * math.pi / 4 + math.pi / 8 + 0.4
+        o = common.mesh_object(f"{name}-sm-rad{k}", common.box((0.03, 0.9, 1.6), (0, 0, 0)), col, rad, sm)
+        o.location = ((RSM + 0.012) * math.cos(a), (RSM + 0.012) * math.sin(a), SM[1] - 1.1)
+        o.rotation_euler = (0, 0, a)
+    for k in range(4):                                   # the quads: four nozzles each (up, down, the two sides)
+        q = bpy.data.objects[f"{name}-quad{k}"]
+        q.data.materials.clear()
+        q.data.materials.append(alu)
+        q.parent = sm
+        q.matrix_parent_inverse = sm.matrix_world.inverted() if False else q.matrix_parent_inverse
+        for j, (rx, ry) in enumerate(((0, 0), (math.pi, 0), (math.pi / 2, 0), (-math.pi / 2, 0))):
+            nz = common.mesh_object(f"{name}-quad{k}-n{j}", common.lathe([(0.0, 0.0), (0.04, 0.0), (0.08, 0.16), (0.0, 0.16)], 16), col, m["nozzle"], q,
+                                    smooth_angle=50)
+            nz.location = (0.1, 0, 0)
+            nz.rotation_euler = (rx, ry, 0)
+    hg = common.empty(f"{name}-sm-hga", col, sm, (0, 0, 0))   # the high-gain antenna: a boom off the aft end, four dishes on a box
+    a = math.radians(200)
+    boom = bmesh.new()
+    common.beam((RSM * math.cos(a), RSM * math.sin(a), SM[0] + 0.3), ((RSM + 1.3) * math.cos(a), (RSM + 1.3) * math.sin(a), SM[0] - 0.4), 0.04, boom)
+    common.mesh_object(f"{name}-sm-hga-boom", boom, col, alu, hg)
+    hx = Vector(((RSM + 1.3) * math.cos(a), (RSM + 1.3) * math.sin(a), SM[0] - 0.4))
+    common.mesh_object(f"{name}-sm-hga-box", common.box((0.25, 0.25, 0.25), tuple(hx)), col, m["white"], hg)
+    for j, (dx, dz) in enumerate(((0.32, 0.32), (-0.32, 0.32), (0.32, -0.32), (-0.32, -0.32))):
+        d = common.mesh_object(f"{name}-sm-hga-dish{j}", common.lathe([(0.0, 0.0), (0.15, 0.03), (0.3, 0.1), (0.29, 0.11), (0.0, 0.02)], 24), col,
+                               m["white"], hg, smooth_angle=40)
+        side = Vector((-math.sin(a), math.cos(a), 0.0))
+        d.location = hx + side * dx + Vector((0, 0, dz))
+        d.rotation_euler = (0, math.radians(90), a)
+    for k, a2 in enumerate((math.radians(60), math.radians(240))):      # the scimitar antennas
+        sc = bmesh.new()
+        for i in range(8):
+            t0, t1 = i / 8, (i + 1) / 8
+            p0 = Vector(((RSM + 0.05 + 0.35 * math.sin(math.pi * t0)) * math.cos(a2), (RSM + 0.05 + 0.35 * math.sin(math.pi * t0)) * math.sin(a2),
+                         SM[1] - 2.6 + 1.2 * t0))
+            p1 = Vector(((RSM + 0.05 + 0.35 * math.sin(math.pi * t1)) * math.cos(a2), (RSM + 0.05 + 0.35 * math.sin(math.pi * t1)) * math.sin(a2),
+                         SM[1] - 2.6 + 1.2 * t1))
+            common.beam(tuple(p0), tuple(p1), 0.03, sc)
+        common.mesh_object(f"{name}-sm-scimitar{k}", sc, col, m["white"], sm)
+    h = CM[1] - CM[0]                                    # the command module: windows, the hatch, the probe on the apex
+    def cone_r(z):                                       # its radius at height z above its base
+        return RSM - (RSM - 0.45) * (z / h)
+    for k, (az, z, sz) in enumerate(((math.radians(-90), 1.55, 0.15), (math.radians(-55), 1.75, 0.11), (math.radians(-125), 1.75, 0.11),
+                                     (math.radians(-20), 1.5, 0.13), (math.radians(-160), 1.5, 0.13))):
+        r = cone_r(z)
+        w = common.empty(f"{name}-cm-window{k}", col, cm)
+        tilt = (RSM - 0.45) / h
+        out = Vector((math.cos(az), math.sin(az), tilt)).normalized()
+        w.location = (r * math.cos(az), r * math.sin(az), CM[0] + z)
+        w.rotation_euler = Vector((0, 0, 1)).rotation_difference(out).to_euler()
+        common.mesh_object(f"{name}-cm-window{k}-pane", common.lathe([(0.0, 0.0), (sz, 0.0), (sz, 0.02), (0.0, 0.02)], 24), col, glass, w, smooth_angle=60)
+    hb = bmesh.new()                                     # the hatch's outline, below the middle window
+    az = math.radians(-90)
+    for i in range(16):
+        t0, t1 = 2 * math.pi * i / 16, 2 * math.pi * (i + 1) / 16
+        def pt(t):
+            z = 0.95 + 0.38 * math.sin(t)
+            r = cone_r(z) + 0.01
+            a3 = az + 0.24 * math.cos(t)
+            return (r * math.cos(a3), r * math.sin(a3), CM[0] + z)
+        common.beam(pt(t0), pt(t1), 0.012, hb)
+    common.mesh_object(f"{name}-cm-hatch-seam", hb, col, m["black"], cm)
+    pr = bmesh.new()
+    common.beam((0, 0, CM[1]), (0, 0, CM[1] + 0.55), 0.04, pr)
+    common.mesh_object(f"{name}-cm-probe", pr, col, alu, cm)
+    common.mesh_object(f"{name}-cm-probe-head", common.lathe([(0.0, CM[1] + 0.5), (0.07, CM[1] + 0.5), (0.0, CM[1] + 0.64)], 16), col, alu, cm, smooth_angle=40)
 
 
 def lm(col, parent=None, name="lm", folded=False):
