@@ -7,6 +7,8 @@ f, t, mode)` keys its limbs: "work" (arms reaching forward), "float" (limbs loos
 `suit="gemini"` (2026-11-30; `LW_NO_SUITS` for the stick figure) dresses it in the user's generated, rigged Gemini suit (the 3D
 README's models; the cache make_suit_cache.py builds) instead of the stick figure: the limbs' empties stay (the clips pose them as
 before) and the suit's arm and leg bones aim along them (Damped Track); the root carries `visor_at` and `visor_r` for the fog.
+Floating (`pose(..., "float")`), the suit treads space instead: its own swim loop (the user's library) takes over its limbs, each
+walker at its own phase, blended with the aimed poses as `mix` goes (`LW_NO_SUIT_FLOAT` for the aims alone).
 """
 import math
 import os
@@ -22,6 +24,7 @@ SUITS = {"gemini": Path("O:/Video/LaunchWindow/replay-3d/models/gemini-suit/gemi
 SUITS_ON = not os.environ.get("LW_NO_SUITS")       # (the stick figure everywhere with it set)
 SUIT_HEIGHT = 1.8                    # (the stick figure's 1.77 m, feet to helmet)
 FEET = 0.86                          # the suit's soles below the waist (the Moon clips stand the waist 0.85 m up: a cm of dust)
+FLOAT = not os.environ.get("LW_NO_SUIT_FLOAT")   # floating, the suit treads space (its swim loop, not the stick's limbs)
 DEFAULT_SUIT = None                  # the suit for a build() that names none (set by a clip whose shared builders it can't reach)
 AIM = 5.0                            # the aim points this far along each limb: the suit's bones then parallel the stick's
 
@@ -99,6 +102,20 @@ def _suited(col, parent, name, path):
     hi = Vector((max(c.x for c in co), max(c.y for c in co), max(c.z for c in co)))
     root["visor_at"] = tuple(rig.matrix_basis @ ((lo + hi) / 2))
     root["visor_r"] = max(hi - lo) / 2 * s
+    rig["helmet"], rig["helmet_r"] = tuple((lo + hi) / 2), max(hi - lo) / 2          # (the rig's own space: its head bone's fog)
+    if FLOAT:                                                # the swim loop under everything, each walker at its own phase
+        a = _floating(bpy.data.actions["swim_idle_loop_fit"])
+        ad = rig.animation_data or rig.animation_data_create()
+        track = ad.nla_tracks.new()
+        track.name = f"{name}-float"
+        st = track.strips.new(track.name, -(sum(map(ord, name)) * 7 % 80), a)
+        if hasattr(st, "action_slot") and st.action_slot is None and len(a.slots):
+            st.action_slot = a.slots[0]
+        st.repeat = 60.0
+        st.use_animated_influence = True                  # (pose() keys it: the swim loop only while floating)
+        st.influence = 0.0
+        st.keyframe_insert("influence", frame=0)
+        rig["float"] = True
     return root
 
 
@@ -116,6 +133,16 @@ def _angles(mode, w, side):
 def pose(name, f, t, mode="float", phase=0.0, toward=None, mix=0.0):
     """Keys the limbs in `mode`, blended `mix` (0 to 1) toward the mode `toward` (a pose changes over time, not in a frame)."""
     w = t + phase
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is not None and rig.get("float") and not rig.get("freed"):     # floating, the swim loop's limbs; else the aims'
+        free_w = float(mode == "float") if not (toward and mix > 0) else (1 - mix) * (mode == "float") + mix * (toward == "float")
+        for pb in rig.pose.bones:
+            for c in pb.constraints:
+                c.influence = 1.0 - free_w
+                c.keyframe_insert("influence", frame=f)
+        st = rig.animation_data.nla_tracks[f"{name}-float"].strips[0]
+        st.influence = free_w
+        st.keyframe_insert("influence", frame=f)
     for side in (1, -1):
         arm = bpy.data.objects[f"{name}-arm{side}"]
         leg = bpy.data.objects[f"{name}-leg{side}"]
@@ -153,7 +180,27 @@ def free(name="eva"):
     for pb in rig.pose.bones:
         for c in pb.constraints:
             c.influence = 0.0
+    ad = rig.animation_data
+    for track in [t for t in (ad.nla_tracks if ad else []) if t.name.endswith("-float")]:     # (its own actions only)
+        ad.nla_tracks.remove(track)
+    rig["freed"] = True
     return True
+
+
+def _floating(action):
+    """A copy of `action` turning the bones only (no root or pelvis travel: the walker stays where the clip puts it)."""
+    name = f"{action.name}-floating"
+    a = bpy.data.actions.get(name)
+    if a is not None:
+        return a
+    a = action.copy()
+    a.name = name
+    for layer in a.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for fc in [fc for fc in bag.fcurves if fc.data_path in ('pose.bones["root"].location', 'pose.bones["pelvis"].location')]:
+                    bag.fcurves.remove(fc)
+    return a
 
 
 def _in_place(action):

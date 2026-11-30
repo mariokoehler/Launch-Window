@@ -109,6 +109,15 @@ def fog(col, w):
         o.location = tuple(w["visor_at"])
         k = w["visor_r"] * 1.04 / 0.165
         o.scale = (k, k, k)
+        rig = bpy.data.objects.get(f"{w.name}-suit-rig")
+        if rig is not None and rig.get("float"):           # (on its head's bone: the swim loop turns the head)
+            from mathutils import Matrix
+            hb = rig.data.bones["Head"]
+            o.parent, o.parent_type, o.parent_bone = rig, "BONE", "Head"
+            o.matrix_parent_inverse = Matrix()
+            o.location = (Matrix.Translation((0.0, hb.length, 0.0)).inverted() @ hb.matrix_local.inverted()) @ Vector(rig["helmet"])
+            k = rig["helmet_r"] * 1.04 / 0.165
+            o.scale = (k, k, k)
     return o
 
 
