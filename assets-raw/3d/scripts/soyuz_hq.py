@@ -350,7 +350,14 @@ def _greebles(col, name, kind, m, sm, dm, om, sm_prof, bell):
     """(2026-11-30, being tried) small hardware over the hulls (greebles.py): dense on the service module's bands and the LOK's
     engine unit, sparse on the descent module's blanket, a fair amount on the orbital module; bolt heads round the seams."""
     import greebles
-    mats = dict(metal=m["frame"], paint=m["grey"], white=m["white"], dark=m["seam"], gold=m["gold"])
+    import surface
+    # the small parts' own metal and gold, duller than the frames' (a flat face of polished metal mirrors the sun like a lamp)
+    gm = surface.metal(f"{name}-hq-greeble-metal", (0.55, 0.55, 0.53), roughness=0.42)
+    gg = common.material(f"{name}-hq-greeble-gold", (0.6, 0.45, 0.2), roughness=0.45, metallic=1.0)
+    if os.environ.get("LW_WEAR"):
+        surface.wear(gm, "metal", bare=(0.75, 0.75, 0.72))
+    mats = dict(metal=gm, paint=m["grey"], white=m["white"], dark=m["seam"], gold=gg,
+                foil=surface.foil(f"{name}-hq-foil", (0.6, 0.6, 0.58), roughness=0.34))
     greebles.scatter(f"{name}-sm-skirt", col, sm, mats, (0.08, 0.32), 11, density=4.0, profile=sm_prof, pipes=3, rails=0, rows=1,
                      avoid=[(math.pi / 4 + k * math.pi / 2, 0.42, 0.25) for k in range(4)])
     greebles.scatter(f"{name}-sm-upper", col, sm, mats, (1.74, 2.08), 12, density=4.0, profile=sm_prof, pipes=2, rails=0,

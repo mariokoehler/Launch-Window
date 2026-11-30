@@ -61,6 +61,17 @@ def _cyl(bm, m, centre, r, length, axis="Z", segs=12, r2=None):
                           matrix=m @ Matrix.Translation(centre) @ rot)
 
 
+def _tube(bm, a, b, r, segs=8):
+    """A round tube from a to b (world points in the parent's space)."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    if d.length < 1e-6:
+        return
+    rot = Vector((0.0, 0.0, 1.0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+    bmesh.ops.create_cone(bm, cap_ends=False, cap_tris=False, segments=segs, radius1=r, radius2=r, depth=d.length,
+                          matrix=Matrix.Translation((a + b) / 2) @ rot)
+
+
 def _dome(bm, m, r):
     res = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=r, matrix=m)
     for v in res["verts"]:                               # flatten the inner half against the hull
@@ -95,7 +106,7 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
         keys = [k for k in weights if k in mats]
         return rnd.choices(keys, [weights[k] for k in keys])[0]
 
-    kinds = kinds or {"box": 6, "plate": 1.2, "bottle": 2.0, "dome": 1.4}
+    kinds = kinds or {"box": 5, "plate": 1.0, "bottle": 1.6, "dome": 1.0, "connector": 1.2, "sensor": 1.0, "foilbox": 1.0}
     n = int(area * density)
     belts = [rnd.uniform(z0 + 0.12 * (z1 - z0), z1 - 0.12 * (z1 - z0)) for _ in range(rows)]
     tries = 0
@@ -122,7 +133,7 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
             if not clear(az, z, size * 0.6):
                 continue
             m = frame(rf, az, z)
-            _box(bms[pick({"paint": 3, "metal": 1, "dark": 2})], m, (0.004, 0, 0), (0.008, w, h))     # (never white: flat, it glares)
+            _box(bms[pick({"paint": 3, "dark": 2})], m, (0.004, 0, 0), (0.008, w, h))     # (never white or bare metal: flat, they glare)
             size *= 0.6
         elif kind == "bottle":
             r, length = rnd.uniform(0.04, 0.09), rnd.uniform(0.18, 0.5)
@@ -142,6 +153,35 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
             m = frame(rf, az, z)
             _cyl(bms[pick({"metal": 1, "dark": 1})], m, (0.01, 0, 0), r * 1.15, 0.02, "X", 16)
             _dome(bms[pick({"white": 0.6, "metal": 2, "dark": 1, "gold": 0.4})], m @ Matrix.Translation((0.02, 0, 0)), r)
+        elif kind == "connector":                        # a connector panel: a plate with rows of round plugs
+            w, h = rnd.uniform(0.12, 0.26), rnd.uniform(0.08, 0.16)
+            size = 0.5 * max(w, h)
+            if not clear(az, z, size):
+                continue
+            m = frame(rf, az, z)
+            _box(bms[pick({"dark": 2, "paint": 1})], m, (0.008, 0, 0), (0.016, w, h))
+            cols, rws = max(2, int(w / 0.05)), max(1, int(h / 0.05))
+            pr = rnd.uniform(0.011, 0.017)
+            for i in range(cols):
+                for j in range(rws):
+                    _cyl(bms[pick({"metal": 1})], m, (0.03, -w / 2 + w * (i + 0.5) / cols, -h / 2 + h * (j + 0.5) / rws), pr, 0.03, "X", 10)
+        elif kind == "sensor":                           # a sensor head: a short cylinder standing out, a dark lens in a hood
+            r, length = rnd.uniform(0.035, 0.065), rnd.uniform(0.06, 0.14)
+            size = r * 1.4
+            if not clear(az, z, size):
+                continue
+            m = frame(rf, az, z)
+            _cyl(bms[pick({"white": 1, "paint": 2, "metal": 1})], m, (length / 2, 0, 0), r, length, "X", 16)
+            _cyl(bms[pick({"metal": 1})], m, (length + 0.01, 0, 0), r * 1.05, 0.02, "X", 16)
+            _cyl(bms[pick({"dark": 1})], m, (length + 0.012, 0, 0), r * 0.7, 0.022, "X", 16)
+            _box(bms[pick({"metal": 1})], m, (0.01, 0, 0), (0.02, r * 2.6, r * 2.6))      # its mounting flange
+        elif kind == "foilbox":                          # a box wrapped in foil
+            w, h, d = rnd.uniform(0.1, 0.28), rnd.uniform(0.1, 0.32), rnd.uniform(0.05, 0.12)
+            size = 0.5 * max(w, h)
+            if not clear(az, z, size) or "foil" not in mats:
+                continue
+            m = frame(rf, az, z)
+            _box(bms[pick({"foil": 3, "gold": 1})], m, (d / 2, 0, 0), (d, w, h))
         placed.append((az, z, size))
         n -= 1
 
@@ -163,18 +203,21 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
         za, zb = sorted((rnd.uniform(z0, z1), rnd.uniform(z0, z1)))
         if zb - za < 0.3:
             continue
-        r = rnd.uniform(0.008, 0.018)
-        steps = max(3, int((zb - za) / 0.08))
+        harness = rnd.random() < 0.35 and "dark" in bms     # a cable bundle: thicker, dark, clamped often
+        r = rnd.uniform(0.018, 0.03) if harness else rnd.uniform(0.006, 0.014)
+        lift = r + 0.012
+        tk = "dark" if harness else pm
+        steps = max(3, int((zb - za) / 0.06))
         prev = None
         for i in range(steps + 1):
             z = za + (zb - za) * i / steps
-            p = frame(rf, az, z, lift=0.03).translation
+            p = frame(rf, az, z, lift=lift).translation
             if prev is not None:
-                common.beam(tuple(prev), tuple(p), r, bms[pm])
+                _tube(bms[tk], prev, p, r, 10 if harness else 8)
             prev = p
-        for i in range(1, steps, 3):                     # its clamps
+        for i in range(1, steps, 2 if harness else 3):   # its clamps
             z = za + (zb - za) * i / steps
-            _box(bms[pm], frame(rf, az, z), (0.018, 0, 0), (0.036, 0.05, 0.02))
+            _box(bms[pm], frame(rf, az, z), (lift / 2 + 0.004, 0, 0), (lift + 0.008, r * 2.6, 0.018))
     rm = "metal" if "metal" in bms else pm
     for _ in range(rails):                               # handrails: a bar on two posts
         az = rnd.uniform(a0, a1)
@@ -199,7 +242,11 @@ def scatter(name, col, parent, mats, z_range, seed, density=3.0, profile=None, s
         if len(bm.verts) == 0:
             bm.free()
             continue
-        out.append(common.mesh_object(f"{name}-greebles-{k}", bm, col, mats[k], parent, smooth_angle=35))
+        o = common.mesh_object(f"{name}-greebles-{k}", bm, col, mats[k], parent, smooth_angle=35)
+        if k != "foil":                                  # rounded edges, so they catch the light (and the wear finds them)
+            import surface
+            surface.bevel(o, 0.003, 1)
+        out.append(o)
     return out
 
 

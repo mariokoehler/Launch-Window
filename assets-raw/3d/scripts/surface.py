@@ -336,7 +336,7 @@ def wear(m, kind="paint", amount=1.0, bare=(0.62, 0.62, 0.6), edge=0.07, scale=1
     col0 = _socket_or_value(nt, b.inputs["Base Color"])
     rough0 = _socket_or_value(nt, b.inputs["Roughness"])
     metal0 = float(b.inputs["Metallic"].default_value)
-    scr = _wear_map(nt, "Scratches003", "Opacity", 0.9 * scale)
+    scr = _wear_map(nt, "Scratches003", "Opacity", 1.4 * scale)
     smu = _wear_map(nt, "SurfaceImperfections013", "Opacity", 1.3 * scale)
     streak = _wear_map(nt, "Smear004", "Roughness", 2.2 * scale, stretch=(1.0, 1.0, 0.35))
     dust = _wear_map(nt, "SurfaceImperfections015", "Opacity", 1.1 * scale)
@@ -368,7 +368,7 @@ def wear(m, kind="paint", amount=1.0, bare=(0.62, 0.62, 0.6), edge=0.07, scale=1
     c = _mix_color(nt, grime, col0, (0.06, 0.055, 0.05)) if not isinstance(col0, tuple) else \
         _mix_color(nt, grime, col0, (0.06, 0.055, 0.05))
     if kind != "cloth":
-        s = _m(nt, "MULTIPLY", _m(nt, "POWER", scr, 0.6), 0.65 * amount, clamp=True)
+        s = _m(nt, "MULTIPLY", _m(nt, "POWER", scr, 0.8), 0.4 * amount, clamp=True)
         c = _mix_color(nt, s, c, tuple(min(1.0, x * 1.15) for x in bare))
     if chips is not None:
         c = _mix_color(nt, chips, c, bare)

@@ -159,6 +159,9 @@ def _csm_detail(col, name, csm, m):
     rad = surface.paint(f"{name}-radiator", (0.9, 0.9, 0.88), roughness=0.35, metallic=0.0, panel=(0.35, 1.0), radius=RSM, lines=0.02)
     skin = surface.foil(f"{name}-cm-foil", (0.82, 0.82, 0.84), roughness=0.3)
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
+    if os.environ.get("LW_WEAR"):                          # (2026-11-30, being tried) used, not new: surface.wear
+        surface.wear(alu, "metal", bare=(0.95, 0.95, 0.94))
+        surface.wear(rad, "paint", bare=(0.8, 0.8, 0.78))
     sm.data.materials.clear()
     sm.data.materials.append(alu)
     cm.data.materials.clear()
