@@ -467,6 +467,38 @@ def build_station(variant, n):
     _pair_camera(front - 6.0, n)
 
 
+def build_hoi(variant, n):
+    """The docked CSM and LM, the SPS burning for the high orbit (lunar_gemini_space.py's injection timings: 1.0 to 2.6 s;
+    glitch: cut at 1.6, relit; failure: the relight sputters and dies)."""
+    import lunar_gemini_space as lgs
+    import mercury_space as ms
+    import random
+    ms.CRAFT = lambda col, name="apcsm": csm_lm(col)
+    cap, ga = lgs.scene(1.6e5)
+    rs.keyed(cap, 0, lgs.SIDE)
+    fl = lgs.burn_flames(common.collection("exhaust"), ["sat5-sps"], size=1.6)
+    rnd = random.Random(5)
+    for f in range(n + 1):
+        t = f / FPS
+        on = any(a <= t < b for a, b in lgs.HOI[variant])
+        k = (1.0 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and 2.2 <= t < 2.6:
+            k *= 0.3 + 0.6 * rnd.random()
+        for e in fl:
+            rs.key_flame(e, f, k, 1.0)
+    import gemini_space as gs
+    gs.pair_camera(Vector((6.0, -34.0, 9.0)), Vector((7.0, 0, 0.0)), n)
+
+
+def build_high(variant, n):
+    """The docked CSM and LM in the high orbit, the Earth's disc far below (lunar_gemini_space.py's)."""
+    import lunar_gemini_space as lgs
+    import mercury_space as ms
+    ms.CRAFT = lambda col, name="apcsm": csm_lm(col)
+    ms.CAM_SCALE = 5.0
+    lgs.build_high_orbit(variant, n)
+
+
 def _earth(build):
     def run(v, n):
         EARTH["on"] = True
@@ -479,7 +511,8 @@ CLIPS_OF = {"tlc": "apollo-tlc", "loi": "apollo-loi", "lorbit": "apollo-lunar-or
             "undock": "apollo-undocking-moon", "dock": "apollo-docking-asc-moon", "jettison": "apollo-lem-jettison-moon",
             "moonwalk": "apollo-moonwalk", "samples": "apollo-samples", "rover": "apollo-rover-drive",
             "undock_e": "apollo-undocking", "dock_e": "apollo-docking-asc", "jettison_e": "apollo-lem-jettison",
-            "rv_approach": "apollo-rendezvous-target-approach", "rendezvous": "apollo-rendezvous"}
+            "rv_approach": "apollo-rendezvous-target-approach", "rendezvous": "apollo-rendezvous",
+            "hoi": "apollo-hoi", "high": "apollo-high-orbit"}
 BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=True, cam=1.7),
          "loi": with_alone("csm-lm", lambda v, n: lt.build_moon_burn(v, n, "loi"), folded=True),
          "lorbit": with_alone("csm-lm", lt.build_moon_orbit),
@@ -489,7 +522,7 @@ BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=T
          "moonwalk": build_moonwalk, "samples": build_samples, "rover": build_rover,
          "undock_e": _earth(lambda v, n: build_parting(v, n, False)), "dock_e": _earth(build_docking),
          "jettison_e": _earth(lambda v, n: build_parting(v, n, True)), "rv_approach": _earth(build_rv_approach),
-         "rendezvous": _earth(build_station)}
+         "rendezvous": _earth(build_station), "hoi": build_hoi, "high": build_high}
 SIDECAR = {"tlc": zf.coast_sidecar}
 DURATION = {"tlc": zf.CO_D}
 

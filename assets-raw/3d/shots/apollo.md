@@ -59,4 +59,6 @@ descent stage on its own engine, the ascent engine's burn alone, the LM and its 
 descent-engine burns were made docked to the CSM; drawn here alone, as Apollo 5's)*. Apollo 5's pad clips and ascent (`apm_*.py`) are the
 tug's (pegasus_pad.py's and pegasus_ascent.py's) with saturn1.py's new "1b-lm" kind: the Saturn IB's S-IVB and instrument unit,
 the adapter with the LM inside (unseen) and a nose cone in the CSM's place *(the cone's shape a guess)*. Not yet: its
-insertion and deployment, the spacewalk to the LM (`apollo-eva-lm`), the high orbit.
+insertion and deployment, the spacewalk to the LM (`apollo-eva-lm`).
+The high orbit (#161; `am_hoi`, `am_high`): the docked CSM and LM, the SPS burning (the lunar Geminis' injection timings),
+then the far Earth below (lunar_gemini_space.py's high orbit).
