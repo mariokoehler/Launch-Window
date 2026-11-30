@@ -27,3 +27,11 @@ fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest
    (glitch: it sputters at 2.15, the backup carrying it; failure: both out at 2.7). The check burn: the main alone (0.8
    to 2.2). The docking: Gemini's, the LOK the chaser, the ascent stage's plate the target. The undocking: the latches at
    0.8 (glitch: a second try at 2.2; failure: they hold, and the pair starts to turn).
+
+## On the Moon (#149, #154)
+
+The LK's and the LK-700's powered descent, landing, flag, samples and liftoff, and the LK-700's moonwalk and lunar ascent
+(`lander_moon.py`, `lm_<kind>_*.py`, `LW_LANDER`) are da_moon.py's stories (the direct-ascent Gemini's) and apollo_moon.py's
+moonwalk and samples with these landers (the same drawn timings). The LK's Blok E both lands and lifts off, leaving the
+landing unit; the LK-700's return stage and capsule lift off its landing stage. Not yet: the LK's tests in lunar orbit and
+the crossings there (#148), the LK-700's way home after the ascent (#154).
