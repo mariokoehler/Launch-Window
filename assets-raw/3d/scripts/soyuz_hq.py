@@ -100,10 +100,11 @@ def cells(name):
 
 
 def materials(name):
+    import surface
     return dict(
-        green=quilted(f"{name}-hq-green", (0.36, 0.42, 0.33)),          # the blankets' grey-green
-        grey=common.material(f"{name}-hq-grey", (0.6, 0.61, 0.6), roughness=0.45, metallic=0.35),
-        white=common.material(f"{name}-hq-white", (0.86, 0.86, 0.84), roughness=0.4),
+        green=surface.blanket(f"{name}-hq-green", (0.36, 0.42, 0.33), pad=0.45, puff=0.55),      # the blankets' grey-green, quilted
+        grey=surface.paint(f"{name}-hq-grey", (0.6, 0.61, 0.6), panel=(0.85, 0.55)),
+        white=surface.paint(f"{name}-hq-white", (0.86, 0.86, 0.84), roughness=0.4, metallic=0.0, panel=(2.0, 2.0), lines=0.004),
         seam=common.material(f"{name}-hq-seam", (0.08, 0.08, 0.08), roughness=0.6),
         shield=common.material(f"{name}-hq-shield", (0.32, 0.24, 0.17), roughness=0.8),
         cells=cells(f"{name}-hq-cells"),
@@ -168,7 +169,8 @@ def build(col, kind="l1", parent=None, name="soyuz"):
     sm = common.empty(f"{name}-sm", col, root)
     prof = [(0.0, 0.0), (1.3, 0.0), (1.36, 0.06), (1.36, 0.3), (1.3, 0.36), (1.12, 0.5), (1.12, 1.68), (1.1, 1.72),
             (1.1, 2.1), (0.98, 2.2), (0.95, SM - 0.05), (0.9, SM), (0.0, SM)]
-    common.mesh_object(f"{name}-sm-body", common.lathe(prof, 96), col, m["grey"], sm, smooth_angle=30)
+    import surface
+    surface.bevel(common.mesh_object(f"{name}-sm-body", common.lathe(prof, 96), col, m["grey"], sm, smooth_angle=30))
     rad = bmesh.new()                                     # the radiators: ribs round the instrument section
     for k in range(64):
         a = 2 * math.pi * k / 64
@@ -222,7 +224,7 @@ def build(col, kind="l1", parent=None, name="soyuz"):
     dm = common.empty(f"{name}-dm", col, root, (0, 0, SM + 0.05))
     bell = [(0.0, 0.0), (DM_R, 0.0), (DM_R, 0.1), (1.07, 0.3), (1.0, 0.8), (0.88, 1.3), (0.74, 1.75), (0.6, 2.05), (0.45, DM_H),
             (0.0, DM_H)]
-    common.mesh_object(f"{name}-dm-body", common.lathe(bell, 96), col, m["green"], dm, smooth_angle=30)
+    surface.bevel(common.mesh_object(f"{name}-dm-body", common.lathe(bell, 96), col, m["green"], dm, smooth_angle=30))
     common.mesh_object(f"{name}-dm-shield", common.lathe([(0.0, -0.08), (DM_R - 0.02, -0.04), (DM_R + 0.01, 0.02), (DM_R + 0.01, 0.06),
                                                           (0.0, 0.06)], 96), col, m["shield"], dm, smooth_angle=50)
     ring(f"{name}-dm-seam", col, m["seam"], dm, DM_R, 0.1)

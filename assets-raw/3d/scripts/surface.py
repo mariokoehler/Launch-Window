@@ -1,0 +1,165 @@
+"""Materials with some life in them, for the detailed craft (soyuz_hq.py first): the meshes are lathes and boxes without UVs, so
+the patterns are mapped round the hull in cylindrical coordinates from each object's own space (`around`: the angle times a
+radius across, the height up), which keeps pads and panel lines square on a cylinder, a cone or a sphere's belly.
+
+- `blanket`: thermal blankets: quilted pads (a brick pattern's cells) puffed by a bump, their stitched seams darker and
+  rougher, a soft cloth sheen, a little mottling;
+- `paint`: painted metal: panel lines (thin, darker, a slight groove), the colour and the roughness a little uneven;
+- `foil`: crinkled metal foil (gold or silver), its highlights broken up by a noise bump;
+- `bevel(obj, width)`: rounded edges on a mesh (a Bevel modifier, normals kept smooth), so its edges catch the light.
+"""
+import math
+
+import bpy
+
+import common
+
+
+def _nodes(name, color, roughness, metallic=0.0):
+    m = common.material(name, color, roughness=roughness, metallic=metallic)
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    for n in [n for n in nt.nodes if n.type not in ("BSDF_PRINCIPLED", "OUTPUT_MATERIAL")]:
+        nt.nodes.remove(n)                                 # (rebuilt each time: common.material reuses a material by name)
+    return m, nt, b
+
+
+def around(nt, radius=1.2):
+    """Cylindrical coordinates in the object's space: (angle * radius, z, 0); returns the output socket."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    at = nt.nodes.new("ShaderNodeMath")
+    at.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Y"], at.inputs[0])
+    nt.links.new(sep.outputs["X"], at.inputs[1])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = radius
+    nt.links.new(at.outputs[0], mul.inputs[0])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(mul.outputs[0], comb.inputs["X"])
+    nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+    return comb.outputs[0]
+
+
+def _noise(nt, vec, scale, detail=4.0):
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    nt.links.new(vec, n.inputs["Vector"])
+    return n
+
+
+def _ramp_value(nt, src, lo, hi):
+    """Map a 0..1 value to lo..hi."""
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = lo
+    mr.inputs["To Max"].default_value = hi
+    nt.links.new(src, mr.inputs["Value"])
+    return mr.outputs["Result"]
+
+
+def _mix_color(nt, fac, a, b):
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    if isinstance(fac, float):
+        mx.inputs["Factor"].default_value = fac
+    else:
+        nt.links.new(fac, mx.inputs["Factor"])
+    for i, c in ((6, a), (7, b)):
+        if isinstance(c, tuple):
+            mx.inputs[i].default_value = (*c[:3], 1)
+        else:
+            nt.links.new(c, mx.inputs[i])
+    return mx.outputs[2]
+
+
+def blanket(name, color, pad=0.28, radius=1.2, puff=0.35, sheen=0.35):
+    """Quilted thermal blanket: pads `pad` metres square round a hull of about `radius`."""
+    m, nt, b = _nodes(name, color, 0.85)
+    vec = around(nt, radius)
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.offset = 0.5
+    br.inputs["Scale"].default_value = 1.0 / pad
+    br.inputs["Mortar Size"].default_value = 0.03
+    br.inputs["Mortar Smooth"].default_value = 1.0                # (a soft fall-off: the pads round into the stitching)
+    br.inputs["Brick Width"].default_value = 1.0
+    br.inputs["Row Height"].default_value = 1.0
+    nt.links.new(vec, br.inputs["Vector"])
+    seam = br.outputs["Fac"]                               # 1 on the stitching, 0 on the pads
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(seam, inv.inputs[1])
+    bump = nt.nodes.new("ShaderNodeBump")                  # the pads puffed out between the seams
+    bump.inputs["Strength"].default_value = puff
+    bump.inputs["Distance"].default_value = 0.035
+    nt.links.new(inv.outputs[0], bump.inputs["Height"])
+    fine = _noise(nt, vec, 60.0, 8.0)                      # the cloth's weave, faint
+    bump2 = nt.nodes.new("ShaderNodeBump")
+    bump2.inputs["Strength"].default_value = 0.08
+    nt.links.new(fine.outputs["Fac"], bump2.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bump2.inputs["Normal"])
+    nt.links.new(bump2.outputs["Normal"], b.inputs["Normal"])
+    mott = _noise(nt, vec, 1.6)                            # uneven: sun-faded patches
+    base = _mix_color(nt, mott.outputs["Fac"], tuple(c * 0.85 for c in color), tuple(min(1.0, c * 1.12) for c in color))
+    col = _mix_color(nt, seam, base, tuple(c * 0.78 for c in color))
+    nt.links.new(col, b.inputs["Base Color"])
+    nt.links.new(_ramp_value(nt, seam, 0.82, 0.95), b.inputs["Roughness"])
+    b.inputs["Sheen Weight"].default_value = sheen
+    b.inputs["Sheen Roughness"].default_value = 0.5
+    return m
+
+
+def paint(name, color, roughness=0.45, metallic=0.3, panel=(0.9, 0.6), radius=1.2, lines=0.012, grime=0.12):
+    """Painted metal: panel lines on a `panel` (across, up) grid, the colour and roughness a little uneven."""
+    m, nt, b = _nodes(name, color, roughness, metallic)
+    vec = around(nt, radius)
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.offset = 0.0
+    br.inputs["Scale"].default_value = 1.0
+    br.inputs["Mortar Size"].default_value = lines
+    br.inputs["Brick Width"].default_value = panel[0]
+    br.inputs["Row Height"].default_value = panel[1]
+    nt.links.new(vec, br.inputs["Vector"])
+    line = br.outputs["Fac"]
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(line, inv.inputs[1])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    bump.inputs["Distance"].default_value = 0.004
+    nt.links.new(inv.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    mott = _noise(nt, vec, 4.0)
+    base = _mix_color(nt, mott.outputs["Fac"], tuple(c * (1 - grime) for c in color), tuple(min(1.0, c * (1 + grime * 0.5)) for c in color))
+    col = _mix_color(nt, line, base, tuple(c * 0.45 for c in color))
+    nt.links.new(col, b.inputs["Base Color"])
+    rough = _noise(nt, vec, 9.0)
+    nt.links.new(_ramp_value(nt, rough.outputs["Fac"], roughness - 0.1, roughness + 0.15), b.inputs["Roughness"])
+    return m
+
+
+def foil(name, color=(0.78, 0.56, 0.22), roughness=0.25):
+    """Crinkled metal foil: a noisy bump breaks its highlights into patches."""
+    m, nt, b = _nodes(name, color, roughness, 1.0)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = _noise(nt, tc.outputs["Object"], 14.0, 6.0)
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def bevel(obj, width=0.015, segments=2):
+    """Rounded edges, so they catch the light; the faces' shading kept smooth across them."""
+    mod = obj.modifiers.new("bevel", "BEVEL")
+    mod.width = width
+    mod.segments = segments
+    mod.limit_method = "ANGLE"
+    mod.angle_limit = math.radians(30)
+    mod.harden_normals = False
+    return obj
