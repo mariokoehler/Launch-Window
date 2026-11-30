@@ -250,7 +250,7 @@ Atlas). The replay will sometimes show another rocket than the player's: accepte
 
 ## Sources
 
-The wear maps (`textures/fetch_wear.py`): created using Scratches003, Scratches005, SurfaceImperfections003, SurfaceImperfections013, SurfaceImperfections015, Smear004, Metal009 and Metal029 from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License.
+The wear maps (`textures/fetch_wear.py`): created using Scratches003, SurfaceImperfections013, SurfaceImperfections015 and Smear004 from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License.
 
 Juno I's shape and paint come from public-domain NASA photos of the Explorer 1 launch and a
 side drawing on Wikimedia Commons (`File:Juno I.svg` by SpectraKo, CC0), whose proportions were

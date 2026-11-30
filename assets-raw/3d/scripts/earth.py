@@ -71,7 +71,7 @@ def _clouds_hq(nt, vec, lat, sea, clouds):
     raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", noise(260.0, 6.0, 0.55), 0.15))
     raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", _math(nt, "COSINE", _math(nt, "MULTIPLY", lat, 6.0)), 0.06))
     raw = _math(nt, "ADD", raw, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", noise(1400.0, 4.0, 0.6, dist=0.3), 0.5), 0.12))   # edges eaten
-    lo = 1.1 - clouds * 0.5
+    lo = 1.18 - clouds * 0.5          # (the clips' 0.7: broken cloud over the sea, as the configuration art has it; 1.1 was overcast)
     cover = _node(nt, "ShaderNodeMapRange", _interpolation_type="SMOOTHSTEP")
     cover.inputs["From Min"].default_value = lo
     cover.inputs["From Max"].default_value = lo + 0.05

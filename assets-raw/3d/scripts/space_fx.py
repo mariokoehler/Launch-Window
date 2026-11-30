@@ -12,12 +12,34 @@ import common
 import puffs
 
 
+def _is_detail(o):
+    return "-greebles-" in o.name or o.name.endswith("-bolts")
+
+
+def _details_stay_on(groups):
+    """Small hardware (greebles.py's merged meshes: one object spanning a whole band of a hull) goes with the biggest other
+    fragment on the same module, not off on its own as a ring; with nothing else on its module it keeps its own group."""
+    out = {k: list(v) for k, v in groups.items()}
+    for key in list(out):
+        objs = out[key]
+        if not objs or not all(_is_detail(o) for o in objs):
+            continue
+        parent = objs[0].parent
+        hosts = [(sum(len(o.data.vertices) for o in v if o.type == "MESH"), k) for k, v in out.items()
+                 if k != key and v and not all(_is_detail(o) for o in v) and any(o.parent == parent for o in v)]
+        if hosts:
+            out[max(hosts)[1]] += objs
+            del out[key]
+    return out
+
+
 def break_apart(groups, centre, fb, n, col, pcol, fps=30, seed=31, speed=(4.0, 9.0), flash=1.0):
     """`groups`: {name: [mesh objects]}, each flying off as one piece from frame `fb` (copies take over
     from the originals, which keep their motion up to the break). `centre`: where it bursts."""
     rnd = random.Random(seed)
     bpy.context.scene.frame_set(fb - 1)
     bpy.context.view_layer.update()
+    groups = _details_stay_on(groups)
     for key, objs in groups.items():
         kept = [o.name for o in objs if o.hide_render]
         if kept:

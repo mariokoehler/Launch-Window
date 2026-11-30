@@ -348,7 +348,7 @@ def build(col, kind="l1", parent=None, name="soyuz"):
 
 def _greebles(col, name, kind, m, sm, dm, om, sm_prof, bell):
     """(2026-11-30, being tried) small hardware over the hulls (greebles.py): dense on the service module's bands and the LOK's
-    engine unit, sparse on the descent module's blanket, a fair amount on the orbital module; bolt heads round the seams."""
+    engine unit, a fair amount on the orbital module, none on the descent module; bolt heads round the seams."""
     import greebles
     import surface
     # the small parts' own metal and gold, duller than the frames' (a flat face of polished metal mirrors the sun like a lamp)
@@ -371,9 +371,8 @@ def _greebles(col, name, kind, m, sm, dm, om, sm_prof, bell):
         greebles.scatter(f"{name}-unit", col, sm, mats, (-LOK_UNIT + 0.45, -0.25), 14, density=3.5, profile=unit, pipes=6, rails=1,
                          stringers=32,
                          avoid=[(math.pi / 4 + k * math.pi / 2, -LOK_UNIT * 0.55, 0.5) for k in range(4)])
-    greebles.scatter(f"{name}-dm", col, dm, mats, (0.25, 1.9), 15, density=1.0, profile=bell, pipes=1, rails=1,
-                     avoid=[(0.3, 1.05, 0.22), (2.4, 1.05, 0.22), (-0.55, 1.0, 0.25), (3.4, 0.85, 0.45)],
-                     kinds={"box": 3, "plate": 1, "dome": 2, "bottle": 0.5})
+    # (the descent module stays clean: its real blanket carries little, and boxes riding through re-entry and the parachute
+    # descent would look wrong; only the bolts round its heat shield's seam)
     greebles.bolts(f"{name}-dm-seam", col, dm, m["frame"], DM_R, 0.1, count=96)
     if om is not None:
         av = [(-math.pi / 2, OM_C, 0.62), (0.4, OM_C + 0.25, 0.18), (2.1, OM_C + 0.25, 0.18)]

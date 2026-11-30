@@ -1,5 +1,5 @@
-"""Fetches the wear and metal textures for the 3D clips into textures/wear/<asset>/ (git-ignored, like the Earth maps): maps of
-scratches, smudges, stains and dust that surface.py's wear layer lays over the craft's materials, and two metals. All from
+"""Fetches the wear textures for the 3D clips into textures/wear/<asset>/ (git-ignored, like the Earth maps): maps of
+scratches, smudges, stains and dust that surface.py's wear layer lays over the craft's materials. All from
 ambientCG (https://ambientcg.com), CC0 1.0 Universal: free for any use, no credit required (credited anyway, in the 3D README's
 Sources: "Created using <asset> from ambientCG.com, licensed under CC0 1.0").
 
@@ -16,14 +16,10 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent / "wear"
 RES = "2K-JPG"
 ASSETS = {
-    "Scratches003": "fine scratches",
-    "Scratches005": "scratches, denser",
-    "SurfaceImperfections003": "smears and smudges",
+    "Scratches003": "scratches",
     "SurfaceImperfections013": "smudges and stains",
     "SurfaceImperfections015": "dust",
-    "Smear004": "smears",
-    "Metal009": "brushed metal",
-    "Metal029": "black powder-coated metal",
+    "Smear004": "smears (streaked along the hull)",
 }
 SAFE = re.compile(r"^[A-Za-z0-9_.-]+\.(jpg|png)$")
 
