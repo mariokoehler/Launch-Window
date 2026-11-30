@@ -168,6 +168,11 @@ def build(col, name="r7", upper=None):
         _luna_upper(col, name, m, core)
     if upper in ("molniya", "molniya-l"):
         _molniya_upper(col, name, m, core, upper == "molniya-l")
+    if upper == "lk":                                   # the Soyuz-L: the Block I, the LK under the Molniya's fairing
+        import lk
+        blocke = _blocki(col, name, m, core)
+        lk.build(col, blocke, name="lk").location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
+        _fairing_halves(col, name, m, blocke)
     # the fairing and the satellite under it (the Sputnik's)
     fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
             (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
@@ -187,7 +192,7 @@ def build(col, name="r7", upper=None):
         # folded: swept back and in, under the fairing's cone (deployment swings them out to 35 deg)
         whip.rotation_euler = (0, math.radians(-12), a)
 
-    if upper in ("vostok", "voskhod", "sputnik2", "luna", "molniya", "molniya-l"):
+    if upper in ("vostok", "voskhod", "sputnik2", "luna", "molniya", "molniya-l", "lk"):
         for o in [fairing, sat] + list(sat.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
