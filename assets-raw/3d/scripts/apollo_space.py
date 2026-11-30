@@ -175,7 +175,9 @@ CSM_MID = (saturn5.SM[0] + saturn5.CM[1]) / 2 - STACK_AT   # the CSM's middle, a
 CSM_HALF = (saturn5.CM[1] - saturn5.SM[0]) / 2
 LM_TOP = saturn5.SLA[0] + 0.6 + 4.9 - STACK_AT             # the LM's docking tunnel, folded in the adapter (saturn5.lm's 4.9)
 DOCKED_OFF = LM_TOP - (CSM_MID - CSM_HALF)                  # the CSM's shift, turned round, nose on the LM's tunnel
-PANELS_OPEN = math.radians(45)                             # the adapter's panels hinged open *(Apollo 7-9; jettisoned later)*
+PANELS_OPEN = math.radians(45)                             # the adapter's panels swing out on their hinges, then are thrown off
+PANELS_OFF = 0.35                                          # (from Apollo 8 on, at the CSM's separation: SP-4029; Apollo 7's stayed
+                                                           #  hinged at 45 deg, and every flight with an LM threw them off)
 
 
 def td_scene(n):
@@ -196,23 +198,36 @@ def td_scene(n):
     return cap, csm_o, csm_at
 
 
-def open_panels(n, t0, t1):
+def open_panels(n, t0, t1, gone=False):
+    """The adapter's four panels swing out (t0 to t1) and, past PANELS_OFF into the swing, come off their hinges and drift
+    away outward and aft, turning slowly. `gone`: thrown off before the clip (the docking, the extraction)."""
     for k in range(4):
         pnl = bpy.data.objects[f"sat5-sla-panel{k}"]
         a = k * math.pi / 2 + math.pi / 4
         axis = Vector((-math.sin(a), math.cos(a), 0.0))
+        out = Vector((math.cos(a), math.sin(a), 0.0))
         pnl.rotation_mode = "QUATERNION"
+        l0 = pnl.location.copy()
+        if gone:
+            for o in [pnl] + list(pnl.children_recursive):
+                o.hide_render = True
+            continue
+        off = t0 + PANELS_OFF * (t1 - t0)
         for f in range(n + 1):
-            u = launch_clip.smooth((f / FPS - t0) / (t1 - t0)) if t1 > t0 else 1.0
-            pnl.rotation_quaternion = Quaternion(axis, PANELS_OPEN * u)
+            t = f / FPS
+            u = launch_clip.smooth((t - t0) / (t1 - t0)) if t1 > t0 else 1.0
+            w = max(0.0, t - off)
+            pnl.rotation_quaternion = Quaternion(axis, PANELS_OPEN * u + math.radians(25) * w)
+            pnl.location = l0 + out * (1.6 * w) + Vector((0, 0, -0.5 * w))
             pnl.keyframe_insert("rotation_quaternion", frame=f)
+            pnl.keyframe_insert("location", frame=f)
 
 
 TP_SEP, TP_TURN = 0.4, (1.0, 3.0)
 
 
 def build_transposition(variant, n):
-    """The CSM lets go of the adapter (0.4 s), the panels swing open, it draws ahead and turns round (1.0 to 3.0 s) to face
+    """The CSM lets go of the adapter (0.4 s), the panels swing out and are thrown off, it draws ahead and turns round (1.0 to 3.0 s) to face
     the LM. Glitch: the turn overshoots and is brought back (to 4.6 s). Failure: the turn won't stop: it keeps turning,
     drifting off."""
     cap, csm_o, csm_at = td_scene(n)
@@ -243,7 +258,7 @@ def build_dock_sivb(variant, n):
     """Turned round, the CSM closes on the LM's tunnel in the opened adapter (contact 1.8 s). Glitch: it bounces off and goes
     in again. Failure: contact, then it backs away (the docking aborted)."""
     cap, csm_o, csm_at = td_scene(n)
-    open_panels(n, 0.0, 0.0)
+    open_panels(n, 0.0, 0.0, gone=True)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
@@ -263,7 +278,7 @@ def build_extraction(variant, n):
     """Docked to the LM, the CSM draws it out of the adapter (springs from 0.75 s). Glitch: the LM holds (a jerk), the second
     pull (1.9) frees it. Failure: it holds twice, and the CSM's latches give (2.6): it comes away alone."""
     cap, csm_o, csm_at = td_scene(n)
-    open_panels(n, 0.0, 0.0)
+    open_panels(n, 0.0, 0.0, gone=True)
     lm_o = bpy.data.objects["sat5-lm"]
     bpy.context.view_layer.update()
     l0 = lm_o.matrix_world.copy()
