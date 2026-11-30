@@ -36,4 +36,7 @@ flying away, for both partings)*. The transposition, docking and extraction (`ap
 (0.4 s), the adapter's panels swing open 45 deg *(as on Apollo 7 to 9; later flights threw them off)*, it draws ahead and
 turns round (1.0 to 3.0 s; glitch: it overshoots and is brought back; failure: the turn won't stop); docks on the LM's
 tunnel in the adapter (gemini_space's docking story); draws the LM out (springs at 0.75 s; glitch: it holds, the second pull
-frees it; failure: it holds twice and the CSM's latches give at 2.6 s). Not yet: the samples, the rover and the moonwalk.
+frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (glitch: a trip at 2.6 s, down on a knee and up;
+failure: down, slow to rise, back toward the LM); a rock taken up with the tongs into the bag at the hip (glitch: it slips
+at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. Not yet:
+the rover.

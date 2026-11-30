@@ -158,15 +158,139 @@ def build_docking(variant, n):
     _pair_camera(front, n)
 
 
+# --- on foot: the moonwalk and the samples ---------------------------------------------------------------
+
+def _surface(n):
+    """da_moon's site with the LM standing behind; returns the spot and the walker (astronaut.py's figure)."""
+    import astronaut
+    spot = da_moon.site()
+    lmr = lm_named(common.collection("gd"))
+    rs.keyed(lmr, 0, Matrix.Translation(spot + Vector((-7.0, 5.0, PAD_BOTTOM))))
+    return spot, astronaut.build(common.collection("eva"))
+
+
+def _rock(name, at, r=0.18):
+    import bmesh
+    rb = bmesh.new()
+    bmesh.ops.create_icosphere(rb, subdivisions=1, radius=r)
+    for vv in rb.verts:
+        vv.co = Vector((vv.co.x * 1.2, vv.co.y, vv.co.z * 0.75)) * (1 + 0.15 * math.sin(7 * vv.co.x + 5 * vv.co.y))
+    o = common.mesh_object(name, rb, common.collection("rock"), common.material("rock", (0.22, 0.21, 0.2), roughness=1.0))
+    o.location = at
+    return o
+
+
+MW_TRIP = 2.6                                              # the walk's trip (glitch and failure part here)
+
+
+def build_moonwalk(variant, n):
+    """Loping out from the LM, bounding (the low gravity's two-footed hop). Glitch: a trip (2.6 s), down on a knee, and up
+    and on. Failure: down at the trip, slow to rise, and back toward the LM."""
+    import astronaut
+    spot, w = _surface(n)
+    pos, back = spot + Vector((-4.0, 2.5, 0.0)), 0.0
+    for f in range(n + 1):
+        t = f / FPS
+        speed = 1.6
+        lean, drop, head = math.radians(8), 0.0, math.radians(-30)
+        if variant != "success" and t > MW_TRIP:
+            u = t - MW_TRIP
+            down = launch_clip.smooth(u / 0.35)
+            up = launch_clip.smooth((u - (0.9 if variant == "glitch" else 1.6)) / 0.8)
+            fall = down * (1 - up)
+            lean += math.radians(55) * fall
+            drop = 0.45 * fall
+            speed *= 1 - fall
+            if variant == "failure" and u > 1.6:
+                back = launch_clip.smooth((u - 1.6) / 0.8)
+                speed = -0.9 * back
+        pos = pos + Vector((math.cos(head), math.sin(head), 0.0)) * speed / FPS
+        hop = 0.25 * abs(math.sin(math.pi * 1.4 * t)) * (speed > 0.3)
+        turn = head + math.pi * back
+        rs.keyed(w, f, Matrix.Translation(pos + Vector((0, 0, 0.85 + hop - drop))) @ Matrix.Rotation(turn, 4, "Z")
+                 @ Matrix.Rotation(lean, 4, "Y"))
+        astronaut.pose("eva", f, t, "work")
+    da_moon.surface_camera(spot + Vector((-1.5, 1.0, 0.0)), n, back=(4.5, -10.0, 1.6))
+
+
+SA_PICK, SA_SLIP = (1.6, 3.2), 4.1
+
+
+def build_samples(variant, n):
+    """Beside a rock: the astronaut bends (1.6 s), takes it up with the tongs and lifts it into the bag at the hip (3.2).
+    Glitch: it slips out (4.1) and is taken up again. Failure: it slips out and rolls away down the slope, out of reach."""
+    import astronaut
+    import bmesh
+    spot, w = _surface(n)
+    at = spot + Vector((-1.0, 0.5, 0.0))
+    rock = _rock("sample", at + Vector((0.7, 0.0, 0.12)))
+    r0 = rock.location.copy()
+    tong_mat = common.material("tongs", (0.7, 0.7, 0.7), roughness=0.4, metallic=0.8)
+    tb = bmesh.new()
+    common.beam((0, 0, 0), (0.75, 0, -0.75), 0.015, tb)
+    tcol = common.collection("evatools")                 # (a second "eva" call would empty the walker's)
+    tongs = common.mesh_object("tongs", tb, tcol, tong_mat, w)
+    tongs.location = (0.25, -0.2, 0.15)
+    bag = common.mesh_object("bag", common.box((0.22, 0.3, 0.3), (0, 0, 0)), tcol,
+                             common.material("bag", (0.85, 0.85, 0.8), roughness=0.8), w)
+    bag.location = (0.0, 0.32, -0.05)
+    tip = Vector((0.25 + 0.75, -0.2, 0.15 - 0.75))
+    held_from = SA_PICK[0] + 0.7
+    for f in range(n + 1):
+        t = f / FPS
+        a, b = SA_PICK
+        bend = launch_clip.smooth((t - a) / 0.7) * (1 - launch_clip.smooth((t - b + 0.6) / 0.6))
+        if variant == "glitch" and t > SA_SLIP + 0.5:          # down again for it, and up
+            bend = max(bend, launch_clip.smooth((t - SA_SLIP - 0.5) / 0.6) * (1 - launch_clip.smooth((t - SA_SLIP - 1.7) / 0.6)))
+        rs.keyed(w, f, Matrix.Translation(at + Vector((0, 0, 0.85 - 0.2 * bend))) @ Matrix.Rotation(math.radians(55) * bend, 4, "Y"))
+        astronaut.pose("eva", f, t, "work")
+        bpy.context.scene.frame_set(f)
+        tip_w = (w.matrix_world @ tip.to_4d()).to_3d()
+        bag_w = (w.matrix_world @ Vector((0.0, 0.32, 0.12, 1.0))).to_3d()
+        held = held_from <= t
+        if variant != "success" and t >= SA_SLIP:
+            held = variant == "glitch" and t >= SA_SLIP + 1.1
+        in_bag = launch_clip.smooth((t - b) / 0.5) if held else 0.0
+        if held:
+            pos = tip_w.lerp(bag_w, in_bag)
+        elif t < held_from:
+            pos = r0
+        else:                                                 # dropped at the slip: it falls, and in the failure rolls off
+            u = t - SA_SLIP
+            p0 = rock.get("p0")
+            if p0 is None:
+                p0 = list(rock.location)
+                rock["p0"] = p0
+            p0 = Vector(p0)
+            ground = r0.z
+            z = max(ground, p0.z - 0.81 * u * u)
+            roll = Vector((0.9 * u, -0.5 * u, 0.0)) if variant == "failure" else Vector()
+            pos = Vector((p0.x, p0.y, z)) + roll
+        rock.location = pos
+        rock.keyframe_insert("location", frame=f)
+        if variant == "failure" and t > SA_SLIP:
+            rock.rotation_euler = (0.0, 3.0 * (t - SA_SLIP), 0.0)
+            rock.keyframe_insert("rotation_euler", frame=f)
+    import style_tests                                      # (low, on the hands and the rock: surface_camera aims 2.5 m up)
+    c0, a0 = at + Vector((3.2, -5.0, 1.3)), at + Vector((0.5, 0.0, 0.55))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    cam.data.clip_start, cam.data.clip_end = 0.1, 2.0e4
+    for f in range(n + 1):
+        rs.cam_keys(cam, f, c0 + Vector((-0.08, 0.04, 0.0)) * (f / FPS), a0)
+    rs.blur(0.2)
+
+
 CLIPS_OF = {"tlc": "apollo-tlc", "loi": "apollo-loi", "lorbit": "apollo-lunar-orbit", "descent": "apollo-powered-descent",
             "landing": "apollo-lunar-landing", "flag": "apollo-flag", "liftoff": "apollo-lunar-liftoff", "ascent": "apollo-lunar-ascent",
-            "undock": "apollo-undocking-moon", "dock": "apollo-docking-asc-moon", "jettison": "apollo-lem-jettison-moon"}
+            "undock": "apollo-undocking-moon", "dock": "apollo-docking-asc-moon", "jettison": "apollo-lem-jettison-moon",
+            "moonwalk": "apollo-moonwalk", "samples": "apollo-samples"}
 BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=True, cam=1.7),
          "loi": with_alone("csm-lm", lambda v, n: lt.build_moon_burn(v, n, "loi"), folded=True),
          "lorbit": with_alone("csm-lm", lt.build_moon_orbit),
          "descent": lambda v, n: _descent(v, n), "landing": da_moon.build_landing, "flag": da_moon.build_flag,
          "liftoff": da_moon.build_liftoff, "ascent": da_moon.build_ascent,
-         "undock": lambda v, n: build_parting(v, n, False), "dock": build_docking, "jettison": lambda v, n: build_parting(v, n, True)}
+         "undock": lambda v, n: build_parting(v, n, False), "dock": build_docking, "jettison": lambda v, n: build_parting(v, n, True),
+         "moonwalk": build_moonwalk, "samples": build_samples}
 SIDECAR = {"tlc": zf.coast_sidecar}
 DURATION = {"tlc": zf.CO_D}
 
