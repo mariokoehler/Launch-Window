@@ -5,7 +5,8 @@
 A clip that fails is reported and skipped; the rest go on. The cue check runs first and stops the
 batch if a sidecar names a sound the game doesn't have. The renders live on the NAS (O:): before each
 clip the batch waits for it to be reachable, and a clip that failed because it went away (the NAS's
-nightly shutdown) is tried once more when it's back.
+nightly shutdown) is tried once more when it's back. A file `PAUSE` beside the renders holds every batch
+before its next clip until it's deleted (to free the GPU for something else).
 """
 import argparse
 import subprocess
@@ -16,6 +17,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 OUT = Path(r"O:\Video\LaunchWindow\replay-3d")
+
+
+PAUSE = OUT / "PAUSE"                                   # while this file exists, batches wait before their next clip (the GPU free)
+
+
+def wait_while_paused():
+    if not PAUSE.exists():
+        return
+    print(f"paused: delete {PAUSE} to go on", flush=True)
+    t0 = time.time()
+    while PAUSE.exists():
+        time.sleep(30)
+    print(f"resumed after {(time.time() - t0) / 60:.0f} min", flush=True)
 
 
 def wait_for_out():
@@ -45,6 +59,7 @@ def main():
         for v in a.variants.split(","):
             for attempt in (1, 2):
                 wait_for_out()
+                wait_while_paused()
                 ok = not (run([str(HERE / "render_parallel.py"), clip, v, "--script", script]) or
                           run([str(HERE / "publish_clip.py"), f"{clip}-{v}"]))
                 if ok or OUT.exists():                 # (a real failure, not the NAS gone: no second try)
