@@ -1,0 +1,11 @@
+"""lk_crew.py's `orbit` clip (shots/lk.md).
+
+    blender -b --python assets-raw/3d/scripts/lkc_orbit.py -- <variant> [first last] [--still t]
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lk_crew  # noqa: E402
+
+lk_crew.main("orbit")

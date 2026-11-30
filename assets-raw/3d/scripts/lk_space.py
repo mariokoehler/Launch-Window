@@ -82,8 +82,11 @@ def flame(excol, obj, r, length, name):
     return e
 
 
+STACK_CAM = [Vector((-2.0, -17.0, 4.0)), Vector((-1.0, 0, 0))]      # (lk_crew.py's longer stack draws it back)
+
+
 def stack_camera(n):
-    c0, a0 = Vector((-2.0, -17.0, 4.0)), Vector((-1.0, 0, 0))
+    c0, a0 = STACK_CAM
     camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
     for f in range(n + 1):

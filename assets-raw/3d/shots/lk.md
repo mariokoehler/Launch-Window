@@ -3,7 +3,9 @@
 Scripts: `lk.py` (the lander), `r7.py`'s "lk" upper (the Soyuz-L: the R-7 with the Block I, the LK under the Molniya's
 fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest `lk_space.py` (`lks_*.py`). Built:
 `lk-launch-preparations`, `-countdown`, `-launch`, `-ascent`, `-insertion`, `-deployment`, `-earth-orbit`,
-`-engine-test`, `-staging`, `-high-orbit`. Still to do: the crewed lander test with the LOK (#106).
+`-engine-test`, `-staging`, `-high-orbit`; the crewed test with the LOK (#106, `lk_crew.py`, `lkc_*.py`):
+`soyuz-lok-insertion-lk`, `-blok-d-deployment-lk`, `-earth-orbit-lk`, `-transfer-to-lk`, `-docking-lk`, `-transfer-from-lk`,
+`-undocking-lk`, `lk-engine-test-undock`, `lk-engine-test-check`, `lk-staging-check`.
 
 **Decided alone** *(unconfirmed)*:
 1. **The LK** (design.md §1.1; the user's art): the landing unit a braced frame with tanks, no legs (as the T2K flew);
@@ -17,3 +19,11 @@ fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest
 4. **The staging:** the ascent stage climbs off the landing unit at 0.8 s, the camera drawing back to keep both; glitch:
    it sputters and climbs off at 1.6; failure: they don't part, the stack tumbles, the engine stops at 2.8.
 5. **The high orbit:** the ascent stage alone far out (9,000 km drawn; Kosmos 379 reached about 14,000 km).
+6. **The crewed test** (a rehearsal never flown): the LOK docked nose first on the LK's Kontakt plate, upside down above it
+   as on the N1; insertion and deployment as the LK's (a Block I standing in for the stage under them). The crossings:
+   out of the orbital module and along the outside to the LK's hatch (the figure on a tether; glitch: it tumbles at 2.2
+   and steadies itself; failure: its visor fogs, 3.0, and it goes back). The first engine test opens docked: the LOK
+   backs off (0.3 s), the Blok E lights all three nozzles (1.0), the backup's shut down (2.3), the main burns to 4.4
+   (glitch: it sputters at 2.15, the backup carrying it; failure: both out at 2.7). The check burn: the main alone (0.8
+   to 2.2). The docking: Gemini's, the LOK the chaser, the ascent stage's plate the target. The undocking: the latches at
+   0.8 (glitch: a second try at 2.2; failure: they hold, and the pair starts to turn).
