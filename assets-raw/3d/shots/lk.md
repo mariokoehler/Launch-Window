@@ -33,7 +33,8 @@ fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest
 The LK's and the LK-700's powered descent, landing, flag, samples and liftoff, and the LK-700's moonwalk and lunar ascent
 (`lander_moon.py`, `lm_<kind>_*.py`, `LW_LANDER`) are da_moon.py's stories (the direct-ascent Gemini's) and apollo_moon.py's
 moonwalk and samples with these landers (the same drawn timings). The LK's Blok E both lands and lifts off, leaving the
-landing unit; the LK-700's return stage and capsule lift off its landing stage. Not yet: the LK's tests in lunar orbit and
-the crossings there (#148), The LK-700's way home after the ascent (`-tei-asc`, `-tec-asc`;
+landing unit; the LK-700's return stage and capsule lift off its landing stage. The LK's tests and the crossings in lunar orbit (#148;
+`lk_moon_orbit.py`, `lkm_*.py`) are lk_crew.py's and lk_space.py's with the Moon below; the release (the LOK letting the LK
+go for its landing) is the undocking's story with the whole LK, its legs out. Not yet: The LK-700's way home after the ascent (`-tei-asc`, `-tec-asc`;
 `st_lk700_*_asc.py`, `LW_SOYUZ_ASC`) is soyuz_trip.py's with the landing stage left on the Moon, the return stage's
 engine burning; its reentry preparations (`lk7_prep_asc.py`) soyuz_space.py's, the same.

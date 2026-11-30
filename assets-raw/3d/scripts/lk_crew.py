@@ -198,12 +198,15 @@ def lok_craft(col, name="soyuz"):
     return root
 
 
+WHOLE = {"on": False}                                     # the whole LK, its landing unit on (lk_moon_orbit.py's release)
+
+
 def asc_pair(target="lk"):
     """gemini_space.pair_scene's: the ascent stage, its plate toward -X, at the origin; the LOK the chaser."""
     ms.CRAFT = lok_craft
     cap, globe, air = ms.capsule_scene(1.6e5)
-    tgt = lk.build(common.collection("lk"))
-    for o in [bpy.data.objects["lk-lpu"]] + list(bpy.data.objects["lk-lpu"].children_recursive):
+    tgt = lk.build(common.collection("lk"), legs=WHOLE["on"])
+    for o in [bpy.data.objects["lk-lpu"]] + list(bpy.data.objects["lk-lpu"].children_recursive) if not WHOLE["on"] else []:
         o.hide_render = True
     tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
     bpy.context.view_layer.update()
