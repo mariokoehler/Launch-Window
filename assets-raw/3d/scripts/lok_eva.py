@@ -34,7 +34,7 @@ import vostok_flight as vf  # noqa: E402
 FPS = 30
 smooth = launch_clip.smooth
 CRAFT = os.environ.get("LW_EVA_CRAFT", "lok")             # "lk700": the LK-700's spacewalk (lk7e_*.py), from its return stage
-PREFIX = {"lok": "soyuz-lok", "lk700": "lk-700", "apollo": "apollo"}[CRAFT]   # "apollo": the CSM's (ae_*.py)
+PREFIX = {"lok": "soyuz-lok", "lk700": "lk-700", "apollo": "apollo", "ok": "soyuz"}[CRAFT]   # "ok": the 7K-OK's (oke_*.py)   # "apollo": the CSM's (ae_*.py)
 CLIPS = {"out": f"{PREFIX}-eva-out", "rail": f"{PREFIX}-eva-rail", "photo": f"{PREFIX}-eva-photo"}
 RAIL = {}
 
@@ -69,7 +69,7 @@ def scene(n):
         side = Vector((1, 0, 0)).cross(axis).normalized()
         RAIL["path"] = [(mw @ Vector((0.0, -1.55, 6.2 + 2.6 * i / 12))).to_3d() for i in range(13)]
         return mouth, axis, side
-    root, dm, sm, om = soyuz.build(common.collection("vostok"), "lok")
+    root, dm, sm, om = soyuz.build(common.collection("vostok"), "ok" if CRAFT == "ok" else "lok")
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
     mw = om.matrix_world

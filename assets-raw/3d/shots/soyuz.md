@@ -64,7 +64,10 @@ and the escape tower; its panels hidden under the fairing (ours is the ship's ow
 folded inside). Its docking set (`ok_target`, `ok_docking`, `ok_undocking`,
 `ok_rv_approach`): gemini_space.py's approach, docking and rendezvous approach and lunar_gemini_space.py's undocking with two
 7K-OKs (the same drawn timings); the nose measured from the model *(the target carries a probe too, not a drogue)*.
-Not yet: its deployment off the Block I, the crew transfer, the spacewalk.
+Soyuz 4 and 5's crossing (`ok_cross.py`) is lk_crew.py's
+crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked nose to nose, hatch to hatch on the same side;
+the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. Not yet: its deployment off the Block I, the stand-up
+and the exits (`soyuz-eva-standup`, `-eva-out-standing`, `soyuz-transfer-egress`, `-ingress`: timings of their own).
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).
 
