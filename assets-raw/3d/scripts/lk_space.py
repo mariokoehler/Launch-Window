@@ -194,7 +194,7 @@ def build_staging(variant, n):
         o.matrix_world = m
     main = flame(excol, bpy.data.objects["lk-main"], 0.32, 4.0, "lk-flame-main")
     rnd = random.Random(9)
-    lit = 0.8 if variant == "success" else 1.6
+    lit = 0.9 if variant == "success" else 1.6           # (the stages part at the fork, a tenth after the flame: keycheck.py)
     climb = 0.0
     v = 0.0
     climbs = []
