@@ -33,5 +33,10 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    rises out of its bay's top (0.9 s; glitch: a second try at 2.2; failure: the latches hold), flies its engine test (0.8
    to 3.4 s) and restart (to 2.2) with the pilot standing at the console, comes back in (contact 1.8 s), and is cast off
    empty; Gemini lets the whole trunk go for the way home (its equipment section's timing). The descent and recovery are
-   Gemini's own clips, by the look's rules (`gemini-descent-and-splashdown`, `gemini-recovery`). Still to do: the S-IVB
-   tug's flight (#119).
+   Gemini's own clips, by the look's rules (`gemini-descent-and-splashdown`, `gemini-recovery`).
+9. **The S-IVB tug** (#119; `saturn1.py`'s "1b-tug" kind, `tug_*.py` through Pegasus's pad and ascent clips at LC-37,
+   `tug_space.py`, `tugs_*.py`): the Saturn IB (the Saturn I's first stage, the S-IVB 6.6 m across and 17.8 m long with
+   its one J-2, the instrument unit), the tug's nose a cone over its docking ring *(a guess)*, no Apollo and no tower. The
+   cone pushed off at 1.8 s (the bolts at 1.0 in every variant; glitch: a second try at 2.3; failure: it stays on);
+   Gemini EOR's approach and docking are Gemini's with the stack as the chaser, its nose into the ring; the burn to the
+   high orbit is the heat-shield test's, the tug's J-2 burning, then letting go.

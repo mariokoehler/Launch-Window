@@ -15,6 +15,7 @@ photographs)*.
 `s1-les` (the escape tower).
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -35,6 +36,16 @@ OUTER_R = 0.89
 CENTRE_R = 1.33
 LOX_OUTER = (0, 2, 4, 6)   # which outer tanks carry oxygen (they frost; the others hold kerosene)
 CG = 17.0
+KIND = os.environ.get("LW_SATURN", "1")   # "1b-tug": the Saturn IB, the S-IVB on it Gemini EOR's tug (its nose a cone over its
+S4_R = 2.745                              # docking ring), no Apollo, no tower *(the tug's nose a guess)*
+J2 = KIND != "1"
+if KIND == "1b-tug":
+    S4 = (24.5, 42.3)                     # the S-IVB: 6.6 m across, 17.8 m long
+    IU = (42.3, 43.2)
+    ADAPTER = (43.2, 46.6)
+    SM = CM = (46.6, 46.6)
+    LES = (46.6, 46.6)
+    S4_R = 3.3
 
 
 def _materials():
@@ -99,27 +110,34 @@ def build(col, name="sat1"):
             b = common.mesh_object(f"{name}-s1-band{k}", band, col, m["lox_band"], stage1, smooth_angle=35)
             b.location = t.location
     # the spider beam and the interstage up to the S-IV
-    inter = common.lathe([(3.15, TANKS[1] + 0.3), (3.15, TANKS[1] + 1.4), (2.78, S1_TOP)], 64)
+    inter = common.lathe([(3.15, TANKS[1] + 0.3), (3.15, TANKS[1] + 1.4), (2.78 if not J2 else 3.25, S1_TOP)], 64)
     common.mesh_object(f"{name}-s1-interstage", inter, col, m["white"], stage1, smooth_angle=30)
     ring = common.lathe([(3.2, TANKS[1] + 0.25), (3.2, TANKS[1] + 0.45)], 64)
     common.mesh_object(f"{name}-s1-spider", ring, col, m["black"], stage1, smooth_angle=30)
 
     # the S-IV: one long white cylinder, its six RL10s inside the interstage
     stage4 = common.empty(f"{name}-s4-stage", col, root)
-    common.mesh_object(f"{name}-s4", common.lathe([(0.0, S4[0]), (2.745, S4[0]), (2.745, S4[1]), (0.0, S4[1])], 96),
+    common.mesh_object(f"{name}-s4", common.lathe([(0.0, S4[0]), (S4_R, S4[0]), (S4_R, S4[1]), (0.0, S4[1])], 96),
                        col, m["s4"], stage4, smooth_angle=30)
-    for k in range(6):
+    for k in range(6):                                             # (the S-IVB's one J-2 as chamber0; the rest hidden)
         a = k * math.pi / 3
-        e = common.mesh_object(f"{name}-s4-chamber{k}", r7._chamber(0.5, 1.2), col, m["nozzle"], stage4,
-                               smooth_angle=50)
-        e.location = (1.3 * math.cos(a), 1.3 * math.sin(a), S4[0] - 1.2)
-    common.mesh_object(f"{name}-s4-band", common.lathe([(2.755, S4[1] - 1.2), (2.755, S4[1] - 0.6)], 96), col,
+        e = common.mesh_object(f"{name}-s4-chamber{k}", r7._chamber(0.5 if not J2 else 1.0, 1.2 if not J2 else 2.2), col, m["nozzle"],
+                               stage4, smooth_angle=50)
+        e.location = (1.3 * math.cos(a), 1.3 * math.sin(a), S4[0] - 1.2) if not J2 else (0, 0, S4[0] - 1.6)
+        e.hide_render = J2 and k > 0
+    common.mesh_object(f"{name}-s4-band", common.lathe([(S4_R + 0.01, S4[1] - 1.2), (S4_R + 0.01, S4[1] - 0.6)], 96), col,
                        m["black"], stage4, smooth_angle=30)
-    iu = common.mesh_object(f"{name}-iu", common.lathe([(0.0, IU[0]), (2.745, IU[0]), (2.745, IU[1]), (0.0, IU[1])], 96),
+    iu = common.mesh_object(f"{name}-iu", common.lathe([(0.0, IU[0]), (S4_R, IU[0]), (S4_R, IU[1]), (0.0, IU[1])], 96),
                             col, m["metal"], stage4, smooth_angle=30)
-    adapter = common.mesh_object(f"{name}-adapter", common.lathe([(0.0, ADAPTER[0]), (2.745, ADAPTER[0]),
-                                                                 (1.96, ADAPTER[1]), (0.0, ADAPTER[1])], 96),
+    adapter = common.mesh_object(f"{name}-adapter", common.lathe([(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]),
+                                                                 (1.96 if not J2 else 0.9, ADAPTER[1]), (0.0, ADAPTER[1])], 96),
                                  col, m["white"], stage4, smooth_angle=30)
+    if J2:                                                         # the tug's docking ring under the nose cone, and no Apollo
+        common.mesh_object(f"{name}-tug-ring", common.lathe([(0.0, IU[1]), (1.0, IU[1]), (1.0, IU[1] + 0.6), (0.7, IU[1] + 0.6),
+                                                             (0.0, IU[1] + 0.3)], 48), col, m["metal"], stage4, smooth_angle=30)
+        csm = common.empty(f"{name}-csm", col, stage4)
+        common.empty(f"{name}-les", col, csm)
+        return root
     csm = common.empty(f"{name}-csm", col, stage4)
     common.mesh_object(f"{name}-sm", common.lathe([(0.0, SM[0]), (1.96, SM[0]), (1.96, SM[1]), (0.0, SM[1])], 96),
                        col, m["cm"], csm, smooth_angle=30)

@@ -17,6 +17,7 @@ The high scene is in a frame that moves with the S-IV: no gravity, only relative
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -37,7 +38,7 @@ import sat1_fx  # noqa: E402
 import sputnik_ascent  # noqa: E402
 import style_tests  # noqa: E402
 
-CLIP = "pegasus-ascent"
+CLIP = os.environ.get("LW_SAT_PREFIX", "pegasus") + "-ascent"       # (tug_*.py: the S-IVB tug's)
 CLIPS = ascent_clip.CLIPS
 FPS = 30
 DURATION = {"success": 7.0, "glitch": 7.2, "failure": 7.2}
@@ -137,7 +138,7 @@ def build_high(variant, n):
             for c in e.children:
                 c.hide_render = k < 0.01
                 c.keyframe_insert("hide_render", frame=f)
-    rl10 = [_rl10(excol, s4, k) for k in range(6)]
+    rl10 = [_rl10(excol, s4, k) for k in range(1 if saturn1.J2 else 6)]
     fb = int(round(BREAK * FPS))
     for k, e in enumerate(rl10):
         lit = IGNITE + (LATE if variant == "glitch" and k == 2 else 0.0)
@@ -194,7 +195,7 @@ def build_high(variant, n):
                    lambda age: 0.3 + 1.4 * math.sqrt(min(age, 0.6) / 0.6),
                    lambda age: min(1.0, age / 0.02) * max(0.0, 0.45 * (1 - age / 0.7)),
                    None, lambda age: max(0.0, 0.8 - age / 0.2))
-    if variant != "failure":
+    if variant != "failure" and not saturn1.J2:                       # (the tug's Saturn IB carries no tower)
         ft = int(round(TOWER * FPS))
         for f in range(ft, min(n, ft + 40)):
             sc.frame_set(f)

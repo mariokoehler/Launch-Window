@@ -16,6 +16,7 @@ at them). Morning daylight; the stories as Explorer's and Sputnik's (shots/pegas
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ WIDE = (Vector((88.0, -118.0, 4.0)), Vector((-2.0, 0.0, 30.0)), 30.0)
 
 # --- launch preparations ------------------------------------------------------------------------
 
-PREP = "pegasus-launch-preparations"
+PREP = os.environ.get("LW_SAT_PREFIX", "pegasus") + "-launch-preparations"      # (tug_*.py: the S-IVB tug's)
 ROLL = (0.0, 2.6)           # the service structure rolls back (it starts at the pad, off frame right)
 PREP_PATH = [
     (Vector((120.0, -150.0, 3.0)), Vector((10.0, 10.0, 26.0)), 26.0),
@@ -108,7 +109,7 @@ def build_prep(variant):
 
 # --- countdown ----------------------------------------------------------------------------------
 
-COUNT = "pegasus-countdown"
+COUNT = os.environ.get("LW_SAT_PREFIX", "pegasus") + "-countdown"
 DURATION_C = countdown_clip.DURATION
 REVEAL_C = countdown_clip.REVEAL
 ARMS = [(0.4, 1.4), (0.9, 1.4), (1.4, 1.4), (2.6, 1.6), None]    # the CSM's arm stays (it goes at lift-off)
@@ -192,7 +193,7 @@ def countdown_sidecar(variant):
 
 # --- launch -------------------------------------------------------------------------------------
 
-LAUNCH = "pegasus-launch"
+LAUNCH = os.environ.get("LW_SAT_PREFIX", "pegasus") + "-launch"
 
 
 def build_launch(variant):
