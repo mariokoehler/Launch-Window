@@ -157,11 +157,14 @@ def _csm_detail(col, name, csm, m):
     sm, cm = bpy.data.objects[f"{name}-sm"], bpy.data.objects[f"{name}-cm"]
     alu = surface.metal(f"{name}-alu", (0.86, 0.86, 0.85), roughness=0.27)
     rad = surface.paint(f"{name}-radiator", (0.9, 0.9, 0.88), roughness=0.35, metallic=0.0, panel=(0.35, 1.0), radius=RSM, lines=0.02)
-    skin = surface.foil(f"{name}-cm-foil", (0.82, 0.82, 0.84), roughness=0.3)
+    skin = (surface.metal(f"{name}-cm-polished", (0.9, 0.9, 0.92), roughness=0.25) if surface.ART     # (the art's command module:
+            else surface.foil(f"{name}-cm-foil", (0.82, 0.82, 0.84), roughness=0.3))                # polished, satin)
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
     if surface.WEAR:                                       # (2026-11-30) used, not new: surface.wear
         surface.wear(alu, "metal", bare=(0.95, 0.95, 0.94))
         surface.wear(rad, "paint", bare=(0.8, 0.8, 0.78))
+        if surface.ART:
+            surface.wear(skin, "metal", bare=(0.95, 0.95, 0.94), amount=0.6)
     sm.data.materials.clear()
     sm.data.materials.append(alu)
     cm.data.materials.clear()
@@ -289,6 +292,9 @@ def _lm_detail(col, name, ds, asc, m, folded):
     grey = surface.paint(f"{name}-asc-paint", (0.42, 0.43, 0.44), roughness=0.38, metallic=0.35, panel=(0.9, 0.7), radius=1.8, lines=0.005)
     alu = surface.metal(f"{name}-alu", (0.8, 0.8, 0.78), roughness=0.3)
     glass = common.material(f"{name}-glass", (0.02, 0.03, 0.04), roughness=0.05, metallic=0.2, Coat_Weight=0.8)
+    if surface.WEAR:                                       # (2026-11-30) used, not new: the paint and bare metal (the foil has its own)
+        surface.wear(grey, "paint", bare=(0.75, 0.75, 0.73))
+        surface.wear(alu, "metal", bare=(0.92, 0.92, 0.9))
     body = bpy.data.objects[f"{name}-descent-body"]
     body.data.materials.clear()
     body.data.materials.append(gold)
