@@ -3,12 +3,14 @@
   (0.5 s before the clip's earliest reveal), beyond 2 cm;
 - **pops:** a jump in one frame much larger than the object's usual step (over 25 cm and 8 times its median step), in any
   variant (not cameras, whose jumps are cuts, nor the first frames, where a later shot starts).
-A hidden part counts as 1 m away from a shown one. A clip of several shots dumps only the shot its still falls in (a cut
+A hidden part counts as 1 m away from a shown one, one turned more than 3 degrees from it as 0.5 m; flames count (their
+visibility tells a burn apart), puffs don't. A clip of several shots dumps only the shot its still falls in (a cut
 failure's own shot then reads as parting from the start: check those by eye).
 
     python assets-raw/3d/scripts/keycheck.py <entry script> <clip> [<entry script> <clip> ...]
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -38,7 +40,11 @@ def dump(entry, v, t, out):
 
 
 def check(entry, clip):
-    sides = {v: sidecar(clip, v) for v in ("success", "glitch", "failure")}
+    try:
+        sides = {v: sidecar(clip, v) for v in ("success", "glitch", "failure")}
+    except FileNotFoundError:
+        print(f"{clip:44s} no sidecar")
+        return
     fork = min(s["revealAt"] for s in sides.values()) - 0.5
     tmp = Path(tempfile.mkdtemp())
     data = {v: dump(entry, v, max(0.0, fork), tmp / f"{v}.json") for v in sides}
@@ -60,6 +66,9 @@ def check(entry, clip):
             for f in range(min(ff, len(d["frames"]), len(base["frames"]))):      # (up to the fork, not at it)
                 a, b = base["frames"][f][i], d["frames"][f][j]
                 dist = sum((a[k] - b[k]) ** 2 for k in range(3)) ** 0.5
+                dot = min(1.0, abs(sum(a[3 + k] * b[3 + k] for k in range(4))))
+                if 2 * math.degrees(math.acos(dot)) > 3.0:         # turned apart (a hatch on its hinge) counts as 0.5 m
+                    dist = max(dist, 0.5)
                 if a[7] != b[7]:
                     dist = max(dist, 1.0)
                 worst = max(worst, dist)
@@ -71,7 +80,7 @@ def check(entry, clip):
                         + (f" and {len(parts) - 4} more" if len(parts) > 4 else "") + f" (before {fork:.2f} s)")
     for v, d in data.items():
         for j, name in enumerate(d["names"]):
-            if name.startswith("cam"):                # (a camera's jump is a cut)
+            if name.startswith("cam") or "flame" in name or "exit" in name:     # (a camera's jump is a cut; flames scale)
                 continue
             steps = []
             for f in range(1, len(d["frames"])):

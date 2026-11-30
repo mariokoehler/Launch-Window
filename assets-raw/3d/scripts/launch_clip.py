@@ -517,7 +517,7 @@ def keycheck_dump(variant):
     import json as _json
     import os as _os
     sc = bpy.context.scene
-    skip = {"puffs", "exhaust"}
+    skip = {"puffs"}                                   # (flames kept: their visibility tells a burn apart)
     objs = [o for o in bpy.data.objects if o.type in ("MESH", "EMPTY", "CAMERA")
             and not any(c.name in skip for c in o.users_collection)]
     out = {"frames": [], "names": [o.name for o in objs]}

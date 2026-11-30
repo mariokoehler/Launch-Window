@@ -19,6 +19,9 @@ def break_apart(groups, centre, fb, n, col, pcol, fps=30, seed=31, speed=(4.0, 9
     bpy.context.scene.frame_set(fb - 1)
     bpy.context.view_layer.update()
     for key, objs in groups.items():
+        kept = [o.name for o in objs if o.hide_render]
+        if kept:
+            print("break_apart keeps hidden:", ", ".join(kept[:8]))
         objs = [o for o in objs if not o.hide_render]     # (what is hidden at the break, a stowed panel, stays hidden)
         if not objs:
             continue

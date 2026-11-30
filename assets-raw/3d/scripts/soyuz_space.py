@@ -7,7 +7,7 @@ Soyuz family's `soyuz-descent` and `soyuz-landing-and-recovery`, from builders t
 - vostok_flight.py's modules separation (the descent module from the service module; the same drawn timings), descent (in
   the air: the landing its own clip) and soft landing (the descent module's engines firing under the heat shield just
   before the touch), through its `SEP_SHIP` and `lander` hooks (`LW_SOYUZ`);
-- the deployment: the L1 from its upper stage (Zond 5's Block D), the bolts at 1.0 s; glitch: they hold, a second try (2.3)
+- the deployment: the L1 from its upper stage (Zond 5's Block D), the bolts at 1.0 s in every variant, parting at 1.8 (the fork); glitch: they hold, a second try (2.3)
   parts it; failure: it never parts.
 
     blender -b --python assets-raw/3d/scripts/sz_<which>.py -- <variant> [first last] [--still t]     (LW_SOYUZ set there)
@@ -98,13 +98,14 @@ def build_deorbit(variant, n):
 
 
 def build_jettison(variant, n):
-    """The burn done, the service module (with its engine unit) let go (1.0 s); glitch: a second try (2.8); failure: it holds."""
-    ms.orbit_clip(variant, n, ms.hold(ms.RETRO_M), {}, jettison=lambda v: {"success": 1.0, "glitch": 2.8, "failure": None}[v],
+    """The burn done, the service module (with its engine unit) let go (1.15 s, at the fork); glitch: a second try (2.8); failure:
+    it holds."""
+    ms.orbit_clip(variant, n, ms.hold(ms.RETRO_M), {}, jettison=lambda v: {"success": 1.15, "glitch": 2.8, "failure": None}[v],
                   jettison_obj="soyuz-sm")
 
 
 def build_om_sep(variant, n):
-    """The orbital module let go off the nose (0.8 s), drifting ahead; glitch: one latch holds, a second try (2.8) frees it;
+    """The orbital module let go off the nose (1.15 s: the latches fire at 0.8 in every variant), drifting ahead; glitch: one latch holds, a second try (2.8) frees it;
     failure: it holds, and the capsule rocks as it reaches the air (3.2)."""
     ms.JETTISON_DIR = Vector((0, 0, 1))
     def att(v, t):
@@ -112,7 +113,7 @@ def build_om_sep(variant, n):
         if v == "failure" and t > 3.2:
             m = Matrix.Rotation(math.radians(9) * smooth((t - 3.2) / 0.5) * math.sin(5.0 * (t - 3.2)), 4, "Y") @ m
         return m
-    ms.orbit_clip(variant, n, att, {}, jettison=lambda v: {"success": 0.8, "glitch": 2.8, "failure": None}[v], jettison_obj="soyuz-om")
+    ms.orbit_clip(variant, n, att, {}, jettison=lambda v: {"success": 1.15, "glitch": 2.8, "failure": None}[v], jettison_obj="soyuz-om")
 
 
 def build_rendezvous(variant, n):
@@ -149,7 +150,7 @@ def build_rendezvous(variant, n):
     gs.pair_camera(Vector((front - 10.0, -30.0, 7.0)), Vector((front - 6.0, 0, 0.0)), n)
 
 
-DP_BOLTS, DP_RETRY = 1.0, 2.3
+DP_BOLTS, DP_PART, DP_RETRY = 1.0, 1.8, 2.3       # the bolts fire in every variant; the success parts at the fork (1.8 s)
 
 
 def build_deploy(variant, n):
@@ -172,16 +173,16 @@ def build_deploy(variant, n):
     bd = bpy.data.objects["proton-blockd"]
     b0 = bd.matrix_world.copy()
     pcol = common.collection("puffs")
-    go = {"success": DP_BOLTS, "glitch": DP_RETRY, "failure": None}[variant]
+    go = {"success": DP_PART, "glitch": DP_RETRY, "failure": None}[variant]
     for f in range(n + 1):
         t = f / FPS
         u = 0.0 if go is None else max(0.0, t - go)
         rs.keyed(ship, f, Matrix.Translation((0.5 * u, 0, 0)) @ s0)
         rs.keyed(bd, f, Matrix.Translation((-0.2 * u, 0, 0)) @ b0 @ Matrix.Rotation(math.radians(6) * u, 4, "X"))
-    joint = (s0 @ Vector((0, 0, 0))).to_3d()
-    for k, tp in enumerate([DP_BOLTS] + ([DP_RETRY] if variant != "success" else [])):
-        strong = (variant == "success" and k == 0) or (variant == "glitch" and k == 1)
-        space_fx.gas(pcol, f"bolts{k}", joint, int(round(tp * FPS)), n, count=8 if strong else 3, reach=1.4 if strong else 0.4, size=0.3)
+    JOINT = (s0 @ Vector((0, 0, 0))).to_3d()
+    space_fx.gas(pcol, "bolts", JOINT, int(round(DP_BOLTS * FPS)), n, count=5, reach=0.8, size=0.25)   # every variant alike
+    if variant == "glitch":
+        space_fx.gas(pcol, "bolts2", JOINT, int(round(DP_RETRY * FPS)), n, count=8, reach=1.4, size=0.3)
     for f in range(n + 1):
         t = f / FPS
         rs.cam_keys(cam, f, Vector((4.0, -14.0, 2.0)) + Vector((0.3, -0.6, 0.1)) * t, Vector((6.0, 0, 0.4)) + Vector((0.3, 0, 0)) * t)

@@ -57,7 +57,7 @@ def scene(n):
 
 ve.scene = scene
 ve.key_lid = lambda f, u: None                               # (a hatch with no lid drawn: it opens inward)
-ve.FILM_UP.update({"glitch": [(0.9, 1.5), (2.0, 2.7)], "failure": [(0.9, 1.5), (2.0, 2.2)]})
+ve.FILM_UP.update({"glitch": [(0.9, 1.25), (2.0, 2.7)], "failure": [(0.9, 1.25), (2.0, 2.2)]})   # (the slip at 1.25: the fork 1.2)
 
 
 def rail_at(u):

@@ -1,7 +1,7 @@
 """The LK's uncrewed Earth-orbit test (Kosmos 379's T2K; shots/lk.md), after the pad (lkp_*.py):
 - **insertion** (`lk-insertion`): the Block I's last burn with the LK on it, the fairing gone (1.6 to 2.4 s); glitch: it cuts
   out at 1.95 and relights at 2.7, to 3.3; failure: the relight only sputters (2.7 to 2.85), a burst at 3.27;
-- **deployment** (`lk-deployment`): the bolts at 1.0 s, the Block I falls back; glitch: they hold, a second try (2.3)
+- **deployment** (`lk-deployment`): the bolts at 1.0 s in every variant, the LK parts at 1.8 (the fork); glitch: they hold, a second try (2.3)
   parts it; failure: it never parts;
 - **Earth orbit** (`lk-earth-orbit`): mercury_space.py's with the LK;
 - **engine test** (`lk-engine-test`): the Blok E lights at 0.8, its main nozzle and the backup's two together, the backup
@@ -113,22 +113,22 @@ def build_insertion(variant, n):
     stack_camera(n)
 
 
-DP_BOLTS, DP_RETRY = 1.0, 2.3
+DP_BOLTS, DP_PART, DP_RETRY = 1.0, 1.8, 2.3       # the bolts fire in every variant; the success parts at the fork (1.8 s)
 
 
 def build_deploy(variant, n):
     cap, bi = stack_scene(n)
     pcol = common.collection("puffs")
-    go = {"success": DP_BOLTS, "glitch": DP_RETRY, "failure": None}[variant]
+    go = {"success": DP_PART, "glitch": DP_RETRY, "failure": None}[variant]
     for f in range(n + 1):
         t = f / FPS
         u = 0.0 if go is None else max(0.0, t - go)
         keyed(cap, f, Matrix.Translation((0.5 * u, 0, 0)) @ SIDE @ Matrix.Translation((0, 0, 0.3)))
         keyed(bi, f, Matrix.Translation((-0.2 * u, 0, 0)) @ SIDE @ Matrix.Rotation(math.radians(5) * u, 4, "X"))
-    for k, tp in enumerate([DP_BOLTS] + ([DP_RETRY] if variant != "success" else [])):
-        strong = (variant == "success" and k == 0) or (variant == "glitch" and k == 1)
-        space_fx.gas(pcol, f"bolts{k}", Vector((0.15, 0, 0)), int(round(tp * FPS)), n, count=8 if strong else 3,
-                     reach=1.4 if strong else 0.4, size=0.3)
+    JOINT = Vector((0.15, 0, 0))
+    space_fx.gas(pcol, "bolts", JOINT, int(round(DP_BOLTS * FPS)), n, count=5, reach=0.8, size=0.25)   # every variant alike
+    if variant == "glitch":
+        space_fx.gas(pcol, "bolts2", JOINT, int(round(DP_RETRY * FPS)), n, count=8, reach=1.4, size=0.3)
     stack_camera(n)
 
 
