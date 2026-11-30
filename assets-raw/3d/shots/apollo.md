@@ -42,3 +42,9 @@ at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure i
 (frame, wire wheels under fenders, two seats, the umbrella antenna and the TV camera) *(its track and wheelbase from memory:
 check)* with two crew, dust off its rear wheels, the camera following; glitch: a bump throws it up (2.4 s) and it lands hard
 and drives on; failure: a drive goes (2.4 s), it slews and stops.
+
+In Earth orbit (#155-163; `aps_csm_orbit`, `aps_trim`, `aps_duration1`, `aps_duration2`): Mercury's builders with the CSM (the
+same drawn timings). `aps_suborbital` and `aps_retrofire` are written but not queued: Mercury's retro flames come out thin
+and sideways on the service module's engine, where the SPS burns along the axis *(to fix: a flame of its own)*. Not yet: the
+deployment off the Saturn IB, the insertion, the modules' separation (its own timing), the LM's Earth-orbit tests, the
+spacewalk and the rendezvous.

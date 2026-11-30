@@ -413,16 +413,30 @@ def recovery_sidecar(v):
     return dict(duration=RC_D[v], revealAt=RC_R[v], cues=cues)
 
 
+def _csm_ms(build):
+    """Mercury's orbit builders (the same drawn timings) with the CSM as the craft, its service module's engine the retro."""
+    def run(v, n):
+        ms.CRAFT = lambda col, name="apcsm": csm(col)
+        ms.CAM_SCALE = 2.6
+        ms.RETROS = ["sat5-sps"]
+        build(v, n)
+    return run
+
+
 CLIPS_OF = {"deploy": "apollo-deployment-stack", "orbit": "apollo-earth-orbit-stack", "tli": "apollo-tli", "tlc": "apollo-tlc-csm",
             "approach": "apollo-lunar-approach-csm", "flyby": "apollo-lunar-flyby", "tec": "apollo-tec", "loi": "apollo-loi-csm",
             "lorbit": "apollo-lunar-orbit-csm", "tei": "apollo-tei", "prep": "apollo-reentry-preparations", "reentry": "apollo-reentry",
             "descent": "apollo-descent", "recovery": "apollo-splashdown-and-recovery",
-            "transposition": "apollo-transposition", "dock_sivb": "apollo-docking-sivb", "extraction": "apollo-extraction"}
+            "transposition": "apollo-transposition", "dock_sivb": "apollo-docking-sivb", "extraction": "apollo-extraction",
+            "suborbital": "apollo-suborbital-flight", "retrofire": "apollo-retrofire", "trim": "apollo-reentry-trim",
+            "csm_orbit": "apollo-earth-orbit", "duration1": "apollo-duration-level-i", "duration2": "apollo-duration-level-ii"}
 BUILD = {"deploy": build_deploy, "orbit": build_orbit, "tli": build_tli, "tlc": lambda v, n: zf.build_coast(v, n),
          "approach": rs.build_approach, "flyby": zf.build_flyby, "tec": lambda v, n: zf.build_coast(v, n, home=True),
          "loi": lambda v, n: lt.build_moon_burn(v, n, "loi"), "lorbit": lt.build_moon_orbit, "tei": lambda v, n: lt.build_moon_burn(v, n, "tei"),
          "prep": build_reentry_prep, "reentry": ms.build_reentry, "recovery": build_recovery,
-         "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction}
+         "transposition": build_transposition, "dock_sivb": build_dock_sivb, "extraction": build_extraction,
+         "suborbital": _csm_ms(ms.build_suborbital), "retrofire": _csm_ms(ms.build_retrofire), "trim": _csm_ms(ms.build_trim),
+         "csm_orbit": _csm_ms(ms.build_orbit), "duration1": _csm_ms(ms.build_duration), "duration2": _csm_ms(ms.build_duration)}
 SIDECAR = {"descent": lambda v: __import__("soyuz_return").splash_sidecar(v), "recovery": recovery_sidecar, "tlc": zf.coast_sidecar, "tec": lambda v: zf.coast_sidecar(v, home=True), "flyby": zf.flyby_sidecar}
 DURATION = {"tlc": zf.CO_D, "tec": zf.CO_D, "flyby": zf.FB_D, "recovery": RC_D}
 
