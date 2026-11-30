@@ -46,7 +46,9 @@ keyed, cam_keys, unparent, key_flame = rs.keyed, rs.cam_keys, rs.unparent, rs.ke
 
 
 def folded(col, parent=None):
-    return viking.orbiter(col, parent)
+    root = viking.orbiter(col, parent)
+    viking.set_open(0.0)                                 # (its panels stowed: the TPI's failure never keys them open)
+    return root
 
 
 def opened(col):
@@ -61,7 +63,7 @@ def bare_orbiter(col):
     return r
 
 
-rs.PAYLOAD = dict(build=lambda col, parent: viking.orbiter(col, parent), root="vo", key_open=lambda f, u: viking.key_open(f, u), shroud_r=None)
+rs.PAYLOAD = dict(build=folded, root="vo", key_open=lambda f, u: viking.key_open(f, u), shroud_r=None)
 rs.SHIP = opened
 rs.VIEW = 2.0
 
