@@ -6,7 +6,8 @@ scripts `sz_*.py`. Built: `soyuz-l1-deployment`, `-suborbital-flight`, `-earth-o
 `soyuz-landing-and-recovery`. The 7K-LOK's (#95-103; `LW_SOYUZ=lok`, entry scripts `lok_*.py`): `soyuz-lok-deployment`,
 `-blok-d-deployment`, `-suborbital-flight`, `-earth-orbit`, `-duration-level-i`, `-reentry-preparations`, `-reentry-trim`,
 `-retrofire`, `-deorbit-burn`, `-retrofire-jettison`, `-orbital-module-separation`, `-modules-separation`, `-joint`.
-Still to do: its automatic rendezvous and spacewalks, and the LK (#104-106).
+Then `soyuz-lok-rendezvous` and the spacewalk (`lok_eva.py`, `loke_*.py`): `soyuz-lok-eva-out`, `-eva-rail`, `-eva-photo`.
+The LK: shots/lk.md.
 
 **Decided alone** *(unconfirmed)*:
 1. **The capsule clips** are Mercury's (mercury_space.py, the same drawn timings) with the Soyuz in its place; the
@@ -29,3 +30,8 @@ Still to do: its automatic rendezvous and spacewalks, and the LK (#104-106).
    then the orbital module off the nose, drifting ahead (0.8 s; glitch 2.8; failure: it holds and the capsule rocks in
    the air); its deorbit burn turns it base first and burns from 2.2 s (glitch: a cut at 3.4, relit 3.9; failure: cut
    at 3.8). In the modules' separation the orbital module is already gone (the 2D clips let both go at once).
+7. **The LOK's automatic rendezvous:** two LOKs nose to nose; the chaser brakes (1.4 s) and holds a few metres off;
+   glitch: it drifts back and down (2.2) and a puff brings it back (3.0); failure: the puff sputters and it drifts on.
+8. **The LOK's spacewalk:** voskhod_eva.py's figure from a hatch on the orbital module's side (no lid drawn); along the
+   handrail to its end by the probe and back (glitch: the hand slips at 1.9, a puff of its gun brings it back at 2.5;
+   failure: the visor fogs at 2.5 and it is hauled in); the photo as Voskhod's filming, its beats after this clip's fork.

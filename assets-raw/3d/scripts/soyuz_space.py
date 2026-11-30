@@ -115,6 +115,40 @@ def build_om_sep(variant, n):
     ms.orbit_clip(variant, n, att, {}, jettison=lambda v: {"success": 0.8, "glitch": 2.8, "failure": None}[v], jettison_obj="soyuz-om")
 
 
+def build_rendezvous(variant, n):
+    """Two LOKs nose to nose (the automatic rendezvous): the chaser comes in, brakes (1.4 s) and holds a few metres off by 2.0.
+    Glitch: holding, it drifts back and down (2.2), a puff (3.0) brings it back by 4.0. Failure: the same drift, and the puff
+    is a sputter: it drifts on, out of reach."""
+    import gemini_space as gs
+    ms.CRAFT = craft                                      # (gemini_space's import hooks its own Gemini in)
+    cap, globe, air = ms.capsule_scene(1.6e5)
+    tgt = soyuz.build(common.collection("sb"), KIND, name="sb")[0]
+    tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
+    nose = soyuz.SM + 0.05 + soyuz.DM_H + 0.05 + 3.2
+    front = -nose
+    pcol = common.collection("puffs")
+    for f in range(n + 1):
+        t = f / FPS
+        gap = 6.0 + 40.0 * (1 - smooth(t / 2.0))
+        z = 0.0
+        if variant != "success" and t > 2.2:
+            d = smooth((t - 2.2) / 0.8) * (t - 2.2)
+            if variant == "glitch":
+                d *= 1 - smooth((t - 3.0) / 1.0)
+            else:
+                d = (t - 2.2) * (0.6 + 0.4 * smooth((t - 3.0) / 0.5)) * 1.6
+            gap += 2.0 * d
+            z = -0.8 * d
+        gs.chaser_at(cap, f, front - nose - gap, 0.0, z)
+    times = [0.2, 1.4] + ([3.0] if variant != "success" else [])
+    for k, tp in enumerate(times):
+        if variant == "failure" and k == 2:
+            space_fx.gas(pcol, "sputter", Vector((front - nose - 8.0, -1.2, -1.2)), int(round(tp * FPS)), n, count=2, reach=0.2, size=0.06)
+            continue
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 60 + k)
+    gs.pair_camera(Vector((front - 10.0, -30.0, 7.0)), Vector((front - 6.0, 0, 0.0)), n)
+
+
 DP_BOLTS, DP_RETRY = 1.0, 2.3
 
 
@@ -156,11 +190,11 @@ def build_deploy(variant, n):
 
 CLIPS_OF = {"deploy": f"{PREFIX}-blok-d-deployment" if KIND == "lok" else f"{PREFIX}-deployment",
             "deorbit": f"{PREFIX}-deorbit-burn", "jettison": f"{PREFIX}-retrofire-jettison",
-            "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
+            "omsep": f"{PREFIX}-orbital-module-separation", "joint": f"{PREFIX}-joint", "rendezvous": f"{PREFIX}-rendezvous", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
             "duration": f"{PREFIX}-duration-level-i", "prep": f"{PREFIX}-reentry-preparations", "trim": f"{PREFIX}-reentry-trim",
             "retrofire": f"{PREFIX}-retrofire"}
 BUILD = {"deploy": build_deploy, "deorbit": build_deorbit, "jettison": build_jettison, "omsep": build_om_sep,
-         "joint": ms.build_rendezvous, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
+         "joint": ms.build_rendezvous, "rendezvous": build_rendezvous, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
          "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire}
 VF = {"separate": f"{PREFIX}-modules-separation", "landing": "soyuz-descent", "soft": "soyuz-landing-and-recovery"}
 

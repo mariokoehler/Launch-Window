@@ -1,0 +1,150 @@
+"""The LOK's lone spacewalk (`soyuz-lok-eva-out`, `-eva-rail`, `-eva-photo`; shots/soyuz.md): the crossing to the LK
+rehearsed. voskhod_eva.py's figure and builders with the LOK in the Voskhod's place, the hatch on the orbital module's side
+(no airlock), and the walk along the handrail its own:
+- **out:** voskhod_eva.py's (up out of the hatch, away on the tether to where it floats; glitch: a tumble, 2.4, steadied
+  at 3.0; failure: the visor fogs, 3.0, hauled back in);
+- **along the rail:** in along the tether to the hatch (to 1.0 s), hand over hand along the rail to its end by the probe,
+  where the LK would be (2.4), a moment there, back (3.0 to 4.2), and out to float again; glitch: its hand slips at 1.9 and
+  it drifts off, turning, a puff of its gun brings it back (2.5) and it goes on, late; failure: the same slip, its visor fogs
+  (2.5), and it is hauled in through the hatch;
+- **the photo:** voskhod_eva.py's filming, the arm's beats after this clip's fork (1.2 s).
+
+    blender -b --python assets-raw/3d/scripts/loke_<out|rail|photo>.py -- <variant> [first last] [--still t]
+    blender -b --python assets-raw/3d/scripts/lok_eva.py -- --sidecars
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import astronaut  # noqa: E402
+import common  # noqa: E402
+import launch_clip  # noqa: E402
+import ranger_space as rs  # noqa: E402
+import soyuz  # noqa: E402
+import space_fx  # noqa: E402
+import voskhod_eva as ve  # noqa: E402
+import vostok_flight as vf  # noqa: E402
+
+FPS = 30
+smooth = launch_clip.smooth
+CLIPS = {"out": "soyuz-lok-eva-out", "rail": "soyuz-lok-eva-rail", "photo": "soyuz-lok-eva-photo"}
+RAIL = {}
+
+
+def scene(n):
+    """The LOK along +X (its nose forward), the hatch on its orbital module's side; returns (mouth, axis, side)."""
+    vf.fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 150.0)
+    globe, air = vf.space(1.6e5, (10.0, 70.0))
+    vf.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    root, dm, sm, om = soyuz.build(common.collection("vostok"), "lok")
+    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
+    bpy.context.view_layer.update()
+    mw = om.matrix_world
+    centre = (mw @ Vector((0, 0, 1.05))).to_3d()
+    mouth = (mw @ Vector((-0.2, -1.1, 0.75))).to_3d()
+    axis = (mouth - centre).normalized()
+    side = Vector((1, 0, 0)).cross(axis).normalized()
+    RAIL["path"] = [(mw @ Vector((1.25 * math.cos(th), 0.0, 1.05 + 1.25 * math.sin(th)))).to_3d()
+                    for th in (math.radians(-60 + 120 * i / 12) for i in range(13))]
+    return mouth, axis, side
+
+
+ve.scene = scene
+ve.key_lid = lambda f, u: None                               # (a hatch with no lid drawn: it opens inward)
+ve.FILM_UP.update({"glitch": [(0.9, 1.5), (2.0, 2.7)], "failure": [(0.9, 1.5), (2.0, 2.2)]})
+
+
+def rail_at(u):
+    """A point along the rail (0 at the hatch's end, 1 by the probe), a little off it."""
+    pts = RAIL["path"]
+    x = max(0.0, min(1.0, u)) * (len(pts) - 1)
+    i = min(int(x), len(pts) - 2)
+    return pts[i].lerp(pts[i + 1], x - i)
+
+
+def build_rail(variant, n):
+    mouth, axis, side = scene(n)
+    ecol = common.collection("eva")
+    w = astronaut.build(ecol)
+    fg = ve.fog(ecol, w)
+    tt = ve.tether(common.collection("tether"))
+    pcol = common.collection("puffs")
+    float_pt = ve.float_at(mouth, axis, side)
+    for f in range(n + 1):
+        t = f / FPS
+        if t < 1.0:
+            at = float_pt.lerp(rail_at(0.0) + axis * 0.6, smooth(t / 1.0))
+        else:
+            u = smooth((t - 1.0) / 1.4) - smooth((t - 3.0) / 1.2)
+            at = rail_at(u) + axis * 0.6 + Vector((0, 0, 0.05 * math.sin(t * 9)))
+            if t > 4.2:
+                at = at.lerp(float_pt, smooth((t - 4.2) / 1.2))
+        tumble = 0.0
+        hidden = False
+        if variant != "success" and t > 1.9:
+            u_slip = smooth((1.9 - 1.0) / 1.4)
+            slip_at = rail_at(u_slip) + axis * 0.6
+            drift = axis * 1.2 * smooth((t - 1.9) / 0.6) + side * 0.4 * smooth((t - 1.9) / 0.6)
+            tumble = math.radians(90) * smooth((t - 1.9) / 0.6)
+            if variant == "glitch":
+                back = smooth((t - 2.5) / 0.6)
+                at = slip_at + drift * (1 - back)
+                tumble *= 1 - back
+                if t > 3.1:                                       # on, late: along to the probe end and back out
+                    v = smooth((t - 3.1) / 1.2) - smooth((t - 4.6) / 0.9)
+                    at = rail_at(u_slip + (1 - u_slip) * v) + axis * 0.6
+            else:
+                h = smooth((t - 2.7) / 1.4)
+                at = (slip_at + drift).lerp(mouth - axis * 1.0, h)
+                tumble *= 1 - h
+                hidden = t > 4.1
+        m3 = Matrix.Rotation(tumble, 4, side) @ ve.body_frame(axis, side, 0.0)
+        ve.key_walker(w, f, at, m3, hidden)
+        astronaut.pose("eva", f, t, "climb" if t < 4.2 else "float")
+        ve.key_line(tt, f, mouth, at + axis * 0.3, hidden)
+        fg.hide_render = not (variant == "failure" and t >= 2.5) or hidden
+        fg.keyframe_insert("hide_render", frame=f)
+    if variant == "glitch":
+        space_fx.gas(pcol, "gun", rail_at(smooth(0.9 / 1.4)) + axis * 1.4, int(round(2.5 * FPS)), n, count=4, reach=0.6, size=0.1)
+    ve.camera_on(mouth, axis, side, n, back=10.0)
+
+
+BUILD = {"out": ve.build_out, "rail": build_rail, "photo": ve.build_film}
+
+
+def write_sidecars():
+    rs.CLIPS.mkdir(parents=True, exist_ok=True)
+    for which, clip in CLIPS.items():
+        for v in ("success", "glitch", "failure"):
+            p = rs.CLIPS / f"{clip}-{v}.json"
+            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            print("wrote", p)
+
+
+def main(which):
+    clip = CLIPS[which]
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    variant = argv[0] if argv else "success"
+    sc = bpy.context.scene
+    sc.render.fps = FPS
+    n = int(round(rs.D(clip)[variant] * FPS))
+    sc.frame_start, sc.frame_end = 0, n
+    BUILD[which](variant, n)
+    sc.frame_start, sc.frame_end = 0, n
+    if "--still" in argv:
+        t = float(argv[argv.index("--still") + 1])
+        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
+    else:
+        nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+        launch_clip.render_frames(variant, *(nums + [None, None])[:2], clip=clip)
+
+
+if __name__ == "__main__":
+    if "--sidecars" in sys.argv:
+        write_sidecars()

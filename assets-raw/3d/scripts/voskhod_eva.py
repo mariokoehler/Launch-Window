@@ -37,6 +37,7 @@ FPS = 30
 smooth = launch_clip.smooth
 CLIPS = {"out": "voskhod-eva-out", "film": "voskhod-eva-film", "in": "voskhod-eva-in"}
 LID_SHUT = {"out": {"failure": 5.2}, "in": {"success": 1.9, "glitch": 4.6, "failure": 5.8}}
+FILM_UP = {"success": [(0.9, 1.5), (1.9, 2.6)], "glitch": [(0.9, 1.15), (2.0, 2.7)], "failure": [(0.9, 1.15), (2.0, 2.2)]}
 
 
 def scene(n):
@@ -169,7 +170,7 @@ def build_film(variant, n):
                                  common.material("cine", (0.15, 0.15, 0.15), roughness=0.4), bpy.data.objects["eva-arm1"])
     cam_box.location = (0.1, 0, -0.62)
     end = float_at(mouth, axis, side)
-    up = {"success": [(0.9, 1.5), (1.9, 2.6)], "glitch": [(0.9, 1.15), (2.0, 2.7)], "failure": [(0.9, 1.15), (2.0, 2.2)]}[variant]
+    up = FILM_UP[variant]                                        # (lok_eva.py's own, its fork later)
     for f in range(n + 1):
         t = f / FPS
         at = end + Vector((0, 0, 0.1 * math.sin(t * 1.3)))
