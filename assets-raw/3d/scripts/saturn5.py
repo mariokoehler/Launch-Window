@@ -35,7 +35,7 @@ def _materials(name):
         "white": common.material(f"{name}-white", (0.88, 0.88, 0.86), roughness=0.45),
         "black": common.material(f"{name}-black", (0.05, 0.05, 0.05), roughness=0.5),
         "metal": common.material(f"{name}-metal", (0.62, 0.62, 0.6), roughness=0.35, metallic=0.85),
-        "silver": common.material(f"{name}-silver", (0.8, 0.8, 0.78), roughness=0.25, metallic=1.0),
+        "silver": common.material(f"{name}-silver", (0.8, 0.8, 0.78), roughness=0.38, metallic=0.4),   # (a mirror read black in space)
         "nozzle": common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9),
         "red": common.material(f"{name}-red", (0.6, 0.12, 0.08), roughness=0.5),
         "gold": common.material(f"{name}-gold", (0.75, 0.52, 0.18), roughness=0.4, metallic=1.0),

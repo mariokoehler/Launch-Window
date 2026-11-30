@@ -1,0 +1,17 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.4,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "telemetry-blip",
+   "loop": true,
+   "until": 6.4,
+   "fade": 0.4
+  },
+  {
+   "at": 2.4499999999999997,
+   "sound": "radio-coast-good"
+  }
+ ]
+}
