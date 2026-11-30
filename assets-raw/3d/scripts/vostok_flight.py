@@ -34,6 +34,36 @@ import vostok_ship  # noqa: E402
 FPS = 30
 CLIPS = earth_orbit_clip.CLIPS
 VOSKHOD = bool(vostok_ship.VOSKHOD)        # LW_VOSKHOD (set by vh_*.py): the Voskhod's clips (shots/voskhod.md)
+SOYUZ = os.environ.get("LW_SOYUZ", "")     # "l1" / "ok" (soyuz_space.py): the Soyuz's descent module in the landing clips
+AIR_DESCENT = VOSKHOD or bool(SOYUZ)       # the descent ends in the air (the landing is its own clip)
+
+
+def lander():
+    """(body, base, top) for the landing clips: what comes down (its origin), its origin's height above the ground once
+    down, and where the chute's lines meet above its origin. The Vostok's sphere, or the Soyuz's descent module."""
+    if SOYUZ:
+        import soyuz
+        root, dm, sm, om = soyuz.build(common.collection("soyuz"), SOYUZ)
+        for o in [sm] + list(sm.children_recursive) + ([om] + list(om.children_recursive) if om else []):
+            if o.name in bpy.data.objects:
+                bpy.data.objects.remove(o, do_unlink=True)
+        for o in [x for x in bpy.data.objects if x.name.startswith("soyuz-adapter")]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        dm.parent = None
+        return dm, 0.1, soyuz.DM_H
+    root, sphere, module = vostok_ship.build(common.collection("vostok"))
+    for o in [module] + list(module.children_recursive):
+        bpy.data.objects.remove(o, do_unlink=True)
+    sphere.parent = None
+    return sphere, vostok_ship.SPHERE_R, vostok_ship.SPHERE_R
+
+
+def _vostok_sep():
+    root, sphere, module = ship(common.collection("vostok"))
+    return root, sphere, module, vostok_ship.MODULE
+
+
+SEP_SHIP = _vostok_sep                      # () -> (root, front, back, joint x): the modules' separation (soyuz_space.py's)
 SUN = Vector((0.35, -0.45, 0.82))
 smooth = launch_clip.smooth
 fresh = biosat_return.fresh
@@ -332,7 +362,7 @@ def build_separate(variant, n, shot):
     cam = style_tests.camera(location=(2.5, -8.0, 1.6), target=(2.0, 0, 0.3), lens=30)
     globe, air = space(1.6e5, (10.0, 70.0))
     earth_turn(globe, air, n, math.radians(0.065) * 6)
-    root, sphere, module = ship(common.collection("vostok"))
+    root, sphere, module, jx = SEP_SHIP()
     bpy.context.view_layer.update()
     s0 = sphere.matrix_world.copy()
     m0 = module.matrix_world.copy()
@@ -351,7 +381,7 @@ def build_separate(variant, n, shot):
         b.free()
         cable.data.materials.append(common.material("cable", (0.05, 0.05, 0.05), roughness=0.6))
         common.collection("vostok", clear=False).objects.link(cable)
-    joint = Vector((vostok_ship.MODULE, 0, 0))
+    joint = Vector((jx, 0, 0))
     tumble = Vector((0.2, 0.4, 1.0)).normalized()
     for f in range(n + 1):
         t = f / FPS
@@ -369,8 +399,8 @@ def build_separate(variant, n, shot):
             keyed(sphere, f, rot @ Matrix.Translation((sep, 0, 0)) @ s0)
             keyed(module, f, rot @ m0)
             if cable is not None:
-                a = (rot @ Matrix.Translation((sep, 0, 0)) @ Vector((vostok_ship.MODULE + 0.05, 0.4, 0.0))).to_3d()
-                b_ = (rot @ Vector((vostok_ship.MODULE - 0.05, 0.4, 0.0))).to_3d()
+                a = (rot @ Matrix.Translation((sep, 0, 0)) @ Vector((jx + 0.05, 0.4, 0.0))).to_3d()
+                b_ = (rot @ Vector((jx - 0.05, 0.4, 0.0))).to_3d()
                 d = a - b_
                 cable.matrix_world = Matrix.Translation(b_) @ Vector((0, 0, 1)).rotation_difference(d.normalized() if d.length > 1e-4 else Vector((0, 0, 1))).to_matrix().to_4x4() \
                     @ Matrix.Diagonal((1, 1, max(d.length, 0.01), 1))
@@ -447,7 +477,7 @@ LD_R = {"success": 2.4, "glitch": 3.4, "failure": 2.6}
 LD_DROGUE, LD_MAIN, LD_LATE = 0.5, 1.9, 3.0
 LD_CUT = 3.1
 LD_LAND = {"success": 5.6, "glitch": 4.85, "failure": 3.9}
-if VOSKHOD:                                 # its descent ends in the air (the landing is its own clip), but a failed main's
+if AIR_DESCENT:                             # its descent ends in the air (the landing is its own clip), but a failed main's
     LD_LAND = {"success": 7.4, "glitch": 7.0, "failure": 3.9}
 
 
@@ -485,18 +515,15 @@ def build_landing(variant, n, shot):
     o = bpy.data.objects.get("lox-vent")
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
-    root, sphere, module = vostok_ship.build(common.collection("vostok"))
-    for o in [module] + list(module.children_recursive):
-        bpy.data.objects.remove(o, do_unlink=True)
-    sphere.parent = None
-    hatch = bpy.data.objects["vostok-hatch"]
+    sphere, BASE, TOP = lander()
+    hatch = bpy.data.objects.get("vostok-hatch")
     chutes = common.collection("chutes")
     drogue_root, drogue = recovery.parachute(chutes, "drogue", 1.2, colors=((0.95, 0.4, 0.08), (0.95, 0.95, 0.9)))
     main_root, main, sim = recovery.cloth_canopy(chutes, "main", 5.5)       # cloth (the rigid dome looked like a toy: user)
     lines = bpy.data.objects["main-lines"]
     land_t = LD_LAND[variant]
     z_land = _ld_fall(variant, land_t, 0.0)
-    z0 = -z_land + 1.15                                    # the fall ends with the sphere's bottom on the ground
+    z0 = -z_land + BASE                                    # the fall ends with the sphere's bottom on the ground
     cam = style_tests.camera(location=(18.0, -30.0, z0), target=(0, 0, z0), lens=30)
     cam.data.clip_end = 40000
     rnd = random.Random(8)
@@ -504,7 +531,7 @@ def build_landing(variant, n, shot):
     for f in range(n + 1):
         t = f / FPS
         z = _ld_fall(variant, min(t, land_t), z0)
-        pos = Vector((0.0, 0.0, max(z, 1.15)))
+        pos = Vector((0.0, 0.0, max(z, BASE)))
         tip = 0.0
         if t >= land_t:
             u = t - land_t
@@ -514,10 +541,10 @@ def build_landing(variant, n, shot):
                 pos += Vector((2.4 * (1 - math.exp(-u / 0.5)), 0, 0.5 * math.exp(-u * 3) * abs(math.sin(u * 8))))
                 tip = math.radians(160) * (1 - math.exp(-u / 0.5))
             else:
-                pos.z = 1.15 - 0.6 * smooth(u / 0.1)          # buried a little in the hit
+                pos.z = BASE - 0.6 * smooth(u / 0.1)          # buried a little in the hit
         sway = math.radians(5) * math.sin(t * 2.1) if t < land_t else 0.0
         keyed(sphere, f, Matrix.Translation(pos) @ Matrix.Rotation(sway + tip, 4, "Y"))
-        top = pos + Vector((0, 0, vostok_ship.SPHERE_R))
+        top = pos + Vector((0, 0, TOP))
         dk = smooth((t - LD_DROGUE) / 0.3) * (1 - smooth((t - LD_MAIN) / 0.3))
         drogue_root.location = top
         drogue.scale = (max(dk, 0.01),) * 2 + (1.0,)
@@ -547,6 +574,8 @@ def build_landing(variant, n, shot):
             obj.hide_render = t < LD_MAIN
             obj.keyframe_insert("hide_render", frame=f)
     # the hatch cover blown off as the drogue comes out
+    if hatch is None:                                      # (the Soyuz's: no hatch to blow; an empty takes its keys)
+        hatch = common.empty("no-hatch", common.collection("chutes", clear=False))
     hatch.parent = None
     hatch.rotation_mode = "QUATERNION"
     sc.frame_set(0)
@@ -644,15 +673,11 @@ def build_soft(variant, n, shot):
     o = bpy.data.objects.get("lox-vent")
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
-    root, sphere, module = vostok_ship.build(common.collection("vostok"))
-    for o in [module] + list(module.children_recursive):
-        bpy.data.objects.remove(o, do_unlink=True)
-    sphere.parent = None
+    sphere, R, TOP = lander()
     chutes = common.collection("chutes")
     main_root, main, sim = recovery.cloth_canopy(chutes, "main", 5.5)
     lines = bpy.data.objects["main-lines"]
     pcol = common.collection("puffs")
-    R = vostok_ship.SPHERE_R
     touch = SOFT_TOUCH[variant]
     for f in range(n + 1):
         t = f / FPS
@@ -674,11 +699,11 @@ def build_soft(variant, n, shot):
             else:
                 tip = math.radians(6) * smooth(u / 0.5)
         keyed(sphere, f, Matrix.Translation(pos) @ Matrix.Rotation(sway + tip, 4, "Y"))
-        top = pos + Vector((0, 0, R + 0.9))
+        top = pos + Vector((0, 0, TOP + 0.9))
         fill = 1.0
         if variant == "failure" and t > SOFT_TEAR:
             u = t - SOFT_TEAR
-            main_root.location = (Vector((0, 0, _soft_z(variant, SOFT_TEAR) + R + 0.9)) + Vector((3.0 * u, 1.0 * u, 2.0 * u)))
+            main_root.location = (Vector((0, 0, _soft_z(variant, SOFT_TEAR) + R + TOP + 0.9)) + Vector((3.0 * u, 1.0 * u, 2.0 * u)))
             fill = max(0.3, 1.0 - 0.5 * u)
         elif t >= touch:
             u = t - touch
@@ -747,6 +772,8 @@ if VOSKHOD:                                 # the Voskhod's: the same clips by i
     CLIPS_OF = {k: (c.replace("vostok-", "voskhod-").replace("descent-and-landing", "descent"), d, sc, b)
                 for k, (c, d, sc, b) in CLIPS_OF.items()}
     CLIPS_OF["soft"] = ("voskhod-landing-and-recovery", SOFT_D, soft_sidecar, build_soft)
+CLIPS_OF_ALL = dict(CLIPS_OF)               # (with the soft landing, for soyuz_space.py)
+CLIPS_OF_ALL.setdefault("soft", ("voskhod-landing-and-recovery", SOFT_D, soft_sidecar, build_soft))
 
 
 def write_sidecars():

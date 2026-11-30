@@ -42,6 +42,7 @@ JET_AT = Vector((0.3, 0.0, mercury.H_CONE + 0.3))       # a thruster's place on 
 CAM_SCALE = 1.0                                         # the orbit clips' camera distance (a bigger craft further)
 RETROS = ["mc-retro0", "mc-retro1", "mc-retro2"]        # the retrorockets' nozzles (Gemini's four)
 PACK = "mc-retropack"                                   # what the retro jettison lets go (Gemini's retro section)
+RETRO_SIZE = (0.06, 1.6)                                # a retro's flame: its nozzle's radius and length (the Soyuz's engine bigger)
 
 
 def rv_craft(col, rv):
@@ -136,7 +137,7 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
     if retro:
         for k, nm in enumerate(RETROS):
             e = common.empty(f"retro-exit{k}", excol, bpy.data.objects[nm], (0, 0, 0))
-            exhaust.flame(e, excol, nozzle_r=0.06, length=1.6, name=f"retro-flame{k}")
+            exhaust.flame(e, excol, nozzle_r=RETRO_SIZE[0], length=RETRO_SIZE[1], name=f"retro-flame{k}")
             flames.append(e)
     rel = None
     let = jettison(variant) if jettison else None

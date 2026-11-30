@@ -1,0 +1,15 @@
+{
+ "duration": 6.0,
+ "revealAt": 1.8,
+ "cues": [
+  {
+   "at": 1.85,
+   "sound": "radio-recovery-no-contact"
+  },
+  {
+   "at": 2.433,
+   "sound": "helicopter",
+   "loop": true
+  }
+ ]
+}

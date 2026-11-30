@@ -1,0 +1,173 @@
+"""The Soyuz's Earth-orbit clips (shots/soyuz.md): the 7K-L1's tests (`soyuz-l1-deployment`, `-suborbital-flight`,
+`-earth-orbit`, `-duration-level-i`, `-reentry-preparations`, `-reentry-trim`, `-retrofire`, `-modules-separation`) and the
+Soyuz family's `soyuz-descent` and `soyuz-landing-and-recovery`, from builders that fit:
+- mercury_space.py's capsule clips (the same drawn timings) with the Soyuz (soyuz.py) through its hooks; its retrofire the
+  main engine's own: one burn 1.0 to 4.4 s; glitch: it cuts out at 2.4 and relights at 2.9, to 5.2; failure: it cuts out at
+  2.6 for good;
+- vostok_flight.py's modules separation (the descent module from the service module; the same drawn timings), descent (in
+  the air: the landing its own clip) and soft landing (the descent module's engines firing under the heat shield just
+  before the touch), through its `SEP_SHIP` and `lander` hooks (`LW_SOYUZ`);
+- the deployment: the L1 from its upper stage (Zond 5's Block D), the bolts at 1.0 s; glitch: they hold, a second try (2.3)
+  parts it; failure: it never parts.
+
+    blender -b --python assets-raw/3d/scripts/sz_<which>.py -- <variant> [first last] [--still t]     (LW_SOYUZ set there)
+    blender -b --python assets-raw/3d/scripts/soyuz_space.py -- --sidecars
+"""
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+KIND = os.environ.setdefault("LW_SOYUZ", "l1")
+os.environ.setdefault("LW_PROTON", "l1")
+
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
+import launch_clip  # noqa: E402
+import mercury_space as ms  # noqa: E402
+import ranger_space as rs  # noqa: E402
+import soyuz  # noqa: E402
+import space_fx  # noqa: E402
+import style_tests  # noqa: E402
+import vostok_flight as vf  # noqa: E402
+
+FPS = 30
+smooth = launch_clip.smooth
+PREFIX = "soyuz-l1" if KIND == "l1" else "soyuz"
+
+
+def craft(col, name="soyuz"):
+    root, dm, sm, om = soyuz.build(col, KIND)
+    return root
+
+
+ms.CRAFT = craft
+ms.JET_AT = Vector((1.15, 0.0, 2.4))
+ms.CAM_SCALE = 1.9
+ms.RETROS = ["soyuz-engine"]
+ms.RETRO_SIZE = (0.4, 4.0)
+
+
+def _sep_ship():
+    """The Soyuz along +X for the modules' separation: the descent module in front, the service module behind."""
+    root, dm, sm, om = soyuz.build(common.collection("vostok"), KIND)
+    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
+    bpy.context.view_layer.update()
+    if om is not None:                                   # the orbital module goes with the service module (forward, the other way)
+        m = om.matrix_world.copy()
+        om.parent = sm
+        om.matrix_world = m
+    return root, dm, sm, soyuz.SM
+
+
+vf.SEP_SHIP = _sep_ship
+
+
+def _retro(variant):
+    return [{"success": [(1.0, 4.4)], "glitch": [(1.0, 2.4), (2.9, 5.2)], "failure": [(1.0, 2.6)]}[variant]]
+
+
+def build_retrofire(variant, n):
+    def att(v, t):
+        return ms.RETRO_M.copy()
+    ms.orbit_clip(variant, n, att, {}, retro=_retro)
+
+
+DP_BOLTS, DP_RETRY = 1.0, 2.3
+
+
+def build_deploy(variant, n):
+    """The L1 on its Block D (Zond 5's stack), the bolts at 1.0 s; the Block D falls back."""
+    import zond5_flight as zf
+    vf.fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    cam = style_tests.camera(location=(4.0, -14.0, 2.0), target=(6.0, 0, 0.4), lens=30)
+    globe, air = vf.space(2.0e5, (5.0, 90.0))
+    vf.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    zf.orbit_stack()
+    for o in list(bpy.data.objects):                     # the third stage long gone (hidden: the Block D hangs from it)
+        if o.name.startswith("proton-s3") and o.type == "MESH":
+            o.hide_render = True
+    ship = bpy.data.objects["soyuz"]
+    bpy.context.view_layer.update()
+    s0 = ship.matrix_world.copy()
+    ship.parent = None
+    ship.matrix_world = s0
+    bd = bpy.data.objects["proton-blockd"]
+    b0 = bd.matrix_world.copy()
+    pcol = common.collection("puffs")
+    go = {"success": DP_BOLTS, "glitch": DP_RETRY, "failure": None}[variant]
+    for f in range(n + 1):
+        t = f / FPS
+        u = 0.0 if go is None else max(0.0, t - go)
+        rs.keyed(ship, f, Matrix.Translation((0.5 * u, 0, 0)) @ s0)
+        rs.keyed(bd, f, Matrix.Translation((-0.2 * u, 0, 0)) @ b0 @ Matrix.Rotation(math.radians(6) * u, 4, "X"))
+    joint = (s0 @ Vector((0, 0, 0))).to_3d()
+    for k, tp in enumerate([DP_BOLTS] + ([DP_RETRY] if variant != "success" else [])):
+        strong = (variant == "success" and k == 0) or (variant == "glitch" and k == 1)
+        space_fx.gas(pcol, f"bolts{k}", joint, int(round(tp * FPS)), n, count=8 if strong else 3, reach=1.4 if strong else 0.4, size=0.3)
+    for f in range(n + 1):
+        t = f / FPS
+        rs.cam_keys(cam, f, Vector((4.0, -14.0, 2.0)) + Vector((0.3, -0.6, 0.1)) * t, Vector((6.0, 0, 0.4)) + Vector((0.3, 0, 0)) * t)
+    vf.blur()
+
+
+CLIPS_OF = {"deploy": f"{PREFIX}-deployment", "suborbital": f"{PREFIX}-suborbital-flight", "orbit": f"{PREFIX}-earth-orbit",
+            "duration": f"{PREFIX}-duration-level-i", "prep": f"{PREFIX}-reentry-preparations", "trim": f"{PREFIX}-reentry-trim",
+            "retrofire": f"{PREFIX}-retrofire"}
+BUILD = {"deploy": build_deploy, "suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration,
+         "prep": ms.build_reentry_prep, "trim": ms.build_trim, "retrofire": build_retrofire}
+VF = {"separate": f"{PREFIX}-modules-separation", "landing": "soyuz-descent", "soft": "soyuz-landing-and-recovery"}
+
+
+def _vf_names():
+    """vostok_flight's clips by the Soyuz's names (its own timings for the separation and descent; the drawn for the landing)."""
+    for which, clip in VF.items():
+        c, d, side, b = vf.CLIPS_OF[which] if which in vf.CLIPS_OF else vf.CLIPS_OF_ALL[which]
+        vf.CLIPS_OF[which] = (clip, d, side if which != "soft" else (lambda v: rs.drawn("soyuz-landing-and-recovery", v)), b)
+
+
+def write_sidecars():
+    rs.CLIPS.mkdir(parents=True, exist_ok=True)
+    for which, clip in CLIPS_OF.items():
+        for v in ("success", "glitch", "failure"):
+            p = rs.CLIPS / f"{clip}-{v}.json"
+            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            print("wrote", p)
+    _vf_names()
+    for which in VF:
+        clip, d, side, b = vf.CLIPS_OF[which]
+        for v in ("success", "glitch", "failure"):
+            p = rs.CLIPS / f"{clip}-{v}.json"
+            p.write_text(json.dumps(side(v), indent=1) + "\n", encoding="utf-8")
+            print("wrote", p)
+
+
+def main(which):
+    if which in VF:
+        _vf_names()
+        return vf.main(which)
+    clip = CLIPS_OF[which]
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    variant = argv[0] if argv else "success"
+    sc = bpy.context.scene
+    sc.render.fps = FPS
+    n = int(round(rs.D(clip)[variant] * FPS))
+    sc.frame_start, sc.frame_end = 0, n
+    BUILD[which](variant, n)
+    sc.frame_start, sc.frame_end = 0, n
+    if "--still" in argv:
+        t = float(argv[argv.index("--still") + 1])
+        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / clip / f"{variant}-{t:.2f}.png")
+    else:
+        nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
+        launch_clip.render_frames(variant, *(nums + [None, None])[:2], clip=clip)
+
+
+if __name__ == "__main__":
+    if "--sidecars" in sys.argv:
+        write_sidecars()
