@@ -708,6 +708,15 @@ The last three added (checked 2026-11-12):
   Sources: Wikipedia ("Soyuz 7K-L1", "Soyuz 7K-LOK", "LK (spacecraft)", "Kosmos 379", "Blok E", "Soyuz-L",
   "Soyuz Kontakt"),
   RussianSpaceWeb (L1, LOK), Gunter's Space Page (LK T2K, Soyuz-L).
+- **The Saturn V and Apollo's sizes** (the 3D experiment's, checked 2026-11-30): the S-IC 42 m tall and 10 m across; the
+  S-II about 24.8 m and 10.1 m across; the S-IVB about 17.8 m (sources differ by a metre) and 6.6 m across; the instrument
+  unit 0.9 m; the spacecraft-LM adapter about 8.5 m, tapering from 6.6 to 3.9 m; the command module a cone 3.23 m tall and
+  3.91 m across; the service module 3.9 m across (its length 22 ft 7 in or 24 ft, by source); the lunar module about 7 m
+  tall on its legs, 9.4 m across them; the whole about 111 m. LC-39's mobile launcher stood on six 7 m pedestals; its launch
+  umbilical tower rose about 116 to 120 m above the deck with nine swing arms 14 to 18 m long (four retracted before
+  lift-off, five at it). The platform's plan (49 by 41 by 7.6 m) is unchecked. Sources: Wikipedia ("Saturn V", "Apollo
+  command and service module", "Apollo Lunar Module", "Mobile launcher platform"), NASA SP-4029 (key facts), NASA SP-4204
+  (appendix B), apollomaniacs.com (mobile launcher).
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no

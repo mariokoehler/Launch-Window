@@ -22,6 +22,9 @@ def break_up(root, groups, skin, colliders, flight_matrix, fb, n, col, pcol, smo
     bpy.context.view_layer.update()
     rest = root.matrix_world.copy()
     meshes = [o for o in root.children_recursive if o.type == "MESH" and not o.hide_render]   # (hidden parts stay hidden)
+    _kept = [o.name for o in root.children_recursive if o.type == "MESH" and o.hide_render]
+    if _kept:
+        print("break-up keeps hidden:", ", ".join(_kept[:8]))
     pieces = []
     taken = set()
     for name, keys, mass in groups:

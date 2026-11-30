@@ -182,6 +182,9 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
             obj.hide_render = hide
             obj.keyframe_insert("hide_render", frame=f)
     rocket = [o for o in root.children_recursive if o.type == "MESH" and o.name.startswith("r7-") and not o.hide_render]
+    _kept = [o.name for o in root.children_recursive if o.type == "MESH" and o.hide_render]
+    if _kept:
+        print("break-up keeps hidden:", ", ".join(_kept[:8]))
     for o in rocket:
         for f, hide in ((fb - 1, False), (fb, True)):
             o.hide_render = hide
