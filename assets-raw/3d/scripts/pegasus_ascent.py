@@ -160,7 +160,7 @@ def build_high(variant, n):
         t = f / FPS
         u = max(0.0, t - SEPARATE)
         if variant == "failure":
-            u = min(u, 0.25)                                 # they hang together
+            u = min(u, 0.42)                                 # they hang together (from 4.12 s: after the fork, 4.1; 0.25 parted 0.15 s before)
         back = -0.5 * 9.0 * u * u
         s1.matrix_basis = Matrix.Translation((0, 0, back)) @ Matrix.Rotation(math.radians(6) * u, 4, tumble)
         s1.keyframe_insert("location", frame=f)
@@ -244,7 +244,8 @@ def space_breakup(root, fb, n, col, pcol):
             c.matrix_parent_inverse = holder.matrix_world.inverted()
             c.matrix_world = o.matrix_world.copy()
             for obj, before in ((c, True), (o, False)):
-                for f, hide in ((0, before), (fb - 1, before), (fb, not before)):
+                # (an original keeps its own frame 0: a key there lit the RL10 flames for the failure's first frame)
+                for f, hide in ((0, before), (fb - 1, before), (fb, not before)) if obj is c else ((fb - 1, before), (fb, not before)):
                     obj.hide_render = hide
                     obj.keyframe_insert("hide_render", frame=f)
         v = mid - centre
@@ -276,7 +277,7 @@ def space_breakup(root, fb, n, col, pcol):
 def camera_high(variant, cam, n):
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - CUT_HIGH) / (DURATION[variant] - CUT_HIGH))
+        u = smooth((t - CUT_HIGH) / (DURATION["success"] - CUT_HIGH))   # (one span for all: each its own parted them from 2.6 s)
         loc = CAM[0] + Vector((4.0, 3.0, 1.5)) * u
         aim = CAM[1] + Vector((6.0, 0.0, 2.5)) * smooth((t - IGNITE) / 2.0)
         lens = CAM[2] - (6 * smooth((t - BREAK) / 1.0) if variant == "failure" else 0)
