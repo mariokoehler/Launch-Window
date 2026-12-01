@@ -201,7 +201,8 @@ def main(which):
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene
     sc.render.fps = FPS
-    n = int(round((DURATION[which][variant] if which in DURATION else rs.D(clip)[variant]) * FPS))
+    timing = os.environ.get("LW_CLIP_AS") or clip          # (an uncrewed copy's own sidecars: eor's approach has no crewed clip)
+    n = int(round((DURATION[which][variant] if which in DURATION else rs.D(timing)[variant]) * FPS))
     sc.frame_start, sc.frame_end = 0, n
     if which == "tli" and TOP == "gemini-transtage":
         lgs.ALONE["craft"] = TOP
