@@ -14,6 +14,7 @@ photographs for the look). Shapes plausible, not a real site.
 `height(x, y)` is the surface's height there (for setting things down on it).
 """
 import math
+import os
 import random
 
 import bmesh
@@ -229,10 +230,20 @@ def rock_material(name="lunar-rock"):
     return m
 
 
-def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground", relief=0.002, stones=True, largest=4000.0):
+def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground", relief=0.002, stones=True, largest=4000.0,
+          site=None):
     """`relief`: the rolling ground's height, as a share of the radius (a landing site wants it low); `stones`: rocks() round
     the centre (where a camera comes down to the surface); `largest`: the biggest craters' size (a mare landing site wants
-    them small: Apollo's sites were chosen flat)."""
+    them small: Apollo's sites were chosen flat). `site`: a landing site's key (lunar_scan.SITES): BlenderKit's terrain there
+    instead of this mesh (2026-12-01: its craters cut away under the landers' pads), unless LW_NO_MOON_SCAN."""
+    if site and not os.environ.get("LW_NO_MOON_SCAN"):
+        import lunar_scan
+        obj = lunar_scan.build(col, site, name)
+        _STATE.clear()
+        _STATE.update(scan=True)
+        if stones:
+            rocks(col, rock_material(), seed)
+        return obj
     rings = int(math.ceil(math.log(radius / inner) / math.log(1 + 2 * math.pi / segments))) + 1   # square cells
     x, y, rs = _grid(radius, rings, segments, inner)
     craters = _craters(radius, seed, smallest=1.0, largest=largest)
@@ -249,6 +260,7 @@ def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground"
             j1 = (j + 1) % segments
             bm.faces.new((verts[base0 + j], verts[base1 + j], verts[base1 + j1], verts[base0 + j1]))
     obj = common.mesh_object(name, bm, col, material(), smooth_angle=80)
+    _STATE.clear()
     _STATE.update(craters=craters, radius=radius, seed=seed, amp=relief)
     if stones:
         rocks(col, rock_material(), seed)
@@ -258,6 +270,9 @@ def build(col, radius=60e3, seed=1, segments=480, inner=0.6, name="lunar-ground"
 def height(px, py):
     """The ground's height at (px, py) (the last `build`'s)."""
     st = _STATE
+    if st.get("scan"):                                  # (a landing site's: lunar_scan.py)
+        import lunar_scan
+        return lunar_scan.height(px, py)
     h = float(_relief(np.array([px], float), np.array([py], float), st["radius"], st["seed"], st["amp"])[0])
     for cx, cy, size, depth, rim in st["craters"]:
         if abs(px - cx) < size * 1.25 and abs(py - cy) < size * 1.25:

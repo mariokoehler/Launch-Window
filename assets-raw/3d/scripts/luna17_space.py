@@ -28,6 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import launch_clip  # noqa: E402
 import luna15_space as l15  # noqa: E402
+
+l15.SITE = "lunokhod"
 import lunar_ground  # noqa: E402
 import lunokhod  # noqa: E402
 import puffs  # noqa: E402

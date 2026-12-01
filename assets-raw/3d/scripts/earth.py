@@ -372,7 +372,7 @@ def atmosphere_material(sun_dir, centre, name="earth-atmosphere", shrink=1.0):
 BELOW = {"earth": ((0.42, 0.55, 0.78), 1.0), "moon": ((0.42, 0.41, 0.4), 0.45)}   # what lights a craft from below: colour, strength
 
 
-def sky(stars=0.6, name="lw-space", below="earth"):
+def sky(stars=0.6, name="lw-space", below="earth", fill=None):
     """Black space with faint stars (the sunlit Earth outshines all but a few), as the camera sees it. What the surfaces see
     (their reflections and their soft light) is the world below them too: the lower sky bright with the Earth's blue-white
     (or the Moon's grey: `below`, None for neither), so metal has something to mirror and shadowed sides some light."""
@@ -400,6 +400,7 @@ def sky(stars=0.6, name="lw-space", below="earth"):
         nt.links.new(bg.outputs[0], out.inputs["Surface"])
         return world
     colour, strength = BELOW[below]
+    strength = strength if fill is None else fill          # (`fill`: another strength for the light from below)
     sep = _node(nt, "ShaderNodeSeparateXYZ")               # the direction's height: the lower half the body below, its limb soft
     nt.links.new(coords.outputs["Generated"], sep.inputs[0])
     ramp = _node(nt, "ShaderNodeValToRGB")

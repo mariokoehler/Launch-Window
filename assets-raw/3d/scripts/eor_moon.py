@@ -24,6 +24,8 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import common  # noqa: E402
 import da_moon  # noqa: E402
+
+da_moon.SITE = "eor"
 import eor_space  # noqa: E402
 import launch_clip  # noqa: E402
 import lunar_gemini as lg  # noqa: E402

@@ -58,13 +58,19 @@ def space(altitude, over, clouds=0.7):
     return globe, bpy.data.objects["earth-atmosphere"]
 
 
-def black_space(sun_elev=25, sun_rot=210, below=None):
+def black_space(sun_elev=25, sun_rot=210, below=None, surface=False):
+    """Black space, its stars and the sun. `surface`: on the Moon's ground (the landing sites, 2026-12-01, user): the Apollo
+    photographs' harsh light, the sun 2.6 times as strong, almost no fill from below (0.04 for 0.45), exposure -0.85 (lit
+    sides bright, shaded sides black); LW_NO_MOON_HARSH brings back the plain light. (The look stays AgX's Medium High
+    Contrast: render_settings() sets it again at render time, and the user chose from stills rendered so.)"""
     sc = bpy.context.scene
     style_tests.render_settings(samples=24)
     style_tests.clear_lights()
-    earth.sky(below=below)                                 # ("moon": the Moon below lights a craft with its grey)
-    style_tests.sun(elevation=sun_elev, rotation=sun_rot, strength=4.0)
-    sc.view_settings.exposure = -0.3
+    import os
+    harsh = surface and not os.environ.get("LW_NO_MOON_HARSH")
+    earth.sky(below=below, fill=0.04 if harsh else None)   # ("moon": the Moon below lights a craft with its grey)
+    style_tests.sun(elevation=sun_elev, rotation=sun_rot, strength=4.0 * (2.6 if harsh else 1.0))
+    sc.view_settings.exposure = -0.85 if harsh else -0.3
 
 
 def key_flame(e, f, k, width=1.0):

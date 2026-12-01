@@ -76,6 +76,7 @@ da_moon.legged = lm_named
 da_moon.FOOT = PAD_BOTTOM
 CREW_SUIT = os.environ.get("LW_APOLLO_SUIT") or None        # (the crews' suit, astronaut.py's: the user's choice, pending; the
 da_moon.CREW_SUIT = CREW_SUIT                               # Gemini suit to preview with LW_APOLLO_SUIT=gemini)
+da_moon.SITE = "apollo"
 lg.LAND_H = ASC_AT
 lg.ENGINES["csm-lm"] = ["sat5-sps"]
 lg.LENGTH["csm-lm"] = saturn5.CM[1] - saturn5.SM[0] + TUNNEL_TOP + 1.5
