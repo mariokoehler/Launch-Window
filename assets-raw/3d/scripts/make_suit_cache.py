@@ -3,7 +3,11 @@ rigged, animated Gemini suit (models/gemini-suit/ on the NAS, see the 3D README)
 its playing action and NLA tracks cleared to the rest pose (the 18 actions kept, with fake users, for later), the mesh decimated
 under its armature (weights kept, checked), the textures packed; saved beside the GLB.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_suit_cache.py [-- <ratio>]
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_suit_cache.py [-- [gemini|a7l] [<ratio>]]
+
+`a7l`: the user's rigged Apollo A7L (2026-12-01; models/apollo-suit/): the same 71-bone skeleton (rigged "mitten + thumb",
+the fingers moving together) and mostly the same animations. The one its file lacks that the clips play (`interact_fit`,
+the flag's push) comes from the Gemini suit's file.
 """
 import sys
 from pathlib import Path
@@ -11,15 +15,37 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models\gemini-suit")
-SRC = MODELS / "Gemini_Space_Suit_Rigged_18_Animations.glb"
-OUT = MODELS / "gemini_suit_cache.blend"
+MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models")
+GEMINI = MODELS / "gemini-suit" / "Gemini_Space_Suit_Rigged_18_Animations.glb"
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-RATIO = float(argv[0]) if argv else 0.2
+SUIT = argv.pop(0) if argv and not argv[0][0].isdigit() else "gemini"
+SRC, OUT, RATIO = {
+    "gemini": (GEMINI, MODELS / "gemini-suit" / "gemini_suit_cache.blend", 0.2),
+    "a7l": (MODELS / "apollo-suit" / "Apollo_A7L_space_suit_rigged_w_animations.glb",
+            MODELS / "apollo-suit" / "a7l_suit_cache.blend", 0.5),     # (286,000 faces: about the Gemini cache's 140,000)
+}[SUIT]
+RATIO = float(argv[0]) if argv else RATIO
+BORROW = ["interact_fit"] if SUIT == "a7l" else []      # (animations the clips play that this suit's file lacks)
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.import_scene.gltf(filepath=str(SRC))
+if BORROW:                                              # (the same bone names, so the Gemini suit's actions drive it)
+    keep, have = set(bpy.data.objects), {a.name for a in bpy.data.actions}
+    before = set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=str(GEMINI))
+    for a in set(bpy.data.actions) - before:
+        base = a.name.rsplit(".", 1)[0] if a.name[-4:-3] == "." else a.name
+        if base in BORROW and base not in have:
+            a.name = base
+            have.add(base)
+        else:
+            bpy.data.actions.remove(a)
+    for o in set(bpy.data.objects) - keep:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images):   # (its body, textures: not packed)
+        for d in [d for d in coll if d.users == 0]:
+            coll.remove(d)
 ico = bpy.data.objects.get("Icosphere")
 if ico is not None:
     bpy.data.objects.remove(ico, do_unlink=True)
