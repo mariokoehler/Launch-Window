@@ -446,6 +446,32 @@ def turn(over):
     return Matrix.Rotation(-(math.pi / 2 - lat), 3, "Y") @ Matrix.Rotation(-lon, 3, "Z")
 
 
+def _uvsphere(name, u, v, radius):
+    """A UV sphere laid out as bmesh.ops.create_uvsphere lays it (the poles at +-Z, `u` meridians from +Y clockwise, `v`
+    bands, no UVs), built from arrays: the operator took 8 s for the globe's 384 x 192 in every render process
+    (2026-12-01). The shaders read Object coordinates, so only the vertices' places matter."""
+    import numpy as np
+    th = math.pi / 2 - np.arange(u) * (2 * math.pi / u)
+    ph = np.arange(1, v) * (math.pi / v)
+    ring = np.stack([np.outer(np.cos(th), np.sin(ph)), np.outer(np.sin(th), np.sin(ph)),
+                     np.broadcast_to(np.cos(ph), (u, v - 1))], axis=-1).reshape(-1, 3)
+    verts = np.concatenate([[[0.0, 0.0, 1.0]], ring, [[0.0, 0.0, -1.0]]]) * radius
+    south = 1 + u * (v - 1)
+
+    def at(i, j):                                          # meridian i, ring j (1 .. v-1)
+        return 1 + (i % u) * (v - 1) + (j - 1)
+    faces = []
+    for i in range(u):
+        faces.append((at(i, 1), 0, at(i + 1, 1)))
+        for j in range(1, v - 1):
+            faces.append((at(i, j + 1), at(i, j), at(i + 1, j), at(i + 1, j + 1)))
+        faces.append((south, at(i, v - 1), at(i + 1, v - 1)))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts.tolist(), [], faces)
+    me.update()
+    return me
+
+
 def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.5, -80.6)):
     """The Earth below, the atmosphere, space, the sun and earthshine. `over`: the place (latitude,
     longitude) straight below the origin (Cape Canaveral by default). Returns the Earth."""
@@ -457,12 +483,7 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     rot = turn(over)
     local_sun = rot.transposed() @ sun_dir          # the shaders work in the globe's own space
     surf = (proc_material(local_sun) if PROC else None) or surface_material(local_sun, clouds, far=altitude > FAR)
-    globe = bpy.data.meshes.new("earth")
-    import bmesh
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=384, v_segments=192, radius=R)
-    bm.to_mesh(globe)
-    bm.free()
+    globe = _uvsphere("earth", 384, 192, R)
     for p in globe.polygons:
         p.use_smooth = True
     globe.materials.append(surf)
@@ -475,11 +496,7 @@ def build(col, sun_dir, altitude=4.0e5, clouds=0.65, sun_strength=5.0, over=(28.
     # draws tiles of shade across the ground), and nothing in orbit is in it except at night,
     # which the sun's direction already handles
     earth.visible_shadow = False
-    shell = bpy.data.meshes.new("earth-atmosphere")
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=256, v_segments=128, radius=R + ATMOSPHERE)
-    bm.to_mesh(shell)
-    bm.free()
+    shell = _uvsphere("earth-atmosphere", 256, 128, R + ATMOSPHERE)
     for p in shell.polygons:
         p.use_smooth = True
     shell.materials.append(atmosphere_material(sun_dir, centre, shrink=shrink))

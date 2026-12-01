@@ -126,7 +126,10 @@ A clip: `python assets-raw/3d/scripts/render_parallel.py explorer-1-launch succe
 `python assets-raw/3d/scripts/publish_clip.py explorer-1-launch-success`: about 2 minutes. Several:
 `python assets-raw/3d/scripts/batch.py <clip>:<script> ... [--variants glitch,failure]` (every
 variant, published, the cue check first, the index refreshed after). `check_cues.py` checks the own
-sidecars' sounds and times against the game's sound list.
+sidecars' sounds and times against the game's sound list. Two files beside the renders steer a running batch: `PAUSE` holds
+it before its next clip, and `DRAFT` (user, 2026-12-01: the first full pass is for motion and framing) renders at the
+published 960 x 540 with 12 samples instead of 1920 x 1080 with 24, each draft clip listed in `draft-clips.txt` (taken
+off when it's rendered in full again).
 
 **A program's own clip where the game shares another's** (Pegasus's pad clips, which the game takes
 from Apollo's): `../clips/rules.json` holds rules in `replay-clips.json`'s form; `publish_clip.py`

@@ -556,11 +556,22 @@ def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     sc.eevee.volumetric_tile_size = "4"
     sc.eevee.volumetric_samples = 128
     sc.render.use_motion_blur = True
+    # Draft (user, 2026-12-01: the first full pass is for motion and framing): while a file DRAFT lies beside the renders,
+    # frames at the published 960 x 540 (no supersampling) and 12 samples; the volumes coarser (their tile stays 4).
+    # The frames' folder gets a DRAFT mark, and publish_clip.py lists the clip in draft-clips.txt for the final pass.
+    draft = (FRAMES.parent / "DRAFT").exists()
+    if draft:
+        sc.render.resolution_percentage = 50
+        sc.eevee.taa_render_samples = 12
     # Speed: the frames are throwaway, so save them barely compressed (PNG compression is CPU time
     # on Blender's one busy thread), and keep the scene's data between frames.
     sc.render.use_persistent_data = True
     out = FRAMES / f"{clip}-{variant}"
     out.mkdir(parents=True, exist_ok=True)
+    if draft:
+        (out / "DRAFT").write_text("rendered in draft mode\n", encoding="utf-8")
+    else:
+        (out / "DRAFT").unlink(missing_ok=True)
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.compression = 0
     sc.render.filepath = str(out) + "\\"

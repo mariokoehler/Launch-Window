@@ -86,6 +86,15 @@ def main():
             if rules.exists():
                 shutil.copyfile(rules, ROOT / look / "rules.json")
             print(f"{look}: {out} ({out.stat().st_size // 1024} KB)")
+    # a draft render (launch_clip.render_frames' DRAFT mark) listed for the final pass; a full one taken off the list
+    drafts = ROOT / "draft-clips.txt"
+    listed = drafts.read_text(encoding="utf-8").split() if drafts.exists() else []
+    if (src / "DRAFT").exists() and args.name not in listed:
+        listed.append(args.name)
+    elif not (src / "DRAFT").exists() and args.name in listed:
+        listed.remove(args.name)
+    if listed or drafts.exists():
+        drafts.write_text("".join(f"{n}\n" for n in listed), encoding="utf-8")
 
 
 if __name__ == "__main__":
