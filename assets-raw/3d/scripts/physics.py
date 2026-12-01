@@ -105,9 +105,11 @@ def _rigid(obj, kind, **props):
     return rb
 
 
-def simulate(pieces, release, last, colliders, fps=30, gravity=True):
+def simulate(pieces, release, last, colliders, fps=30, gravity=True, self_collide=True):
     """`pieces`: (object, mass) already keyed (location and rotation) up to `release`. Runs Bullet
-    from a little before `release` to `last` and bakes the result to keyframes."""
+    from a little before `release` to `last` and bakes the result to keyframes. `self_collide=False`: the pieces pass
+    through each other (each in its own collision collection), meeting only the colliders: for pieces whose convex hulls
+    start inside one another (the Saturn I's interleaved tanks), which Bullet would push apart at hundreds of m/s."""
     sc = bpy.context.scene
     if sc.rigidbody_world is None:
         bpy.ops.rigidbody.world_add()
@@ -122,10 +124,14 @@ def simulate(pieces, release, last, colliders, fps=30, gravity=True):
     # them, there's no gravity, only their motion relative to each other
     w.effector_weights.gravity = 1.0 if gravity else 0.0
     for c in colliders:
-        _rigid(c, "PASSIVE", collision_shape="MESH", friction=0.8, restitution=0.15)
-    for obj, mass in pieces:
+        rb = _rigid(c, "PASSIVE", collision_shape="MESH", friction=0.8, restitution=0.15)
+        if not self_collide:
+            rb.collision_collections = [True] * 20
+    for i, (obj, mass) in enumerate(pieces):
         rb = _rigid(obj, "ACTIVE", collision_shape="CONVEX_HULL", mass=mass, friction=0.7,
                     restitution=0.08, linear_damping=0.04, angular_damping=0.25)     # dead landings: heavy metal, not toys
+        if not self_collide:
+            rb.collision_collections = [k == 1 + i % 19 for k in range(20)]
         for f, kin in ((start, True), (release - 1, True), (release, False)):
             rb.kinematic = kin
             rb.keyframe_insert("kinematic", frame=f)

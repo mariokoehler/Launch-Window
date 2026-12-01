@@ -175,7 +175,8 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=18.0, r
             o.hide_render = hide
             o.keyframe_insert("hide_render", frame=f)
     colliders = [bpy.data.objects[c] for c in lc37.COLLIDERS if bpy.data.objects.get(c)]
-    track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders)
+    track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders, self_collide=False)   # (the lox and fuel
+    # groups' hulls each enclose the other's tanks, and the shards start inside them: colliding, they flew apart at 300 m/s)
     wreck = {}
     for k, (obj, mass, _) in enumerate(pieces):
         path = [(f, track[obj.name][f].translation.copy()) for f in range(fb, n + 1)]
