@@ -74,8 +74,8 @@ lt.craft_root = craft_root
 rs.SHIP = craft_root
 da_moon.legged = lm_named
 da_moon.FOOT = PAD_BOTTOM
-CREW_SUIT = os.environ.get("LW_APOLLO_SUIT") or None        # (the crews' suit, astronaut.py's: the user's choice, pending; the
-da_moon.CREW_SUIT = CREW_SUIT                               # Gemini suit to preview with LW_APOLLO_SUIT=gemini)
+CREW_SUIT = os.environ.get("LW_APOLLO_SUIT", "gemini") or None   # (the crews' suit, astronaut.py's: the Gemini suit until an A7L of
+da_moon.CREW_SUIT = CREW_SUIT                               # our own exists, user 2026-12-01; LW_NO_SUITS for the stick figure)
 da_moon.SITE = "apollo"
 lg.LAND_H = ASC_AT
 lg.ENGINES["csm-lm"] = ["sat5-sps"]
