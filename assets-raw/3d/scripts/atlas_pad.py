@@ -62,6 +62,12 @@ if atlas.KIND == "titan":                       # the Titan IIIE: half again as 
     WIDE = (WIDE[0] * 1.55, WIDE[1] + Vector((0, 0, 9.0)), WIDE[2])
     PREP_PATH = [(p * 1.55, a + Vector((0, 0, 9.0 if i < 2 else 22.0)), lens) for i, (p, a, lens) in enumerate(PREP_PATH)]
     VENT_SHOT = None                            # (set below, after the defaults)
+LC19 = atlas_fx.PAD.__name__ == "lc19"
+if LC19:                                        # LC-19 (2026-12-02): its stand 3.8 m higher than LC-12's; from the front, the
+    WIDE = (Vector((-14.0, -104.0, 5.0)), Vector((0.0, 0.0, 19.0)), 36.0)        # lowered erector to the left (lc19-3)
+    PREP_PATH = [(Vector((-22.0, -118.0, 4.0)), Vector((-4.0, 0.0, 18.0)), 30.0),
+                 (Vector((-12.0, -56.0, 11.0)), Vector((0.0, 0.0, 17.0)), 36.0),
+                 (Vector((-18.0, -62.0, 26.0)), Vector((0.0, 0.0, 26.0)), 38.0)]
 
 
 def build_prep(variant):
@@ -72,7 +78,7 @@ def build_prep(variant):
     sc.frame_start, sc.frame_end = 0, n
     launch_prep_clip.PATH = PREP_PATH
     launch_prep_clip.camera(cam, variant, n)
-    lc12.roll_gantry(0.0, 6.0, n, last=8.0)
+    atlas_fx.PAD.roll_gantry(0.0, 6.0, n, last=8.0)
     fill = launch_prep_clip.fill
     for socket, (bottom, top) in ([] if STORABLE else atlas.lox_levels()):
         for f in range(n + 1):
@@ -147,6 +153,13 @@ if atlas.KIND == "titan":                       # the vent high on the shroud, t
                  (Vector((-11.4, -14.5, 2.6)), Vector((0.4, 0.0, 4.1)), 30.0))
 
 
+if LC19:                                        # the tail above the deck, the upper stack among the arms
+    VENT_SHOT = ((Vector((-10.0, -19.0, 36.0)), Vector((0.5, -0.5, 33.5)), 40.0),
+                 (Vector((-10.4, -19.4, 36.4)), Vector((0.5, -0.5, 33.6)), 42.0))
+    TAIL_SHOT = ((Vector((2.0, -10.5, 8.8)), Vector((0.0, 0.0, 9.8)), 28.0),     # (clear of the small tower on -X)
+                 (Vector((2.1, -10.9, 8.9)), Vector((0.0, 0.0, 9.9)), 30.0))
+
+
 def build_countdown(variant):
     root, lift, cam = atlas_fx.scene(*WIDE)
     sc = bpy.context.scene
@@ -158,7 +171,7 @@ def build_countdown(variant):
                             "failure": [(0.0, VENT_SHOT), (2.6, TAIL_SHOT), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
     countdown_clip.camera_shared(cam, variant, n)
-    lc12.roll_gantry(0.0, 1.0, n, from_pad=False)
+    atlas_fx.PAD.roll_gantry(0.0, 1.0, n, from_pad=False)
     rest = root.matrix_world.copy()
     pcol = common.collection("puffs")
     vapour, jet, smoke, fire = _materials()
@@ -225,7 +238,9 @@ def build_launch(variant):
     launch_clip.ACCEL = 4.5
     across = tuple(cam.matrix_world.to_3x3().col[0])[:2]
     flight = sputnik_launch.Flight(variant, across)
-    lc12.roll_gantry(0.0, 1.0, n, from_pad=False)
+    atlas_fx.PAD.roll_gantry(0.0, 1.0, n, from_pad=False)
+    if atlas_fx.PAD.__name__ == "lc19":                # the swing arms away as it lifts
+        atlas_fx.PAD.release_arms(n, launch_clip.RELEASE)
     col = common.collection("exhaust")
     main, solids = atlas_fx.flames(col)
     if atlas.KIND == "titan":                     # the Titan IIIE's core lights near the solids' burnout: at liftoff only they burn

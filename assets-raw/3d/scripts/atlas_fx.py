@@ -11,12 +11,15 @@ from mathutils import Matrix, Vector
 import atlas
 import common
 import exhaust
+import craft_models
 import lc12
+import lc19
 import puffs
 import style_tests
 import wreck
 
 WIND = Vector((0.8, 0.35, 0.0))
+PAD = lc19 if atlas.KIND == "gemini" and craft_models.LC19_ON else lc12     # (the Gemini-Titans: the user's LC-19, 2026-12-02)
 GROUPS = (("boosters", ("atlas-boosters", "atlas-booster"), 6000),
           ("tail", ("atlas-core-body", "atlas-sustainer", "atlas-vernier", "atlas-core-seam"), 4000),
           ("adapter", ("atlas-adapter",), 300),
@@ -27,7 +30,7 @@ def scene(cam_at, cam_aim, lens, payload=None):
     """`payload(col, parent)`: builds the spacecraft on the Agena's mount (inside the shroud)."""
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
-    lift = lc12.build(common.collection("lc12"))
+    lift = PAD.build(common.collection(PAD.__name__))
     root = atlas.build(common.collection("atlas"))
     root.location.z = lift
     if payload:
@@ -122,7 +125,7 @@ def pad_cloud(col, across):
 
 
 def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=12.0, rise=0.35):
-    return wreck.break_up(root, GROUPS, bpy.data.materials["atlas-steel"], lc12.COLLIDERS, flight_matrix, fb, n, col, pcol, smoke,
+    return wreck.break_up(root, GROUPS, bpy.data.materials["atlas-steel"], PAD.COLLIDERS, flight_matrix, fb, n, col, pcol, smoke,
                           fire, blast_z=blast_z, rise=rise, shard_z=(3.0, 20.0), shard_r=atlas.R, fireball=1.3)
 
 

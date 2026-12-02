@@ -24,6 +24,10 @@ CAP_H = 3.4                  # the re-entry module to the nose's end
 
 def build(col, parent=None, name="gm"):
     import os
+    import craft_models
+    if craft_models.GEMINI_ON:                           # (2026-12-02) the user's own model (craft_models.py)
+        import sys
+        return craft_models.gemini(col, parent, name, sys.modules[__name__])
     if os.environ.get("LW_GEMINI_SIMPLE"):
         white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
         dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45, metallic=0.4)
@@ -161,12 +165,22 @@ def agena_target(col, parent=None, name="tv"):
 
 def set_hatch(k, u, name="gm"):
     """Hatch `k` closed (0) or swung open about its outer edge (1)."""
+    import craft_models
+    mh = craft_models.hatch(k, name)
+    if mh is not None:
+        craft_models.set_hatch(mh, u)
+        return
     h = bpy.data.objects[f"{name}-hatch{k}"]
     side = -1 if k == 0 else 1
     h.rotation_euler = (side * math.radians(100) * u, math.radians(-19), 0)
 
 
 def key_hatch(k, f, u, name="gm"):
+    import craft_models
+    mh = craft_models.hatch(k, name)
+    if mh is not None:
+        craft_models.key_hatch(mh, f, u)
+        return
     set_hatch(k, u, name)
     bpy.data.objects[f"{name}-hatch{k}"].keyframe_insert("rotation_euler", frame=f)
 

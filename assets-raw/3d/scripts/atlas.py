@@ -273,6 +273,9 @@ def _titan2(col, name):
     e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)
     e.location = (0, 0, AGENA[0] - 0.05)
     e.hide_render = True
+    import craft_models
+    if craft_models.GEMINI_ON:                           # (2026-12-02) the user's own model's stages (craft_models.py)
+        craft_models.titan2(name, lambda z: setattr(pay.location, "z", z))
     return root
 
 
