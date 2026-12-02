@@ -724,6 +724,15 @@ The last three added (checked 2026-11-12):
   three mains failed and it came down on two; several command modules floated apex down (Stable 2) until three bags at the
   apex righted them; the Lunar Roving Vehicle about 3.1 m long with wheels about 0.82 m across (its track and wheelbase
   guessed).
+- **How a Scout staged** (the 3D experiment's, checked 2026-12-02, for the Orbiting Frog Otolith's ascent): the second
+  stage lit once the first had burned out and the air was thin enough for the reaction motors to steer; the first two
+  stagings came apart as the upper stage lit, its blast breaking a thin aluminium diaphragm that held the two (fire in
+  the hole); the heat shield, a clamshell, was let go once the second stage had burned out, and the third lit shortly
+  after; after the third burned out the vehicle coasted 200 to 600 seconds, then one command started the spin motors
+  and the fourth stage's 4.5-second delay fuse, and a second later bolts released the clamp, springs pushed the fourth
+  stage off and the third's reaction motors backed it away (early Scouts used a diaphragm there too). Sources: Vought
+  Heritage's Scout history ("Sequencing the Flight Events", "Stage Separation"); the clamshell from a NASA technical
+  report found by search, not opened.
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no

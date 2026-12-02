@@ -115,8 +115,9 @@ The user's Scout B with the OFO (Launch-Window-3d `Scout-B-OFO/`, 4e779ea) wears
   turned a quarter round to part along X, as ours.
 - **The pad:** the countdown's nose shot follows the model's higher heat shield. Its umbilical plug is on its front,
   above "UNITED STATES", 9.6 m up: the umbilical, 12.7 m to it, lay over the boom from our plug shot's camera, so the
-  model's plug shot looks up across it from the east, against the sky. It drops by falling aside to the north about
-  its own line (our Euler drop swung it through the launcher's boom). In the first pass the cable stood at the pad's
+  model's plug shot looks up across it from the east, against the sky. It drops by falling aside to the south-east
+  about its own line, 88 degrees, to lie on the ground (our Euler drop, or falling the other way, swung it through the
+  launcher's boom). In the first pass the cable stood at the pad's
   origin, inside the rocket, and dropped from there: its matrix was read before Blender had worked it out. The
   launcher's rail runs half into the rocket and the fins dip into the turntable while the boom is down, both as with
   ours; the nose just touches the shelter's end wall while it is closed.

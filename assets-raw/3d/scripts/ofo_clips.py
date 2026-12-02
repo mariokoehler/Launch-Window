@@ -188,8 +188,9 @@ if scout.MODEL:     # the model's heat shield is higher: the nose shot follows (
     _tilt = Matrix.Rotation(math.radians(90 - wallops.ELEVATION), 3, "Y")      # is on its front, 9.6 m up: the umbilical
     _nose = _tilt @ Vector((0.0, 0.0, (scout.SHIELD[0] + scout.SHIELD[1] - 18.95 - 23.3) / 2))      # runs to it along our
     NOSE = tuple((a + _nose, b + _nose, lens) for a, b, lens in NOSE)        # line of sight, hidden by the boom: the plug
-    PLUG = ((Vector((9.0, -6.0, 3.5)), Vector((0.54, -1.44, 9.94)), 28.0),   # shot looks up across it from the east, the
-            (Vector((8.7, -5.8, 3.6)), Vector((0.54, -1.44, 10.1)), 30.0))   # boom behind the rocket, the cable on the sky
+    PLUG = ((Vector((10.0, -2.5, 3.0)), Vector((0.54, -1.44, 9.94)), 28.0),  # shot looks up across it from the east, the
+            (Vector((9.7, -2.4, 3.1)), Vector((0.54, -1.44, 10.1)), 30.0))   # boom behind the rocket, the cable on the sky,
+    # the camera 4.7 m clear of the plane the cable falls through
 
 
 def build_countdown(variant, n):
@@ -209,16 +210,17 @@ def build_countdown(variant, n):
     bpy.context.view_layer.update()         # (a new object's matrix_world is identity until then: the model's cable stood
     m0 = u.matrix_world.copy()              # at the pad's origin, inside the rocket, and dropped from there)
     d = plug - wallops.UMBILICAL_FOOT
-    side = Vector((d.x, d.y, 0.0)).normalized()     # the model's: it falls aside, to the north, about its own line (its
-    drop_at = DROP[0] if variant != "glitch" else HOLD_C     # plug is high on the front: our Euler drop swung it into the boom)
+    side = Vector((d.x, d.y, 0.0)).normalized()     # the model's: it falls aside to the south-east, about its own line, to
+    drop_at = DROP[0] if variant != "glitch" else HOLD_C     # the ground (its plug is high on the front: our Euler drop, or
+    fall = math.radians(88 if scout.MODEL else 70)           # falling the other way, swung it through the boom)
     for f in range(n + 1):
         t = f / FPS
         k = smooth((t - drop_at) / DROP[1])
         if scout.MODEL:
-            u.matrix_world = Matrix.Translation(m0.translation) @ Matrix.Rotation(math.radians(70) * k, 4, side) \
+            u.matrix_world = Matrix.Translation(m0.translation) @ Matrix.Rotation(fall * k, 4, side) \
                 @ Matrix.Translation(-m0.translation) @ m0
         else:
-            u.rotation_euler = (base.x - math.radians(70) * k, base.y, base.z)
+            u.rotation_euler = (base.x - fall * k, base.y, base.z)
         u.keyframe_insert("rotation_euler", frame=f)
     if variant == "failure":
         col = common.collection("exhaust")
