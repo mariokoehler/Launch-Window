@@ -218,7 +218,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   stage empties (its interstage carried by the stage above it, so the second and third stages fire from inside their own
   skirts), the heat shield's halves turned a quarter round as the Delta's, the OFO with its four whip antennas on our
   boom pivots (stowed hanging down beside the fourth stage, swung up to 10 degrees below the horizontal); the yo-yo
-  masses stay ours. The ascent got a third shot for the second staging (shots/ofo.md).
+  masses stay ours. The ascent got a third shot for the second staging, where the heat shield goes now, as Scout's did
+  (shots/ofo.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,

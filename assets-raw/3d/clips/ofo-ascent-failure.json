@@ -14,11 +14,15 @@
    "sound": "radio-max-q"
   },
   {
-   "at": 3.25,
+   "at": 3.0,
    "sound": "decoupler"
   },
   {
-   "at": 4.9,
+   "at": 3.4,
+   "sound": "decoupler"
+  },
+  {
+   "at": 5.6,
    "sound": "decoupler"
   },
   {

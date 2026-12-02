@@ -17,10 +17,10 @@ Daylight (the real launch was at 1 a.m.: daytime launches only).
   rail fast, angled out over the sea. Glitch: a chuff (a thrust dip). Failure: the case burns through:
   a side jet, the rocket turning, range safety.
 - ascent, three shots: long lens from the shore, the first stage dropping off, the second lighting;
-  beside it, the second burning out and the third lighting inside its own skirt (fire in the hole: gas
-  bursts out of the joint, the spent stage falls back in the flame); high up, the heat shield's halves
-  off, the fourth stage spun up on its table, let go and lit. Glitch: it lights late, wobbling.
-  Failure: it doesn't light: the last stage coasts on and tumbles.
+  beside it, the second burning out, the heat shield's halves swinging off, and the third lighting
+  inside its own skirt (fire in the hole: gas bursts out of the joint, the spent stage falls back in
+  the flame); high up, the third burning out, the fourth stage spun up on its table, let go and lit.
+  Glitch: it lights late, wobbling. Failure: it doesn't light: the last stage coasts on and tumbles.
 - deployment: the spacecraft pushed off the spent fourth stage, spinning; the yo-yo weights unwind on
   their cables and let go, slowing the spin; the four booms swing out. Glitch: one weight lets go late:
   a wobble, then it settles. Failure: a cable fouls and wraps back round: it tumbles away.
@@ -184,12 +184,12 @@ EARLY_C, BREAK_C = 5.0, 6.3
 PLUG = ((Vector((-7.0, -10.0, 4.0)), Vector((0.0, -1.0, 5.5)), 32.0), (Vector((-7.2, -10.3, 4.1)), Vector((0.0, -1.0, 5.7)), 34.0))
 NOSE = ((Vector((-6.0, -9.0, 22.5)), Vector((3.0, 0.0, 21.0)), 40.0), (Vector((-6.2, -9.3, 22.6)), Vector((3.0, 0.0, 21.2)), 42.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
-if scout.MODEL:     # the model's plug is on its front and higher up, its heat shield higher: the close shots follow (as framed
-    _tilt = Matrix.Rotation(math.radians(90 - wallops.ELEVATION), 3, "Y")      # on ours: its plug at (-0.5, 0, 6.0), its
-    _plug = _tilt @ (Vector(scout.PLUG) - Vector((-0.5, 0.0, 6.0)))           # heat shield 18.95 to 23.3 m)
-    _nose = _tilt @ Vector((0.0, 0.0, (scout.SHIELD[0] + scout.SHIELD[1] - 18.95 - 23.3) / 2))
-    PLUG = tuple((a + _plug, b + _plug, lens) for a, b, lens in PLUG)
-    NOSE = tuple((a + _nose, b + _nose, lens) for a, b, lens in NOSE)
+if scout.MODEL:     # the model's heat shield is higher: the nose shot follows (as framed on ours: 18.95 to 23.3 m). Its plug
+    _tilt = Matrix.Rotation(math.radians(90 - wallops.ELEVATION), 3, "Y")      # is on its front, 9.6 m up: the umbilical
+    _nose = _tilt @ Vector((0.0, 0.0, (scout.SHIELD[0] + scout.SHIELD[1] - 18.95 - 23.3) / 2))      # runs to it along our
+    NOSE = tuple((a + _nose, b + _nose, lens) for a, b, lens in NOSE)        # line of sight, hidden by the boom: the plug
+    PLUG = ((Vector((9.0, -6.0, 3.5)), Vector((0.54, -1.44, 9.94)), 28.0),   # shot looks up across it from the east, the
+            (Vector((8.7, -5.8, 3.6)), Vector((0.54, -1.44, 10.1)), 30.0))   # boom behind the rocket, the cable on the sky
 
 
 def build_countdown(variant, n):
@@ -198,7 +198,7 @@ def build_countdown(variant, n):
                             "glitch": [(0.0, NOSE), (2.4, PLUG), (5.8, WIDE_SHOT)],
                             "failure": [(0.0, NOSE), (2.4, PLUG), (4.6, WIDE_SHOT)]}
     countdown_clip.DURATION = DURATION_C
-    countdown_clip.camera(cam, variant, n)
+    countdown_clip.camera_shared(cam, variant, n)      # (the glitch's plug shot drifted faster: it forked early)
     wallops.roll_shelter(0, 1, n, parked=True)
     wallops.raise_boom(pivot, 0, 0, n)
     bpy.context.scene.frame_set(0)
@@ -206,15 +206,17 @@ def build_countdown(variant, n):
     plug = root.matrix_world @ Vector(scout.PLUG)
     u = wallops.umbilical(common.collection("wallops", clear=False), plug)
     base = u.rotation_euler.copy()
-    m0 = u.matrix_world.copy()
+    bpy.context.view_layer.update()         # (a new object's matrix_world is identity until then: the model's cable stood
+    m0 = u.matrix_world.copy()              # at the pad's origin, inside the rocket, and dropped from there)
     d = plug - wallops.UMBILICAL_FOOT
-    side = Vector((d.x, d.y, 0.0)).normalized()     # the model's: it falls aside, to the south-east, about its own line (its
+    side = Vector((d.x, d.y, 0.0)).normalized()     # the model's: it falls aside, to the north, about its own line (its
     drop_at = DROP[0] if variant != "glitch" else HOLD_C     # plug is high on the front: our Euler drop swung it into the boom)
     for f in range(n + 1):
         t = f / FPS
         k = smooth((t - drop_at) / DROP[1])
         if scout.MODEL:
-            u.matrix_world = Matrix.Translation(m0.translation) @ Matrix.Rotation(math.radians(70) * k, 4, side)                 @ Matrix.Translation(-m0.translation) @ m0
+            u.matrix_world = Matrix.Translation(m0.translation) @ Matrix.Rotation(math.radians(70) * k, 4, side) \
+                @ Matrix.Translation(-m0.translation) @ m0
         else:
             u.rotation_euler = (base.x - math.radians(70) * k, base.y, base.z)
         u.keyframe_insert("rotation_euler", frame=f)
@@ -378,8 +380,11 @@ def build_launch(variant, n):
 A_DURATION = {"success": 8.8, "glitch": 9.0, "failure": 9.0}
 A_REVEAL = {"success": 7.0, "glitch": 6.8, "failure": 6.6}
 CUT_M = 2.4                # ground -> beside it at the second staging
-M_BURNOUT, M_FIRE, M_SEP = 2.95, 3.25, 3.35    # the Castor burns out; the Antares lights in its skirt; the Castor lets go
-A_CUT, A_SHIELD, A_SPIN, A_SEP, A_LIGHT, A_LATE = 4.4, 4.9, 5.2, 5.6, 6.1, 0.6   # A_LIGHT: the variants part
+# the Castor burns out; the heat shield goes; the Antares lights in its skirt; the Castor lets go (Scout's order, Vought's
+# history: the shield went after the second stage burned out, the third lit shortly after, and the blast of its lighting
+# broke the diaphragm holding the two together)
+M_BURNOUT, M_SHIELD, M_FIRE, M_SEP = 2.95, 3.0, 3.4, 3.5
+A_CUT, A_BURN3, A_SPIN, A_SEP, A_LIGHT, A_LATE = 4.4, 4.9, 5.2, 5.6, 6.1, 0.6   # A_LIGHT: the variants part
 A_ELEV = math.radians(15)
 A_AXIS = Vector((math.cos(A_ELEV), 0.0, math.sin(A_ELEV)))
 M_ELEV = math.radians(32)  # (a minute and a half up: between the ground shot's climb and the high shot's)
@@ -445,7 +450,10 @@ def build_ascent(variant, n, shot):
     root.matrix_world = rest
     bpy.context.view_layer.update()
     s3, s4 = scout.stage(3), scout.stage(4)
-    halves = [bpy.data.objects["scout-shield-a"], bpy.data.objects["scout-shield-b"]]
+    for h in ("scout-shield-a", "scout-shield-b"):           # the heat shield went at the second staging
+        h = bpy.data.objects[h]
+        for o in [*h.children_recursive, h]:
+            bpy.data.objects.remove(o, do_unlink=True)
     payload = ofo.build(common.collection("ofo"))[0]
     payload.parent = bpy.data.objects["scout-payload"]
     n3 = bpy.data.objects["scout-stage3-chamber"]
@@ -459,7 +467,7 @@ def build_ascent(variant, n, shot):
     spin = 0.0
     for f in range(n + 1):
         t = f / FPS
-        key_flame(e3, f, 1.0 if t < A_SHIELD - 0.2 else max(0.0, (A_SHIELD - t) / 0.2), width=W_ANTARES)
+        key_flame(e3, f, 1.0 if t < A_BURN3 - 0.2 else max(0.0, (A_BURN3 - t) / 0.2), width=W_ANTARES)
         on4 = variant != "failure" and t >= lit
         key_flame(e4, f, min(1.0, (t - lit) / 0.15) if on4 else 0.0, width=2.0)
         spin += 2 * math.pi * 2.5 * smooth((t - A_SPIN) / 0.5) / FPS
@@ -481,23 +489,6 @@ def build_ascent(variant, n, shot):
             @ Matrix.Rotation(spin, 4, "Z")
         s4.keyframe_insert("location", frame=f)
         s4.keyframe_insert("rotation_quaternion", frame=f)
-    sc.frame_set(0)         # (not view_layer.update(): that left the stages at the last frame keyed, the halves 90 m on)
-    for k, h in enumerate(halves):
-        h0 = h.matrix_world.copy()                         # free of the fourth stage (it spins and goes)
-        h.parent = None
-        h.matrix_world = h0
-        h.rotation_mode = "QUATERNION"
-        sgn = 1 if k == 0 else -1
-        side = rest.to_3x3() @ Vector((sgn, 0, 0))
-        pivot_at = rest @ Vector((sgn * scout.SHIELD_HINGE_R, 0, scout.SHIELD[0]))     # (the model's: at its base edge)
-        for f in range(n + 1):
-            u = max(0.0, f / FPS - A_SHIELD)
-            turn = Matrix.Translation(pivot_at) @ Matrix.Rotation(math.radians(70) * u * (1 if k == 0 else -1),
-                                                                     4, rest.to_3x3() @ Vector((0, 1, 0))) @ Matrix.Translation(-pivot_at)
-            h.matrix_world = Matrix.Translation(side * 1.6 * u - A_AXIS * 0.6 * u) @ turn @ h0
-            h.keyframe_insert("location", frame=f)
-            h.keyframe_insert("rotation_quaternion", frame=f)
-    space_fx.gas(pcol, "shield", rest @ Vector((0, 0, scout.SHIELD[0] + 0.5)), int(round(A_SHIELD * FPS)), n, count=8, reach=1.2, size=0.3)
     for f in range(n + 1):
         t = f / FPS
         sc.frame_set(f)
@@ -515,10 +506,34 @@ def build_ascent(variant, n, shot):
 W_ANTARES = 1.3 if scout.MODEL else 2.0     # (the model's Antares fires from inside its 0.78 m skirt)
 
 
+def shield_off(rest, axis, at, n, pcol):
+    """The heat shield's halves swing off about their base edges (the model's; ours about the middle) and drift clear,
+    free of the stack, from `at` s; `rest` is the stack's frame, `axis` its direction of flight."""
+    sc = bpy.context.scene
+    sc.frame_set(0)         # (not view_layer.update(): that left the stages at the last frame keyed, the halves 90 m on)
+    for k, h in enumerate([bpy.data.objects["scout-shield-a"], bpy.data.objects["scout-shield-b"]]):
+        h0 = h.matrix_world.copy()
+        h.parent = None
+        h.matrix_world = h0
+        h.rotation_mode = "QUATERNION"
+        sgn = 1 if k == 0 else -1
+        side = rest.to_3x3() @ Vector((sgn, 0, 0))
+        pivot_at = rest @ Vector((sgn * scout.SHIELD_HINGE_R, 0, scout.SHIELD[0]))
+        for f in range(n + 1):
+            u = max(0.0, f / FPS - at)
+            turn = Matrix.Translation(pivot_at) @ Matrix.Rotation(math.radians(70) * u * sgn, 4,
+                                                                 rest.to_3x3() @ Vector((0, 1, 0))) @ Matrix.Translation(-pivot_at)
+            h.matrix_world = Matrix.Translation(side * 1.6 * u - axis * 0.6 * u) @ turn @ h0
+            h.keyframe_insert("location", frame=f)
+            h.keyframe_insert("rotation_quaternion", frame=f)
+    space_fx.gas(pcol, "shield", rest @ Vector((0, 0, scout.SHIELD[0] + 0.5)), int(round(at * FPS)), n, count=8, reach=1.2, size=0.3)
+
+
 def build_staging(root, n):
     """Beside the Scout at its second staging, in a frame that moves with it (the same in every variant): the Castor's
-    flame dies; the Antares lights inside its own skirt (fire in the hole): gas bursts out of the joint, the spent Castor
-    lets go and falls back, its top washed by the Antares's flame, which reaches to it."""
+    flame dies; the heat shield's halves swing off; the Antares lights inside its own skirt (fire in the hole): gas
+    bursts out of the joint, the spent Castor lets go and falls back, its top washed by the Antares's flame, which
+    reaches to it."""
     launch_clip.VOLUME_RANGE = (0.5, 200.0)
     sc = bpy.context.scene
     earth.build(common.collection("orbit"), SUN, altitude=4.5e4, clouds=0.75, over=(37.5, -73.5))
@@ -563,6 +578,7 @@ def build_staging(root, n):
         at = rest @ Vector((0.45 * math.cos(b), 0.45 * math.sin(b), scout.S3[0] - 0.02))
         space_fx.gas(pcol, f"hole{j}", at, int(round(M_FIRE * FPS)), n, count=4, reach=1.0, size=0.28, opacity=0.4, seed=41 + j,
                      along=rest.to_3x3() @ Vector((math.cos(b), math.sin(b), 0.0)))
+    shield_off(rest, M_AXIS, M_SHIELD, n, pcol)
     cam = style_tests.camera(location=tuple(M_CAM[0]), target=tuple(M_CAM[1]), lens=M_CAM[2])
     cam.data.clip_end = 2.0e7
     for f in range(n + 1):
@@ -581,8 +597,8 @@ def build_staging(root, n):
 
 def ascent_sidecar(variant):
     lit = A_LIGHT + (A_LATE if variant == "glitch" else 0.0)
-    cues = [dict(at=0.0, sound="rocket-roar", loop=True, until=A_SHIELD, fade=0.3), dict(at=0.3, sound="radio-max-q"),
-            dict(at=M_FIRE, sound="decoupler"), dict(at=A_SHIELD, sound="decoupler")]
+    cues = [dict(at=0.0, sound="rocket-roar", loop=True, until=A_BURN3, fade=0.3), dict(at=0.3, sound="radio-max-q"),
+            dict(at=M_SHIELD, sound="decoupler"), dict(at=M_FIRE, sound="decoupler"), dict(at=A_SEP, sound="decoupler")]
     if variant != "failure":
         cues.append(dict(at=lit, sound="rocket-roar", loop=True, until=A_DURATION[variant], fade=0.6))
     cues.append(dict(at=A_REVEAL[variant] + 0.05, sound={"success": "radio-staging", "glitch": "radio-second-stage-late",
