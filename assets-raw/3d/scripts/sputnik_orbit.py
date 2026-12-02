@@ -109,7 +109,8 @@ def build_orbit(variant, n):
             o.keyframe_insert("rotation_euler", frame=f)
     turn(sat, n)
     if low:
-        hinges = [bpy.data.objects[f"r7-sputnik-whip{k}"] for k in range(4)]
+        hinges = [bpy.data.objects.get(f"r7-sputnik-model-antenna{k}") or bpy.data.objects[f"r7-sputnik-whip{k}"]
+                  for k in range(4)]                # (the model's antennas burn off, not our hidden whips)
         earth_orbit_clip.heating(sat, hinges, n)
         for o in bpy.data.objects:
             if o.name.startswith("plasma-light"):

@@ -50,6 +50,12 @@ PATH = [
     (Vector((-27.0, -42.0, 7.0)), Vector((1.0, -1.0, 11.5)), 36.0),
     (Vector((-14.0, -25.0, 13.0)), Vector((0.0, -1.2, 13.0)), 38.0),
 ]
+if r7_fx.site1.MODEL:          # the Baikonur model's flood towers (x -20, y +-32) stood in that path: round their right
+    PATH = [
+        (Vector((-34.0, -92.0, 2.5)), Vector((3.0, -2.0, 11.0)), 30.0),
+        (Vector((-12.0, -46.0, 7.0)), Vector((1.0, -1.0, 11.5)), 36.0),
+        (Vector((-7.0, -27.0, 13.0)), Vector((0.0, -1.2, 13.0)), 38.0),
+    ]
 
 
 def camera(cam, variant, n):

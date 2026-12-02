@@ -68,16 +68,22 @@ def joined(name, parts, space, col):
         v.co -= mid
     bm.faces.ensure_lookup_table()
     for part, rel, a, b in chunks:
-        src = part.data.materials[0] if part.data.materials else None
-        if src is None:
+        slots = list(part.data.materials)
+        first = next((m for m in slots if m), None)
+        if first is None:
             continue
-        # the part's own object coordinates are (piece coords + mid - its origin in `space`)
-        mat = _coords_offset(src, mid - rel.translation, f"{src.name}@{name}")
-        if mat not in materials:
-            materials.append(mat)
-        idx = materials.index(mat)
+        mapped = {}                                     # each face keeps its own slot's material (the models have many)
         for i in range(a, b):
-            bm.faces[i].material_index = idx
+            f = bm.faces[i]
+            j = f.material_index if f.material_index < len(slots) else 0
+            if j not in mapped:
+                src = slots[j] or first
+                # the part's own object coordinates are (piece coords + mid - its origin in `space`)
+                mat = _coords_offset(src, mid - rel.translation, f"{src.name}@{name}")
+                if mat not in materials:
+                    materials.append(mat)
+                mapped[j] = materials.index(mat)
+            f.material_index = mapped[j]
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()

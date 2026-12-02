@@ -13,6 +13,11 @@ photographs)*.
 (the first stage with its engines and fins), `s4-stage` (the S-IV with its six RL10s), `s1-iu`
 (instrument unit), `s1-adapter` (the adapter, Pegasus folded inside it), `s1-csm` (the boilerplate),
 `s1-les` (the escape tower).
+
+With `craft_models.SATURN_ON` (`LW_SATURN_MODEL`, default on) the parts are the user's Saturn IB model's
+(craft_models.saturn): every kind flies an S-IB and an S-IVB with its one J-2 (Pegasus too: the model is the Saturn IB,
+about 11 m taller than SA-8 to 10 were), Pegasus's boilerplate is the model's Apollo (its SLA, service module, command
+module and escape tower), Apollo 5's the SLA under our nose cone; the stations below follow the model.
 """
 import math
 import os
@@ -21,6 +26,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 S1_TOP = 24.5          # the S-I's top (its interstage's top)
@@ -48,6 +54,30 @@ if KIND in ("1b-tug", "1b-lm"):
     S4_R = 3.3
 if KIND == "1b-lm":                       # Apollo 5's: the adapter with the LM inside (unseen), a nose cone in the CSM's place
     ADAPTER = (43.2, 54.4)                # (the adapter 8.5 m, 6.6 to 3.9 m across; the cone about 2.7 m *(a guess)*)
+HAS_LES = KIND == "1"
+CHAMBER_R = 0.5                           # an H-1's exit
+MODEL = craft_models.SATURN_ON
+MODEL_FROST = []                          # (the model's frost sockets and bands, set by `build`)
+LM_CONE = None
+if MODEL:                                 # the model's stations (craft_models.SAT_*)
+    J2 = True
+    S1_TOP = craft_models.SAT_S4_Z
+    TANKS = craft_models.SAT_TANKS
+    S4 = (craft_models.SAT_S4_Z, craft_models.SAT_IU[0])
+    IU = craft_models.SAT_IU
+    S4_R = 3.3
+    CHAMBER_R = craft_models.SAT_H1_R
+    CG = 19.0
+    if KIND == "1":
+        ADAPTER = craft_models.SAT_SLA
+        SM = (craft_models.SAT_SM_Z, craft_models.SAT_CM_Z)
+        CM = (craft_models.SAT_CM_Z, craft_models.SAT_CM_TOP)
+        LES = (craft_models.SAT_CM_TOP, craft_models.SAT_LES_TOP)
+    else:
+        top = craft_models.SAT_SLA[1]
+        ADAPTER = (IU[1], IU[1] + 3.4) if KIND == "1b-tug" else (IU[1], top + 2.7)
+        SM = CM = LES = (ADAPTER[1], ADAPTER[1])
+        LM_CONE = [(0.0, top), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
 
 
 def _materials():
@@ -71,6 +101,13 @@ def _tank(r, z0, z1):
 
 
 def build(col, name="sat1"):
+    global MODEL_FROST
+    root = _build(col, name)
+    MODEL_FROST = craft_models.saturn(name, KIND, LM_CONE) if MODEL else []
+    return root
+
+
+def _build(col, name):
     m = _materials()
     root = common.empty(name, col)
     stage1 = common.empty(f"{name}-s1-stage", col, root)
@@ -140,7 +177,7 @@ def build(col, name="sat1"):
         csm = common.empty(f"{name}-csm", col, stage4)
         common.empty(f"{name}-les", col, csm)
         return root
-    if J2:                                                         # the tug's docking ring under the nose cone, and no Apollo
+    if KIND == "1b-tug":                                           # the tug's docking ring under the nose cone, and no Apollo
         common.mesh_object(f"{name}-tug-ring", common.lathe([(0.0, IU[1]), (1.0, IU[1]), (1.0, IU[1] + 0.6), (0.7, IU[1] + 0.6),
                                                              (0.0, IU[1] + 0.3)], 48), col, m["metal"], stage4, smooth_angle=30)
         csm = common.empty(f"{name}-csm", col, stage4)
@@ -174,7 +211,7 @@ def lox_levels():
     out = []
     for name, band in (("sat1-lox", TANKS), ("sat1-lox-band", TANKS), ("sat1-s4", (S4[0] + 1.5, S4[1] - 1.0))):
         out.append((bpy.data.materials[name].node_tree.nodes["frost_level"].outputs[0], band))
-    return out
+    return out + list(MODEL_FROST)
 
 
 def first_stage_exits(name="sat1"):

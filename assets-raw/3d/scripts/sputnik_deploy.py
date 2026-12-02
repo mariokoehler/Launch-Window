@@ -12,6 +12,10 @@ The radio's first beep is the call-out.
   where it is (the collision first built had the sphere pass through the core; user, 2026-11-29:
   "sometimes failures are just anti-climactic").
 In a frame that falls with the core: no gravity, the Earth turning slowly beneath.
+
+With the user's R-7 model (r7.MODEL) the antennas stow down in a well in the core's top, so they may swing out only once
+the sphere is 2.2 m clear of it (craft_models.R7_CLEAR): the push is faster (success 1.0 m/s, the glitch's 0.65) and
+the antennas swing once it is clear; in the failure the sphere never leaves, so they stay stowed.
 """
 import json
 import math
@@ -25,6 +29,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import craft_models  # noqa: E402
 import deployment_clip  # noqa: E402
 import earth  # noqa: E402
 import launch_clip  # noqa: E402
@@ -49,6 +54,23 @@ ALTITUDE = 2.3e5
 SUN = Vector((0.35, -0.5, 0.8))
 ORBIT_RATE = math.radians(0.068)
 FOLDED, SWEPT = math.radians(-12), math.radians(-35)
+SPEED = {"success": 0.55, "glitch": 0.18, "failure": 0.0}     # the sphere's push, m/s
+DRIFT = {"success": 0.18, "glitch": 0.06, "failure": 0.0}     # the core's drift back, m/s
+LATE = LATE_WHIP - WHIPS[0]
+if r7.MODEL:
+    SPEED = {"success": 1.0, "glitch": 0.65, "failure": 0.0}
+    DRIFT = {"success": 0.18, "glitch": 0.1, "failure": 0.0}
+    LATE = 0.6
+
+
+def whips_at(variant):
+    """When the antennas start to swing: at once (ours), or once the sphere is clear of the core's well (the model's)."""
+    if not r7.MODEL:
+        return WHIPS[0]
+    rel = SPEED[variant] + DRIFT[variant]
+    return PUSH + (craft_models.R7_CLEAR + 0.1) / rel if rel > 0 else None
+
+
 launch_clip.VOLUME_RANGE = (0.5, 150.0)
 
 
@@ -57,13 +79,15 @@ def smooth(x):
 
 
 def halves(fairing, col):
-    """The fairing in two along its axis (each its own object, its origin at its base's centre)."""
+    """The fairing in two along its axis, split across the core's X (each its own object, its origin at its base's
+    centre)."""
     out = []
     for side in (1, -1):
         bm = bmesh.new()
         bm.from_mesh(fairing.data)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0),
+        normal = fairing.matrix_basis.to_3x3().inverted() @ Vector((side, 0, 0))      # (the model's fairing may be turned)
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=normal,
                                clear_inner=True, clear_outer=False)
         me = bpy.data.meshes.new(f"fairing-half{side}")
         bm.to_mesh(me)
@@ -130,7 +154,7 @@ def build(variant):
     rnd = random.Random(6)
     core = bpy.data.objects["r7-core"]
     sat = bpy.data.objects["r7-sputnik"]
-    fairing = bpy.data.objects["r7-fairing"]
+    fairing = bpy.data.objects.get("r7-fairing-model") or bpy.data.objects["r7-fairing"]
     sat_rest = sat.matrix_world.copy()
     bpy.context.view_layer.update()
     a_half, b_half = halves(fairing, excol)
@@ -141,7 +165,7 @@ def build(variant):
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - PUSH)
-        back = -0.18 * u if variant != "glitch" else -0.06 * u
+        back = -DRIFT[variant] * u
         rot = Quaternion(Vector((0, 0.4, 1)).normalized(), math.radians(2.0) * max(0.0, t - PUSH)).to_matrix().to_4x4()
         if variant == "failure":                   # still joined: the two move as one
             back, rot = 0.0, Matrix()
@@ -178,7 +202,8 @@ def build(variant):
     # the sphere: pushed ahead, spinning gently; its antennas swing back into their sweep
     sat.rotation_mode = "QUATERNION"
     whips = [bpy.data.objects[f"r7-sputnik-whip{k}"] for k in range(4)]
-    speed = {"success": 0.55, "glitch": 0.18, "failure": 0.0}[variant]
+    speed = SPEED[variant]
+    swing = whips_at(variant)
     fh = int(round(HIT * FPS))
     tumble = Vector((0.3, 1.0, 0.4)).normalized()
     for f in range(n + 1):
@@ -190,9 +215,9 @@ def build(variant):
         sat.keyframe_insert("location", frame=f)
         sat.keyframe_insert("rotation_quaternion", frame=f)
         for k, w in enumerate(whips):
-            start = WHIPS[0]
+            start = swing if swing is not None else DURATION[variant] + 9.0     # (never: still in the well)
             if variant == "glitch" and k == 1:
-                start = LATE_WHIP
+                start += LATE
             v = (t - start) / (WHIPS[1] - WHIPS[0])
             out = smooth(v)
             ring = 0.08 * math.sin(max(0.0, v - 0.7) * 14.0) * math.exp(-max(0.0, v - 0.7) * 3.0) if v > 0.7 else 0.0

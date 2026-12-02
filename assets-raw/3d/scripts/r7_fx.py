@@ -41,14 +41,15 @@ def vent_points(rest):
     """The oxygen vents (world points and outward directions): each strap-on's, near its nose on
     its outer side, and the core's, under its upper ring."""
     pts = []
+    vr, vz = r7.STRAP_VENT
     for k in range(4):
-        a = k * math.pi / 2
+        a = k * math.pi / 2 + r7.PACKET_YAW
         out = Vector((math.cos(a), math.sin(a), 0.0))
-        at = rest @ Vector((1.95 * math.cos(a), 1.95 * math.sin(a), 15.0))
+        at = rest @ Vector((vr * math.cos(a), vr * math.sin(a), vz))
         pts.append((at, (rest.to_3x3() @ out).normalized()))
-    for a in (math.radians(45), math.radians(225)):
+    for a in (math.radians(45) + r7.PACKET_YAW, math.radians(225) + r7.PACKET_YAW):
         out = Vector((math.cos(a), math.sin(a), 0.0))
-        at = rest @ Vector((1.5 * math.cos(a), 1.5 * math.sin(a), 24.6))
+        at = rest @ Vector((r7.CORE_VENT_R * math.cos(a), r7.CORE_VENT_R * math.sin(a), 24.6))
         pts.append((at, (rest.to_3x3() @ out).normalized()))
     return pts
 
@@ -84,11 +85,11 @@ def skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="r7-skin
             continue
         for _ in range(2):
             k = rnd.choice(range(4))
-            a = k * math.pi / 2
+            a = k * math.pi / 2 + r7.PACKET_YAW
             if math.cos(a - facing) < -0.2:
                 continue
             z = rnd.uniform(lo, lo + (hi - lo) * lvl)
-            u = max(0.0, (z - 4.6) / (r7.STRAP_TOP - 4.6))
+            u = max(0.0, (z - r7.STRAP_TAPER) / (r7.STRAP_TOP - r7.STRAP_TAPER))
             rad = r7.STRAP_R + (0.34 - r7.STRAP_R) * u ** 0.92
             cx = r7.STRAP_AT - (r7.STRAP_AT - r7.NOSE_AT) * u
             b = a + rnd.uniform(-1.3, 1.3)
@@ -130,15 +131,16 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
     rest = root.matrix_world.copy()
     pieces = []
     core = bpy.data.objects["r7-core"]
+    body = bpy.data.objects.get("r7-core-model") or core        # (the user's model's core, when it stands in for ours)
     core_parts = [core] + [o for o in core.children_recursive if o.type == "MESH" and not o.hide_render]
     upper = [o for o in core_parts if _mid_z(o, rest) > 18.2 or o.name.startswith("r7-sputnik")
              or o.name.startswith("r7-fairing")]
     lower = [o for o in core_parts if o not in upper]
     # the core's own mesh spans both: split by cutting a copy at 18.2
-    lo_obj = _cut(core, rest, None, 18.2, col, "r7-core-lo")
-    hi_obj = _cut(core, rest, 18.2, None, col, "r7-core-hi")
-    lower = [o for o in lower if o is not core] + [lo_obj]
-    upper = [o for o in upper if o is not core] + [hi_obj]
+    lo_obj = _cut(body, rest, None, 18.2, col, "r7-core-lo")
+    hi_obj = _cut(body, rest, 18.2, None, col, "r7-core-hi")
+    lower = [o for o in lower if o not in (core, body)] + [lo_obj]
+    upper = [o for o in upper if o not in (core, body)] + [hi_obj]
     obj, mid = physics.joined("frag-core-lo", lower, rest, col)
     pieces.append((obj, 9000, Matrix.Translation(mid)))
     obj, mid = physics.joined("frag-core-hi", upper, rest, col)
@@ -190,7 +192,8 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, rnd_seed=5, bla
             o.hide_render = hide
             o.keyframe_insert("hide_render", frame=f)
 
-    colliders = [bpy.data.objects[c] for c in site1.COLLIDERS if bpy.data.objects.get(c)]
+    import baikonur
+    colliders = [bpy.data.objects[c] for c in site1.COLLIDERS + baikonur.COLLIDERS if bpy.data.objects.get(c)]
     track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders)
 
     wreck = {}
@@ -300,7 +303,7 @@ def frost_levels():
     out = []
     for name, band in (("r7-core-paint", r7.CORE_LOX), ("r7-strap-paint", r7.STRAP_LOX)):
         out.append((bpy.data.materials[name].node_tree.nodes["frost_level"].outputs[0], band))
-    return out
+    return out + list(r7.MODEL_FROST)
 
 
 class Standing:

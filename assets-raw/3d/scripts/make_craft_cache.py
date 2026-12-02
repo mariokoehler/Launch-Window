@@ -4,12 +4,21 @@ objects kept (no studio cameras, lights or world), its textures halved where the
 the NAS beside the suit caches. The source commit is stored on the root (`source_commit`), so a clip's model is the
 version the user called ready.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
   retrofire and the retro section after it.
 - `lc19`: Launch Complex 19 (Launch-Complex-19/), the pad the Gemini-Titans flew from.
+- `r7`: the R-7 8K71PS with Sputnik 1 (R7-Sputnik/).
+- `baikonur`: the Baikonur launch complex, Gagarin's Start (Baikonur-Launch-Complex/), fitted to the R-7.
+- `saturn`: the Saturn IB, both variants (Saturn-I/; the three-stage one's hidden collection shown, so its parts are
+  evaluated). The service module's SPS nozzle is split off (`Service_Module_SPS`): Pegasus's boilerplate had none, and
+  it would sweep through the folded Pegasus as the boilerplate leaves.
+
+Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
+first built; the others 4096). The source's textures are generated files outside git (their projects' textures/), so
+the cache fails if any image has no pixels.
 """
 import subprocess
 import sys
@@ -26,9 +35,13 @@ SOURCE, CACHE, ROOT = {
     "titan": (SRC / "Titan-II-Gemini" / "blender" / "TitanII_Gemini.blend", OUT / "titan-gemini" / "titan_gemini_cache.blend",
               "TitanII_Gemini_Root"),
     "lc19": (SRC / "Launch-Complex-19" / "blender" / "LaunchComplex19.blend", OUT / "lc19" / "lc19_cache.blend", "LC19_Root"),
+    "r7": (SRC / "R7-Sputnik" / "blender" / "R7_Sputnik.blend", OUT / "r7-sputnik" / "r7_sputnik_cache.blend", "R7_Root"),
+    "baikonur": (SRC / "Baikonur-Launch-Complex" / "blender" / "Baikonur_LC.blend", OUT / "baikonur" / "baikonur_cache.blend",
+                 "LC_Root"),
+    "saturn": (SRC / "Saturn-I" / "blender" / "Saturn-I.blend", OUT / "saturn-i" / "saturn_i_cache.blend", "Saturn_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-MAX_SIDE = 4096              # (textures at 4K or more are halved: 960 x 540 drafts, 1920 x 1080 finals)
+MAX_SIDE = {"titan": 2048, "lc19": 2048}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 
 commit = subprocess.run(["git", "-C", str(SRC), "log", "-1", "--format=%h", "--", SOURCE.parent.parent.name],
                         capture_output=True, text=True).stdout.strip()
@@ -38,6 +51,9 @@ if dirty:
     print("WARNING: uncommitted changes in the source:\n" + dirty)
 
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
+for c in bpy.data.collections:                       # (Saturn's three-stage variant is saved hidden: unhidden, so its parts
+    c.hide_viewport = c.hide_render = False          # evaluate; the loader appends objects, never these collections)
+bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
@@ -66,13 +82,39 @@ if WHICH == "titan":                                 # the adapter in two: faces
     sm.name, retro.name = "Gemini_Equipment", "Gemini_Retro"
     print("adapter split at z %.2f: equipment %d faces, retro %d" % (AD_RING_Z, len(sm.data.polygons), len(retro_me.polygons)))
 
+if WHICH == "saturn":                                # the SPS nozzle (below the SM's base plane, its origin) on its own
+    sm = bpy.data.objects["Service_Module"]
+    bm = bmesh.new()
+    bm.from_mesh(sm.data)
+    low = bmesh.new()
+    low.from_mesh(sm.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < -0.05], context="FACES")
+    bmesh.ops.delete(low, geom=[f for f in low.faces if f.calc_center_median().z >= -0.05], context="FACES")
+    sps_me = sm.data.copy()
+    low.to_mesh(sps_me)
+    bm.to_mesh(sm.data)
+    bm.free()
+    low.free()
+    sps = sm.copy()
+    sps.data = sps_me
+    for c in sm.users_collection:
+        c.objects.link(sps)
+    sps.name = "Service_Module_SPS"
+    keep.add(sps)
+    print("SM split at its base: SM %d faces, SPS %d" % (len(sm.data.polygons), len(sps_me.polygons)))
+
+missing = [im.name for im in bpy.data.images if im.source == "FILE" and im.users and not im.size[0]]
+if missing:
+    raise SystemExit(f"images without pixels (regenerate the source's textures/): {missing}")
 for im in bpy.data.images:
     if im.source != "FILE" or not im.size[0]:
         continue
-    w, h = im.size
-    if max(w, h) >= MAX_SIDE:
-        im.scale(w // 2, h // 2)
-        print("halved", im.name, (w, h), "->", tuple(im.size))
+    w0, h0 = w, h = im.size
+    while max(w, h) > MAX_SIDE:
+        w, h = w // 2, h // 2
+    if (w, h) != (w0, h0):
+        im.scale(w, h)
+        print("scaled", im.name, (w0, h0), "->", tuple(im.size))
 for o in keep:
     print(o.name, o.type, len(o.data.polygons) if o.type == "MESH" else "")
 root["source_commit"] = commit + ("+dirty" if dirty else "")

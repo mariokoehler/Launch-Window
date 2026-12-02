@@ -19,6 +19,7 @@ import bpy
 from mathutils import Vector
 
 import common
+import craft_models
 import pad
 
 PEDESTAL_TOP = 8.2
@@ -26,6 +27,10 @@ TOWER_AT = Vector((-14.0, 0.0, 0.0))      # the umbilical tower beside the rocke
 TOWER_W = 10.0
 TOWER_H = 82.0
 ARM_Z = (11.5, 22.0, 33.0, 43.5, 47.5)    # swing arms: S-I, S-IV low, S-IV high, IU, CSM
+ARM_HEAD = 2.6                            # the arms' heads' centres from the rocket's axis
+if craft_models.SATURN_ON:                # the Saturn IB model (saturn1.py): its tail, its tanks, the interstage, the S-IVB, the IU
+    ARM_Z = tuple(round(PEDESTAL_TOP + z, 2) for z in (3.3, 13.8, 27.0, 36.5, 42.7))
+    ARM_HEAD = 3.6
 SERVICE_PARK = Vector((0.0, 190.0, 0.0))  # rolled back along its rails
 SERVICE_H = 92.0
 
@@ -77,7 +82,7 @@ def _tower(col, m):
 def _arms(col, m):
     """The swing arms from the tower to the rocket, each pivoting at the tower's face."""
     out = []
-    reach = -TOWER_AT.x - TOWER_W / 2 - 2.6
+    reach = -TOWER_AT.x - TOWER_W / 2 - ARM_HEAD
     for k, z in enumerate(ARM_Z):
         pivot = common.empty(f"lc37-arm{k}", col, None, (TOWER_AT.x + TOWER_W / 2, -TOWER_W / 2 + 1.0, z))
         bm = pad.lattice_tower(1.8, 1.4, reach, 6, 0.08)

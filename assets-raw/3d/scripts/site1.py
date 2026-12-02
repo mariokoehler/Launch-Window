@@ -22,7 +22,11 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import craft_models
 import pad
+
+MODEL = craft_models.BAIKONUR_ON     # the user's model of the pad (baikonur.py) in place of ours: `build` and the moving
+                                     # parts below hand over to it (site81 and others still use the builders here)
 
 ROOT_Z = -2.4            # the rocket's exits below the platform
 OPENING = 6.2            # half the opening's width
@@ -197,6 +201,9 @@ def _trusses(col, m):
 def swing_trusses(trusses, start, frames, fps=30, release=None):
     """Keys the trusses swinging back: held until `start` (seconds), then out over `frames`
     seconds to 32 degrees past vertical, easing out as their counterweights take them."""
+    if MODEL:
+        import baikonur
+        return baikonur.swing_trusses(trusses, start, frames, fps, release)
     lean = truss_lean()
     for p in trusses:
         a = p.rotation_euler.z
@@ -235,6 +242,9 @@ def lower_masts(masts, start, frames, fps=30, to=78.0, hold=None, n=None):
     """Keys the masts lowering away from the rocket (outwards, to `to` degrees) from `start` over
     `frames` seconds. `hold`: (when, how long) a pause part-way (the countdown's glitch). Keyed
     every frame up to `n` (default: until they're down)."""
+    if MODEL:
+        import baikonur
+        return baikonur.lower_masts(masts, start, frames, fps, to, hold, n)
     def angle(t):
         if hold is not None and t > hold[0]:
             t = max(hold[0], t - hold[1])
@@ -306,6 +316,9 @@ def _surroundings(col, m):
 
 
 def build(col):
+    if MODEL:
+        import baikonur
+        return baikonur.build(col)
     m = _materials()
     _quad_ground(col, m)
     _pit(col, m)
@@ -319,14 +332,29 @@ def build(col):
 
 
 def trusses():
+    if MODEL:
+        import baikonur
+        return baikonur.trusses()
     return [bpy.data.objects[f"s1-truss{k}"] for k in range(4)]
 
 
 def masts():
+    if MODEL:
+        import baikonur
+        return baikonur.masts()
     return [bpy.data.objects[f"s1-mast{k}"] for k in range(2)]
 
 
-COLLIDERS = ("s1-ground", "s1-deck", "s1-pit", "s1-deflector", "s1-ring")
+def set_masts(masts, to=78.0):
+    """The masts held lowered (`to` degrees) for the whole clip."""
+    if MODEL:
+        import baikonur
+        return baikonur.set_masts(masts, to)
+    for p in masts:
+        p.rotation_euler = (0, math.radians(to), p.rotation_euler.z)
+
+
+COLLIDERS = ("s1-ground", "s1-deck", "s1-pit", "s1-deflector", "s1-ring")    # (site81's too; the model's: baikonur.COLLIDERS)
 
 
 if __name__ == "__main__":

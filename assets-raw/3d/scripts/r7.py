@@ -28,6 +28,12 @@ and over it a long fairing, `r7-lfairing-a/-b`, round the Block L and the probe,
 "molniya-l" (the Block L alone on the core's top as `r7-blocke`, the probe on it: for the burn out of parking
 orbit, the Block I long gone). The Molniya's probe is `LW_R7_PROBE`'s (venera.py's "venera-7"). A clip script sets
 it before building.
+
+With `craft_models.R7_ON` (`LW_R7_MODEL`, default on) the core, the four blocks, and the Sputnik's fairing and satellite
+are the user's model's (craft_models.r7), our empties still the parts that move; its core is 0.83 m shorter than ours, so
+every upper stage's station comes down by that (the block at the end of this file). On the Baikonur pad (baikonur.py, in
+the scene before the rocket is built) the packet turns 225 degrees about its axis, the blocks between the pad's arms:
+`PACKET_YAW` (the last build's turn; strap-on k stands at k * 90 degrees plus it).
 """
 import math
 import os
@@ -37,6 +43,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import craft_models
 
 HEIGHT = 29.17
 CORE_PROFILE = [            # (radius, z) up the core, from its engine section to the fairing's base
@@ -56,6 +63,12 @@ EXIT_Z = 0.0                # the nozzles' exits
 CHAMBER_R = 0.30            # a main chamber's exit radius
 CG = 9.5                    # the fuelled packet's centre of mass above the exits (estimate)
 GRIP_Z = 15.6               # where the support trusses hold the strap-ons (the load points)
+STRAP_TAPER = 4.6           # where a strap-on's cone starts
+STRAP_VENT = (1.95, 15.0)   # its oxygen vent, on its outer side: radius from the rocket's axis, height
+CORE_VENT_R = 1.5           # the core's vents, under its upper ring
+PACKET_YAW = 0.0            # the packet's turn about its axis (on the Baikonur pad, baikonur.YAW)
+MODEL = craft_models.R7_ON
+MODEL_FROST = []            # (the model's frost sockets and bands, set by `build`)
 UPPER = os.environ.get("LW_R7_UPPER", "sputnik")   # a clip script for the Vostok sets it
 BLOCKE = (28.2, 31.0)       # the Block E's tank section (on its truss from the core's top)
 BLOCKE_R = 1.33
@@ -64,10 +77,11 @@ VFAIRING = (33.0, 38.3)
 
 
 def _materials():
-    paint = _painted("r7-paint", (0.47, 0.48, 0.46), frost=None)
+    grey = (0.14, 0.16, 0.13) if MODEL else (0.47, 0.48, 0.46)    # (the model's grey-green: its textures' median, linear)
+    paint = _painted("r7-paint", grey, frost=None)
     return dict(
-        core=_painted("r7-core-paint", (0.47, 0.48, 0.46), frost=CORE_LOX),
-        strap=_painted("r7-strap-paint", (0.47, 0.48, 0.46), frost=STRAP_LOX),
+        core=_painted("r7-core-paint", grey, frost=CORE_LOX),
+        strap=_painted("r7-strap-paint", grey, frost=STRAP_LOX),
         paint=paint,
         dark=common.material("r7-dark", (0.09, 0.09, 0.09), roughness=0.55),
         tail=common.material("r7-tail", (0.36, 0.37, 0.37), roughness=0.45, metallic=0.6),
@@ -193,7 +207,12 @@ def _chamber(r_exit, length):
 
 
 def build(col, name="r7", upper=None):
+    global PACKET_YAW, MODEL_FROST
     upper = upper or UPPER
+    PACKET_YAW = 0.0
+    if bpy.data.objects.get("bk-root") is not None:     # the Baikonur pad: turned as its mount is
+        import baikonur
+        PACKET_YAW = baikonur.YAW
     m = _materials()
     root = common.empty(name, col)
 
@@ -265,7 +284,7 @@ def build(col, name="r7", upper=None):
             bpy.data.objects.remove(o, do_unlink=True)
     # the strap-ons, round the core at 90 degrees, their verniers and fins outboard
     for k in range(4):
-        a = k * math.pi / 2
+        a = k * math.pi / 2 + PACKET_YAW
         holder = common.empty(f"{name}-strapon{k}", col, root,
                               (STRAP_AT * math.cos(a), STRAP_AT * math.sin(a), 0.0))
         holder.rotation_euler = (0, 0, a + math.pi)     # its -X towards the core... turned so +X faces in
@@ -288,6 +307,7 @@ def build(col, name="r7", upper=None):
         skirt = common.lathe([(STRAP_R - 0.08, STRAP_BASE), (STRAP_R - 0.2, STRAP_BASE - 0.15),
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
+    MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik") if MODEL else []
     return root
 
 
@@ -489,6 +509,24 @@ def _fairing_halves(col, name, m, blocke, span=None):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-lfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
+
+
+if MODEL:                   # the model's stations: its core's top plate 0.83 m lower than ours, every upper stage with it
+    _DROP = craft_models.R7_FAIRING_Z - FAIRING_BASE
+    FAIRING_BASE = craft_models.R7_FAIRING_Z
+    BLOCKE = (BLOCKE[0] + _DROP, BLOCKE[1] + _DROP)
+    BLOCKI = (BLOCKI[0] + _DROP, BLOCKI[1] + _DROP)
+    VFAIRING = (VFAIRING[0] + _DROP, VFAIRING[1] + _DROP)
+    LFAIRING = (LFAIRING[0] + _DROP, LFAIRING[1] + _DROP)
+    SFAIRING = (SFAIRING[0] + _DROP, SFAIRING[1] + _DROP)
+    MFAIRING = (MFAIRING[0] + _DROP, MFAIRING[1] + _DROP)
+    VOSTOK_AT += _DROP
+    LUNA_AT += _DROP
+    STRAP_AT, STRAP_TOP, STRAP_TAPER, NOSE_AT = 2.52, 19.6, 8.5, 1.45
+    CHAMBER_R = 0.454
+    CORE_LOX, STRAP_LOX = craft_models.R7_CORE_LOX, craft_models.R7_BLOCK_LOX
+    STRAP_VENT, CORE_VENT_R = (2.5, 15.0), 1.6
+
 
 if __name__ == "__main__":
     col = common.collection("r7")

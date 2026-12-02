@@ -3,24 +3,42 @@ README) in place of our procedural builds, behind switches:
 - `LW_GEMINI_MODEL` (default on; empty for gemini.py's and atlas.py's procedural Gemini and Titan II): the Titan II GLV +
   Gemini (2026-12-02), for `gemini.build` and `atlas._titan2`.
 - `LW_LC19` (default on; empty for the LC-12 stand-in): Launch Complex 19 (lc19.py), the Gemini-Titans' pad.
+- `LW_R7_MODEL` (default on; empty for r7.py's procedural R-7): the R-7 8K71PS with Sputnik 1 (2026-12-02). Its core
+  and four blocks carry every R-7 of ours (r7.py's upper stages stay on its core's top); its fairing and Sputnik only
+  the Sputnik's (`UPPER` "sputnik").
+- `LW_BAIKONUR` (default on; empty for site1.py's Site 1): the Baikonur launch complex, Gagarin's Start (baikonur.py).
+- `LW_SATURN_MODEL` (default on; empty for saturn1.py's procedural Saturn I/IB): the Saturn IB (2026-12-02), its two
+  stages under every kind of ours, the two-stage Apollo variant's SLA, service module, command module and escape tower
+  for Pegasus's boilerplate, the SLA alone for Apollo 5's (under our nose cone).
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
-model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. Appended objects take our
-names as prefixes (`gm-capsule-model`, `atlas-boosters-model`, ...), so the clips' name-based code (the pad
-break-up's groups, the ascent's staging) picks them up, while our own empties stay the parts that move.
+model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
+z = 0 is their engines' exits, as ours. Appended objects take our names as prefixes (`gm-capsule-model`,
+`atlas-boosters-model`, `r7-core-model`, `sat1-s1-tail-model`, ...), so the clips' name-based code (the pad break-up's
+groups, the ascent's staging) picks them up, while our own empties stay the parts that move.
+
+Frost: the R-7's and the Saturn's prep clips frost the oxygen tanks (common._frost's `frost_level` node in our
+materials). `frost(...)` grafts the same into a model's body material, on object-space z; r7.MODEL_FROST and
+saturn1.MODEL_FROST list the sockets for r7_fx.frost_levels and saturn1.lox_levels.
 """
 import math
 import os
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models")
 TITAN = MODELS / "titan-gemini" / "titan_gemini_cache.blend"
 LC19 = MODELS / "lc19" / "lc19_cache.blend"
+R7 = MODELS / "r7-sputnik" / "r7_sputnik_cache.blend"
+BAIKONUR = MODELS / "baikonur" / "baikonur_cache.blend"
+SATURN = MODELS / "saturn-i" / "saturn_i_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
+R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
+BAIKONUR_ON = bool(os.environ.get("LW_BAIKONUR", "1"))
+SATURN_ON = bool(os.environ.get("LW_SATURN_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -126,3 +144,241 @@ def titan2(name, payload_z_setter):
     place(p["Stage2"], col, bpy.data.objects[f"{name}-core"], (0, 0, S2_Z), yaw=TITAN_YAW)
     p["Stage1_Booster"].name, p["Stage2"].name = f"{name}-boosters-model", f"{name}-core-model"
     payload_z_setter(SM_Z)
+
+
+# --- frost on a model's oxygen tanks ---------------------------------------------------------------
+
+def _math(nt, op, a, b=None):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def frost(mat, band, lox_azimuths=None):
+    """common._frost grafted into a model's material, between its colour and its BSDF: frost over `band` (bottom, top, in
+    the object's own z) up to the material's `frost_level` node. `lox_azimuths` (first, step; degrees): one material
+    covering oxygen and kerosene tanks round the axis (the S-IB's): only the sectors round first + k * step frost.
+    Grafted once per material (blocks sharing one share their frost). Returns the frost_level socket."""
+    import common
+    nt = mat.node_tree
+    if "frost_level" in nt.nodes:
+        return nt.nodes["frost_level"].outputs[0]
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    base = bsdf.inputs["Base Color"]
+    if base.is_linked:
+        color = base.links[0].from_socket
+    else:
+        rgb = nt.nodes.new("ShaderNodeRGB")
+        rgb.outputs[0].default_value = base.default_value
+        color = rgb.outputs[0]
+    coords = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], sep.inputs[0])
+    if lox_azimuths is not None:                      # outside the oxygen sectors, the height lifted far above the band
+        first, step = lox_azimuths
+        phi = _math(nt, "ARCTAN2", sep.outputs["Y"], sep.outputs["X"])
+        wave = _math(nt, "COSINE", _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", phi, math.radians(first)), 360.0 / step))
+        lift = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", wave, 0.0), 1000.0)
+        comb = nt.nodes.new("ShaderNodeCombineXYZ")
+        nt.links.new(sep.outputs["X"], comb.inputs["X"])
+        nt.links.new(sep.outputs["Y"], comb.inputs["Y"])
+        nt.links.new(_math(nt, "ADD", sep.outputs["Z"], lift), comb.inputs["Z"])
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(comb.outputs[0], sep.inputs[0])
+    nt.links.new(common._frost(nt, coords, sep, bsdf, color, band, 0.5), base)
+    return nt.nodes["frost_level"].outputs[0]
+
+
+def _material(o, prefix):
+    return next(m for m in o.data.materials if m and m.name.startswith(prefix))
+
+
+def split(o, cuts, names):
+    """`o` in pieces between the heights `cuts` (its own z), each a copy of it (its modifiers, materials and frame kept)
+    named from `names` (one more than the cuts), linked where `o` is; `o` is removed. The pieces abut: no seam shows."""
+    import bmesh
+    edges = [None] + list(cuts) + [None]
+    out = []
+    for (lo, hi), name in zip(zip(edges, edges[1:]), names):
+        c = o.copy()
+        c.data = o.data.copy()
+        c.name = c.data.name = name
+        bm = bmesh.new()
+        bm.from_mesh(c.data)
+        for zc, keep_above in ((lo, True), (hi, False)):
+            if zc is None:
+                continue
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, zc), plane_no=(0, 0, 1),
+                                   clear_inner=keep_above, clear_outer=not keep_above)
+        bm.to_mesh(c.data)
+        bm.free()
+        for cl in o.users_collection:
+            cl.objects.link(c)
+        out.append(c)
+    bpy.data.objects.remove(o, do_unlink=True)
+    return out
+
+
+# --- the R-7 --------------------------------------------------------------------------------------
+
+R7_BLOCKS = ("R7_Booster_B", "R7_Booster_V", "R7_Booster_G", "R7_Booster_D")   # at 0, 90, 180, 270 degrees: r7.py's 0..3
+R7_CHAMBER = 0.47           # every block's four main chambers at (+-0.47, +-0.47) round its axis, their exits at z 0
+R7_FAIRING_Z = 26.17        # the fairing's base, on the core's top plate (26.2; a 0.56 m well in it holds the antennas)
+R7_SPUTNIK_Z = 26.33        # Sputnik's base on the plate; its sphere's centre 0.32 above
+R7_SPHERE_UP = 0.32
+R7_CORE_LOX = (19.6, 25.8)  # the oxygen tanks: the core's wide upper part, the blocks' cones (each object's own z)
+R7_BLOCK_LOX = (8.6, 18.8)
+R7_CLEAR = 2.2              # how far Sputnik rises out of the plate before its antennas may swing (the model's README)
+WHIP_FOLDED, WHIP_SWEPT = math.radians(-12), math.radians(-35)    # r7.py's whips: as stowed, and swept back
+
+
+def _drive_antenna(a, whip):
+    """The model's antenna (`rotation_axis_angle[0]`, 0 stowed to its `deploy_deg`) follows our whip (`rotation_euler[1]`,
+    stowed to swept back)."""
+    full = math.radians(a.get("deploy_deg", 33.0))
+    fc = a.driver_add("rotation_axis_angle", 0)
+    d = fc.driver
+    d.type = "SCRIPTED"
+    v = d.variables.new()
+    v.name = "w"
+    v.type = "SINGLE_PROP"
+    v.targets[0].id_type = "OBJECT"
+    v.targets[0].id = whip
+    v.targets[0].data_path = "rotation_euler[1]"
+    d.expression = f"(w + {-WHIP_FOLDED:.6f}) * {full / (WHIP_SWEPT - WHIP_FOLDED):.6f}"
+
+
+def r7(name, yaw, sputnik):
+    """r7.build's packet with the model's blocks: our core's and strap-ons' meshes hidden, the model's under our `-core`
+    and `-strapon<k>` empties, turned `yaw` about the axis (on the Baikonur pad its 225 degrees, else 0), the main
+    chambers (the flames' exits) moved onto the model's. `sputnik`: the model's fairing under ours, its Sputnik under our
+    `-sputnik` empty (turned with the core: the antennas stow in the core's well, which fits them at its own turn), each
+    antenna driven by our whip k. Returns [(frost_level socket, band)] for the core and the blocks."""
+    core = bpy.data.objects[f"{name}-core"]
+    col = core.users_collection[0]
+    names = ["R7_Core", *R7_BLOCKS]
+    if sputnik:
+        names += ["R7_Fairing", "R7_Sputnik"] + [f"R7_Antenna_{k}" for k in range(1, 5)]
+    p = append(R7, names, f"{name}-model-")
+    turn = Matrix.Rotation(yaw, 3, "Z")
+    diag = ((1, 1), (-1, 1), (-1, -1), (1, -1))
+    core.hide_render = True
+    for o in core.children:
+        if o.type == "MESH" and any(t in o.name for t in ("-core-chamber", "-core-vernier", "-core-band")):
+            o.hide_render = True
+    for k, (dx, dy) in enumerate(diag):
+        bpy.data.objects[f"{name}-core-chamber{k}"].location = turn @ Vector((R7_CHAMBER * dx, R7_CHAMBER * dy, 0.0))
+    place(p["R7_Core"], col, core, yaw=yaw)
+    p["R7_Core"].name = f"{name}-core-model"
+    for k, mn in enumerate(R7_BLOCKS):
+        holder = bpy.data.objects[f"{name}-strapon{k}"]
+        for o in holder.children:
+            if o.type == "MESH":
+                o.hide_render = True
+        for j, (dx, dy) in enumerate(diag):
+            bpy.data.objects[f"{name}-strapon{k}-chamber{j}"].location = (R7_CHAMBER * dx, R7_CHAMBER * dy, 0.0)
+        place(p[mn], col, holder, yaw=-(k * math.pi / 2 + math.pi))   # (the holder is turned k * 90 + yaw + 180)
+        p[mn].name = f"{name}-strapon{k}-model"
+    if sputnik:
+        fairing = bpy.data.objects[f"{name}-fairing"]
+        fairing.hide_render = True
+        place(p["R7_Fairing"], col, fairing, (0, 0, R7_FAIRING_Z), yaw=yaw)
+        p["R7_Fairing"].name = f"{name}-fairing-model"
+        sat = bpy.data.objects[f"{name}-sputnik"]
+        sat.location.z = R7_SPUTNIK_Z + R7_SPHERE_UP
+        for o in sat.children_recursive:
+            if o.type == "MESH":
+                o.hide_render = True
+        place(p["R7_Sputnik"], col, sat, (0, 0, -R7_SPHERE_UP), yaw=yaw)
+        p["R7_Sputnik"].name = f"{name}-sputnik-model"
+        for k in range(4):
+            a = p[f"R7_Antenna_{k + 1}"]
+            col.objects.link(a)
+            a.name = f"{name}-sputnik-model-antenna{k}"
+            _drive_antenna(a, bpy.data.objects[f"{name}-sputnik-whip{k}"])
+    core_frost = frost(_material(p["R7_Core"], "R7_Core"), R7_CORE_LOX)
+    block_frost = frost(_material(p[R7_BLOCKS[0]], "R7_Booster"), R7_BLOCK_LOX)
+    return [(core_frost, R7_CORE_LOX), (block_frost, R7_BLOCK_LOX)]
+
+
+# --- the Saturn IB ---------------------------------------------------------------------------------
+
+SAT_S4_Z = 30.119           # the S-IVB's base (the S-IB's interstage top); the S-IB's tanks between 6.07 and 24.3
+SAT_IU = (42.21, 43.129)
+SAT_SLA = (43.129, 51.66)
+SAT_SM_Z, SAT_CM_Z, SAT_LES_Z = 51.66, 56.147, 57.894   # (the objects' origins)
+SAT_CM_TOP, SAT_LES_TOP = 59.19, 68.09
+SAT_S1_CUTS = (5.9, 24.4)   # the S-IB in three for the break-ups' groups: the tail, the tank cluster, the interstage
+SAT_H1_IN, SAT_H1_OUT = (0.668, -0.027), (2.672, -0.047)   # inboard (on the diagonals, x = y) and outboard (on the axes)
+SAT_H1_R = 0.58
+SAT_J2_EXIT = 25.059
+SAT_TANKS = (6.1, 24.3)     # the S-IB's oxygen tanks (outer ones at 22.5 + 90k degrees; the material's own z)
+SAT_S4_LOX = (1.5, 11.09)   # the S-IVB's frost (its own z: from 30.12 + 1.5 to the IU less 1 m, as ours)
+
+
+def saturn(name, kind, cone_profile=None):
+    """saturn1.build's stack with the model's parts: the S-IB (in three, `-s1-tail-model`, `-s1-centre-model`,
+    `-s1-interstage-model`, so the break-ups' groups find them) under our `-s1-stage`, the S-IVB with its instrument unit
+    under `-s4-stage`; for `kind` "1" (Pegasus's boilerplate) the SLA under our `-adapter`, the service module (without
+    its SPS nozzle) and the command module under `-csm`, the escape tower (its boost cover over the CM) under `-les`; for
+    "1b-lm" the SLA and our nose cone (`cone_profile`, (radius, z) pairs) over it; for "1b-tug" our adapter cone stays.
+    Our meshes hidden, the engines' exits moved onto the model's. Returns [(frost_level socket, band)]."""
+    import common
+    s1 = bpy.data.objects[f"{name}-s1-stage"]
+    s4 = bpy.data.objects[f"{name}-s4-stage"]
+    col = s1.users_collection[0]
+    names = ["S-IB", "S-IVB"] + (["SLA"] if kind in ("1", "1b-lm") else []) \
+        + (["Service_Module", "Command_Module", "Launch_Escape_System"] if kind == "1" else [])
+    p = append(SATURN, names, f"{name}-model-")
+    for o in s1.children:
+        if o.type == "MESH":
+            o.hide_render = True
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        r, z = SAT_H1_IN[0] * math.sqrt(2), SAT_H1_IN[1]
+        bpy.data.objects[f"{name}-s1-chamber-in{k}"].location = (r * math.cos(a), r * math.sin(a), z)
+        a = k * math.pi / 2
+        r, z = SAT_H1_OUT
+        bpy.data.objects[f"{name}-s1-chamber-out{k}"].location = (r * math.cos(a), r * math.sin(a), z)
+    place(p["S-IB"], col, s1)
+    tail, tanks, inter = split(p["S-IB"], SAT_S1_CUTS,
+                               [f"{name}-s1-tail-model", f"{name}-s1-centre-model", f"{name}-s1-interstage-model"])
+    for nm in ("s4", "s4-band", "iu") + tuple(f"s4-chamber{k}" for k in range(6)):
+        o = bpy.data.objects.get(f"{name}-{nm}")
+        if o is not None:
+            o.hide_render = True
+    bpy.data.objects[f"{name}-s4-chamber0"].location = (0, 0, SAT_J2_EXIT)
+    place(p["S-IVB"], col, s4, (0, 0, SAT_S4_Z))
+    p["S-IVB"].name = f"{name}-s4-model"
+    adapter = bpy.data.objects[f"{name}-adapter"]
+    if "SLA" in p:
+        adapter.hide_render = True
+        place(p["SLA"], col, adapter, (0, 0, SAT_SLA[0]))
+        p["SLA"].name = f"{name}-adapter-model"
+    if kind == "1b-lm" and cone_profile:
+        common.mesh_object(f"{name}-adapter-cone", common.lathe(cone_profile, 96), col, adapter.active_material, adapter,
+                           smooth_angle=30)
+    if kind == "1":
+        csm = bpy.data.objects[f"{name}-csm"]
+        les = bpy.data.objects[f"{name}-les"]
+        for o in list(csm.children) + list(les.children):
+            if o.type == "MESH":
+                o.hide_render = True
+        place(p["Service_Module"], col, csm, (0, 0, SAT_SM_Z))
+        place(p["Command_Module"], col, csm, (0, 0, SAT_CM_Z))
+        place(p["Launch_Escape_System"], col, les, (0, 0, SAT_LES_Z))
+        p["Service_Module"].name, p["Command_Module"].name = f"{name}-sm-model", f"{name}-cm-model"
+        p["Launch_Escape_System"].name = f"{name}-les-model"
+    out = []
+    for mn in ("SAT_S1B_TanksA", "SAT_S1B_TanksB"):
+        out.append((frost(_material(tanks, mn), SAT_TANKS, lox_azimuths=(22.5, 90.0)), SAT_TANKS))
+    out.append((frost(_material(p["S-IVB"], "SAT_S4B_Body"), SAT_S4_LOX), SAT_S4_LOX))
+    return out

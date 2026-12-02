@@ -143,7 +143,7 @@ def build_high(variant, n):
     vapour = puffs.material("puff-vapour", density=2.0, noise_scale=1.8)
     fb = int(round(BREAK * FPS))
     for k, s in enumerate(strap):
-        a = k * math.pi / 2
+        a = k * math.pi / 2 + r7.PACKET_YAW
         out = Vector((math.cos(a), math.sin(a), 0.0))
         tangent = Vector((-math.sin(a), math.cos(a), 0.0))
         hinge = Vector((r7.STRAP_AT * math.cos(a) * 0.55, r7.STRAP_AT * math.sin(a) * 0.55, 1.6))
@@ -212,7 +212,8 @@ def space_breakup(root, fb, n, col, pcol, exits):
     rnd = random.Random(31)
     bpy.context.scene.frame_set(fb - 1)
     bpy.context.view_layer.update()
-    rocket = [o for o in root.children_recursive if o.type == "MESH" and o.name.startswith("r7-")]
+    rocket = [o for o in root.children_recursive if o.type == "MESH" and o.name.startswith("r7-")
+              and not o.hide_render]                      # (hidden parts stay hidden: ours under the user's model)
     groups = {}
     for o in rocket:
         key = o.name.split("-")[1] if "strapon" in o.name else ("hi" if r7_fx._mid_z(o, root.matrix_world) > 18.2 else "lo")

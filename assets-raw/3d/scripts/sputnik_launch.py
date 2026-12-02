@@ -38,6 +38,10 @@ CAM_AT = Vector((-34.0, -76.0, 3.0))
 CAM_AIM = Vector((6.0, 0.0, 12.0))
 GLITCH_BLOCK = 3            # the strap-on that falters (the camera's side)
 DEAD_BLOCK = 3              # the failure's dead strap-on
+if site1.MODEL:             # Baikonur's model: past its lamp post by the gate; its packet turned 225 degrees, block 0 the camera's
+    CAM_AT = Vector((-20.0, -80.0, 3.0))
+    CAM_AIM = Vector((4.0, 0.0, 12.0))
+    GLITCH_BLOCK = DEAD_BLOCK = 0
 CUTOFF = 0.25               # the failure: the rest shut down this long after the dead one
 
 launch_clip.CG = r7.CG
@@ -74,8 +78,7 @@ def build(variant):
     flight = Flight(variant, across)
 
     # the masts are already down (the countdown lowered them)
-    for p in site1.masts():
-        p.rotation_euler = (0, math.radians(78), p.rotation_euler.z)
+    site1.set_masts(site1.masts())
 
     col = common.collection("exhaust")
     exits = r7_fx.flames(col)
