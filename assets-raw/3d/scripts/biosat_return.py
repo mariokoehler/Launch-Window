@@ -373,10 +373,10 @@ def build_reentry(variant, n):
                        lambda age, g=g: min(1.0, age / 0.02) * max(0.0, (0.2 + 0.4 * g) * (1 - age / 0.5)),
                        None, lambda age, g=g: max(0.0, g * (1.0 - age / 0.45)))
     if variant == "failure":
-        if biosat.MODEL:            # the model's vehicle is one mesh: cut in three across its axis, so it comes apart
-            import craft_models
-            craft_models.split(bpy.data.objects["biosat-capsule-model"], (0.28, 0.56),
-                               [f"biosat-capsule-model-{k}" for k in ("aft", "mid", "nose")])
+        cap = bpy.data.objects.get("biosat-capsule-model")     # the model's vehicle is one mesh: cut in three across its
+        if cap is not None:                                     # axis, so it comes apart (not there: Mercury's, Vostok's and
+            import craft_models                                 # Soyuz's capsules, built in biosat.build's place)
+            craft_models.split(cap, (0.28, 0.56), [f"biosat-capsule-model-{k}" for k in ("aft", "mid", "nose")])
         parts = [o for o in rv.children_recursive if o.type == "MESH" and o.name != "sheath"]
         groups = {o.name: [o] for o in parts}
         space_fx.break_apart(groups, Vector((0, 0, 0)), fb, n, excol, pcol, speed=(2.0, 5.0), flash=0.08)
