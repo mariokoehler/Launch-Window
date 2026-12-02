@@ -53,3 +53,26 @@ The defaults above (chosen alone, 2026-11-29; to review). New assets: `proton.py
   about 1,000 m²); afloat, the canopy lies down on the water downwind.
 - `earth.key_moved` moves the globe and keys its air shader's centre with it (the shell's glow is
   computed about a fixed point: moving the shell alone tears it off the limb).
+
+## The user's model (2026-12-02)
+
+The user's Zond 5 (Launch-Window-3d `Zond-5/`, d719645) is the 7K-L1 in every clip that builds one
+(craft_models.zond5; `LW_ZOND5_MODEL=` for ours): Zond 5's flight from the ascent on, the L1's Earth-orbit tests
+(shots/soyuz.md) and its lunar approach. Our empties stay, so the clips move as before:
+- **Fitted:** the instrument compartment with its wings under our service module's empty; the descent module, with
+  the dish's boom, under our descent module's, moved down 0.37 m to the model's heat shield (2.38 m over the aft
+  flange); the support cone (the model's nose: the lattice with its box units) on top, where our adapter ring was. Our
+  engine is an empty mesh where the retro flame still hangs, centred on the model's four nozzles.
+- **Two poses, nothing unfolds on camera yet:** folded with the cone on, on the Proton, under the fairing (it clears
+  the fairing's profile by 8 cm, at the folded boom) and after the fairing goes in the ascent; unfolded with the cone
+  gone everywhere in space, on the Block D as alone (as ours were). *To review:* when the wings opened (on the Block D
+  in the parking orbit, or only once it let go) and when the cone went (one search result: before the Block D's first
+  burn). The model's hinges are rigged (craft_models.zond5_set keys them in its deployment order), so the L1's
+  deployment off the Block D could show the unfolding.
+- **The dish's boom** hangs from the descent module (the model's bracket), so it rides with it at the modules'
+  separation. *To review:* what happened to the dish before the re-entry.
+- **The landings keep our capsule:** `soyuz-descent` and `soyuz-landing-and-recovery` serve every Soyuz and follow
+  the shared `soyuz-reentry`, whose capsule is ours (the 7K-OK's), so vostok_flight.py builds them with ours. Zond 5's
+  own capsule changes look between its modules' separation and its re-entry.
+- **Framing:** the model's wings are three panels each, longer than our two. The close coast and flyby shots crop them
+  at the frame's top and bottom; their camera is shared with the Gemini's and Apollo's coasts, so it stays.

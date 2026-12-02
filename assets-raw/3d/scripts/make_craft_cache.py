@@ -4,7 +4,7 @@ objects kept (no studio cameras, lights or world), its textures halved where the
 the NAS beside the suit caches. The source commit is stored on the root (`source_commit`), so a clip's model is the
 version the user called ready.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -21,6 +21,8 @@ version the user called ready.
 - `scout`: the Scout B with the Orbiting Frog Otolith (Scout-B-OFO/), as it is.
 - `pioneer4`: the Pioneer 4 probe (Pioneer-4/), as it is (one mesh; its studio's softboxes are left out with the rest).
 - `sputnik2`: Sputnik 2 with its fairing and its adapter onto the R-7's core (Sputnik-2/), as it is.
+- `zond5`: Zond 5, the Soyuz 7K-L1 (Zond-5/), as it is: saved in its launch pose, every hinge's stowed angle in its
+  `stow_deg` property and the dish's in its "Stowed" shape key (craft_models.zond5_set reads them).
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
 first built; the Scout's 6144; the others 4096), and the Scout's also until their shorter side is at most 2048 (its
@@ -52,6 +54,7 @@ SOURCE, CACHE, ROOT = {
     "scout": (SRC / "Scout-B-OFO" / "blender" / "ScoutB_OFO.blend", OUT / "scout-b" / "scout_b_cache.blend", "SB_Root"),
     "pioneer4": (SRC / "Pioneer-4" / "blender" / "Pioneer-4.blend", OUT / "pioneer-4" / "pioneer4_cache.blend", "P4_Root"),
     "sputnik2": (SRC / "Sputnik-2" / "blender" / "Sputnik-2.blend", OUT / "sputnik-2" / "sputnik2_cache.blend", "SP2_Root"),
+    "zond5": (SRC / "Zond-5" / "blender" / "Zond-5.blend", OUT / "zond-5" / "zond5_cache.blend", "Z5_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 MAX_SIDE = {"titan": 2048, "lc19": 2048, "scout": 6144}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)

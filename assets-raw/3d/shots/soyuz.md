@@ -96,3 +96,8 @@ surfaces from below with the Earth's blue-white (the Moon's grey in the lunar sc
 shadowed sides some light: every clip from here on, old models included.
 The panels fold accordion-style (each segment on a hinge driven by the root's fold), at a hinge 0.7 m out on the root strut so
 the folded stack stands clear of the hull; the orbital module's pads keep their size to its ends (mapped over the sphere).
+
+## The user's model (2026-12-02)
+
+The 7K-L1's clips here show the user's Zond 5, unfolded, without its support cone (shots/zond-5.md; `LW_ZOND5_MODEL=`
+for ours). `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule.

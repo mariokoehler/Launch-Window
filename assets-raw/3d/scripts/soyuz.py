@@ -9,6 +9,9 @@ Soyuz 7K-L1 and Soyuz 7K-OK; russianspaceweb.com's Soyuz pages). Details plausib
 aft end, +Z forward; `dm` the descent module (an empty at its heat shield's centre, its +Z its nose),
 `sm` the service module, `om` the orbital module (None for the L1). `panels(sm)` lists the solar
 panels' pivots (rotate about their local Y to unfold them).
+
+The 7K-L1 is the user's Zond 5 model (craft_models.zond5, `LW_ZOND5_MODEL=` for ours): our empties stay (`dm` lower, at
+the model's heat shield, 2.38 m), our meshes go, the model's parts hang from them; its pose craft_models.Z5_POSE.
 """
 import math
 
@@ -24,6 +27,15 @@ DM_R = 1.1
 
 
 def build(col, kind="l1", parent=None, name="soyuz"):
+    out = _build(col, kind, parent, name)
+    if kind == "l1":
+        import craft_models
+        if craft_models.ZOND5_ON:
+            craft_models.zond5(out[0], out[1], out[2], name)
+    return out
+
+
+def _build(col, kind, parent, name):
     import os
     if not os.environ.get("LW_SOYUZ_SIMPLE"):              # the detailed model (soyuz_hq.py), the same parts and anchors: the
                                                           # default since 2026-11-30 (LW_SOYUZ_SIMPLE brings back the plain one)

@@ -185,7 +185,7 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   and `r7.py`'s uppers: Vostok, Voskhod, Molniya, the Soyuz-L with the LK), `biosat_pad.py`, `pegasus_*.py`, `x15.py`,
   `edwards.py`, `e154.py`.
 - **The user's own craft models** (2026-12-02; the private `mariokoehler/Launch-Window-3d` repo at `R:\LaunchWindow\3d-models`,
-  one folder a model, each with its own README): `make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2` builds a render copy on the NAS from the
+  one folder a model, each with its own README): `make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5` builds a render copy on the NAS from the
   version the user calls ready (read-only, source commit stored on the root, textures halved, below), `craft_models.py`
   appends it under our names so the clips' code keeps working, `lc19.py` is the pad. The Titan II GLV + Gemini replaces
   gemini.py's Gemini (everywhere a Gemini flies: the Gemini-Titan clips and the lunar Gemini stacks) and atlas.py's
@@ -224,7 +224,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   yo-yo masses. Sputnik 2 (`LW_SPUTNIK2_MODEL=` for ours; only with the R-7's model, whose core its adapter is fitted to)
   stands on the core in its seven clips, its adapter and satellite welded on; its fairing is one piece, which the
   deployment pushes straight off along the axis on its spring (2.84 m before it may turn), where ours parted in two
-  halves (shots/sputnik-2.md).
+  halves (shots/sputnik-2.md). Zond 5 (`LW_ZOND5_MODEL=` for ours) is every 7K-L1 of ours but in the Soyuz family's
+  landing clips (they keep our capsule, as the shared re-entry before them does): folded, its support cone on, on the
+  Proton (under the fairing and after it goes in the ascent); unfolded, the cone gone, everywhere in space
+  (shots/zond-5.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,
@@ -318,6 +321,12 @@ Large or generated models live beside the renders, under `O:/Video/LaunchWindow/
 - `scout-b/scout_b_cache.blend`: the user's Scout B with the Orbiting Frog Otolith (Launch-Window-3d `Scout-B-OFO/`,
   4e779ea), built by `make_craft_cache.py -- scout`; its maps halved to 2048 round (the first stage's 4096 x 12288 to
   2048 x 6144).
+- `pioneer-4/pioneer4_cache.blend` and `sputnik-2/sputnik2_cache.blend`: the user's Pioneer 4 (Launch-Window-3d
+  `Pioneer-4/`, f3befa5) and Sputnik 2 with its fairing and adapter (`Sputnik-2/`, 5419d25), built by
+  `make_craft_cache.py -- pioneer4` and `-- sputnik2`.
+- `zond-5/zond5_cache.blend`: the user's Zond 5, the Soyuz 7K-L1 (Launch-Window-3d `Zond-5/`, d719645), built by
+  `make_craft_cache.py -- zond5`; its 8K maps halved. Saved in its launch pose: each hinge's stowed angle is its
+  `stow_deg`, the dish's its "Stowed" shape key (craft_models.zond5_set reads them).
 - `gemini-suit/`: a Gemini-era spacesuit, the user's own generation (2026-11-30): TRELLIS.2 (MIT; its NVIDIA rasterizer dependencies research and non-commercial use) for the coarse mesh, Hi3D v1.0 (Hi3D Open License 1.0: outputs free to use and distribute) to refine it, rigged with Action Forge (a 71-bone Unreal-mannequin skeleton with fingers). Files: `Gemini_Space_Suit_A-Pose.glb` (unrigged), `..._Rigged.glb`, `..._Rigged_Animated.glb` (5 animations) and `..._Rigged_18_Animations.glb` (the one to use: walk, walk_carry, fixing_kneeling, interact, treechopping, jump_start / jump_loop / jump_land, death01, hit_knockback, laytoidle, sitting_enter / idle / exit, driving_loop, swim_idle_loop, idle_loop, consume). About 1 unit tall (scale it to 1.85 m); 700,000 faces; a stray helper `Icosphere` in the rigged files to delete on import. In use since 2026-11-30: make_suit_cache.py builds `gemini_suit_cache.blend` beside them (decimated to 140,000 faces, weights kept, textures packed, the actions kept for later), and astronaut.py's `build(..., suit="gemini")` dresses the walker in it, its arm and leg bones aimed along the stick figure's limbs (which the clips pose as before); the US crews' callers ask for it (gemini_space, eor_space, da_moon's `CREW_SUIT`), the cosmonauts' don't (lander_moon, lok_eva, lk_crew, voskhod_eva). Apollo's crews wear the user's A7L since 2026-12-01 (below, `apollo-suit/`; apollo_moon's `CREW_SUIT`, lok_eva's for the CSM's spacewalks, ae_lm through apollo_moon): the moonwalk, samples, rover, flag and spacewalks; `LW_APOLLO_SUIT=gemini` puts them back in the Gemini suit (the walk is to become a lope with hang time at the review). `LW_NO_SUITS` brings the stick figure back. The suit's own animations (astronaut.py's `free`, `play`, `walk`: the 18 actions as NLA strips, a walk's phase driven by the distance walked) pose it where the stick's limbs can't: the flag clips' walk up with the flag in hand (the carrying walk) and push, Apollo's moonwalk (kneeling at the glitch's trip, flat on its back at the failure's), the samples (kneeling for the rock) and the rover (seated, driving); and wherever a clip floats it (`pose(..., "float")`) the suit treads space in its swim loop, each walker at its own phase (`LW_NO_SUIT_FLOAT` for the aimed limbs alone).
 - `moon-terrain-blenderkit/moon_surface_terrain.blend`: BlenderKit's *Moon Surface Terrain* by EB Adventure Photoscans (asset base id `a4ae4f6c-f6a0-486b-8bc7-c6dd6a6378b8`), free, BlenderKit's royalty-free licence: renders may use it, the file itself may not be passed on, so it stays here. Downloaded through BlenderKit's API (2026-12-01). One 1540 m tileable tile (610,000 triangles, 71 m of relief, a 4K colour and normal map). The landing sites' ground since 2026-12-01 (lunar_scan.py, below).
 - `moon-rock-material-blenderkit/`, `moon-soil-material-blenderkit/`: BlenderKit's *Procedural Rock Moon* (Yuriy Madar) and *Moon* (antoine f), royalty-free, tried on the sites and not adopted (2026-12-01: too dark, and busy and repetitive near the camera).

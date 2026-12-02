@@ -107,7 +107,7 @@ def _sep_ship():
     if om is not None:                                   # the orbital module gone already (its own separation clip) *(the 2D
         for o in [om] + list(om.children_recursive):     # clips drop both together; the two-way split is left out)*
             o.hide_render = True
-    return root, dm, sm, soyuz.SM
+    return root, dm, sm, dm.location.z - 0.05            # (soyuz.SM for ours; Zond 5's model's heat shield is lower)
 
 
 vf.SEP_SHIP = _sep_ship

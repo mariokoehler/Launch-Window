@@ -21,6 +21,10 @@ README) in place of our procedural builds, behind switches:
   (juno1.py) and on the fourth stage in space (pioneer4_space.py), with its own despin weights in place of ours.
 - `LW_SPUTNIK2_MODEL` (default on, and only with the R-7's model, whose core its adapter is fitted to; empty for r7.py's
   frame and two-half fairing): Sputnik 2 (2026-12-02), its adapter, satellite and one-piece fairing on the core.
+- `LW_ZOND5_MODEL` (default on; empty for soyuz.py's procedural 7K-L1): Zond 5 (2026-12-02) for every `soyuz.build` of
+  the "l1" kind but the Soyuz family's landing clips (vostok_flight.py keeps ours there, as the shared re-entry before
+  them): its instrument compartment with the wings under our `-sm`, its descent module with the dish's boom under our
+  `-dm` (moved down to the model's heat shield, `Z5_DM_Z`), its support cone (the nose) there too, as our adapter.
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -49,6 +53,7 @@ DELTA = MODELS / "delta-g" / "delta_g_cache.blend"
 SCOUT = MODELS / "scout-b" / "scout_b_cache.blend"
 PIONEER4 = MODELS / "pioneer-4" / "pioneer4_cache.blend"
 SPUTNIK2 = MODELS / "sputnik-2" / "sputnik2_cache.blend"
+ZOND5 = MODELS / "zond-5" / "zond5_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -58,6 +63,7 @@ DELTA_ON = bool(os.environ.get("LW_DELTA_MODEL", "1"))
 SCOUT_ON = bool(os.environ.get("LW_SCOUT_MODEL", "1"))
 PIONEER4_ON = bool(os.environ.get("LW_PIONEER4_MODEL", "1"))
 SPUTNIK2_ON = bool(os.environ.get("LW_SPUTNIK2_MODEL", "1")) and R7_ON
+ZOND5_ON = bool(os.environ.get("LW_ZOND5_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -573,3 +579,75 @@ def sputnik2(name="r7", yaw=0.0):
     p["SP2_Adapter"].name, p["SP2_Satellite"].name = f"{name}-sp2-adapter-model", f"{name}-sp2-model"
     p["SP2_Fairing"].name = f"{name}-sp2fairing-model"
     return fairing
+
+
+# --- Zond 5 (the Soyuz 7K-L1) ------------------------------------------------------------------------
+
+Z5_DM_Z = 2.38              # the descent module's heat shield over the instrument compartment's aft flange (ours 2.75)
+Z5_NOSE_Z = 4.55            # the support cone's base, the hatch's rim
+Z5_PARTS = {"Z5_Instrument": "sm", "Z5_Descent": "dm", "Z5_Nose": "adapter",
+            "Z5_Wing_R1": "wing-r1", "Z5_Wing_R2": "wing-r2", "Z5_Wing_R3": "wing-r3",
+            "Z5_Wing_L1": "wing-l1", "Z5_Wing_L2": "wing-l2", "Z5_Wing_L3": "wing-l3",
+            "Z5_Whip_R": "whip-r", "Z5_Whip_L": "whip-l", "Z5_Boom": "hga-boom", "Z5_Dish": "hga"}
+Z5_HINGES = {"wings": ("wing-r1", "wing-l1"), "panels2": ("wing-r2", "wing-l2"), "panels3": ("wing-r3", "wing-l3"),
+             "whips": ("whip-r", "whip-l"), "boom": ("hga-boom",)}     # (the model's deployment order; then "dish")
+Z5_POSE = "flight"          # how soyuz.build leaves it: "flight" (all deployed, the cone gone) or "launch" (all stowed, the
+                            # cone on: zond5_flight.stack sets it for the Proton)
+
+
+def zond5(root, dm, sm, name="soyuz"):
+    """soyuz.build's 7K-L1 (`root`, `dm`, `sm` its empties) with the model's parts: our meshes removed (the `-engine`
+    object kept, empty, where the retro clips' flame hangs), `dm` moved down to the model's heat shield, the parts named
+    `<name>-<part>-model` (Z5_PARTS: `-sm-model`, `-dm-model`, `-adapter-model` for the cone, `-wing-r1-model`, ...,
+    `-hga-boom-model`, `-hga-model`), then posed by Z5_POSE. Every hinge keeps the model's axis-angle rotation."""
+    col = root.users_collection[0]
+    engine = bpy.data.objects[f"{name}-engine"]
+    for o in list(root.children_recursive):
+        if o.type == "MESH" and o is not engine:
+            bpy.data.objects.remove(o, do_unlink=True)
+    engine.data = bpy.data.meshes.new(f"{name}-engine-none")
+    dm.location = (0, 0, Z5_DM_Z)
+    p = append(ZOND5, list(Z5_PARTS), f"{name}-z5-")
+    place(p["Z5_Instrument"], col, sm)
+    place(p["Z5_Descent"], col, dm)
+    place(p["Z5_Nose"], col, dm, (0, 0, Z5_NOSE_Z - Z5_DM_Z))
+    for k, o in p.items():
+        if k not in ("Z5_Instrument", "Z5_Descent", "Z5_Nose"):
+            col.objects.link(o)                      # (their parents and hinges as in the model)
+        o.name = f"{name}-{Z5_PARTS[k]}-model"
+    for parts in Z5_HINGES.values():
+        for part in parts:
+            o = bpy.data.objects[f"{name}-{part}-model"]
+            if "stow_deg" not in o or o.rotation_mode != "AXIS_ANGLE":
+                raise KeyError(f"{o.name}: no stow_deg or not axis-angle (the cache's model changed?)")
+    keys = p["Z5_Dish"].data.shape_keys
+    if keys is None or "Stowed" not in keys.key_blocks:
+        raise KeyError("the dish has no Stowed shape key (the cache's model changed?)")
+    zond5_set(name, 0.0 if Z5_POSE == "launch" else 1.0)
+    if Z5_POSE != "launch":
+        zond5_drop_cone(name)
+
+
+def zond5_set(name, u, frame=None):
+    """Every hinge from stowed (0) to deployed (1), from the model's `stow_deg` (and the dish's "Stowed" shape key):
+    `u` one number for all, or {group: u} (Z5_HINGES' groups and "dish"; a missing one deployed); keyed at `frame` if
+    given."""
+    get = (lambda g: u) if isinstance(u, (int, float)) else (lambda g: u.get(g, 1.0))
+    for g, parts in Z5_HINGES.items():
+        for part in parts:
+            o = bpy.data.objects[f"{name}-{part}-model"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - get(g))
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    d = bpy.data.objects[f"{name}-hga-model"]
+    kb = d.data.shape_keys.key_blocks["Stowed"]
+    kb.value = d.get("stow_shape", 1.0) * (1.0 - get("dish"))
+    if frame is not None:
+        kb.keyframe_insert("value", frame=frame)
+
+
+def zond5_drop_cone(name="soyuz"):
+    """The support cone gone (removed, not hidden)."""
+    o = bpy.data.objects.get(f"{name}-adapter-model")
+    if o is not None:
+        bpy.data.objects.remove(o, do_unlink=True)

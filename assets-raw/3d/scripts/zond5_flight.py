@@ -55,7 +55,12 @@ def stack(with_ship=True):
     root = proton.build(common.collection("proton"))
     ship = None
     if with_ship and proton.PAYLOAD == "l1":                 # (the LOK's deployment: LW_SOYUZ "lok", soyuz_space.py)
-        ship = soyuz.build(common.collection("soyuz"), os.environ.get("LW_SOYUZ", "l1"), bpy.data.objects["proton-payload"])
+        import craft_models
+        pose, craft_models.Z5_POSE = craft_models.Z5_POSE, "launch"     # (Zond 5's model folded, its cone on)
+        try:
+            ship = soyuz.build(common.collection("soyuz"), os.environ.get("LW_SOYUZ", "l1"), bpy.data.objects["proton-payload"])
+        finally:
+            craft_models.Z5_POSE = pose
     elif with_ship and PAYLOAD_BUILD is not None:
         ship = PAYLOAD_BUILD(common.collection("probe"), bpy.data.objects["proton-payload"])
     elif with_ship:                                  # a Luna under the fairing (LW_PROTON)
@@ -224,6 +229,10 @@ def orbit_stack():
     bpy.context.view_layer.update()
     for p in (soyuz.panels() if "soyuz-panel1" in bpy.data.objects else []):
         p.rotation_euler.y = 0.0
+    if "soyuz-sm-model" in bpy.data.objects:            # Zond 5's model: unfolded, its cone gone, as on its own
+        import craft_models
+        craft_models.zond5_set("soyuz", 1.0)
+        craft_models.zond5_drop_cone("soyuz")
     return root
 
 
