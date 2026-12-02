@@ -38,3 +38,11 @@ a public-domain map, like the Earth's).
 
 The defaults above (chosen alone, 2026-11-29; to review). Pad clips per rocket family (a general
 rule from here on: the historical rocket, one set of pad clips per family).
+
+## The user's model (2026-12-02)
+
+The user's Pioneer 4 (Launch-Window-3d `Pioneer-4/`, f3befa5; one mesh, nothing moves) replaces our gold cone in all
+eight clips (`LW_PIONEER4_MODEL=` for ours): on the Juno II's last motor from the pad through the ascent (juno1.py), on
+the fourth stage in space (pioneer4_space.py), its base on the motor's top, as ours. It is 0.51 m tall with its probe
+(our cone and antenna reached 0.85 m) and 0.23 m across, the motor's 0.228. Its own despin weights (two blocks on wires
+round the battery ring) replace our two yo-yo masses; the yo-yos' empties stay, unseen.

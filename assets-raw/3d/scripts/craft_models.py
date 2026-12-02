@@ -17,6 +17,10 @@ README) in place of our procedural builds, behind switches:
 - `LW_SCOUT_MODEL` (default on; empty for scout.py's and ofo.py's procedural builds): the Scout B with the Orbiting
   Frog Otolith (2026-12-02): its four stages and the heat shield's halves under scout.py's, the spacecraft and its four
   whip antennas under ofo.py's (the yo-yo masses stay ours: the model has none).
+- `LW_PIONEER4_MODEL` (default on; empty for our gold cone): Pioneer 4 (2026-12-02), on the Juno II's last motor
+  (juno1.py) and on the fourth stage in space (pioneer4_space.py), with its own despin weights in place of ours.
+- `LW_SPUTNIK2_MODEL` (default on, and only with the R-7's model, whose core its adapter is fitted to; empty for r7.py's
+  frame and two-half fairing): Sputnik 2 (2026-12-02), its adapter, satellite and one-piece fairing on the core.
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -43,6 +47,8 @@ BAIKONUR = MODELS / "baikonur" / "baikonur_cache.blend"
 SATURN = MODELS / "saturn-i" / "saturn_i_cache.blend"
 DELTA = MODELS / "delta-g" / "delta_g_cache.blend"
 SCOUT = MODELS / "scout-b" / "scout_b_cache.blend"
+PIONEER4 = MODELS / "pioneer-4" / "pioneer4_cache.blend"
+SPUTNIK2 = MODELS / "sputnik-2" / "sputnik2_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -50,6 +56,8 @@ BAIKONUR_ON = bool(os.environ.get("LW_BAIKONUR", "1"))
 SATURN_ON = bool(os.environ.get("LW_SATURN_MODEL", "1"))
 DELTA_ON = bool(os.environ.get("LW_DELTA_MODEL", "1"))
 SCOUT_ON = bool(os.environ.get("LW_SCOUT_MODEL", "1"))
+PIONEER4_ON = bool(os.environ.get("LW_PIONEER4_MODEL", "1"))
+SPUTNIK2_ON = bool(os.environ.get("LW_SPUTNIK2_MODEL", "1")) and R7_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -523,3 +531,45 @@ def ofo_b(name="ofo"):
         pivot = bpy.data.objects[f"{name}-boom{k}"]
         place(p[mn], col, pivot, yaw=-pivot.rotation_euler.z)
         p[mn].name = f"{name}-boom{k}-model"
+
+
+# --- Pioneer 4 -------------------------------------------------------------------------------------
+
+def pioneer4(parent, name, z=0.0):
+    """The Pioneer 4 model (one mesh: the battery ring with the despin weights, the cone, the probe; 0.51 m tall, its base
+    0.23 m across) on `parent`'s axis, its base `z` above it, named `<name>-model`. The caller removes our cone."""
+    col = parent.users_collection[0]
+    p = append(PIONEER4, ["P4_Probe"], f"{name}-")
+    place(p["P4_Probe"], col, parent, (0, 0, z))
+    p["P4_Probe"].name = f"{name}-model"
+    return p["P4_Probe"]
+
+
+# --- Sputnik 2 -------------------------------------------------------------------------------------
+
+SP2_SAT_Z = 0.95            # the satellite's base on the adapter (the adapter's base the core's top plate, r7-sp2's origin)
+SP2_FAIRING_Z = 1.87        # the fairing's base, on the transfer cone's rim
+SP2_FAIRING_R = 0.885       # its base ring's radius; its two locks at 0 and 180 degrees there
+SP2_FAIRING_TIP = 4.95      # its tip (r7-sp2's z)
+SP2_CLEAR = 2.84            # how far it must lift straight along the axis before it may turn (the model's README)
+
+
+def sputnik2(name="r7", yaw=0.0):
+    """r7._sputnik2_upper's Sputnik 2 with the model's: our frame, satellite, whips and two fairing halves removed, the
+    model's adapter and satellite under our `-sp2` (welded on, as it flew), its fairing (one piece) under a new empty
+    `-sp2fairing` at the fairing's base, all turned `yaw` (the core's turn: the adapter is fitted to the core's struts)."""
+    import common
+    sp2 = bpy.data.objects[f"{name}-sp2"]
+    col = sp2.users_collection[0]
+    for o in list(sp2.children_recursive):
+        if o.type == "MESH":
+            bpy.data.objects.remove(o, do_unlink=True)
+    p = append(SPUTNIK2, ["SP2_Adapter", "SP2_Satellite", "SP2_Fairing"], f"{name}-sp2-")
+    place(p["SP2_Adapter"], col, sp2, yaw=yaw)
+    place(p["SP2_Satellite"], col, sp2, (0, 0, SP2_SAT_Z), yaw=yaw)
+    fairing = common.empty(f"{name}-sp2fairing", col, sp2, (0, 0, SP2_FAIRING_Z))
+    fairing.rotation_euler = (0, 0, yaw)
+    place(p["SP2_Fairing"], col, fairing)
+    p["SP2_Adapter"].name, p["SP2_Satellite"].name = f"{name}-sp2-adapter-model", f"{name}-sp2-model"
+    p["SP2_Fairing"].name = f"{name}-sp2fairing-model"
+    return fairing

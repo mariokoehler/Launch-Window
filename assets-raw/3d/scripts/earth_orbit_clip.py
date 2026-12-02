@@ -103,9 +103,11 @@ def build_orbit(variant, n):
     return cam
 
 
-def heating(explorer, hinges, n):
+def heating(explorer, hinges, n, span=(1.4, 2.0), fan=0.4, frame=None):
     """Skimming the air: the gas piling up ahead of it glows, streaming back, brighter and
-    hotter; the whips burn off one by one; sparks."""
+    hotter; the whips burn off one by one; sparks. The gas starts between `span`'s x and streams
+    back along -x, `fan` spreading it sideways; `frame(f)`, if given, carries those coordinates to
+    the world's at the frame each puff starts (for a craft that turns as it goes)."""
     pcol = common.collection("puffs")
     fire = puffs.material("puff-plasma", density=3.0, white=(0.9, 0.5, 0.25), dark=(0.2, 0.1, 0.06),
                           heat=10.0, heat_color=(1.0, 0.45, 0.12))
@@ -124,9 +126,13 @@ def heating(explorer, hinges, n):
         if f < f0:
             continue
         for j in range(1 + int(3 * k)):
-            at = Vector((rnd.uniform(1.4, 2.0), rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)))
+            at = Vector((rnd.uniform(*span), rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)))
+            vel = Vector((-9.0, fan * at.y, fan * at.z))
+            if frame is not None:
+                m = frame(f)
+                at, vel = m @ at, m.to_3x3() @ vel
             puffs.emit(pcol, fire, f"plasma-{f:03d}-{j}", f, range(f, n + 1),
-                       lambda age, at=at: at + Vector((-9.0 * age, 0.4 * (at.y) * age, 0.4 * at.z * age)),
+                       lambda age, at=at, vel=vel: at + vel * age,
                        lambda age, k=k: 0.08 + (0.25 + 0.5 * k) * math.sqrt(min(age, 0.5) / 0.5),
                        lambda age, k=k: min(1.0, age / 0.02) * max(0.0, (0.3 + 0.6 * k) * (1 - age / 0.5)),
                        None, lambda age, k=k: max(0.0, k * (1.0 - age / 0.45)))

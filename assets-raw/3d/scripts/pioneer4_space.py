@@ -8,6 +8,9 @@ The Juno II's last stages, as Juno I's: the spent third stage (three small motor
 away; the fourth (one motor with the probe on it) burns, and springs release the probe, a gold cone
 with its antenna; yo-yo weights despin it. The Moon is drawn nearer and smaller than it is, at the
 same apparent size (depth precision: a 0.5 m probe and a Moon 380,000 km off can't share a frame).
+
+With `LW_PIONEER4_MODEL` (default on) the probe is the user's model (craft_models.pioneer4), with its own despin weights:
+our cone, antenna and yo-yo masses go (their empties stay).
 """
 import json
 import math
@@ -22,6 +25,7 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biosat_return  # noqa: E402
 import common  # noqa: E402
+import craft_models  # noqa: E402
 import earth  # noqa: E402
 import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
@@ -60,6 +64,10 @@ def probe(col, name="p4"):
         b = bmesh.new()
         bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=6, radius=0.02)
         common.mesh_object(f"{name}-yoyo{k}-mass", b, col, steel, w, smooth_angle=60)
+    if craft_models.PIONEER4_ON:
+        for nm in (f"{name}-cone", f"{name}-antenna", f"{name}-yoyo0-mass", f"{name}-yoyo1-mass"):
+            bpy.data.objects.remove(bpy.data.objects[nm], do_unlink=True)
+        craft_models.pioneer4(cone, f"{name}-probe")
     stage.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
     return stage, cone

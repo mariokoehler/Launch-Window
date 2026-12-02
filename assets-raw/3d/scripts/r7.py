@@ -31,7 +31,9 @@ it before building.
 
 With `craft_models.R7_ON` (`LW_R7_MODEL`, default on) the core, the four blocks, and the Sputnik's fairing and satellite
 are the user's model's (craft_models.r7), our empties still the parts that move; its core is 0.83 m shorter than ours, so
-every upper stage's station comes down by that (the block at the end of this file). On the Baikonur pad (baikonur.py, in
+every upper stage's station comes down by that (the block at the end of this file). With it, `LW_SPUTNIK2_MODEL` (default
+on) puts the user's Sputnik 2 on the core in place of ours (craft_models.sputnik2): its adapter and satellite under `r7-sp2`,
+its fairing in one piece under `r7-sp2fairing`. On the Baikonur pad (baikonur.py, in
 the scene before the rocket is built) the packet turns 225 degrees about its axis, the blocks between the pad's arms:
 `PACKET_YAW` (the last build's turn; strap-on k stands at k * 90 degrees plus it).
 """
@@ -308,6 +310,8 @@ def build(col, name="r7", upper=None):
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik") if MODEL else []
+    if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
+        craft_models.sputnik2(name, PACKET_YAW)
     return root
 
 

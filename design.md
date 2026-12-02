@@ -733,6 +733,11 @@ The last three added (checked 2026-11-12):
   stage off and the third's reaction motors backed it away (early Scouts used a diaphragm there too). Sources: Vought
   Heritage's Scout history ("Sequencing the Flight Events", "Stage Separation"); the clamshell from a NASA technical
   report found by search, not opened.
+- **How Sputnik 2's fairing came off** (the 3D experiment's, checked 2026-12-02, for its deployment): the satellite stayed
+  on the core stage, by design, and the fairing was let go at the end of powered flight, staying in orbit near it;
+  russianspaceweb.com's diagram names a fairing release mechanism and a "piro-pneumatic lock (for fairing
+  separation?)", its question mark. One piece, held by two locks at its base and pushed straight off by a spring at its
+  top: the user's model brief, from the museum mock-up's photos (no text source found).
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no

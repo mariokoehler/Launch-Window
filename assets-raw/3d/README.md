@@ -185,7 +185,7 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   and `r7.py`'s uppers: Vostok, Voskhod, Molniya, the Soyuz-L with the LK), `biosat_pad.py`, `pegasus_*.py`, `x15.py`,
   `edwards.py`, `e154.py`.
 - **The user's own craft models** (2026-12-02; the private `mariokoehler/Launch-Window-3d` repo at `R:\LaunchWindow\3d-models`,
-  one folder a model, each with its own README): `make_craft_cache.py -- titan|lc19|r7|baikonur|saturn` builds a render copy on the NAS from the
+  one folder a model, each with its own README): `make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2` builds a render copy on the NAS from the
   version the user calls ready (read-only, source commit stored on the root, textures halved, below), `craft_models.py`
   appends it under our names so the clips' code keeps working, `lc19.py` is the pad. The Titan II GLV + Gemini replaces
   gemini.py's Gemini (everywhere a Gemini flies: the Gemini-Titan clips and the lunar Gemini stacks) and atlas.py's
@@ -219,7 +219,12 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   skirts), the heat shield's halves turned a quarter round as the Delta's, the OFO with its four whip antennas on our
   boom pivots (stowed hanging down beside the fourth stage, swung up to 10 degrees below the horizontal); the yo-yo
   masses stay ours. The ascent got a third shot for the second staging, where the heat shield goes now, as Scout's did
-  (shots/ofo.md).
+  (shots/ofo.md). Pioneer 4 (`LW_PIONEER4_MODEL=` for our gold cone) rides the Juno II's last motor in the pad clips and
+  the ascent (juno1.py) and the fourth stage in space (pioneer4_space.py), with its own despin weights in place of our
+  yo-yo masses. Sputnik 2 (`LW_SPUTNIK2_MODEL=` for ours; only with the R-7's model, whose core its adapter is fitted to)
+  stands on the core in its seven clips, its adapter and satellite welded on; its fairing is one piece, which the
+  deployment pushes straight off along the axis on its spring (2.84 m before it may turn), where ours parted in two
+  halves (shots/sputnik-2.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,

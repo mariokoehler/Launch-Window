@@ -34,3 +34,30 @@ she died within hours *(check: about 5 to 7 hours)*. Not shown, and the clips st
 ## Decided
 
 The defaults above (chosen alone, 2026-11-29; to review).
+
+## The user's model (2026-12-02)
+
+The user's Sputnik 2 (Launch-Window-3d `Sputnik-2/`, 5419d25) stands on the R-7's model in all seven clips (with the R-7's
+model only: its adapter is fitted to that core; `LW_SPUTNIK2_MODEL=` for ours):
+- **On the core:** a conical adapter (0.95 m, the rocket's grey-green, designed by the model's session) from the core's
+  top to the satellite's 2 m base; the satellite and the fairing about 4 m over it, 0.5 m taller than ours. The adapter
+  and the satellite never move.
+- **The fairing is one piece** (the user's brief, from the museum mock-up's photos; russianspaceweb.com's diagram names a
+  fairing release mechanism and a pyro-pneumatic lock, design.md section 1.1): two locks hold it on the transfer cone's
+  rim, at 0 and 180 degrees, and a spring at its top pushes it straight off along the axis once they let go. So the
+  deployment changed (`deploy_model`; ours parting in two halves stays for `LW_SPUTNIK2_MODEL=`):
+  - *Success:* both locks puff, the fairing slides off at 1.2 m/s and only starts turning, slowly, once it is 2.84 m out,
+    clear of the satellite (the model's README).
+  - *Glitch:* one lock puffs and the fairing stays; the other lets go 0.9 s later and it goes, straight.
+  - *Failure:* one lock lets go and the other holds: the spring cocks the fairing 3 degrees on it and its far side knocks
+    into the satellite near the top (a puff and a few chips of the fairing, 0.2 s in); the lock tears out and the
+    fairing goes off crooked, tumbling once clear. It overlaps the satellite for about 0.4 s round the knock, hidden by
+    the puff.
+- **Biometric data:** the stack slides back along its axis by the adapter's 0.95 m, so the satellite fills the close-up
+  as ours did (its top ran off the frame's edge).
+- **The pad:** Baikonur's gantries and masts clear the model's adapter and fairing in every frame of the preparations
+  and the countdown (checked mesh against mesh).
+- **No whips:** the model's sphere has no antennas, so the deployment's failure no longer bends them, and the earth
+  orbit's failure burns none off.
+- **The earth orbit's failure:** its glow sat inside our open frame, where the model is solid, so it was hidden: it now
+  piles up ahead of the nose, turning with the stack, and streams back over the satellite, the light there with it.

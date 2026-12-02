@@ -199,11 +199,16 @@ def _jupiter(col, name, m, root):
 
 def _pioneer4(col, name, m, upper):
     """Pioneer 4 on the last stage: a small gold cone with its probe antenna (the "explorer" part's
-    names kept for the clips)."""
+    names kept for the clips); with `LW_PIONEER4_MODEL` (default on) the user's model in its place
+    (craft_models.pioneer4), our cone never built (the break-ups join every mesh on the tub)."""
     gold = common.material(f"{name}-gold", (0.8, 0.62, 0.3), roughness=0.35, metallic=1.0)
     explorer = common.empty(f"{name}-explorer", col, upper, (0, 0, z(144) - z(236)))
     motor = [(0.0, 0.0), (r(7.5), 0.0), (r(7.5), 0.9), (0.0, 0.9)]
     common.mesh_object(f"{name}-satellite", common.lathe(motor, 48), col, m["white"], explorer, smooth_angle=40)
+    import craft_models
+    if craft_models.PIONEER4_ON:
+        craft_models.pioneer4(explorer, f"{name}-pioneer", 0.9)
+        return
     cone = [(0.0, 0.9), (0.115, 0.9), (0.03, 1.41), (0.0, 1.41)]
     common.mesh_object(f"{name}-pioneer", common.lathe(cone, 48), col, gold, explorer, smooth_angle=40)
     tip = [(0.0, 1.41), (0.008, 1.41), (0.006, 1.75), (0.0, 1.75)]
