@@ -36,11 +36,20 @@ def scene(cam_at, cam_aim, lens):
     return root, lift, cam
 
 
+def _s4_r():
+    """The upper stage's radius: saturn1's, or the S-IV's 2.745 m for a stand-in without one (apollo_pad's Saturn V)."""
+    return getattr(saturn1, "S4_R", 2.745)
+
+
+def _chamber_r():
+    return getattr(saturn1, "CHAMBER_R", 0.5)
+
+
 def flames(col, length=14.0):
     out = []
     for obj in saturn1.first_stage_exits():
         e = common.empty(f"{obj.name}-exit", col, obj, (0, 0, 0))
-        exhaust.flame(e, col, nozzle_r=saturn1.CHAMBER_R, length=length, name=f"flame-{obj.name}")
+        exhaust.flame(e, col, nozzle_r=_chamber_r(), length=length, name=f"flame-{obj.name}")
         out.append(e)
     return out
 
@@ -60,7 +69,7 @@ def vent_points(rest):
     pts = []
     for a in (math.radians(-60), math.radians(120)):
         out = Vector((math.cos(a), math.sin(a), 0.0))
-        r = saturn1.S4_R + 0.05
+        r = _s4_r() + 0.05
         pts.append((rest @ Vector((r * math.cos(a), r * math.sin(a), saturn1.S4[1] - 1.2)), (rest.to_3x3() @ out).normalized(), 1.3))
     for a in (math.radians(-100), math.radians(10)):
         out = Vector((math.cos(a), math.sin(a), 0.0))
@@ -97,7 +106,7 @@ def skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="sat1-sk
         for _ in range(2):
             b = facing + rnd.uniform(-1.4, 1.4)
             z = rnd.uniform(lo, lo + (hi - lo) * lvl)
-            at = rest @ Vector(((saturn1.S4_R + 0.03) * math.cos(b), (saturn1.S4_R + 0.03) * math.sin(b), z))
+            at = rest @ Vector(((_s4_r() + 0.03) * math.cos(b), (_s4_r() + 0.03) * math.sin(b), z))
             out = Vector((math.cos(b), math.sin(b), 0.0))
             puffs.emit(col, mat, f"{name}-{f:03d}-{_}", f, range(f, n + 1),
                        lambda age, at=at, out=out: at + out * (0.3 * age + 0.1) + Vector((0, 0, -0.9 * age)) + WIND * 0.25 * age,
