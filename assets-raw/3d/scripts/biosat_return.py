@@ -11,7 +11,9 @@
 - De-orbit burn: springs push the re-entry vehicle off the adapter; its jets pitch it nose-down; the
   retro-rocket on its heat shield fires, a short hard burn, and it falls away behind; the spent motor
   is thrown off. Glitch: it wobbles through the burn. Failure (Biosatellite 1's): the retro-rocket
-  never fires; it waits, and drifts on in orbit.
+  never fires; it waits, and drifts on in orbit. With the user's model (biosat.MODEL) the stack flies
+  end for end: the adapter ahead, the vehicle's base towards it, so the A-45 in the thrust cone on its
+  base fires forward past the adapter (the press kit's order); the burnt-out cone is thrown off its base.
 - Re-entry: heat shield first into the upper air, a glow building to a sheath, a trail; it fades,
   the clouds come up. Glitch: it oscillates, the glow spilling up its side. Failure: the oscillation
   grows, it goes sideways and breaks up.
@@ -76,11 +78,13 @@ def earth_turn(globe, air, n, rate):
             o.keyframe_insert("rotation_euler", frame=f)
 
 
-def keyed_spin(obj, n, rate=math.radians(14), axis=Vector((0.3, 0.2, 1.0))):
+def keyed_spin(obj, n, rate=math.radians(14), axis=Vector((0.3, 0.2, 1.0)), about=None):
+    """Turns `obj` about `axis` through the world's origin, or through the point `about`."""
     base = obj.matrix_world.copy()
     obj.rotation_mode = "QUATERNION"
+    c = Vector((0, 0, 0)) if about is None else Vector(about)
     for f in range(n + 1):
-        obj.matrix_world = Matrix.Rotation(rate * f / FPS, 4, axis.normalized()) @ base
+        obj.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(rate * f / FPS, 4, axis.normalized()) @ Matrix.Translation(-c) @ base
         obj.keyframe_insert("location", frame=f)
         obj.keyframe_insert("rotation_quaternion", frame=f)
 
@@ -100,8 +104,8 @@ def build_orbit(variant, n, shot):
     root, rv = biosat.build(common.collection("sat"))
     root.matrix_world = Matrix.Translation((0, 0, -0.9)) @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -1.0))
     keyed_spin(root, n)
-    if low:
-        earth_orbit_clip.heating(root, [bpy.data.objects[f"biosat-whip{k}"] for k in range(4)], n)
+    if low:         # (the model's whips are its adapter's mesh: they stay)
+        earth_orbit_clip.heating(root, [] if biosat.MODEL else [bpy.data.objects[f"biosat-whip{k}"] for k in range(4)], n)
     for f in range(n + 1):
         t = f / FPS
         a = math.radians(-62 + 9 * t)
@@ -129,8 +133,10 @@ def build_advanced(variant, n):
     for o in [explorer] + list(explorer.children_recursive):
         bpy.data.objects.remove(o, do_unlink=True)
     root, rv = biosat.build(common.collection("sat"))
-    root.matrix_world = Matrix.Translation((2.4, 0.6, 0.1)) @ Matrix.Rotation(math.radians(90), 4, "Y")
-    keyed_spin(root, n, rate=math.radians(10))
+    turn = Matrix.Rotation(math.radians(255), 4, "Z") if biosat.MODEL else Matrix()     # (the model's: its heat shield
+    root.matrix_world = Matrix.Translation((2.4, 0.6, 0.1)) @ turn @ Matrix.Rotation(math.radians(90), 4, "Y")  # towards
+    # the camera, turning broadside about its own middle; end on, its adapter's dark base read as a hole)
+    keyed_spin(root, n, rate=math.radians(10), about=(root.matrix_world @ Vector((0, 0, 1.0))) if biosat.MODEL else None)
     return bpy.context.scene.camera
 
 
@@ -152,7 +158,9 @@ def build_deorbit(variant, n):
     globe, air = space(2.9e5, (22.0, -150.0))
     earth_turn(globe, air, n, math.radians(0.065) * 6)
     root, rv = biosat.build(common.collection("sat"))
-    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -biosat.ADAPTER[1]))
+    exit_z, forward = biosat.RETRO_EXIT
+    flip = 1 if forward else -1         # +1: the heat shield (and its retro) ahead along +X; -1: the vehicle's base ahead
+    root.matrix_world = Matrix.Rotation(math.radians(90) * flip, 4, "Y") @ Matrix.Translation((0, 0, -biosat.ADAPTER[1]))
     bpy.context.view_layer.update()
     rv0 = rv.matrix_world.copy()
     rv.parent = None
@@ -162,8 +170,9 @@ def build_deorbit(variant, n):
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     retro = bpy.data.objects["biosat-retro"]
-    ex = common.empty("retro-exit", excol, retro, (0, 0, 0.5))
-    ex.rotation_euler = (math.radians(180), 0, 0)       # the flame out ahead of the shield (the motor faces forward)
+    ex = common.empty("retro-exit", excol, retro, (0, 0, exit_z - retro.location.z))
+    if forward:
+        ex.rotation_euler = (math.radians(180), 0, 0)   # the flame out ahead of the shield (the motor faces forward)
     exhaust.flame(ex, excol, nozzle_r=0.09, length=2.4, name="retro-flame")
     fired = variant != "failure"
     for f in range(n + 1):
@@ -180,11 +189,12 @@ def build_deorbit(variant, n):
     for f in range(n + 1):
         t = f / FPS
         u = max(0.0, t - SEP)
-        root.matrix_world = Matrix.Translation((-0.25 * u, 0.55 * u, 0.3 * u)) @ r0     # the adapter, left behind,
+        root.matrix_world = Matrix.Translation((-0.25 * u * flip, 0.55 * u, 0.3 * u)) @ r0     # the adapter, left behind,
         # drifts aside and up out of the capsule's way (after the burn the capsule falls back past it)
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_quaternion", frame=f)
         pitch = math.radians(15) * smooth((t - TURN[0]) / (TURN[1] - TURN[0]))      # its retro attitude: the
+        # (the model's, end for end: the flame forward and a little down, under the adapter drifting up and aside)
         # motor's thrust forward and a little up, slowing it and pushing it down (35 degrees looked odd: user)
         wob = 0.0
         if variant == "glitch" and t > FIRE:
@@ -192,7 +202,7 @@ def build_deorbit(variant, n):
         # the burn slows it: in this frame it falls back and down
         b = 0.0 if not fired or t < FIRE else (min(t, FIRE + BURN) - FIRE)
         dv = 0.5 * 6.0 * b * b + (6.0 * BURN * max(0.0, t - FIRE - BURN) if fired and t > FIRE + BURN else 0.0)
-        pos = Vector((0.12 * u - dv * 0.95, 0, -dv * 0.3))
+        pos = Vector((0.12 * u * flip - dv * 0.95, 0, -dv * 0.3))
         att = Quaternion(pitch_axis, pitch + wob).to_matrix().to_4x4()
         c = rv0.translation
         rv.matrix_world = Matrix.Translation(pos) @ Matrix.Translation(c) @ att @ Matrix.Translation(-c) @ rv0
@@ -203,15 +213,15 @@ def build_deorbit(variant, n):
         # released at DROP: it keeps the capsule's speed, a spring adds a little ahead, and it tumbles about
         # its own middle, drifting away in a straight line (it circled the capsule as its child: user)
         sc = bpy.context.scene
-        local = retro.matrix_local.copy()
-        retro.parent = None
+        local = retro.matrix_parent_inverse @ retro.matrix_basis      # (not matrix_local: Blender works that out from
+        retro.parent = None                                           # the world matrices, stale here: the retro sat 30 m off)
         retro.rotation_mode = "QUATERNION"
         fd = int(round(DROP * FPS))
         sc.frame_set(fd)
         m_drop = rv.matrix_world @ local
         sc.frame_set(fd + 1)
-        v = (rv.matrix_world.translation - m_drop.translation) * FPS + m_drop.to_3x3() @ Vector((0, 0, 0.7))
-        mid = Vector((0, 0, 0.25))
+        v = ((rv.matrix_world @ local).translation - m_drop.translation) * FPS + m_drop.to_3x3() @ Vector((0, 0, 0.7 * flip))
+        mid = Vector((0, 0, 0.25 * flip))
         tumble = Vector((1.0, 0.3, 0.0)).normalized()
         for f in range(n + 1):
             if f < fd:
@@ -229,8 +239,8 @@ def build_deorbit(variant, n):
         space_fx.gas(pcol, f"jet{seed}", Vector((0.2, 0.4, 0.0)), int(round(tt * FPS)), n, count=4, reach=0.8, size=0.15,
                      along=Vector((0, 1, 0.3)), seed=seed, opacity=0.4)
     if variant == "failure":
-        space_fx.gas(pcol, "igniter", Vector((1.0, 0, -0.5)), int(round(FIRE * FPS)), n, count=3, reach=0.4, size=0.1,
-                     seed=13, opacity=0.25)
+        space_fx.gas(pcol, "igniter", Vector((1.0, 0, -0.5)) if forward else Vector((0.4, 0, 0.1)), int(round(FIRE * FPS)), n,
+                     count=3, reach=0.4, size=0.1, seed=13, opacity=0.25)
     for f in range(n + 1):
         t = f / FPS
         bpy.context.scene.frame_set(f)
@@ -363,6 +373,10 @@ def build_reentry(variant, n):
                        lambda age, g=g: min(1.0, age / 0.02) * max(0.0, (0.2 + 0.4 * g) * (1 - age / 0.5)),
                        None, lambda age, g=g: max(0.0, g * (1.0 - age / 0.45)))
     if variant == "failure":
+        if biosat.MODEL:            # the model's vehicle is one mesh: cut in three across its axis, so it comes apart
+            import craft_models
+            craft_models.split(bpy.data.objects["biosat-capsule-model"], (0.28, 0.56),
+                               [f"biosat-capsule-model-{k}" for k in ("aft", "mid", "nose")])
         parts = [o for o in rv.children_recursive if o.type == "MESH" and o.name != "sheath"]
         groups = {o.name: [o] for o in parts}
         space_fx.break_apart(groups, Vector((0, 0, 0)), fb, n, excol, pcol, speed=(2.0, 5.0), flash=0.08)

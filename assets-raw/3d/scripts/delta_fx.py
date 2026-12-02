@@ -51,7 +51,7 @@ def flames(col, castors=True):
         for k in range(3):
             obj = bpy.data.objects[f"delta-castor{k}-chamber"]
             e = common.empty(f"{obj.name}-exit", col, obj, (0, 0, 0))
-            exhaust.flame(e, col, nozzle_r=0.26, length=9.0, name=f"flame-{obj.name}")
+            exhaust.flame(e, col, nozzle_r=delta.CASTOR_EXIT_R, length=9.0, name=f"flame-{obj.name}")
             solids.append(e)
     return main, solids
 
@@ -68,7 +68,9 @@ def key(exits, f, length):
 def vent_points(rest):
     a = math.radians(-70)
     out = Vector((math.cos(a), math.sin(a), 0.0))
-    return [(rest @ Vector((1.25 * math.cos(a), 1.25 * math.sin(a), delta.LOX[1] - 0.2)), (rest.to_3x3() @ out).normalized())]
+    z = delta.LOX[1] - 0.2
+    r = delta.skin_r(z) + 0.03
+    return [(rest @ Vector((r * math.cos(a), r * math.sin(a), z)), (rest.to_3x3() @ out).normalized())]
 
 
 def vents(rest, col, mat, n, strength, fps=30, name="delta-vent", seed=4):
@@ -98,7 +100,8 @@ def skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="delta-s
             continue
         b = facing + rnd.uniform(-1.6, 1.6)
         z = rnd.uniform(lo, lo + (hi - lo) * lvl)
-        at = rest @ Vector((1.24 * math.cos(b), 1.24 * math.sin(b), z))
+        r = delta.skin_r(z) + 0.02
+        at = rest @ Vector((r * math.cos(b), r * math.sin(b), z))
         out = Vector((math.cos(b), math.sin(b), 0.0))
         puffs.emit(col, mat, f"{name}-{f:03d}", f, range(f, n + 1),
                    lambda age, at=at, out=out: at + out * (0.25 * age + 0.1) + Vector((0, 0, -0.7 * age)) + WIND * 0.2 * age,
@@ -111,7 +114,7 @@ def pad_cloud(col, across):
 
 
 GROUPS = (("tail", ("delta-thor-body", "delta-chamber", "delta-vernier", "delta-thor-ring"), 6000),
-          ("taper", ("delta-thor-black",), 300),
+          ("taper", ("delta-thor-black", "delta-thor-taper"), 2500 if delta.MODEL else 300),   # (the model's: the Thor's top half)
           ("castor0", ("delta-castor0",), 1500), ("castor1", ("delta-castor1",), 1500), ("castor2", ("delta-castor2",), 1500),
           ("stage2", ("delta-stage2",), 2000), ("nose", ("delta-fairing", "delta-stage3", "biosat", "ofo", "p2"), 800))
 

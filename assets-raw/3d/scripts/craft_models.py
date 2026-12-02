@@ -10,6 +10,10 @@ README) in place of our procedural builds, behind switches:
 - `LW_SATURN_MODEL` (default on; empty for saturn1.py's procedural Saturn I/IB): the Saturn IB (2026-12-02), its two
   stages under every kind of ours, the two-stage Apollo variant's SLA, service module, command module and escape tower
   for Pegasus's boilerplate, the SLA alone for Apollo 5's (under our nose cone).
+- `LW_DELTA_MODEL` (default on; empty for delta.py's and biosat.py's procedural builds): the Thor-Delta G with
+  Biosatellite 1 (2026-12-02): the Thor (in two at its tiles' seam), the three Castors, the Delta E and the fairing under
+  delta.py's "delta" and "delta-e" kinds (the Thor-Able stays ours); the Biosatellite's adapter section, re-entry vehicle
+  and its thrust cone (the A-45 retro-rocket) under biosat.py's.
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -34,11 +38,13 @@ LC19 = MODELS / "lc19" / "lc19_cache.blend"
 R7 = MODELS / "r7-sputnik" / "r7_sputnik_cache.blend"
 BAIKONUR = MODELS / "baikonur" / "baikonur_cache.blend"
 SATURN = MODELS / "saturn-i" / "saturn_i_cache.blend"
+DELTA = MODELS / "delta-g" / "delta_g_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
 BAIKONUR_ON = bool(os.environ.get("LW_BAIKONUR", "1"))
 SATURN_ON = bool(os.environ.get("LW_SATURN_MODEL", "1"))
+DELTA_ON = bool(os.environ.get("LW_DELTA_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -382,3 +388,83 @@ def saturn(name, kind, cone_profile=None):
         out.append((frost(_material(tanks, mn), SAT_TANKS, lox_azimuths=(22.5, 90.0)), SAT_TANKS))
     out.append((frost(_material(p["S-IVB"], "SAT_S4B_Body"), SAT_S4_LOX), SAT_S4_LOX))
     return out
+
+
+# --- the Thor-Delta G and Biosatellite ------------------------------------------------------------
+
+DG_CASTORS = ("Castor_2", "Castor_3", "Castor_1")    # at 75, 195, 315 degrees (delta.CASTOR_AZ): delta.py's castor 0..2
+DG_THOR_Z = 1.30            # the Thor's origin (its aft ring); its tiles' seam at 9.85, where it's cut in two
+DG_THOR_CUT = 9.85
+DG_CASTOR_Z = 1.66          # each Castor's origin on its own axis (its aft attach)
+DG_CASTOR_EXIT = (0.086, 0.557, 9.0)   # a Castor's nozzle exit: out from its axis, height, cant outward (degrees)
+DG_DE_Z = 18.41             # the Delta E's origin (the separation plane)
+DG_FAIRING = (0.76, 22.0)   # each fairing half's hinge: out from the axis, height
+DG_THOR_LOX = (8.90, 15.95)  # the Thor's oxygen tank, in the taper (the rocket's z)
+DG_VERNIERS = (1.02, 1.00, (45.0, 225.0))   # the LR101s' exits: out from the axis, height, azimuths
+DG_AJ10_EXIT = 16.95
+DG_RV_CONE = -0.38          # the thrust cone's lowest point (the A-45's exit), below the RV's base
+
+
+def delta_g(name="delta"):
+    """delta.build's Delta with the model's parts: the Thor under our `-thor-body` (in two: `-thor-body-model` below its
+    tiles' seam, `-thor-taper-model` above, for the break-ups' groups), each Castor under our `-castor<k>-body` (delta.py
+    moves the holders onto the model's axes), the Delta E under `-stage2-body`, the fairing halves under ours, turned a
+    quarter round so they part along X as ours (the user's split along Y; their seams don't show from the clips' sides).
+    Our meshes hidden, the engines' exits moved onto the model's. Returns [(frost_level socket, band)] (the Thor's two
+    tiles' materials; the band in its own z)."""
+    import delta
+    thor_body = bpy.data.objects[f"{name}-thor-body"]
+    col = thor_body.users_collection[0]
+    p = append(DELTA, ["Thor", *DG_CASTORS, "Delta_E", "Fairing_Half_A", "Fairing_Half_B"], f"{name}-model-")
+    for o in bpy.data.objects[f"{name}-thor"].children:
+        if o.type == "MESH":
+            o.hide_render = True
+    r, z, azs = DG_VERNIERS
+    for k, a in enumerate(azs):
+        a = math.radians(a)
+        bpy.data.objects[f"{name}-vernier{k}"].location = (r * math.cos(a), r * math.sin(a), z)
+    place(p["Thor"], col, thor_body, (0, 0, DG_THOR_Z))
+    lower, upper = split(p["Thor"], (DG_THOR_CUT - DG_THOR_Z,), [f"{name}-thor-body-model", f"{name}-thor-taper-model"])
+    dr, dz, cant = DG_CASTOR_EXIT
+    for k, mn in enumerate(DG_CASTORS):
+        holder = bpy.data.objects[f"{name}-castor{k}"]
+        for o in holder.children:
+            if o.type == "MESH":
+                o.hide_render = True
+        ch = bpy.data.objects[f"{name}-castor{k}-chamber"]
+        ch.location = (dr, 0.0, dz)
+        ch.rotation_euler = (0.0, math.radians(-cant), 0.0)
+        place(p[mn], col, bpy.data.objects[f"{name}-castor{k}-body"], (0, 0, DG_CASTOR_Z), yaw=-holder.rotation_euler.z)
+        p[mn].name = f"{name}-castor{k}-body-model"
+    s2 = bpy.data.objects[f"{name}-stage2"]
+    for nm in ("body", "band", "chamber"):
+        bpy.data.objects[f"{name}-stage2-{nm}"].hide_render = True
+    bpy.data.objects[f"{name}-stage2-chamber"].location = (0, 0, DG_AJ10_EXIT)
+    place(p["Delta_E"], col, bpy.data.objects[f"{name}-stage2-body"], (0, 0, DG_DE_Z))
+    p["Delta_E"].name = f"{name}-stage2-body-model"
+    hr, hz = DG_FAIRING
+    for half, mn, x in (("a", "Fairing_Half_A", hr), ("b", "Fairing_Half_B", -hr)):
+        ours = bpy.data.objects[f"{name}-fairing-{half}"]
+        ours.hide_render = True
+        place(p[mn], col, ours, (x, 0, hz), yaw=math.pi / 2)        # (A's hinge at -Y turned to +X)
+        p[mn].name = f"{name}-fairing-{half}-model"
+    band = (DG_THOR_LOX[0] - DG_THOR_Z, DG_THOR_LOX[1] - DG_THOR_Z)
+    return [(frost(_material(lower, mn), band), band) for mn in ("DG_Thor_A", "DG_Thor_B")]
+
+
+def biosat_g(name="biosat"):
+    """biosat.build's Biosatellite with the model's: its adapter section (the Space Support Module, with its whips) under
+    our `-adapter`, the re-entry vehicle under `-capsule`, its thrust cone (the A-45) under `-retro` (biosat.py puts that
+    on the vehicle's base). Our meshes hidden."""
+    adapter = bpy.data.objects[f"{name}-adapter"]
+    col = adapter.users_collection[0]
+    p = append(DELTA, ["Biosat_SSM", "Biosat_RV", "Biosat_RV_ThrustCone"], f"{name}-model-")
+    for o in bpy.data.objects[name].children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    place(p["Biosat_SSM"], col, adapter)
+    p["Biosat_SSM"].name = f"{name}-adapter-model"
+    place(p["Biosat_RV"], col, bpy.data.objects[f"{name}-capsule"])
+    p["Biosat_RV"].name = f"{name}-capsule-model"
+    place(p["Biosat_RV_ThrustCone"], col, bpy.data.objects[f"{name}-retro"])
+    p["Biosat_RV_ThrustCone"].name = f"{name}-retro-model"

@@ -53,6 +53,7 @@ rs.VIEW = 0.32
 ABLE_KIND = delta.KIND == "thor-able"
 S2_BASE = delta.ABLE[0] if ABLE_KIND else delta.STAGE2[0]           # the second stage's base
 FAIR_BASE = delta.ABLE_FAIRING[0] if ABLE_KIND else delta.FAIRING[0]
+S2_EXIT_R = delta.S2_EXIT_R if delta.MODEL else 0.3     # (the Able's, and our Delta E's, drawn at 0.3)
 
 
 def hide_castors():
@@ -95,7 +96,7 @@ def build_deploy(variant, n):
     c0 = thor.matrix_world.copy()
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
-    e = flame_at(excol, "delta-stage2-chamber", 0.3, 3.0, "able-flame")
+    e = flame_at(excol, "delta-stage2-chamber", S2_EXIT_R, 3.0, "able-flame")
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
     sep = rs.SEPARATE[variant]
     for f in range(n + 1):
@@ -287,7 +288,7 @@ def build_ascent(variant, n, shot):
     root.matrix_world = rest
     bpy.context.view_layer.update()
     main, _ = delta_fx.flames(excol, castors=False)
-    e2 = flame_at(excol, "delta-stage2-chamber", 0.3, 4.0, "able-flame")
+    e2 = flame_at(excol, "delta-stage2-chamber", S2_EXIT_R, 4.0, "able-flame")
     thor = bpy.data.objects["delta-thor"]
     thor.rotation_mode = "QUATERNION"
     able = bpy.data.objects["delta-stage2"]

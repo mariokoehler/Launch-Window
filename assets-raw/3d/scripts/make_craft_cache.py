@@ -4,7 +4,7 @@ objects kept (no studio cameras, lights or world), its textures halved where the
 the NAS beside the suit caches. The source commit is stored on the root (`source_commit`), so a clip's model is the
 version the user called ready.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -15,6 +15,9 @@ version the user called ready.
 - `saturn`: the Saturn IB, both variants (Saturn-I/; the three-stage one's hidden collection shown, so its parts are
   evaluated). The service module's SPS nozzle is split off (`Service_Module_SPS`): Pegasus's boilerplate had none, and
   it would sweep through the folded Pegasus as the boilerplate leaves.
+- `deltag`: the Thor-Delta G with Biosatellite 1 (Delta-G-Biosatellite/). The re-entry vehicle's thrust cone (below its
+  base plane, its origin: the A-45 retro-rocket and the spin jets) is split off (`Biosat_RV_ThrustCone`): it is thrown
+  off after the de-orbit burn.
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
 first built; the others 4096). The source's textures are generated files outside git (their projects' textures/), so
@@ -39,6 +42,8 @@ SOURCE, CACHE, ROOT = {
     "baikonur": (SRC / "Baikonur-Launch-Complex" / "blender" / "Baikonur_LC.blend", OUT / "baikonur" / "baikonur_cache.blend",
                  "LC_Root"),
     "saturn": (SRC / "Saturn-I" / "blender" / "Saturn-I.blend", OUT / "saturn-i" / "saturn_i_cache.blend", "Saturn_Root"),
+    "deltag": (SRC / "Delta-G-Biosatellite" / "blender" / "Delta-G-Biosatellite.blend", OUT / "delta-g" / "delta_g_cache.blend",
+               "DeltaG_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 MAX_SIDE = {"titan": 2048, "lc19": 2048}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
@@ -82,6 +87,27 @@ if WHICH == "titan":                                 # the adapter in two: faces
     sm.name, retro.name = "Gemini_Equipment", "Gemini_Retro"
     print("adapter split at z %.2f: equipment %d faces, retro %d" % (AD_RING_Z, len(sm.data.polygons), len(retro_me.polygons)))
 
+if WHICH == "deltag":                                # the RV's thrust cone (below its base plane) on its own
+    rv = bpy.data.objects["Biosat_RV"]
+    bm = bmesh.new()
+    bm.from_mesh(rv.data)
+    cone = bmesh.new()
+    cone.from_mesh(rv.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < -0.005], context="FACES")
+    bmesh.ops.delete(cone, geom=[f for f in cone.faces if f.calc_center_median().z >= -0.005], context="FACES")
+    cone_me = rv.data.copy()
+    cone.to_mesh(cone_me)
+    bm.to_mesh(rv.data)
+    bm.free()
+    cone.free()
+    tc = rv.copy()
+    tc.data = cone_me
+    for c in rv.users_collection:
+        c.objects.link(tc)
+    tc.name = "Biosat_RV_ThrustCone"
+    keep.add(tc)
+    print("RV split at its base: RV %d faces, thrust cone %d" % (len(rv.data.polygons), len(cone_me.polygons)))
+
 if WHICH == "saturn":                                # the SPS nozzle (below the SM's base plane, its origin) on its own
     sm = bpy.data.objects["Service_Module"]
     bm = bmesh.new()
@@ -115,8 +141,12 @@ for im in bpy.data.images:
     if (w, h) != (w0, h0):
         im.scale(w, h)
         print("scaled", im.name, (w0, h0), "->", tuple(im.size))
-for o in keep:
-    print(o.name, o.type, len(o.data.polygons) if o.type == "MESH" else "")
+for o in sorted(keep, key=lambda o: o.name):
+    print(o.name, o.type, len(o.data.polygons) if o.type == "MESH" else "", "parent", o.parent.name if o.parent else None,
+          "at", tuple(round(v, 3) for v in o.matrix_world.translation), o.rotation_mode,
+          tuple(round(v, 4) for v in (o.rotation_axis_angle if o.rotation_mode == "AXIS_ANGLE" else o.rotation_euler)),
+          "bounds z", (round(min((o.matrix_world @ v.co).z for v in o.data.vertices), 3),
+                       round(max((o.matrix_world @ v.co).z for v in o.data.vertices), 3)) if o.type == "MESH" else "")
 root["source_commit"] = commit + ("+dirty" if dirty else "")
 CACHE.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.file.pack_all()

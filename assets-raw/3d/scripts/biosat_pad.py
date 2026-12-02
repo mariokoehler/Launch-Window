@@ -121,8 +121,9 @@ def _low(p):
 
 DURATION_C = countdown_clip.DURATION
 EARLY, HARD = countdown_clip.EARLY, countdown_clip.HARD
-VENT_SHOT = ((Vector((-6.0, -10.5, 8.5)), Vector((0.6, -1.0, 7.6)), 40.0),
-             (Vector((-6.5, -10.9, 9.0)), Vector((0.6, -1.0, 7.7)), 42.0))
+UP = Vector((0, 0, delta.LOX[1] - 8.0))      # (the vent at the oxygen tank's top: the model's is in the taper, at 15.95)
+VENT_SHOT = ((Vector((-6.0, -10.5, 8.5)) + UP, Vector((0.6, -1.0, 7.6)) + UP, 40.0),
+             (Vector((-6.5, -10.9, 9.0)) + UP, Vector((0.6, -1.0, 7.7)) + UP, 42.0))
 TAIL_SHOT = ((Vector((-5.0, -8.0, 1.6)), Vector((0.6, 0.0, 4.4)), 30.0),
              (Vector((-5.3, -8.4, 1.7)), Vector((0.6, 0.0, 4.6)), 32.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))

@@ -20,6 +20,11 @@ probe on it, under a slim fairing *(check the fairing's length)*; about 27 m. It
 "delta-e" builds the Delta E (1965-71, Pioneer 6-9): the Delta's Thor, Castors and fairing, with a spinning
 solid third stage (the X-258, `delta-stage3`, about 0.46 m by 1.5 m) on the second stage's top inside the
 fairing, the probe on it *(check the third stage's size)*.
+
+With `LW_DELTA_MODEL` on (craft_models.py), the "delta" and "delta-e" kinds wear the user's Thor-Delta G model (2026-12-02):
+its stations replace the ones below (`MODEL`): 30.0 m overall, the Thor's oxygen tank forward in its taper, the
+Castors on 1.80 m at 75, 195 and 315 degrees (the "UNITED STATES" side, -Y, between two of them; the umbilicals on +X,
+towards LC-17's mast), the fairing from 22.0 m. Our meshes stay, hidden, as the moving parts' holders.
 """
 import math
 
@@ -29,6 +34,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 THOR_R = 1.22
@@ -47,6 +53,36 @@ ABLE_R = 0.42
 STAGE3 = (24.6, 26.4)
 X258 = 1.5                # the Delta E's third stage's length
 ABLE_FAIRING = (23.9, 27.6)
+CASTOR_AZ = (30.0, 150.0, 270.0)
+CASTOR_EXIT_R = 0.26
+S2_EXIT_R = 0.35
+FAIRING_HINGE_R = 0.83     # where a fairing half's base hinges, out from the axis
+MODEL = craft_models.DELTA_ON and KIND in ("delta", "delta-e")
+if MODEL:                  # the model's stations (craft_models.DG_*; the model's spec.py)
+    THOR = (1.3, 18.41)
+    STAGE2 = (18.41, 23.23)
+    FAIRING = (22.0, 30.0)
+    CASTOR_AT = 1.80
+    CASTOR_R = 0.395
+    CASTOR = (1.20, 6.47)
+    CASTOR_AZ = (75.0, 195.0, 315.0)
+    CASTOR_EXIT_R = 0.29
+    S2_EXIT_R = 0.42
+    FAIRING_HINGE_R = craft_models.DG_FAIRING[0]
+    LOX = craft_models.DG_THOR_LOX
+_model_frost = []
+
+
+def skin_r(z):
+    """The Thor's outer radius at height z (the vents and the vapour off its skin)."""
+    if MODEL:
+        t = min(1.0, max(0.0, (z - 9.6) / (THOR[1] - 9.6)))
+        return 1.22 + (0.76 - 1.22) * t
+    if z <= TAPER_FROM:
+        return THOR_R
+    if z <= 14.0:
+        return THOR_R + (0.95 - THOR_R) * (z - TAPER_FROM) / (14.0 - TAPER_FROM)
+    return 0.95 + (0.8 - 0.95) * min(1.0, (z - 14.0) / (THOR[1] - 14.0))
 
 
 def _materials():
@@ -79,7 +115,7 @@ def build(col, name="delta", kind=None):
         v.location = (1.05 * math.cos(a), 1.05 * math.sin(a), 0.7)
     # three Castors round the Thor's foot, their nozzles canted out
     for k in range(3 if kind in ("delta", "delta-e") else 0):
-        a = math.radians(30 + 120 * k)
+        a = math.radians(CASTOR_AZ[k])
         c = common.empty(f"{name}-castor{k}", col, root, (CASTOR_AT * math.cos(a), CASTOR_AT * math.sin(a), 0.0))
         c.rotation_euler = (0, 0, a)
         body = common.lathe([(0.0, CASTOR[0]), (CASTOR_R, CASTOR[0]), (CASTOR_R, CASTOR[1] - 0.6),
@@ -119,6 +155,8 @@ def build(col, name="delta", kind=None):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-fairing-{half}", bm, col, m["white"], s2, smooth_angle=35)
+    if MODEL:
+        _model_frost[:] = craft_models.delta_g(name)
     return root
 
 
@@ -147,6 +185,8 @@ def _able(col, name, m, root):
 
 
 def lox_levels():
+    if MODEL:
+        return list(_model_frost)
     return [(bpy.data.materials["delta-thor-paint"].node_tree.nodes["frost_level"].outputs[0], LOX)]
 
 

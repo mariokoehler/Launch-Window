@@ -112,3 +112,27 @@ breaking apart in space, small gas puffs; for every later space clip).
   are cut to a low shot by the sea; the glow is an orange shell over the shield plus a plasma trail.
 - Unconfirmed: the retro motor's place, the spacecraft's details, LC-17's layout, the aircraft and
   its rig (no source names the aircraft for Biosatellite 2).
+
+## The user's model (2026-12-02)
+
+The user's Thor-Delta G with Biosatellite 1 (Launch-Window-3d `Delta-G-Biosatellite/`, f3c0d1c) replaces delta.py's
+Delta and biosat.py's spacecraft in all ten clips (`LW_DELTA_MODEL=` for ours; Pioneer 6's Delta E wears it too, the
+Thor-Able stays ours). What it changed:
+- *The retro motor's place, settled:* the A-45 sits in a thrust cone on the re-entry vehicle's base, inside the adapter,
+  firing aft (NASA's Biosatellite B press kit, 1967: separation, spin-up after 2.5 s, the A-45's ten-second burn,
+  de-spin, the burnt-out cone dropped at 16 s; the air then turns the vehicle heat shield forward). The de-orbit burn
+  flies the stack end for end: the adapter ahead, the vehicle's base towards it, the flame forward past the drifting
+  adapter, the cone thrown off the base afterwards: "base first", as this list first had it.
+- *Ascent, three shots (8.8 s; 9.0 the glitch):* the ground shot with the three Castors burning; a new one beside the
+  rocket a minute up, the solids' flames dying and the three casings falling away, aft and outward, noses tipping out
+  (the same in every variant); then the high shot as before, 1.8 s later. The press kit's order, compressed: the
+  Castors burn out at 43 s and go at 70 s, the main engine stops at 2:27, the Delta E lights 3 s later, the fairing goes
+  at 2:47. The Delta E's engine sits 1.5 m down inside the Thor's interstage, so the Thor drops faster and the second
+  stage lights once it is clear.
+- *The pad:* the Castors on the model's 1.80 m at 75, 195 and 315 degrees, its umbilicals towards LC-17's mast (no
+  overlaps with the stand, ring or mast); the oxygen tank is forward in the Thor's taper (8.9 to 15.95 m), so the frost,
+  the vapour and the vent are up there, and the countdown's vent shot with them.
+- *The fairing* is turned a quarter round on the rocket, so its halves part across the high shot's frame as ours did.
+- *Re-entry failure:* the vehicle is one mesh, so it is cut in three across its axis to come apart.
+- *Advanced experiments:* turned side on (end on, the adapter's dark base read as a hole).
+- *Earth orbit failure:* the model's whips are part of its adapter: they no longer burn off one by one.

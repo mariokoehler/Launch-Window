@@ -7,6 +7,12 @@ retro-rocket's place)*.
 
 `build(col)` returns (root, rv): the root at the adapter's base on the axis (+Z forward), `rv` the
 re-entry vehicle (an empty at the joint, its heat shield along its +Z), with `biosat-retro` on it.
+
+With `LW_DELTA_MODEL` on (craft_models.py) it wears the user's Biosatellite 1 (2026-12-02; `MODEL`), which settles the
+retro-rocket's place: the A-45 sits in a thrust cone on the vehicle's base, inside the adapter, its nozzle aft (NASA's
+Biosatellite B press kit, 1967: the vehicle spins up, fires the A-45 for ten seconds, despins and drops the burnt-out
+cone, then the air turns it heat shield forward). `biosat-retro` is then at the base, the cone under it; the adapter
+1.22 m, the vehicle 0.85 m.
 """
 import math
 
@@ -14,10 +20,17 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
 ADAPTER = (0.0, 1.05)
 RV_LEN = 1.0
 SHIELD_R = 0.508
+MODEL = craft_models.DELTA_ON
+RETRO_EXIT = (RV_LEN - 0.04 + 0.5, True)    # the retro's exit on the vehicle's axis, and whether it fires forward (+Z)
+if MODEL:                   # the model's (its spec.py: SSM_LEN, RV_LEN; the thrust cone 0.38 m below the base)
+    ADAPTER = (0.0, 1.22)
+    RV_LEN = 0.85
+    RETRO_EXIT = (craft_models.DG_RV_CONE, False)
 
 
 def build(col, name="biosat"):
@@ -42,7 +55,7 @@ def build(col, name="biosat"):
     common.mesh_object(f"{name}-heatshield", common.lathe([(0.0, RV_LEN - 0.27), (SHIELD_R, RV_LEN - 0.27),
                                                             (SHIELD_R * 0.92, RV_LEN - 0.17), (SHIELD_R * 0.6, RV_LEN - 0.08),
                                                             (0.0, RV_LEN - 0.04)], 64), col, shield, rv, smooth_angle=45)
-    retro = common.empty(f"{name}-retro", col, rv, (0, 0, RV_LEN - 0.04))
+    retro = common.empty(f"{name}-retro", col, rv, (0, 0, 0.0 if MODEL else RV_LEN - 0.04))
     motor = common.lathe([(0.0, 0.0), (0.16, 0.0), (0.16, 0.32), (0.11, 0.38), (0.0, 0.38)], 32)
     common.mesh_object(f"{name}-retro-motor", motor, col, metal, retro, smooth_angle=40)
     nz = common.lathe([(0.0, 0.38), (0.05, 0.38), (0.09, 0.5), (0.08, 0.5), (0.0, 0.42)], 24)
@@ -51,6 +64,8 @@ def build(col, name="biosat"):
         a = k * math.pi / 2
         j = common.mesh_object(f"{name}-jet{k}", common.box((0.06, 0.06, 0.08), (0.4 * math.cos(a), 0.4 * math.sin(a), 0.1)),
                                col, metal, rv)
+    if MODEL:
+        craft_models.biosat_g(name)
     return root, rv
 
 
