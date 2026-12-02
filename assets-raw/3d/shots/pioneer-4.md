@@ -46,3 +46,7 @@ eight clips (`LW_PIONEER4_MODEL=` for ours): on the Juno II's last motor from th
 the fourth stage in space (pioneer4_space.py), its base on the motor's top, as ours. It is 0.51 m tall with its probe
 (our cone and antenna reached 0.85 m) and 0.23 m across, the motor's 0.228. Its own despin weights (two blocks on wires
 round the battery ring) replace our two yo-yo masses; the yo-yos' empties stay, unseen.
+- *To review:* the deployment and the TPI spin the stack at 2 turns a second, 24 degrees a frame, against the model's
+  13 stripes 27.7 degrees apart: they seem to creep slowly backwards (a wagon wheel), which reads as a slow spin at the
+  game's size; our plain cone showed no spin at all. A slower spin (under about 0.6 turns a second) would turn the right
+  way.
