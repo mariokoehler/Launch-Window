@@ -10,6 +10,11 @@ The paint: white with black roll bands *(check against photographs)*.
 `build(col)` returns the root at the Algol's nozzle exit. Children: `scout-stage1..4` (each an empty
 at its stage's base, the stages above parented in turn so a staging lets go of everything above),
 `scout-shield-a/-b` (the heat shield's halves), `scout-payload` (an empty at the payload's base).
+
+With `LW_SCOUT_MODEL` on (craft_models.py), the user's Scout B model (2026-12-02) wears it: its stations replace the
+ones below (`MODEL`): 25.1 m in all, each interstage carried by the stage above it (the second and third stages' nozzles
+inside their own skirts), the heat shield 0.86 m across from 21.35 m, the umbilical plug on the front (-Y) at 9.6 m.
+Our meshes stay, hidden, as the moving parts' holders.
 """
 import math
 
@@ -17,6 +22,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 S1 = (0.0, 9.4, 0.505)
@@ -25,6 +31,20 @@ S3 = (15.9, 18.9, 0.38)
 S4 = (19.0, 20.8, 0.23)
 SHIELD = (18.95, 23.3, 0.44)
 CG = 6.5
+EXIT_R = (0.38, 0.28, 0.28, 0.17)       # each motor's flame at its exit
+SHIELD_HINGE_R = 0.0                    # where a heat-shield half swings, out from the axis (ours: on it)
+PLUG = (-0.5, 0.0, 6.0)                 # the umbilical's plug (the root's frame)
+MODEL = craft_models.SCOUT_ON
+if MODEL:                               # the model's (craft_models.SB_*; its spec.py)
+    S1 = (0.0, 10.8, 0.505)
+    S2 = (10.8, 17.7, 0.395)
+    S3 = (17.7, 21.1, 0.39)
+    S4 = (21.1, craft_models.SB_TOP, 0.25)
+    SHIELD = (craft_models.SB_SHIELD[1], craft_models.SB_SHIELD[2], craft_models.SB_SHIELD[0])
+    CG = 7.0
+    EXIT_R = tuple(r for _, r in craft_models.SB_EXITS)
+    SHIELD_HINGE_R = craft_models.SB_SHIELD[0]
+    PLUG = craft_models.SB_PLUG
 
 
 def build(col, name="scout"):
@@ -70,6 +90,8 @@ def build(col, name="scout"):
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-shield-{half}", bm, col, white, s4, smooth_angle=35)
     common.empty(f"{name}-payload", col, s4, (0, 0, S4[1] - S4[0]))
+    if MODEL:
+        craft_models.scout_b(name)
     return root
 
 

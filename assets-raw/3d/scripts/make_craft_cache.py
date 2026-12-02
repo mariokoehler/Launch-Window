@@ -4,7 +4,7 @@ objects kept (no studio cameras, lights or world), its textures halved where the
 the NAS beside the suit caches. The source commit is stored on the root (`source_commit`), so a clip's model is the
 version the user called ready.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -18,9 +18,12 @@ version the user called ready.
 - `deltag`: the Thor-Delta G with Biosatellite 1 (Delta-G-Biosatellite/). The re-entry vehicle's thrust cone (below its
   base plane, its origin: the A-45 retro-rocket and the spin jets) is split off (`Biosat_RV_ThrustCone`): it is thrown
   off after the de-orbit burn.
+- `scout`: the Scout B with the Orbiting Frog Otolith (Scout-B-OFO/), as it is.
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
-first built; the others 4096). The source's textures are generated files outside git (their projects' textures/), so
+first built; the Scout's 6144; the others 4096), and the Scout's also until their shorter side is at most 2048 (its
+maps are tall strips round a slim stack: the longer side alone would leave the first stage's four times coarser than
+the third's). The source's textures are generated files outside git (their projects' textures/), so
 the cache fails if any image has no pixels.
 """
 import subprocess
@@ -44,9 +47,11 @@ SOURCE, CACHE, ROOT = {
     "saturn": (SRC / "Saturn-I" / "blender" / "Saturn-I.blend", OUT / "saturn-i" / "saturn_i_cache.blend", "Saturn_Root"),
     "deltag": (SRC / "Delta-G-Biosatellite" / "blender" / "Delta-G-Biosatellite.blend", OUT / "delta-g" / "delta_g_cache.blend",
                "DeltaG_Root"),
+    "scout": (SRC / "Scout-B-OFO" / "blender" / "ScoutB_OFO.blend", OUT / "scout-b" / "scout_b_cache.blend", "SB_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-MAX_SIDE = {"titan": 2048, "lc19": 2048}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
+MAX_SIDE = {"titan": 2048, "lc19": 2048, "scout": 6144}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
+MAX_SHORT = {"scout": 2048}.get(WHICH, 1 << 20)
 
 commit = subprocess.run(["git", "-C", str(SRC), "log", "-1", "--format=%h", "--", SOURCE.parent.parent.name],
                         capture_output=True, text=True).stdout.strip()
@@ -136,7 +141,7 @@ for im in bpy.data.images:
     if im.source != "FILE" or not im.size[0]:
         continue
     w0, h0 = w, h = im.size
-    while max(w, h) > MAX_SIDE:
+    while max(w, h) > MAX_SIDE or min(w, h) > MAX_SHORT:
         w, h = w // 2, h // 2
     if (w, h) != (w0, h0):
         im.scale(w, h)

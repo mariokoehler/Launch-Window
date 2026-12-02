@@ -105,3 +105,27 @@ centrifuge for the cutaway), `scripts/wreck.py` (a generic ground break-up for a
   and range safety ends it at 6.3 s; the launch failure's burn-through is a side jet on the Algol;
   the frogs are dark shapes in the water.
 - Unconfirmed: the launcher's and shelter's form, the spacecraft's details, the Scout's paint.
+
+## The user's model (2026-12-02)
+
+The user's Scout B with the OFO (Launch-Window-3d `Scout-B-OFO/`, 4e779ea) wears scout.py's and ofo.py's builds
+(`LW_SCOUT_MODEL=` for ours):
+- **Stations:** 25.1 m in all; each stage's interstage travels with the stage above it, so the Castor and the Antares
+  fire from inside their own skirts. The heat shield, 0.86 m across, stands proud of the third stage; its halves are
+  turned a quarter round to part along X, as ours.
+- **The pad:** the countdown's close shots follow the model's umbilical plug (on its front, above "UNITED STATES", at
+  9.6 m) and its higher heat shield. The umbilical, 12.7 m to that plug, drops by falling aside to the south-east about
+  its own line (our Euler drop swung it through the launcher's boom). The launcher's rail runs half into the rocket and
+  the fins dip into the turntable while the boom is down, both as with ours; the nose just touches the shelter's end
+  wall while it is closed.
+- **The ascent, three shots** (8.8 s, the glitch and the failure 9.0): from the shore, the Algol drops off and the
+  Castor lights; *new*, beside it at the second staging, the Castor burns out, the Antares lights inside its skirt
+  (fire in the hole: gas bursts out of the joint, the spent Castor falls back with the flame reaching to its top),
+  the same in every variant; high up, the heat shield's halves swing off about their base edges, the fourth stage is
+  spun up, springs let it go and the third falls back (in every variant now: before, the third stayed on in the
+  failure, and the Altair lit 0.14 m out of its spin table), then it lights. The heat shield still goes as the Antares
+  burns out: NASA's Scout fact sheet doesn't give the order. The high shot had lost its heat shield since it was built:
+  the halves were let go of the fourth stage at its pose keyed for the last frame, 90 m up the path (fixed: frame 0 is
+  set first), so the first pass rendered the spacecraft bare from the cut.
+- **The OFO:** the model's four whip antennas are the booms: stowed hanging down beside the Altair, they swing up to
+  10 degrees below the horizontal (ofo.fold: 0 to 80 degrees). The yo-yo masses stay ours, on the octagon's side.

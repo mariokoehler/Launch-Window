@@ -8,6 +8,10 @@ catalogue's two "OFO despin weight" objects). Details plausible, not surveyed.
 `build(col)` returns (root, booms, weights): root at the base, +Z up the spacecraft; booms are pivots
 at the octagon's top (rotate about their local Y to swing them out); weights are the yo-yo masses.
 `package(col)` builds the experiment package alone (for the cutaway): (root, rotor).
+
+With `LW_SCOUT_MODEL` on (craft_models.py), the user's OFO (2026-12-02) wears it: its four whip antennas are the booms
+(hinged at the octagon's foot, stowed hanging down beside the fourth stage, swung up to 10 degrees below the horizontal);
+the yo-yo masses stay ours, on the octagon's side.
 """
 import math
 
@@ -15,8 +19,15 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
 R = 0.38
+FOLD = (8.0, 90.0)          # the booms' swing (degrees from hanging down): folded, out
+YOYO = (R, 0.3)             # the yo-yo masses' anchors: out from the axis, up from the base
+MODEL = craft_models.SCOUT_ON
+if MODEL:
+    FOLD = (0.0, craft_models.SB_ANT[2])
+    YOYO = (0.42, 0.12)
 
 
 def build(col, name="ofo"):
@@ -35,7 +46,8 @@ def build(col, name="ofo"):
     booms = []
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        p = common.empty(f"{name}-boom{k}", col, root, (R * math.cos(a), R * math.sin(a), 0.55))
+        hr, hz = (craft_models.SB_ANT[0], craft_models.SB_ANT[1]) if MODEL else (R, 0.55)
+        p = common.empty(f"{name}-boom{k}", col, root, (hr * math.cos(a), hr * math.sin(a), hz))
         p.rotation_euler = (0, 0, a)
         rod = bmesh.new()
         common.beam((0, 0, 0), (0, 0, -1.3), 0.025, rod)
@@ -45,18 +57,21 @@ def build(col, name="ofo"):
     weights = []
     for k in range(2):
         a = k * math.pi
-        w = common.empty(f"{name}-yoyo{k}", col, root, (R * math.cos(a), R * math.sin(a), 0.3))
+        w = common.empty(f"{name}-yoyo{k}", col, root, (YOYO[0] * math.cos(a), YOYO[0] * math.sin(a), YOYO[1]))
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.05)
         common.mesh_object(f"{name}-yoyo{k}-mass", bm, col, metal, w, smooth_angle=60)
         weights.append(w)
+    if MODEL:
+        craft_models.ofo_b(name)
     return root, booms, weights
 
 
 def fold(booms, frame, out=0.0):
-    """Keys the booms: folded down along the octagon (out = 0) to straight out sideways (out = 1)."""
+    """Keys the booms: folded down along the octagon (out = 0) to straight out sideways (out = 1; the model's antennas
+    to 10 degrees below)."""
     for p in booms:
-        p.rotation_euler = (0, math.radians(-8 - 82 * out), p.rotation_euler.z)
+        p.rotation_euler = (0, -math.radians(FOLD[0] + (FOLD[1] - FOLD[0]) * out), p.rotation_euler.z)
         p.keyframe_insert("rotation_euler", frame=frame)
 
 

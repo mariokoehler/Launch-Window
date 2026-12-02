@@ -14,6 +14,9 @@ README) in place of our procedural builds, behind switches:
   Biosatellite 1 (2026-12-02): the Thor (in two at its tiles' seam), the three Castors, the Delta E and the fairing under
   delta.py's "delta" and "delta-e" kinds (the Thor-Able stays ours); the Biosatellite's adapter section, re-entry vehicle
   and its thrust cone (the A-45 retro-rocket) under biosat.py's.
+- `LW_SCOUT_MODEL` (default on; empty for scout.py's and ofo.py's procedural builds): the Scout B with the Orbiting
+  Frog Otolith (2026-12-02): its four stages and the heat shield's halves under scout.py's, the spacecraft and its four
+  whip antennas under ofo.py's (the yo-yo masses stay ours: the model has none).
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -39,12 +42,14 @@ R7 = MODELS / "r7-sputnik" / "r7_sputnik_cache.blend"
 BAIKONUR = MODELS / "baikonur" / "baikonur_cache.blend"
 SATURN = MODELS / "saturn-i" / "saturn_i_cache.blend"
 DELTA = MODELS / "delta-g" / "delta_g_cache.blend"
+SCOUT = MODELS / "scout-b" / "scout_b_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
 BAIKONUR_ON = bool(os.environ.get("LW_BAIKONUR", "1"))
 SATURN_ON = bool(os.environ.get("LW_SATURN_MODEL", "1"))
 DELTA_ON = bool(os.environ.get("LW_DELTA_MODEL", "1"))
+SCOUT_ON = bool(os.environ.get("LW_SCOUT_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -468,3 +473,53 @@ def biosat_g(name="biosat"):
     p["Biosat_RV"].name = f"{name}-capsule-model"
     place(p["Biosat_RV_ThrustCone"], col, bpy.data.objects[f"{name}-retro"])
     p["Biosat_RV_ThrustCone"].name = f"{name}-retro-model"
+
+
+# --- the Scout B and the Orbiting Frog Otolith -------------------------------------------------------
+
+SB_STAGES = (0.0, 10.80, 17.70, 21.10)     # each stage's origin: the bottom of its interstage (the stage above carries it)
+SB_EXITS = ((0.03, 0.40), (11.02, 0.30), (17.80, 0.27), (20.94, 0.17))    # each motor's nozzle exit: height, radius
+SB_TOP = 22.87              # the fourth stage's top: the spacecraft's base
+SB_SHIELD = (0.43, 21.35, 25.10)   # the heat shield: its halves' hinges out from the axis, its base, its tip
+SB_PLUG = (0.0, -0.55, 9.6)        # the umbilical plug, on the first stage's front (-Y) above "UNITED STATES"
+SB_ANT = (0.365, 0.035, 80.0)      # the OFO's antennas: hinges out from the axis and above its base; deployed (degrees)
+
+
+def scout_b(name="scout"):
+    """scout.build's Scout with the model's: each stage straight under our `-stage<k>` empty (named `-stage<k>-model`: the
+    clips clear a spent stage's meshes by its empty's children, and the break-ups group parts by name), the heat
+    shield's halves under ours, turned a quarter round so they part along X as ours (the user's split along Y). Our
+    meshes hidden, the motors' exits moved onto the model's."""
+    col = bpy.data.objects[f"{name}-stage1-body"].users_collection[0]
+    p = append(SCOUT, ["SB_Stage1", "SB_Stage2", "SB_Stage3", "SB_Stage4", "SB_Fairing_N", "SB_Fairing_S"], f"{name}-model-")
+    for o in bpy.data.objects[name].children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    for k in range(4):
+        mn = f"SB_Stage{k + 1}"
+        place(p[mn], col, bpy.data.objects[f"{name}-stage{k + 1}"])
+        p[mn].name = f"{name}-stage{k + 1}-model"
+        bpy.data.objects[f"{name}-stage{k + 1}-chamber"].location = (0, 0, SB_EXITS[k][0] - SB_STAGES[k])
+    r, z0, _ = SB_SHIELD
+    for half, mn, x in (("a", "SB_Fairing_N", r), ("b", "SB_Fairing_S", -r)):
+        place(p[mn], col, bpy.data.objects[f"{name}-shield-{half}"], (x, 0, z0 - SB_STAGES[3]), yaw=-math.pi / 2)  # (N: +Y to +X)
+        p[mn].name = f"{name}-shield-{half}-model"
+
+
+def ofo_b(name="ofo"):
+    """ofo.build's spacecraft with the model's: the spacecraft under our root, each whip antenna under our boom pivot
+    (ofo.py puts the pivots on the model's hinges; ofo.fold swings them through the model's range), stowed at the pivots'
+    rest. Our meshes hidden but the yo-yo masses (the model has none)."""
+    root = bpy.data.objects[name]
+    col = bpy.data.objects[f"{name}-octagon"].users_collection[0]
+    ants = [f"SB_OFO_Antenna_{k + 1}" for k in range(4)]
+    p = append(SCOUT, ["SB_OFO", *ants], f"{name}-model-")
+    for o in root.children_recursive:
+        if o.type == "MESH" and "-yoyo" not in o.name:
+            o.hide_render = True
+    place(p["SB_OFO"], col, root)
+    p["SB_OFO"].name = f"{name}-model"
+    for k, mn in enumerate(ants):                  # (boom k at 45 + 90k degrees: the model's antenna k + 1)
+        pivot = bpy.data.objects[f"{name}-boom{k}"]
+        place(p[mn], col, pivot, yaw=-pivot.rotation_euler.z)
+        p[mn].name = f"{name}-boom{k}-model"

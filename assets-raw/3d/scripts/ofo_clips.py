@@ -16,9 +16,11 @@ Daylight (the real launch was at 1 a.m.: daytime launches only).
 - launch: the Algol lights: a dense white plume and a smoke cloud lit from inside; the Scout leaves the
   rail fast, angled out over the sea. Glitch: a chuff (a thrust dip). Failure: the case burns through:
   a side jet, the rocket turning, range safety.
-- ascent: long lens from the shore, the stages lighting in turn; high up, the heat shield's halves off,
-  the fourth stage lighting. Glitch: it lights late, wobbling. Failure: it doesn't light: the stack
-  coasts and tumbles.
+- ascent, three shots: long lens from the shore, the first stage dropping off, the second lighting;
+  beside it, the second burning out and the third lighting inside its own skirt (fire in the hole: gas
+  bursts out of the joint, the spent stage falls back in the flame); high up, the heat shield's halves
+  off, the fourth stage spun up on its table, let go and lit. Glitch: it lights late, wobbling.
+  Failure: it doesn't light: the last stage coasts on and tumbles.
 - deployment: the spacecraft pushed off the spent fourth stage, spinning; the yo-yo weights unwind on
   their cables and let go, slowing the spin; the four booms swing out. Glitch: one weight lets go late:
   a wobble, then it settles. Failure: a cable fouls and wraps back round: it tumbles away.
@@ -94,7 +96,7 @@ def pad_scene(cam):
 def algol_flame(col, length=16.0):
     noz = bpy.data.objects["scout-stage1-chamber"]
     e = common.empty("algol-exit", col, noz, (0, 0, 0))
-    exhaust.flame(e, col, nozzle_r=0.38, length=length, name="algol-flame")
+    exhaust.flame(e, col, nozzle_r=scout.EXIT_R[0], length=length, name="algol-flame")
     return e
 
 
@@ -182,6 +184,12 @@ EARLY_C, BREAK_C = 5.0, 6.3
 PLUG = ((Vector((-7.0, -10.0, 4.0)), Vector((0.0, -1.0, 5.5)), 32.0), (Vector((-7.2, -10.3, 4.1)), Vector((0.0, -1.0, 5.7)), 34.0))
 NOSE = ((Vector((-6.0, -9.0, 22.5)), Vector((3.0, 0.0, 21.0)), 40.0), (Vector((-6.2, -9.3, 22.6)), Vector((3.0, 0.0, 21.2)), 42.0))
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
+if scout.MODEL:     # the model's plug is on its front and higher up, its heat shield higher: the close shots follow (as framed
+    _tilt = Matrix.Rotation(math.radians(90 - wallops.ELEVATION), 3, "Y")      # on ours: its plug at (-0.5, 0, 6.0), its
+    _plug = _tilt @ (Vector(scout.PLUG) - Vector((-0.5, 0.0, 6.0)))           # heat shield 18.95 to 23.3 m)
+    _nose = _tilt @ Vector((0.0, 0.0, (scout.SHIELD[0] + scout.SHIELD[1] - 18.95 - 23.3) / 2))
+    PLUG = tuple((a + _plug, b + _plug, lens) for a, b, lens in PLUG)
+    NOSE = tuple((a + _nose, b + _nose, lens) for a, b, lens in NOSE)
 
 
 def build_countdown(variant, n):
@@ -195,14 +203,20 @@ def build_countdown(variant, n):
     wallops.raise_boom(pivot, 0, 0, n)
     bpy.context.scene.frame_set(0)
     bpy.context.view_layer.update()
-    plug = root.matrix_world @ Vector((-0.5, 0.0, 6.0))
+    plug = root.matrix_world @ Vector(scout.PLUG)
     u = wallops.umbilical(common.collection("wallops", clear=False), plug)
     base = u.rotation_euler.copy()
-    drop_at = DROP[0] if variant != "glitch" else HOLD_C
+    m0 = u.matrix_world.copy()
+    d = plug - wallops.UMBILICAL_FOOT
+    side = Vector((d.x, d.y, 0.0)).normalized()     # the model's: it falls aside, to the south-east, about its own line (its
+    drop_at = DROP[0] if variant != "glitch" else HOLD_C     # plug is high on the front: our Euler drop swung it into the boom)
     for f in range(n + 1):
         t = f / FPS
         k = smooth((t - drop_at) / DROP[1])
-        u.rotation_euler = (base.x - math.radians(70) * k, base.y, base.z)
+        if scout.MODEL:
+            u.matrix_world = Matrix.Translation(m0.translation) @ Matrix.Rotation(math.radians(70) * k, 4, side)                 @ Matrix.Translation(-m0.translation) @ m0
+        else:
+            u.rotation_euler = (base.x - math.radians(70) * k, base.y, base.z)
         u.keyframe_insert("rotation_euler", frame=f)
     if variant == "failure":
         col = common.collection("exhaust")
@@ -361,11 +375,16 @@ def build_launch(variant, n):
 
 # --- ascent ---------------------------------------------------------------------------------------
 
-A_DURATION = {"success": 7.0, "glitch": 7.2, "failure": 7.2}
-A_REVEAL = {"success": 5.2, "glitch": 5.0, "failure": 4.8}
-A_CUT, A_SHIELD, A_SPIN, A_LIGHT, A_LATE = 2.8, 3.3, 3.6, 4.3, 0.6
+A_DURATION = {"success": 8.8, "glitch": 9.0, "failure": 9.0}
+A_REVEAL = {"success": 7.0, "glitch": 6.8, "failure": 6.6}
+CUT_M = 2.4                # ground -> beside it at the second staging
+M_BURNOUT, M_FIRE, M_SEP = 2.95, 3.25, 3.35    # the Castor burns out; the Antares lights in its skirt; the Castor lets go
+A_CUT, A_SHIELD, A_SPIN, A_SEP, A_LIGHT, A_LATE = 4.4, 4.9, 5.2, 5.6, 6.1, 0.6   # A_LIGHT: the variants part
 A_ELEV = math.radians(15)
 A_AXIS = Vector((math.cos(A_ELEV), 0.0, math.sin(A_ELEV)))
+M_ELEV = math.radians(32)  # (a minute and a half up: between the ground shot's climb and the high shot's)
+M_AXIS = Vector((math.cos(M_ELEV), 0.0, math.sin(M_ELEV)))
+M_CAM = (Vector((-5.0, -15.0, 3.5)), Vector((-0.6, 0.0, -1.2)), 30.0)   # the joint at the origin
 
 
 def build_ascent(variant, n, shot):
@@ -390,7 +409,7 @@ def build_ascent(variant, n, shot):
         f1 = algol_flame(col, length=14.0)
         n2 = bpy.data.objects["scout-stage2-chamber"]
         e2 = common.empty("castor-exit", col, n2, (0, 0, 0))
-        exhaust.flame(e2, col, nozzle_r=0.28, length=10.0, name="castor-flame")
+        exhaust.flame(e2, col, nozzle_r=scout.EXIT_R[1], length=10.0, name="castor-flame")
         drop = 1.4
         for f in range(n + 1):
             t = f / FPS
@@ -409,6 +428,8 @@ def build_ascent(variant, n, shot):
         ascent_clip.trail(col, n)
         sc.render.use_motion_blur = True
         return cam
+    if shot == "staging":
+        return build_staging(root, n)
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     cam = style_tests.camera(location=(-4.0, -14.0, 2.6), target=(3.0, 0, 1.0), lens=30)
     earth.build(common.collection("orbit"), SUN, altitude=2.0e5, clouds=0.75, over=(30.0, -60.0))
@@ -429,22 +450,24 @@ def build_ascent(variant, n, shot):
     payload.parent = bpy.data.objects["scout-payload"]
     n3 = bpy.data.objects["scout-stage3-chamber"]
     e3 = common.empty("antares-exit", col, n3, (0, 0, 0))
-    exhaust.flame(e3, col, nozzle_r=0.28, length=8.0, name="antares-flame")
+    exhaust.flame(e3, col, nozzle_r=scout.EXIT_R[2], length=8.0, name="antares-flame")
     n4 = bpy.data.objects["scout-stage4-chamber"]
     e4 = common.empty("altair-exit", col, n4, (0, 0, 0))
-    exhaust.flame(e4, col, nozzle_r=0.17, length=5.0, name="altair-flame")
+    exhaust.flame(e4, col, nozzle_r=scout.EXIT_R[3], length=5.0, name="altair-flame")
     lit = A_LIGHT + (A_LATE if variant == "glitch" else 0.0)
     s3.rotation_mode = s4.rotation_mode = "QUATERNION"
     spin = 0.0
     for f in range(n + 1):
         t = f / FPS
-        key_flame(e3, f, 1.0 if t < A_SHIELD - 0.2 else max(0.0, (A_SHIELD - t) / 0.2), width=2.0)
+        key_flame(e3, f, 1.0 if t < A_SHIELD - 0.2 else max(0.0, (A_SHIELD - t) / 0.2), width=W_ANTARES)
         on4 = variant != "failure" and t >= lit
         key_flame(e4, f, min(1.0, (t - lit) / 0.15) if on4 else 0.0, width=2.0)
         spin += 2 * math.pi * 2.5 * smooth((t - A_SPIN) / 0.5) / FPS
-        u = max(0.0, t - A_SPIN - 0.4)
-        s3.matrix_basis = Matrix.Translation((0, 0, scout.S3[0] - scout.S2[0] - 0.5 * 3.0 * u * u)) if variant != "failure" else \
-            Matrix.Translation((0, 0, scout.S3[0] - scout.S2[0]))
+        # springs part the spun-up fourth stage from the third (in every variant): the third falls back, clear of the
+        # fourth's nozzle (inside its spin table) before it lights; the frame rides with the fourth
+        u = max(0.0, t - A_SEP)
+        drop = 0.8 * u + 0.4 * u * u
+        s3.matrix_basis = Matrix.Translation((0, 0, scout.S3[0] - scout.S2[0] - drop))
         s3.keyframe_insert("location", frame=f)
         s3.keyframe_insert("rotation_quaternion", frame=f)
         w = max(0.0, t - lit) if on4 else 0.0
@@ -454,17 +477,19 @@ def build_ascent(variant, n, shot):
         tumble = Matrix()
         if variant == "failure" and t > A_LIGHT + 0.3:
             tumble = Matrix.Rotation(math.radians(25) * (t - A_LIGHT - 0.3), 4, Vector((0.3, 1, 0)).normalized())
-        s4.matrix_basis = Matrix.Translation((0, 0, scout.S4[0] - scout.S3[0] + 0.5 * 25.0 * w * w)) @ wob @ tumble @ Matrix.Rotation(spin, 4, "Z")
+        s4.matrix_basis = Matrix.Translation((0, 0, scout.S4[0] - scout.S3[0] + drop + 0.2 * u + 0.5 * 25.0 * w * w)) @ wob @ tumble \
+            @ Matrix.Rotation(spin, 4, "Z")
         s4.keyframe_insert("location", frame=f)
         s4.keyframe_insert("rotation_quaternion", frame=f)
-    bpy.context.view_layer.update()
+    sc.frame_set(0)         # (not view_layer.update(): that left the stages at the last frame keyed, the halves 90 m on)
     for k, h in enumerate(halves):
         h0 = h.matrix_world.copy()                         # free of the fourth stage (it spins and goes)
         h.parent = None
         h.matrix_world = h0
         h.rotation_mode = "QUATERNION"
-        side = rest.to_3x3() @ (Vector((1.0, 0, 0)) if k == 0 else Vector((-1.0, 0, 0)))
-        pivot_at = rest @ Vector((0, 0, scout.SHIELD[0]))
+        sgn = 1 if k == 0 else -1
+        side = rest.to_3x3() @ Vector((sgn, 0, 0))
+        pivot_at = rest @ Vector((sgn * scout.SHIELD_HINGE_R, 0, scout.SHIELD[0]))     # (the model's: at its base edge)
         for f in range(n + 1):
             u = max(0.0, f / FPS - A_SHIELD)
             turn = Matrix.Translation(pivot_at) @ Matrix.Rotation(math.radians(70) * u * (1 if k == 0 else -1),
@@ -487,10 +512,77 @@ def build_ascent(variant, n, shot):
     return cam
 
 
+W_ANTARES = 1.3 if scout.MODEL else 2.0     # (the model's Antares fires from inside its 0.78 m skirt)
+
+
+def build_staging(root, n):
+    """Beside the Scout at its second staging, in a frame that moves with it (the same in every variant): the Castor's
+    flame dies; the Antares lights inside its own skirt (fire in the hole): gas bursts out of the joint, the spent Castor
+    lets go and falls back, its top washed by the Antares's flame, which reaches to it."""
+    launch_clip.VOLUME_RANGE = (0.5, 200.0)
+    sc = bpy.context.scene
+    earth.build(common.collection("orbit"), SUN, altitude=4.5e4, clouds=0.75, over=(37.5, -73.5))
+    style_tests.render_settings(samples=24)
+    sc.view_settings.exposure = -0.3
+    for o in list(scout.stage(1).children):                  # the first stage is long gone
+        if o.type == "MESH":
+            bpy.data.objects.remove(o, do_unlink=True)
+    rest = Matrix.Translation(-M_AXIS * scout.S3[0]) @ sputnik_ascent.upright(M_AXIS)
+    root.matrix_world = rest
+    bpy.context.view_layer.update()
+    s2, s3 = scout.stage(2), scout.stage(3)
+    m3 = s3.matrix_world.copy()                              # the third stage on: free of the second
+    s3.parent = root
+    s3.matrix_world = m3
+    col = common.collection("exhaust")
+    pcol = common.collection("puffs")
+    e2 = common.empty("castor-exit", col, bpy.data.objects["scout-stage2-chamber"], (0, 0, 0))
+    exhaust.flame(e2, col, nozzle_r=scout.EXIT_R[1], length=10.0, name="castor-flame")
+    e3 = common.empty("antares-exit", col, bpy.data.objects["scout-stage3-chamber"], (0, 0, 0))
+    exhaust.flame(e3, col, nozzle_r=scout.EXIT_R[2], length=8.0, name="antares-flame")
+    base2 = s2.matrix_basis.copy()
+    s2.rotation_mode = "QUATERNION"
+    tumble = Vector((0.2, 1.0, 0.1)).normalized()
+    mid2 = Vector((0, 0, (scout.S3[0] - scout.S2[0]) / 2))     # (its middle, in its own frame)
+    for f in range(n + 1):
+        t = f / FPS
+        key_flame(e2, f, 1.0 if t < M_BURNOUT - 0.3 else max(0.0, (M_BURNOUT - t) / 0.3), width=1.4)
+        u = max(0.0, t - M_SEP)
+        gap = 1.0 * u + 3.0 * u * u
+        ang = math.radians(7) * u * u
+        s2.matrix_basis = base2 @ Matrix.Translation((0, 0, -gap)) @ Matrix.Translation(mid2) \
+            @ Quaternion(tumble, ang).to_matrix().to_4x4() @ Matrix.Translation(-mid2)
+        s2.keyframe_insert("location", frame=f)
+        s2.keyframe_insert("rotation_quaternion", frame=f)
+        # the Antares's flame: lit in the skirt, reaching only as far as the spent stage's top until it's clear
+        k = 0.0 if t < M_FIRE else min(1.0, max(0.04, (gap + 0.3) / 8.0)) * min(1.0, (t - M_FIRE) / 0.08)
+        key_flame(e3, f, k, width=W_ANTARES)
+    # the burst: the Antares's first gas out of the joint, all round
+    for j in range(6):
+        b = math.radians(30 + 60 * j)
+        at = rest @ Vector((0.45 * math.cos(b), 0.45 * math.sin(b), scout.S3[0] - 0.02))
+        space_fx.gas(pcol, f"hole{j}", at, int(round(M_FIRE * FPS)), n, count=4, reach=1.0, size=0.28, opacity=0.4, seed=41 + j,
+                     along=rest.to_3x3() @ Vector((math.cos(b), math.sin(b), 0.0)))
+    cam = style_tests.camera(location=tuple(M_CAM[0]), target=tuple(M_CAM[1]), lens=M_CAM[2])
+    cam.data.clip_end = 2.0e7
+    for f in range(n + 1):
+        t = f / FPS
+        v = smooth((t - CUT_M) / (A_CUT - CUT_M))
+        loc = M_CAM[0] + Vector((0.6, 0.8, -0.3)) * v
+        aim = M_CAM[1] + Vector((-0.8, 0.0, -0.5)) * smooth((t - M_SEP) / 0.9)
+        cam.location = loc
+        cam.rotation_euler = (aim - loc).to_track_quat("-Z", "Y").to_euler()
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+    sc.render.use_motion_blur = True
+    sc.render.motion_blur_shutter = 0.3
+    return cam
+
+
 def ascent_sidecar(variant):
     lit = A_LIGHT + (A_LATE if variant == "glitch" else 0.0)
     cues = [dict(at=0.0, sound="rocket-roar", loop=True, until=A_SHIELD, fade=0.3), dict(at=0.3, sound="radio-max-q"),
-            dict(at=A_SHIELD, sound="decoupler")]
+            dict(at=M_FIRE, sound="decoupler"), dict(at=A_SHIELD, sound="decoupler")]
     if variant != "failure":
         cues.append(dict(at=lit, sound="rocket-roar", loop=True, until=A_DURATION[variant], fade=0.6))
     cues.append(dict(at=A_REVEAL[variant] + 0.05, sound={"success": "radio-staging", "glitch": "radio-second-stage-late",
@@ -561,7 +653,7 @@ def build_deploy(variant, n):
         bpy.context.view_layer.update()
         for k, (w, c) in enumerate(zip(weights, cables)):
             let = lets[k]
-            anchor = m @ Vector((ofo.R * math.cos(k * math.pi), ofo.R * math.sin(k * math.pi), 0.3))
+            anchor = m @ Vector((ofo.YOYO[0] * math.cos(k * math.pi), ofo.YOYO[0] * math.sin(k * math.pi), ofo.YOYO[1]))
             if t < D_YOYO:
                 at = anchor
             elif t < let or (variant == "failure" and k == 0):
@@ -570,14 +662,14 @@ def build_deploy(variant, n):
                 if variant == "failure" and k == 0 and t > D_LET:
                     reach = 1.8 - 1.3 * smooth((t - D_LET) / 0.6)          # it wraps back round
                 ang = spin + (0.9 if k else 0.9 + math.pi)
-                at = m.translation + (r0.to_3x3() @ Vector((0, 0, 0.3))) \
-                    + (r0.to_3x3() @ Vector((math.cos(ang), math.sin(ang), 0.0))) * (ofo.R + reach)
+                at = m.translation + (r0.to_3x3() @ Vector((0, 0, ofo.YOYO[1]))) \
+                    + (r0.to_3x3() @ Vector((math.cos(ang), math.sin(ang), 0.0))) * (ofo.YOYO[0] + reach)
             else:
                 # let go: away along its last swing
                 v = t - let
                 ang = spin + (0.9 if k else 0.9 + math.pi)
                 out = r0.to_3x3() @ Vector((math.cos(ang), math.sin(ang), 0.0))
-                at = m.translation + (r0.to_3x3() @ Vector((0, 0, 0.3))) + out * (ofo.R + 1.8 + 3.0 * v)
+                at = m.translation + (r0.to_3x3() @ Vector((0, 0, ofo.YOYO[1]))) + out * (ofo.YOYO[0] + 1.8 + 3.0 * v)
             w.matrix_world = Matrix.Translation(at)
             w.keyframe_insert("location", frame=f)
             # the cable: from the anchor to the weight while held, gone once it lets go
@@ -705,7 +797,7 @@ def duration(which, variant):
 
 def shots(which, variant):
     if which == "ascent":
-        return [("ground", 0), ("high", int(round(A_CUT * FPS)))]
+        return [("ground", 0), ("staging", int(round(CUT_M * FPS))), ("high", int(round(A_CUT * FPS)))]
     if which == "orbit":
         # (the cutaway inside, the frogs' centrifuge, is cut: it didn't read: user, 2026-11-29)
         return [("orbit", 0), ("station", int(round(earth_orbit_clip.CUT[variant] * FPS)))]
