@@ -114,7 +114,8 @@ def pad_cloud(col, across):
 
 
 GROUPS = (("tail", ("delta-thor-body", "delta-chamber", "delta-vernier", "delta-thor-ring"), 6000),
-          ("taper", ("delta-thor-black", "delta-thor-taper"), 2500 if delta.MODEL else 300),   # (the model's: the Thor's top half)
+          ("taper", ("delta-thor-black", "delta-thor-taper", "delta-band"), 2500 if delta.MODEL or delta.ABLE_MODEL else 300),
+          # (the models': the Thor's top half; the Thor-Able's blast band with it)
           ("castor0", ("delta-castor0",), 1500), ("castor1", ("delta-castor1",), 1500), ("castor2", ("delta-castor2",), 1500),
           ("stage2", ("delta-stage2",), 2000), ("nose", ("delta-fairing", "delta-stage3", "biosat", "ofo", "p2"), 800))
 

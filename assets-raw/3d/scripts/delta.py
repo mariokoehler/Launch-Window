@@ -25,6 +25,13 @@ With `LW_DELTA_MODEL` on (craft_models.py), the "delta" and "delta-e" kinds wear
 its stations replace the ones below (`MODEL`): 30.0 m overall, the Thor's oxygen tank forward in its taper, the
 Castors on 1.80 m at 75, 195 and 315 degrees (the "UNITED STATES" side, -Y, between two of them; the umbilicals on +X,
 towards LC-17's mast), the fairing from 22.0 m. Our meshes stay, hidden, as the moving parts' holders.
+
+With `LW_THORABLE_MODEL` on, the "thor-able" kind wears the user's Thor-Able I model (2026-12-03; `ABLE_MODEL`): its
+stations replace ours below: 26.8 m overall, the Able from its separation plane (19.13 m, its engine hanging 0.23 m into
+the Thor's transition), the X-248 from its exit flange (24.41 m), the probe on it at 25.89 m, the fairing from 24.56 m
+to 26.84 m; the Thor's oxygen tank forward *(check)*. The blast band over the vent gap under the Able is two halves of
+its own (`delta-band-a`, `-b`) that a clip blows off just before the Able lights. The model turned so its umbilicals
+face LC-17's mast (+X).
 """
 import math
 
@@ -70,6 +77,15 @@ if MODEL:                  # the model's stations (craft_models.DG_*; the model'
     S2_EXIT_R = 0.42
     FAIRING_HINGE_R = craft_models.DG_FAIRING[0]
     LOX = craft_models.DG_THOR_LOX
+ABLE_MODEL = craft_models.THORABLE_ON and KIND == "thor-able"
+if ABLE_MODEL:             # the Thor-Able model's stations (craft_models.TA_*; the model's spec.py)
+    THOR = (1.50, craft_models.TA_THOR_SKIN[1][0])
+    ABLE = (craft_models.TA_SEP_Z, craft_models.TA_FAIRING[0])
+    ABLE_R = 0.406
+    STAGE3 = (craft_models.TA_X248_Z, craft_models.TA_PROBE_Z)
+    ABLE_FAIRING = craft_models.TA_FAIRING
+    S2_EXIT_R = craft_models.TA_ABLE_EXIT[1]
+    LOX = craft_models.TA_THOR_LOX
 _model_frost = []
 
 
@@ -78,6 +94,9 @@ def skin_r(z):
     if MODEL:
         t = min(1.0, max(0.0, (z - 9.6) / (THOR[1] - 9.6)))
         return 1.22 + (0.76 - 1.22) * t
+    if ABLE_MODEL:
+        (z0, r0), (z1, r1) = craft_models.TA_THOR_SKIN
+        return r0 + (r1 - r0) * min(1.0, max(0.0, (z - z0) / (z1 - z0)))
     if z <= TAPER_FROM:
         return THOR_R
     if z <= 14.0:
@@ -128,6 +147,8 @@ def build(col, name="delta", kind=None):
                            m["metal"], c)
     if kind == "thor-able":
         _able(col, name, m, root)
+        if ABLE_MODEL:
+            _model_frost[:] = craft_models.thor_able(name)
         return root
     # the second stage on its truss, and the fairing
     s2 = common.empty(f"{name}-stage2", col, root)
@@ -185,7 +206,7 @@ def _able(col, name, m, root):
 
 
 def lox_levels():
-    if MODEL:
+    if MODEL or ABLE_MODEL:
         return list(_model_frost)
     return [(bpy.data.materials["delta-thor-paint"].node_tree.nodes["frost_level"].outputs[0], LOX)]
 

@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3
+        r7vostok|atlasagena|ranger3|thorable
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -30,9 +30,11 @@ version the user called ready.
 - `atlasagena`: the Atlas-Agena B without a payload (Atlas-Agena/), as it is (its `Frost` value nodes at 0).
 - `ranger3`: Ranger 3 (Ranger-3/), as it is: saved in its cruise pose, every deployable's stowed angle or travel in its
   `stow_deg` or `stow_m` property (craft_models.ranger_set reads them).
+- `thorable`: the Thor-Able I (Thor-Able/), as it is: saved in its stack pose, every jettisoned piece its own object (the
+  blast band's two halves, the Able, the fairing's halves, the X-248, its four struts).
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
-first built; the Scout's, the Vostok's and the Atlas-Agena's 6144; the others 4096), and theirs also until their
+first built; the Scout's, the Vostok's, the Atlas-Agena's and the Thor-Able's 6144; the others 4096), and theirs also until their
 shorter side is at most 2048 (their maps are tall strips round a slim stack: the longer side alone would leave the
 Scout's first stage four times coarser than its third, the Vostok's core and the Atlas's tank lettering blurred). The source's textures are generated files outside git (their projects' textures/), so
 the cache fails if any image has no pixels.
@@ -68,9 +70,10 @@ SOURCE, CACHE, ROOT = {
     "atlasagena": (SRC / "Atlas-Agena" / "blender" / "Atlas-Agena.blend", OUT / "atlas-agena" / "atlas_agena_cache.blend",
                    "AA_Root"),
     "ranger3": (SRC / "Ranger-3" / "blender" / "Ranger-3.blend", OUT / "ranger-3" / "ranger3_cache.blend", "R3_Root"),
+    "thorable": (SRC / "Thor-Able" / "blender" / "Thor-Able.blend", OUT / "thor-able" / "thor_able_cache.blend", "TA_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 

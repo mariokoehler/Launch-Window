@@ -40,6 +40,10 @@ README) in place of our procedural builds, behind switches:
   is full on the pad; the prep clip keys it as the tank fills (atlas.lox_levels), the space shots clear it (atlas.frost).
 - `LW_RANGER_MODEL` (default on; empty for ranger.py's procedural Block II): Ranger 3 (2026-12-03), every part under our
   root, its hinges and the gamma-ray boom's telescope set by `ranger_set` (ranger.set_open, ranger.key).
+- `LW_THORABLE_MODEL` (default on; empty for delta.py's procedural "thor-able" kind): the Thor-Able I (2026-12-03) for
+  delta.py's "thor-able" kind (Pioneer 2's clips, the Thor-Able's pad clips): the Thor (in two at its cone's start) under
+  our `-thor-body`, the blast band's two halves under new holders `-band-a`/`-b` on the Thor, the Able and its four X-248
+  struts under `-stage2-body`, the X-248 under `-stage3-body`, the fairing's halves under ours (`thor_able`).
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -72,6 +76,7 @@ ZOND5 = MODELS / "zond-5" / "zond5_cache.blend"
 R7VOSTOK = MODELS / "r7-vostok" / "r7_vostok_cache.blend"
 ATLAS_AGENA = MODELS / "atlas-agena" / "atlas_agena_cache.blend"
 RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
+THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -85,6 +90,7 @@ ZOND5_ON = bool(os.environ.get("LW_ZOND5_MODEL", "1"))
 VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
 ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
+THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -718,6 +724,77 @@ def biosat_g(name="biosat"):
     p["Biosat_RV"].name = f"{name}-capsule-model"
     place(p["Biosat_RV_ThrustCone"], col, bpy.data.objects[f"{name}-retro"])
     p["Biosat_RV_ThrustCone"].name = f"{name}-retro-model"
+
+
+# --- the Thor-Able I ----------------------------------------------------------------------------------
+
+TA_YAW = math.pi            # the model turned half round: its umbilicals (172 degrees, Thor and Able) toward LC-17's mast (+X)
+TA_BAND_TURN = math.pi / 2  # the band turned a further quarter: its halves part along X as the fairing's (the user's along
+#                             Y; checked as clear as the model's own pose: the Thor's top is round under it)
+TA_THOR_CUT = 11.18         # the Thor's cylinder meets its cone: cut in two there, for the break-ups' groups
+TA_THOR_SKIN = ((11.18, 1.219), (18.73, 0.80))   # (z, r): the cone's start and the guidance bay's top
+TA_THOR_LOX = (9.10, 16.15)  # the oxygen tank (forward): the Delta G model's, from this Thor's aft ring *(check)*
+TA_VERNIERS = (1.00, 1.18, (45.0, 225.0))   # the LR101s' exits: out from the axis, height, azimuths (the model's)
+TA_BAND = (18.68, 0.79)     # the blast band's halves' origin (the band's base, on the axis), its outer radius
+TA_VENT = (18.755, 0.70)    # the 2-in vent gap the band covers (its middle, its radius): the Able's exhaust out of it
+TA_SEP_Z = 19.126           # the stage-2 separation plane (four bolts): the Able's origin
+TA_ABLE_EXIT = (18.895, 0.28)   # the AJ10's exit, 0.23 m down inside the Thor's transition, and its radius
+TA_STRUTS_Z = 24.47         # the struts' origin (their lower sockets)
+TA_X248_Z = 24.411          # the X-248's origin: its nozzle's exit flange (the stage-3 separation plane)
+TA_X248_EXIT_R = 0.18
+TA_PROBE_Z = 25.889         # the probe's attach plane (the X-248's adapter)
+TA_FAIRING = (24.556, 26.835)   # the fairing's base (its halves' origins, on the axis) and tip
+TA_FAIRING_IN = 0.378       # the fairing's inside: its seam stiffeners (the probe's limit)
+
+
+def thor_able(name="delta"):
+    """delta.build's Thor-Able with the model's parts: the Thor under our `-thor-body` (in two: `-thor-body-model` below
+    its cone, `-thor-taper-model` above), the blast band's halves under new empties `-band-a` (+X) and `-band-b` (-X) on
+    `-thor` (`-band-a-model`, `-band-b-model`; at the band's base on the axis: a clip throws each half out along its X),
+    the Able under `-stage2-body`, its struts there too (`-stage2-strut<k>-model`), the X-248 under `-stage3-body` (delta.py
+    puts `-stage3` at its exit flange), the fairing halves under ours (`-fairing-a-model` on +X). The whole model turned
+    half round (TA_YAW), the band a further quarter (TA_BAND_TURN). Our meshes hidden, the engines' exits moved onto the
+    model's. Returns [(frost_level socket, band)] (the Thor's material; the band in its own z)."""
+    import common
+    thor = bpy.data.objects[f"{name}-thor"]
+    thor_body = bpy.data.objects[f"{name}-thor-body"]
+    col = thor_body.users_collection[0]
+    struts = [f"TA_Strut_{k}" for k in range(1, 5)]
+    p = append(THORABLE, ["TA_Thor", "TA_BlastBand_Front", "TA_BlastBand_Back", "TA_Able", "TA_Fairing_Left",
+                          "TA_Fairing_Right", "TA_X248", *struts], f"{name}-model-")
+    for o in thor.children:
+        if o.type == "MESH":
+            o.hide_render = True
+    r, z, azs = TA_VERNIERS
+    for k, a in enumerate(azs):
+        a = math.radians(a) + TA_YAW
+        bpy.data.objects[f"{name}-vernier{k}"].location = (r * math.cos(a), r * math.sin(a), z)
+    place(p["TA_Thor"], col, thor_body, yaw=TA_YAW)
+    lower, upper = split(p["TA_Thor"], (TA_THOR_CUT,), [f"{name}-thor-body-model", f"{name}-thor-taper-model"])
+    for half, mn in (("a", "TA_BlastBand_Back"), ("b", "TA_BlastBand_Front")):   # (front on -Y, turned 270: on -X)
+        holder = common.empty(f"{name}-band-{half}", col, thor, (0, 0, TA_BAND[0]))
+        place(p[mn], col, holder, yaw=TA_YAW + TA_BAND_TURN)
+        p[mn].name = f"{name}-band-{half}-model"
+    for nm in ("body", "band", "chamber"):
+        bpy.data.objects[f"{name}-stage2-{nm}"].hide_render = True
+    bpy.data.objects[f"{name}-stage2-chamber"].location = (0, 0, TA_ABLE_EXIT[0])
+    s2_body = bpy.data.objects[f"{name}-stage2-body"]
+    place(p["TA_Able"], col, s2_body, (0, 0, TA_SEP_Z), yaw=TA_YAW)
+    p["TA_Able"].name = f"{name}-stage2-body-model"
+    for k, mn in enumerate(struts):
+        place(p[mn], col, s2_body, (0, 0, TA_STRUTS_Z), yaw=TA_YAW)
+        p[mn].name = f"{name}-stage2-strut{k}-model"
+    for nm in ("body", "chamber"):
+        bpy.data.objects[f"{name}-stage3-{nm}"].hide_render = True
+    bpy.data.objects[f"{name}-stage3-chamber"].location = (0, 0, 0)
+    place(p["TA_X248"], col, bpy.data.objects[f"{name}-stage3-body"], yaw=TA_YAW)
+    p["TA_X248"].name = f"{name}-stage3-body-model"
+    for half, mn in (("a", "TA_Fairing_Left"), ("b", "TA_Fairing_Right")):      # (left on -X, turned half round: on +X)
+        ours = bpy.data.objects[f"{name}-fairing-{half}"]
+        ours.hide_render = True
+        place(p[mn], col, ours, (0, 0, TA_FAIRING[0]), yaw=TA_YAW)
+        p[mn].name = f"{name}-fairing-{half}-model"
+    return [(frost(_material(lower, "TA_Thor"), TA_THOR_LOX), TA_THOR_LOX)]
 
 
 # --- the Scout B and the Orbiting Frog Otolith -------------------------------------------------------

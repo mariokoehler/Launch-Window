@@ -249,7 +249,7 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   ours that turns about X. The oxygen tanks frost through the prep clips as ours did (`craft_models.frost` grafts
   common._frost into a model's material; the S-IB's oxygen tanks by azimuth, since
   one material covers them and the kerosene tanks). The Thor-Delta G with Biosatellite 1 (`LW_DELTA_MODEL=` for ours)
-  carries delta.py's "delta" and "delta-e" kinds (Biosatellite's clips, Pioneer 6's; the Thor-Able stays ours) and
+  carries delta.py's "delta" and "delta-e" kinds (Biosatellite's clips, Pioneer 6's) and
   biosat.py's spacecraft: the Thor (cut in two at its tiles' seam for the break-ups), its three Castors on the model's
   axes (our holders moved there, the nozzles' exits canted 9 degrees out), the Delta E, the fairing halves (turned a
   quarter round, so they part along X as ours), the Biosatellite's adapter section, re-entry vehicle and thrust cone.
@@ -272,7 +272,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Vostok's rocket and ship but the Voskhod's (shots/vostok.md). The Atlas-Agena B (`LW_ATLAS_MODEL=` for ours) is atlas.py's
   "agena" kind, its ice layer keyed with the oxygen on the pad; Ranger 3 (`LW_RANGER_MODEL=` for ours) unfolds in stages
   through its space clips, the TPI 3 s longer for it and the approach 2 s (at its start: the drawn timeline after it;
-  shots/ranger-3.md).
+  shots/ranger-3.md). The Thor-Able I (`LW_THORABLE_MODEL=` for ours) is delta.py's "thor-able" kind (Pioneer 2's clips,
+  the Thor-Able's pad clips), turned half round so its umbilicals face LC-17's mast; its blast band's two halves (over the
+  vent gap under the Able, turned a further quarter so they part along X as the fairing's) are blown off just before the
+  Able lights on the Thor, its exhaust out of the gap; then the stages part and the fairing goes (shots/pioneer-2.md).
+  Our probe stays on its X-248, its antenna telescoped under the model's fairing (the Pioneer 2 model isn't ready).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,
@@ -382,12 +386,14 @@ Large or generated models live beside the renders, under `X:/Video/LaunchWindow/
 - `r7-vostok/r7_vostok_cache.blend`: the user's R-7 Vostok (8K72K) with the Vostok spacecraft (Launch-Window-3d
   `R7-Vostok/`, 295e171), built by `make_craft_cache.py -- r7vostok`; the sphere's entry hatch cover cut out of it
   (`VK_SA_Hatch`: the landing blows it off), the tall maps at most 2048 x 6144.
-- `atlas-agena/atlas_agena_cache.blend`: the user's Atlas-Agena B (Launch-Window-3d `Atlas-Agena/`, not yet committed
-  there on 2026-12-03: the cache is stamped with the source file's time instead), built by `make_craft_cache.py --
-  atlasagena` as it is (its ice layer's `Frost` values at 0; craft_models sets them); the tall maps at most 2048 x 4096.
+- `atlas-agena/atlas_agena_cache.blend`: the user's Atlas-Agena B (Launch-Window-3d `Atlas-Agena/`, 76ed0d2: committed
+  after the cache was built from the same file, so the cache is stamped with the file's time), built by
+  `make_craft_cache.py -- atlasagena` as it is (its ice layer's `Frost` values at 0; craft_models sets them); the tall maps at most 2048 x 4096.
 - `ranger-3/ranger3_cache.blend`: the user's Ranger 3 (Launch-Window-3d `Ranger-3/`, 4ca9ff0), built by
   `make_craft_cache.py -- ranger3`; saved in its cruise pose: each hinge's stowed angle is its `stow_deg`, each telescope
   section's travel its `stow_m` (craft_models.ranger_set reads them); the panels' maps 2048 x 4096.
+- `thor-able/thor_able_cache.blend`: the user's Thor-Able I (Launch-Window-3d `Thor-Able/`, 0c4783f), built by
+  `make_craft_cache.py -- thorable` as it is (its stack pose); the Thor's 8192 x 16384 maps and the Able's to 2048 x 4096.
 - `gemini-suit/`: a Gemini-era spacesuit, the user's own generation (2026-11-30): TRELLIS.2 (MIT; its NVIDIA rasterizer dependencies research and non-commercial use) for the coarse mesh, Hi3D v1.0 (Hi3D Open License 1.0: outputs free to use and distribute) to refine it, rigged with Action Forge (a 71-bone Unreal-mannequin skeleton with fingers). Files: `Gemini_Space_Suit_A-Pose.glb` (unrigged), `..._Rigged.glb`, `..._Rigged_Animated.glb` (5 animations) and `..._Rigged_18_Animations.glb` (the one to use: walk, walk_carry, fixing_kneeling, interact, treechopping, jump_start / jump_loop / jump_land, death01, hit_knockback, laytoidle, sitting_enter / idle / exit, driving_loop, swim_idle_loop, idle_loop, consume). About 1 unit tall (scale it to 1.85 m); 700,000 faces; a stray helper `Icosphere` in the rigged files to delete on import. In use since 2026-11-30: make_suit_cache.py builds `gemini_suit_cache.blend` beside them (decimated to 140,000 faces, weights kept, textures packed, the actions kept for later), and astronaut.py's `build(..., suit="gemini")` dresses the walker in it, its arm and leg bones aimed along the stick figure's limbs (which the clips pose as before); the US crews' callers ask for it (gemini_space, eor_space, da_moon's `CREW_SUIT`), the cosmonauts' don't (lander_moon, lok_eva, lk_crew, voskhod_eva). Apollo's crews wear the user's A7L since 2026-12-01 (below, `apollo-suit/`; apollo_moon's `CREW_SUIT`, lok_eva's for the CSM's spacewalks, ae_lm through apollo_moon): the moonwalk, samples, rover, flag and spacewalks; `LW_APOLLO_SUIT=gemini` puts them back in the Gemini suit (the walk is to become a lope with hang time at the review). `LW_NO_SUITS` brings the stick figure back. The suit's own animations (astronaut.py's `free`, `play`, `walk`: the 18 actions as NLA strips, a walk's phase driven by the distance walked) pose it where the stick's limbs can't: the flag clips' walk up with the flag in hand (the carrying walk) and push, Apollo's moonwalk (kneeling at the glitch's trip, flat on its back at the failure's), the samples (kneeling for the rock) and the rover (seated, driving); and wherever a clip floats it (`pose(..., "float")`) the suit treads space in its swim loop, each walker at its own phase (`LW_NO_SUIT_FLOAT` for the aimed limbs alone).
 - `moon-terrain-blenderkit/moon_surface_terrain.blend`: BlenderKit's *Moon Surface Terrain* by EB Adventure Photoscans (asset base id `a4ae4f6c-f6a0-486b-8bc7-c6dd6a6378b8`), free, BlenderKit's royalty-free licence: renders may use it, the file itself may not be passed on, so it stays here. Downloaded through BlenderKit's API (2026-12-01). One 1540 m tileable tile (610,000 triangles, 71 m of relief, a 4K colour and normal map). The landing sites' ground since 2026-12-01 (lunar_scan.py, below).
 - `moon-rock-material-blenderkit/`, `moon-soil-material-blenderkit/`: BlenderKit's *Procedural Rock Moon* (Yuriy Madar) and *Moon* (antoine f), royalty-free, tried on the sites and not adopted (2026-12-01: too dark, and busy and repetitive near the camera).

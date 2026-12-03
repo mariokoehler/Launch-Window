@@ -751,6 +751,15 @@ The last three added (checked 2026-11-12):
   altimeter's dish deployed before then too: the user's model brief, from JPL's Chronology figures of Ranger 4's omni
   before and after it swung out (no text source found for when). The clips show the panels and dish after the TPI, the
   boom in the coast, the omni and altimeter in the approach.
+- **How the Thor-Able staged** (the 3D experiment's, checked 2026-12-03 in STL's final report, NASA Memo 5-25-59W, Vol. 3,
+  pp. 3 and 18, for the user's Thor-Able model): a two-inch gap ran round the rocket between the top of the Thor and the
+  transition section bolted on it, so the Able's exhaust could escape while its thrust built up. Through the first
+  stage's flight an aluminium blast band covered the gap, held by two explosive bolts that were fired just before the
+  Able lit (either bolt freed it). The Able's own transition sat on the Thor's on four explosive bolts, which parted the
+  stages. The two-piece phenolic fairing over the third stage and the probe was jettisoned 10 seconds after the Able
+  lit, its halves pushed radially outward at about 10 ft/s by two explosive bolts and two pyrotechnic actuators. The
+  clips keep that order (band, the Able lit on the Thor with its exhaust out of the gap, the parting) and bring the
+  fairing forward, 1.2 s after the parting.
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no

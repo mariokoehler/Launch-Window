@@ -17,6 +17,10 @@
   {
    "at": 2.65,
    "sound": "radio-separation-late"
+  },
+  {
+   "at": 3.5,
+   "sound": "decoupler"
   }
  ]
 }

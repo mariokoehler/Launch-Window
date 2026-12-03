@@ -17,6 +17,10 @@
   {
    "at": 2.65,
    "sound": "radio-payload-separation"
+  },
+  {
+   "at": 3.0,
+   "sound": "decoupler"
   }
  ]
 }

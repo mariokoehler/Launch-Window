@@ -17,8 +17,8 @@ early morning (before dawn): shown by day, per the rule.
    frosting, the vent, the leak, the hold, the pad fire; one main engine and two verniers at liftoff.
 4. **Ascent:** the long-lens climb; high up the Thor drops away (2.9 s) and the Able lights (3.15 s).
    Glitch: the Able drifts off its line and comes back. Failure: it breaks apart (3.4 s).
-5. **Deployment:** the Able pulls away from the Thor; the fairing opens. Glitch: a half hangs on (2.3 s).
-   Failure: the Thor, tailing off, catches the Able.
+5. **Deployment:** the Able pulls away from the Thor; the fairing opens. Glitch: the stages part late (2.3 s).
+   Failure: they never part (user, 2026-11-29: failures may be anti-climactic).
 6. **TPI:** the third stage spinning with the probe on it, its burn, then the probe let go. Glitch: a
    short burn. Failure: it never lights (Pioneer 2's own end).
 7-8. **Coast, approach:** Ranger's clips with the Able probe, the cameras nearer.
@@ -36,3 +36,18 @@ The defaults above (chosen alone, 2026-11-29; to review).
   `thor-able`), `pioneer2_space.py` (+ `pioneer2_ascent`, `_deploy`, `_tpi`, `_coast`, `_approach`,
   `_orbit`); `ranger_space.py`'s `VIEW` brings its coast's and approach's cameras nearer a small probe.
 - The drawn sidecars kept as they are; the launch takes the game's generic one.
+
+## With the user's Thor-Able model (2026-12-03, defaults chosen alone)
+
+The model's staging order (design.md §1.1, "How the Thor-Able staged"), its blast band the detail to show:
+- **Deployment:** the camera opens close on the joint between the stages. 1.0 s (the drawn first decoupler cue): the
+  band's two bolts fire and its halves fly off, one up and one down the frame, tumbling once clear. 1.5 s: the Able
+  lights on the Thor, its exhaust a ring of flame out of the gap the band covered. 1.8 s: the stages part (the glitch
+  2.3 s, so it burns on the Thor longer) and the camera pulls back to the old view; 1.2 s later the fairing's halves are
+  pushed off (a decoupler cue added) and the Able pulls away from them; the probe's antenna then telescopes out. The
+  failure loses its band and nothing else: the Able never lights. Before, the fairing opened at 1.0 s.
+- **Ascent:** the band off at 2.9 s (the decoupler cue, as the Thor's engine stops), the Able lit at 3.15 s with its
+  exhaust out of the gap, the stages part at 3.3 s (were 2.9 s); the Thor drops straight for 0.35 s before it tumbles
+  (the Able's engine sits 0.23 m inside it), the glitch's drift from 3.4 s. The band is small at this distance.
+- **TPI:** the model's X-248 (its struts go with the Able); **pad:** the model, its oxygen tank frosting forward *(check:
+  the Delta G model's tank, from this Thor's aft ring)*, turned so its umbilicals face the mast.
