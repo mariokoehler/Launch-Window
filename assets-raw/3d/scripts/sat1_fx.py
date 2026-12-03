@@ -132,8 +132,9 @@ GROUPS = (("tail", ("s1-tail", "s1-chamber", "s1-shroud", "s1-fin"), 6000),
           ("fuel", ("s1-tank1", "s1-tank3", "s1-tank5", "s1-tank7"), 7000),
           ("inter", ("s1-interstage", "s1-spider"), 1500),
           ("s4", ("s4", "iu"), 5000),
-          ("nose", ("adapter", "sm", "cm", "les", "pegasus"), 3000),
-          ("stack", ("fairing", "ce-", "lpm-", "gm-", "tt-"), 3000))     # (the lunar Gemini stacks on the three-stage Saturn IB)
+          ("nose", ("adapter", "sm", "cm", "les", "pegasus",
+                    "fairing", "ce-", "lpm-", "gm-", "tt-"), 3000))   # (the lunar Gemini stacks on the three-stage Saturn IB:
+# the adapter, the stack and the shroud go together, as Pegasus's nose does)
 
 
 def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=18.0, rise=0.35, fps=30, seed=5):

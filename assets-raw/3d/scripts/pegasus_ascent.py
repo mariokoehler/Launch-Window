@@ -238,7 +238,8 @@ def space_breakup(root, fb, n, col, pcol):
         print("break-up keeps hidden:", ", ".join(_kept[:8]))
     groups = {}
     for o in meshes:
-        key = next((g for g, keys, _ in sat1_fx.GROUPS if any(f"-{k}" in o.name for k in keys)), "s4")
+        key = next((g for g, keys, _ in sat1_fx.GROUPS              # (a key ending in "-" is a name's start: the stacks')
+                    if any(f"-{k}" in o.name or k.endswith("-") and o.name.startswith(k) for k in keys)), "s4")
         groups.setdefault(key, []).append(o)
     fire = puffs.material("puff-fire", density=4.0, white=(0.2, 0.18, 0.16), dark=(0.04, 0.035, 0.03),
                           heat=9.0, heat_color=(1.0, 0.3, 0.03))
@@ -323,7 +324,7 @@ def sidecar(variant):
             dict(at=SEPARATE, sound="decoupler")]
     if variant != "failure":
         cues.append(dict(at=IGNITE, sound="rocket-roar", loop=True, until=DURATION[variant], fade=0.6))
-        if saturn1.KIND != "1b-lpm":                     # (lunar-orbit Gemini's stack lets nothing go there)
+        if getattr(saturn1, "KIND", None) != "1b-lpm":   # (lunar-orbit Gemini's stack lets nothing go there; Apollo's stand-in has no kind)
             cues.append(dict(at=TOWER, sound="decoupler"))
     if variant == "success":
         cues.append(dict(at=REVEAL["success"] + 0.05, sound="radio-staging"))

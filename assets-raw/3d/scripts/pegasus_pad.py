@@ -102,8 +102,7 @@ def build_prep(variant):
         r7_fx.pad_fire(Vector((0.0, -5.0, lift)), pcol, fire, n, int(round(launch_prep_clip.IGNITE * FPS)), fb, rnd,
                        spread=4.5)
         sat1_fx.break_up(root, sat1_fx.Standing(lift), fb, n, common.collection("exhaust"), pcol, smoke, fire,
-                         blast_z=10.0, rise=0.9, seed=6 if saturn1.KIND in saturn1.CENTAUR_KINDS else 5)   # (the stack's
-        # piece shifts the shards' kicks: one settled and jumped 0.3 m on the pad with the shared seed)
+                         blast_z=10.0, rise=0.9)
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.5
 

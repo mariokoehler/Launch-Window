@@ -97,6 +97,8 @@ IIIC: their clips are shared with these programs' where they show no rocket. Its
   and the plans would have launched it on a Titan or a Saturn IB. The shroud's halves swing open on their hinges after
   the S-IVB lights (5.0 s, where Pegasus's tower leaves; not in the failure) and fall behind. The deployment as above,
   the Transtage going on; from its Earth orbit on, the Transtage's own clips. Gemini still launches on its Titan II.
+- **Break-ups** (the pad's and the ascent's failures): the adapter, the stack and the shroud go as one piece, as Pegasus's
+  nose does (sat1_fx.GROUPS' "nose"); the shroud stays closed.
 - **Model off** (`LW_SATURN_MODEL=`): a plain adapter cone, a silver Centaur with two RL10s (lunar_gemini.centaur), a
   white shroud in two halves; the model's sizes.
 - *To review:* the S-IVB's tumble and push at the deployment (Ranger's numbers); the shroud's halves' swing; the Centaur
