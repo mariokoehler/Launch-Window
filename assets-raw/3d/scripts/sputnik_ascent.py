@@ -232,6 +232,9 @@ def space_breakup(root, fb, n, col, pcol, exits):
             # a copy takes over at the break (the original keeps its motion up to it)
             c = o.copy()
             c.animation_data_clear()
+            if any(m.type == "ARMATURE" for m in c.modifiers):   # (Luna 2's tapes: a copy would follow the original's rig,
+                c.data = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+                c.modifiers.clear()                              # so it takes their shape at the break, fixed)
             col.objects.link(c)
             c.parent = holder
             c.matrix_parent_inverse = holder.matrix_world.inverted()

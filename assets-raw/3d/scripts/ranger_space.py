@@ -583,11 +583,12 @@ def build_impact(variant, n, shot="dive"):
         for c in shown:
             c.hide_render = f >= fi
             c.keyframe_insert("hide_render", frame=f)
-        # the camera: 30 m behind, then braking (3 to 4 s) to watch from about 800 m back along the path
+        # the camera: 30 m behind (VIEW times that for another probe), then braking (3 to 4 s) to watch from about 800 m
+        # back along the path
         u = min(max(t - 3.0, 0.0), 1.0)
-        cam_s = (SPEED * t - 30.0) if t < 3.0 else SPEED * 3.0 - 30.0 + SPEED * (u - u * u / 2.0)
+        cam_s = (SPEED * t - 30.0 * VIEW) if t < 3.0 else SPEED * 3.0 - 30.0 * VIEW + SPEED * (u - u * u / 2.0)
         back = SPEED * IMPACT - cam_s - s
-        cpos = hit - DIVE * (s + back) + Vector((0, 0, 6.0)) + Vector((-8.0, 0, 0))
+        cpos = hit - DIVE * (s + back) + Vector((0, 0, 6.0)) * VIEW + Vector((-8.0, 0, 0)) * VIEW
         aim = at if t < IMPACT else hit
         cam.location = cpos
         cam.rotation_euler = (aim - cpos).to_track_quat("-Z", "Y").to_euler()
