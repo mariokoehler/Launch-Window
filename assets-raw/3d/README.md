@@ -265,7 +265,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   (shots/zond-5.md). The R-7 Vostok with the Vostok (`LW_VOSTOK_MODEL=` for ours; only with the R-7's model) is every
   Vostok's rocket and ship but the Voskhod's (shots/vostok.md). The Atlas-Agena B (`LW_ATLAS_MODEL=` for ours) is atlas.py's
   "agena" kind, its ice layer keyed with the oxygen on the pad; Ranger 3 (`LW_RANGER_MODEL=` for ours) unfolds in stages
-  through its space clips, the TPI 3 s longer for it (shots/ranger-3.md).
+  through its space clips, the TPI 3 s longer for it and the approach 2 s (at its start: the drawn timeline after it;
+  shots/ranger-3.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,

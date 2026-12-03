@@ -7,7 +7,7 @@ the adapter, the booster section drops straight until clear of the tank, the one
 until clear of the Ranger; the ice layer is gone in space. The Ranger unfolds in stages: its panels and dish after it's
 let go (the TPI, longer: `TPI_D`), the gamma-ray boom in the coast, the omni antenna and the radar altimeter in the
 approach (the omni swung off the capsule's top and the altimeter out before the capsule would part), seen from behind on
-the sunlit side (`AP_CAM`) before the camera swings round to the drawn view.
+the sunlit side (`AP_CAM`) in 2 s added at its start (`AP_HOLD`) before the camera swings round to the drawn view.
 
     blender -b --python assets-raw/3d/scripts/ranger_<ascent|deploy|tpi|coast|approach|impact>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/ranger_space.py -- --sidecars
@@ -63,11 +63,20 @@ TPI_D = {"success": 9.0, "glitch": 9.0, "failure": 6.0}   # the model's TPI: 3 s
 # "if necessary make the clips longer to let the model shine"); the drawn timing (reveal, cues) kept
 
 
+AP_HOLD = 2.0    # the model's approach: 2 s more at its start, the omni antenna and altimeter unfolding in a view of their own
+# (as TPI_D); the drawn timeline after it (the Moon, the variants, the reveal and cues: shifted by this)
+
+
+def hold(which):
+    """Seconds added at the clip's start: the approach's with the Ranger's model (not another probe's), else none."""
+    return AP_HOLD if which == "approach" and ranger.MODEL and SHIP is None else 0.0
+
+
 def durations(which):
-    """The clip's lengths: the drawn ones, the TPI's own with the Ranger's model (not another probe's)."""
+    """The clip's lengths: the drawn ones, the TPI's and the approach's own with the Ranger's model (not another probe's)."""
     if which == "tpi" and ranger.MODEL and PAYLOAD is None:
         return dict(TPI_D)
-    return D(CLIPS_OF[which])
+    return {v: d + hold(which) for v, d in D(CLIPS_OF[which]).items()}
 
 
 def space(altitude, over, clouds=0.7):
@@ -456,7 +465,8 @@ def attitude(variant, t, kind):
 CO_GAMMA = (0.4, 2.2)       # the model's gamma-ray boom: from, over (s); the same in every variant (they part at FORK)
 AP_OMNI, AP_ALT = (0.4, 1.6), (1.2, 1.4)   # the model's omni antenna swung aside, then its radar altimeter out
 AP_CAM = (Vector((-4.0, 7.5, 2.5)), Vector((1.2, 0.0, 0.3)))   # the model's: behind it on the sunlit side first (it rolled
-AP_ROUND = (0.3, 2.6)                     # half a turn: the omni and altimeter there), round to the Moon by FORK (2.9 s)
+AP_DRIFT = Vector((0.1, -0.12, 0.0))      # half a turn: the omni and altimeter there), drifting (m/s) while they unfold,
+AP_ROUND = (2.6, 2.3)                     # then round to the drawn view by FORK (AP_HOLD + 2.9 s)
 
 
 def build_coast(variant, n):
@@ -504,12 +514,13 @@ def build_approach(variant, n):
     rg = lone_ranger(common.collection("ranger"), roll=math.pi if ranger.MODEL and SHIP is None else 0.0)
     r0 = rg.matrix_world.copy()
     pcol = common.collection("puffs")
+    h = hold("approach")                                  # (the drawn timeline starts here)
     if ranger.MODEL and SHIP is None:
         for f in range(n + 1):
             t = f / FPS
             ranger.key(f, omni=smooth((t - AP_OMNI[0]) / AP_OMNI[1]), altimeter=smooth((t - AP_ALT[0]) / AP_ALT[1]))
     for f in range(n + 1):
-        t = f / FPS
+        t = f / FPS - h
         d = dist0 + (dist1 - dist0) * (t / 6.0)
         slide = Vector((0, 0, 0))
         if variant == "failure" and t > FORK:
@@ -521,13 +532,13 @@ def build_approach(variant, n):
         a = attitude(variant, t, "approach")
         keyed(rg, f, Matrix.Rotation(a * 0.5, 4, "Z") @ r0)
     if variant != "success":
-        vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)) * VIEW, int(round(JETS * FPS)), n, Vector((0, 1, 0)), 43)
+        vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)) * VIEW, int(round((JETS + h) * FPS)), n, Vector((0, 1, 0)), 43)
     for f in range(n + 1):
         t = f / FPS
-        loc, aim = c0 + Vector((0.1, 0.05, 0.0)) * VIEW * t, a0
+        loc, aim = c0 + Vector((0.1, 0.05, 0.0)) * VIEW * (t - h), a0
         if ranger.MODEL and SHIP is None:
             k = smooth((t - AP_ROUND[0]) / AP_ROUND[1])
-            loc, aim = AP_CAM[0].lerp(loc, k), AP_CAM[1].lerp(aim, k)
+            loc, aim = (AP_CAM[0] + AP_DRIFT * t).lerp(loc, k), AP_CAM[1].lerp(aim, k)
         cam_keys(cam, f, loc, aim)
     blur()
 
@@ -660,6 +671,9 @@ def write_sidecars():
         for v in ("success", "glitch", "failure"):
             p = CLIPS / f"{clip}-{v}.json"
             d = deploy_sidecar(clip, v) if which == "deploy" else dict(drawn(clip, v), duration=durations(which)[v])
+            if hold(which):                                 # (the drawn timeline later by the added start)
+                d["revealAt"] = round(d["revealAt"] + hold(which), 3)
+                d["cues"] = [dict(c, at=round(c["at"] + hold(which), 3)) for c in d["cues"]]
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 

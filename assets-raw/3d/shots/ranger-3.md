@@ -73,6 +73,7 @@ Agena B), `lc12.py`, `atlas_fx.py`, `ranger.py` (Block II).
   closing in to watch; 9 s long in the success and glitch (the drawn 6 s; the reveal and cues kept), the failure (no burn,
   never let go) 6 s. Coast: the gamma-ray boom telescopes out (0.4 s, over 2.2 s). Approach: the omni antenna swings off
   the capsule's top (0.4 s) and the radar altimeter deploys (1.2 s), watched from behind on the sunlit side (the craft
-  rolled half a turn here too, so both face the camera), the camera swinging round to the drawn view of the Moon by 2.9 s,
-  where the variants part. Impact: everything out. The capsule's separation isn't
+  rolled half a turn here too, so both face the camera) in 2 s added at the clip's start; from 2.6 s the camera swings
+  round to the drawn view of the Moon by 4.9 s, where the variants part (the drawn 2.9 s; the drawn timeline, its reveal
+  and cues 2 s later throughout, the clip 8 s long). Impact: everything out. The capsule's separation isn't
   shown (a proposal: the approach could end on it, or a clip of its own).

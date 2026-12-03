@@ -1,9 +1,9 @@
 {
- "duration": 6.0,
- "revealAt": 2.4,
+ "duration": 8.0,
+ "revealAt": 4.4,
  "cues": [
   {
-   "at": 2.45,
+   "at": 4.45,
    "sound": "radio-approach-good"
   }
  ]
