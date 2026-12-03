@@ -3,7 +3,7 @@
     python assets-raw/3d/scripts/batch.py <clip>:<script> [<clip>:<script> ...] [--variants success,glitch,failure]
 
 A clip that fails is reported and skipped; the rest go on. The cue check runs first and stops the
-batch if a sidecar names a sound the game doesn't have. The renders live on the NAS (O:): before each
+batch if a sidecar names a sound the game doesn't have. The renders live on the shared drive (X:): before each
 clip the batch waits for it to be reachable, and a clip that failed because it went away (the NAS's
 nightly shutdown) is tried once more when it's back. A file `PAUSE` beside the renders holds every batch
 before its next clip until it's deleted (to free the GPU for something else).
