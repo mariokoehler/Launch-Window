@@ -769,6 +769,13 @@ The last three added (checked 2026-11-12):
   compact, 3.05 m across and 4.57 m long, with two Aerojet AJ10-138 engines of about 36 kN each, burning fuels that
   light on contact. Sources disagree on its length (one gives 7.6 m, which may count the interstage); the replay
   draws 4.57. Sources: Wikipedia ("Transtage", "Titan IIIC").
+- **The lunar Gemini plans' rockets** (the replay's 3D Saturn IB-Centaur, checked 2026-12-03): in the lunar-orbit plan, a
+  Saturn IB was to launch a Centaur and an Agena stacked together, and a Titan II the Gemini that met them in Earth
+  orbit; the Centaur sent Gemini and the Agena toward the Moon, and the Agena put them into lunar orbit and fired again
+  to come home (Spaceflight Histories names the Agena's first burn differently). For the circumlunar plans, the stage
+  Gemini met (the Transtage, a Centaur or an Agena) would have been launched on a Titan or a Saturn IB, Gemini on its
+  Titan II; another proposal used a single launch on a three-stage Saturn IB (neither source names its third stage).
+  None of these plans flew. Sources: Wikipedia ("Advanced Gemini"), Spaceflight Histories ("Lunar Gemini").
 - **The Sputnik shock** (checked 2026-10-12, for the answer to a rival's First, §2.1(e)): Sputnik 1
   (4 October 1957) set off a year of American answers: ARPA was founded in February 1958, the National
   Aeronautics and Space Act was signed on 29 July 1958, the National Defense Education Act on

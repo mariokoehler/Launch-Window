@@ -9,7 +9,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_BAIKONUR` (default on; empty for site1.py's Site 1): the Baikonur launch complex, Gagarin's Start (baikonur.py).
 - `LW_SATURN_MODEL` (default on; empty for saturn1.py's procedural Saturn I/IB): the Saturn IB (2026-12-02), its two
   stages under every kind of ours, the two-stage Apollo variant's SLA, service module, command module and escape tower
-  for Pegasus's boilerplate, the SLA alone for Apollo 5's (under our nose cone).
+  for Pegasus's boilerplate, the SLA alone for Apollo 5's (under our nose cone). The three-stage variant (2026-12-03): its
+  Centaur adapter under the lunar Gemini stacks' kinds ("1b-lpm", "1b-transtage"), its Centaur under lunar-orbit Gemini's
+  propulsion module (lunar_gemini.centaur, in space too), its shroud over circumlunar Gemini's Transtage.
 - `LW_DELTA_MODEL` (default on; empty for delta.py's and biosat.py's procedural builds): the Thor-Delta G with
   Biosatellite 1 (2026-12-02): the Thor (in two at its tiles' seam), the three Castors, the Delta E and the fairing under
   delta.py's "delta" and "delta-e" kinds (the Thor-Able stays ours); the Biosatellite's adapter section, re-entry vehicle
@@ -339,6 +341,7 @@ def r7(name, yaw, sputnik):
 SAT_S4_Z = 30.119           # the S-IVB's base (the S-IB's interstage top); the S-IB's tanks between 6.07 and 24.3
 SAT_IU = (42.21, 43.129)
 SAT_SLA = (43.129, 51.66)
+SAT_CEN_SEP = 45.441        # the three-stage variant: the Centaur adapter's top (the Centaur's aft ring, its origin)
 SAT_SM_Z, SAT_CM_Z, SAT_LES_Z = 51.66, 56.147, 57.894   # (the objects' origins)
 SAT_CM_TOP, SAT_LES_TOP = 59.19, 68.09
 SAT_S1_CUTS = (5.9, 24.4)   # the S-IB in three for the break-ups' groups: the tail, the tank cluster, the interstage
@@ -354,14 +357,18 @@ def saturn(name, kind, cone_profile=None):
     `-s1-interstage-model`, so the break-ups' groups find them) under our `-s1-stage`, the S-IVB with its instrument unit
     under `-s4-stage`; for `kind` "1" (Pegasus's boilerplate) the SLA under our `-adapter`, the service module (without
     its SPS nozzle) and the command module under `-csm`, the escape tower (its boost cover over the CM) under `-les`; for
-    "1b-lm" the SLA and our nose cone (`cone_profile`, (radius, z) pairs) over it; for "1b-tug" our adapter cone stays.
+    "1b-lm" the SLA and our nose cone (`cone_profile`, (radius, z) pairs) over it; for "1b-tug" our adapter cone stays; for
+    "1b-lpm" and "1b-transtage" the three-stage variant's Centaur adapter under our `-adapter` (the stack on it is
+    lunar_gemini's), for "1b-transtage" its shroud's halves under our hinges `-fairing-a`, `-fairing-b`.
     Our meshes hidden, the engines' exits moved onto the model's. Returns [(frost_level socket, band)]."""
     import common
     s1 = bpy.data.objects[f"{name}-s1-stage"]
     s4 = bpy.data.objects[f"{name}-s4-stage"]
     col = s1.users_collection[0]
     names = ["S-IB", "S-IVB"] + (["SLA"] if kind in ("1", "1b-lm") else []) \
-        + (["Service_Module", "Command_Module", "Launch_Escape_System"] if kind == "1" else [])
+        + (["Service_Module", "Command_Module", "Launch_Escape_System"] if kind == "1" else []) \
+        + (["Centaur_Adapter"] if kind in ("1b-lpm", "1b-transtage") else []) \
+        + (["Shroud_Half_A", "Shroud_Half_B"] if kind == "1b-transtage" else [])
     p = append(SATURN, names, f"{name}-model-")
     for o in s1.children:
         if o.type == "MESH":
@@ -388,6 +395,19 @@ def saturn(name, kind, cone_profile=None):
         adapter.hide_render = True
         place(p["SLA"], col, adapter, (0, 0, SAT_SLA[0]))
         p["SLA"].name = f"{name}-adapter-model"
+    if "Centaur_Adapter" in p:
+        adapter.hide_render = True
+        place(p["Centaur_Adapter"], col, adapter, (0, 0, SAT_IU[1]))
+        p["Centaur_Adapter"].name = f"{name}-adapter-model"
+    for half in ("a", "b"):                             # (each half's origin its hinge, as our hinge empty's)
+        mn = f"Shroud_Half_{half.upper()}"
+        if mn in p:
+            hinge = bpy.data.objects[f"{name}-fairing-{half}"]
+            for o in hinge.children:
+                if o.type == "MESH":
+                    o.hide_render = True
+            place(p[mn], col, hinge)
+            p[mn].name = f"{name}-fairing-{half}-model"
     if kind == "1b-lm" and cone_profile:
         common.mesh_object(f"{name}-adapter-cone", common.lathe(cone_profile, 96), col, adapter.active_material, adapter,
                            smooth_angle=30)
@@ -407,6 +427,20 @@ def saturn(name, kind, cone_profile=None):
         out.append((frost(_material(tanks, mn), SAT_TANKS, lox_azimuths=(22.5, 90.0)), SAT_TANKS))
     out.append((frost(_material(p["S-IVB"], "SAT_S4B_Body"), SAT_S4_LOX), SAT_S4_LOX))
     return out
+
+
+def centaur(name="ce"):
+    """lunar_gemini.centaur's stage with the Saturn IB model's Centaur under its root (the aft ring, the model's origin): our
+    meshes hidden, the RL10s' exits (lunar_gemini.CE_RL10) already on the model's."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children:
+        if o.type == "MESH":
+            o.hide_render = True
+    p = append(SATURN, ["Centaur"], f"{name}-model-")
+    place(p["Centaur"], col, root)
+    p["Centaur"].name = f"{name}-model"
+    return p["Centaur"]
 
 
 # --- the Thor-Delta G and Biosatellite ------------------------------------------------------------

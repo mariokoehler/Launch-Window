@@ -5,10 +5,13 @@
 - **Gemini with the lunar propulsion module** (`lpm`): a wide flared module behind the adapter, gold inside its open end,
   one big engine *(its size a guess from the art)*;
 - **the direct-ascent craft** (`da`): the capsule on a white two-part trunk (the ascent module, a frustum, and the wider
-  landing module), with dark panels and an engine at its base; no adapter *(proportions from the art)*.
+  landing module), with dark panels and an engine at its base; no adapter *(proportions from the art)*;
+- **the Centaur** (`centaur`; the Saturn IB's third stage, 2026-12-03): lunar-orbit Gemini's stage for the Moon under the
+  propulsion module (`lpm-centaur`), 3.05 m across, its aft dome and two RL10s below its aft ring (its root), a cone to its
+  payload ring 9.1 m up; the user's Saturn IB model's Centaur with craft_models.SATURN_ON.
 
 `stack(top, col, parent=None)` builds one with its root at its tail (+Z through the nose): `top` "gemini-transtage", "transtage",
-"lpm" or "da". `ENGINES[top]` names its engines' bells (each flame's origin, burning along -Z); `LENGTH[top]` its length; `SPLIT`
+"lpm", "lpm-centaur" (its root the Centaur's aft ring) or "da". `ENGINES[top]` names its engines' bells (each flame's origin, burning along -Z); `LENGTH[top]` its length; `SPLIT`
 the Transtage's let-go (the heat-shield test's: its root `tt`).
 """
 import math
@@ -17,6 +20,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import gemini
 import r7
 from mathutils import Matrix
@@ -25,12 +29,16 @@ TT_R, TT_L = 1.525, 4.57
 LPM_H, LPM_R = 2.6, 2.3                  # the propulsion module's height and its open end's radius
 ASC_H, LAND_H, DA_R = 2.2, 2.6, 2.1       # the direct-ascent craft's ascent and landing modules
 
+CE_R, CE_L, CE_CYL, CE_DOME = 1.524, 9.144, 7.112, 1.067     # the Centaur: its radius, aft ring to payload ring, its tank's
+CE_RL10 = (0.762, -2.701, (135.0, 315.0))                      # straight side, its aft dome's depth; its RL10s' exits: out from
+#                                                                the axis, height, azimuths (the Saturn IB model's, estimates there)
 EOR_SKIRT, EOR_BAY, EOR_SM = (0.0, 2.2), (2.2, 4.2), (4.2, 5.6)     # Gemini EOR's trunk: its flared skirt, the lander's bay, the service module
 ENGINES = {"gemini-transtage": ["tt-engine0", "tt-engine1"], "transtage": ["tt-engine0", "tt-engine1"], "lpm": ["lpm-engine"],
            "da": ["gd-engine"], "eor": ["eor-engine"], "da-stack": ["hs-engine0", "hs-engine1"], "da-asc": ["gd-asc-engine"],
-           "da-legs": ["gd-engine"]}
+           "da-legs": ["gd-engine"], "lpm-centaur": ["ce-engine0", "ce-engine1"]}
 LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + 1.1, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
-          "eor": EOR_SM[1] + 5.7 - 1.5, "da-stack": 9.7 + LAND_H + ASC_H + 3.4, "da-asc": ASC_H + 3.4, "da-legs": LAND_H + ASC_H + 3.4}
+          "eor": EOR_SM[1] + 5.7 - 1.5, "da-stack": 9.7 + LAND_H + ASC_H + 3.4, "da-asc": ASC_H + 3.4, "da-legs": LAND_H + ASC_H + 3.4,
+          "lpm-centaur": CE_L + LPM_H + 5.7}
 
 
 def transtage(col, parent=None, name="tt", cone=False):
@@ -51,6 +59,27 @@ def transtage(col, parent=None, name="tt", cone=False):
         common.mesh_object(f"{name}-cone", common.lathe([(TT_R, TT_L), (1.2, TT_L + 0.4), (0.5, TT_L + 0.5), (0.35, TT_L + 0.6),
                                                           (0.7, TT_L + 1.05), (0.72, TT_L + 1.1), (0.0, TT_L + 1.1)], 48),
                            col, grey, root, smooth_angle=30)
+    return root
+
+
+def centaur(col, parent=None, name="ce"):
+    """The Centaur, its root at its aft ring (+Z forward): `-engine0/1` the RL10s' exits."""
+    skin = common.material(f"{name}-skin", (0.78, 0.79, 0.8), roughness=0.35, metallic=0.8)
+    gold = common.material(f"{name}-gold", (0.75, 0.52, 0.2), roughness=0.4, metallic=1.0)
+    nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
+    root = common.empty(name, col, parent)
+    prof = [(0.0, -CE_DOME), (0.75, -CE_DOME * 0.87), (1.25, -CE_DOME * 0.55), (CE_R, 0.0), (CE_R, CE_CYL), (CE_R, CE_CYL + 0.55),
+            (1.02, CE_L), (0.0, CE_L - 0.2)]
+    common.mesh_object(f"{name}-body", common.lathe(prof, 64), col, skin, root, smooth_angle=30)
+    common.mesh_object(f"{name}-band", common.lathe([(CE_R + 0.01, CE_CYL + 0.05), (CE_R + 0.01, CE_CYL + 0.55)], 64), col, gold, root,
+                       smooth_angle=30)
+    r, z, azs = CE_RL10
+    for k, a in enumerate(azs):
+        a = math.radians(a)
+        e = common.mesh_object(f"{name}-engine{k}", r7._chamber(0.5, 1.73), col, nozzle, root, smooth_angle=50)
+        e.location = (r * math.cos(a), r * math.sin(a), z)
+    if craft_models.SATURN_ON:
+        craft_models.centaur(name)
     return root
 
 
@@ -180,6 +209,12 @@ def stack(top, col, parent=None):
         root = common.empty("stack", col, parent)
         lpm(col, root)
         gemini.build(col, root).location = (0, 0, LPM_H)
+        return root
+    if top == "lpm-centaur":                              # the module and Gemini on the Centaur (the Saturn IB's third stage)
+        root = common.empty("stack", col, parent)
+        centaur(col, root)
+        lpm(col, root).location = (0, 0, CE_L)
+        gemini.build(col, root).location = (0, 0, CE_L + LPM_H)
         return root
     if top == "eor":
         root = common.empty("stack", col, parent)

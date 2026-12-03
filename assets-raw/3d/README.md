@@ -205,8 +205,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   ours; the user's "Saturn-I" folder, a Saturn IB with an S-IVB) stands under every Saturn I/IB clip of ours: Pegasus's
   stack is its two-stage Apollo variant (SLA, service module without its SPS nozzle, command module, escape tower with
   the boost cover), the tug's its S-IVB under our cone, Apollo 5's its SLA under our nose cone; LC-37's swing arms meet
-  its stations. Its three-stage Centaur variant is in the cache, unused. The oxygen tanks frost through the prep clips as
-  ours did (`craft_models.frost` grafts common._frost into a model's material; the S-IB's oxygen tanks by azimuth, since
+  its stations. Its three-stage Centaur variant flies the lunar Gemini stacks (2026-12-03; saturn1.py's "1b-lpm" and
+  "1b-transtage", shots/lunar-gemini.md, 13): its Centaur adapter, its Centaur under lunar-orbit Gemini's propulsion
+  module (in space too: lunar_gemini.centaur), its shroud over circumlunar Gemini's Transtage, each half under a hinge of
+  ours that turns about X. The oxygen tanks frost through the prep clips as ours did (`craft_models.frost` grafts
+  common._frost into a model's material; the S-IB's oxygen tanks by azimuth, since
   one material covers them and the kerosene tanks). The Thor-Delta G with Biosatellite 1 (`LW_DELTA_MODEL=` for ours)
   carries delta.py's "delta" and "delta-e" kinds (Biosatellite's clips, Pioneer 6's; the Thor-Able stays ours) and
   biosat.py's spacecraft: the Thor (cut in two at its tiles' seam for the break-ups), its three Castors on the model's

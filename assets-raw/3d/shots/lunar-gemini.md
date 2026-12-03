@@ -10,7 +10,8 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
 **Decided alone** *(unconfirmed)*:
 1. **The rocket:** a Titan IIIC for all four (atlas.py's "titan" kind with `LW_TITAN_TOP`: the core and solids, no
    Centaur, no shroud), the stack on the core; the Transtage stacks carry their own Transtage. The game lets the player
-   pick the rocket; the 2D clips drew a generic one. Storable propellants: no frost, no venting.
+   pick the rocket; the 2D clips drew a generic one. Storable propellants: no frost, no venting. Lunar-orbit Gemini's
+   flights and circumlunar Gemini's Transtage fly the three-stage Saturn IB instead (13).
 2. **The propulsion module:** a silver flare 4.6 m across at its open end (gold inside), one big engine; the
    direct-ascent craft: a white ascent module (a frustum) on a wider landing module, dark panels, a small engine, no
    adapter. Sizes from the art.
@@ -73,3 +74,31 @@ At the Moon (`eor_moon.py`, `eom_*.py`): the crossings, the lander out, its dock
 eor_space.py's with the Moon below; the trunk let go on the way home is eor_space.py's with the bay empty; Langley's descent,
 landing, flag, liftoff and ascent are da_moon.py's stories with Langley as the craft. Langley is one stage: it lifts off whole
 and its abort climbs away whole *(as drawn in the user's art: check)*.
+
+## 13. The three-stage Saturn IB (2026-12-03, user: "include the Saturn in the candidates")
+
+The user's Saturn IB model's three-stage variant (its Centaur adapter, Centaur and shroud) flies the two lunar Gemini
+programs the history ties to it (design.md §1.1, "The lunar Gemini plans' rockets"). The Earth-orbit tests keep the Titan
+IIIC: their clips are shared with these programs' where they show no rocket. Its own clips, beside the game's (the
+3D look's `clips/rules.json`):
+- **Lunar-orbit Gemini** (`gemini-lpm-saturn-*`; saturn1.py's "1b-lpm", lunar_gemini.py's "lpm-centaur" stack): the
+  Saturn IB with the Centaur on the S-IVB, the propulsion module and Gemini on the Centaur, no shroud (Gemini rode bare on
+  its Titan II, and the module and capsule stand 8.3 m above the Centaur's top, the shroud only 6 m). The pad clips
+  (Pegasus's at LC-37), the ascent (Pegasus's: the S-IB drops away, the S-IVB lights; nothing leaves the stack), the
+  deployment (sat_lunar.py: the S-IVB with its adapter falls back, the Centaur's stack goes on; Ranger's timings), the
+  parking orbit (the stack on its Centaur) and, in place, `gemini-lpm-tli`: the Centaur burns (the high-orbit injection's
+  timings) and lets go 0.4 s after, as the direct-ascent craft's hydrogen stage. The propulsion module makes the lunar
+  burns, as the Agena would have in the lunar-orbit plan. *(The plan launched the Centaur and the Agena on a Saturn IB and
+  Gemini on a Titan II, to meet in Earth orbit; the game flies one launch, so Gemini rides the Saturn too. The real Saturn
+  IB-Centaur could send far less than this stack to the Moon: the look, not the numbers. The game's rule for the rocket
+  doesn't change: the player picks it.)*
+- **Circumlunar Gemini's Transtage** (`transtage-saturn-*`; "1b-transtage"): the Transtage, with its docking cone, on the
+  Centaur adapter in the Centaur's place, under the shroud: the game names the Transtage (its stage, its burn, its goals),
+  and the plans would have launched it on a Titan or a Saturn IB. The shroud's halves swing open on their hinges after
+  the S-IVB lights (5.0 s, where Pegasus's tower leaves; not in the failure) and fall behind. The deployment as above,
+  the Transtage going on; from its Earth orbit on, the Transtage's own clips. Gemini still launches on its Titan II.
+- **Model off** (`LW_SATURN_MODEL=`): a plain adapter cone, a silver Centaur with two RL10s (lunar_gemini.centaur), a
+  white shroud in two halves; the model's sizes.
+- *To review:* the S-IVB's tumble and push at the deployment (Ranger's numbers); the shroud's halves' swing; the Centaur
+  burning in the TLI clip's framing (the camera pulls back for the 17.4 m stack); whether the Earth-orbit tests should
+  fly the Saturn too (the game lets them).

@@ -206,6 +206,19 @@ def build_high(variant, n):
                        lambda age: 0.3 + 1.2 * math.sqrt(min(age, 0.8) / 0.8),
                        lambda age: min(1.0, age / 0.03) * max(0.0, 0.6 * (1 - age / 0.8)),
                        lambda age: min(0.6, age / 0.5), lambda age: max(0.0, 1.0 - age / 0.25))
+    fairing = [bpy.data.objects.get(f"sat1-fairing-{h}") for h in "ab"]
+    if all(fairing):                                     # ("1b-transtage": the shroud's halves swing open on their hinges, fall
+        for side, h in ((-1, fairing[0]), (1, fairing[1])):     # behind as the S-IVB pulls ahead, and tumble away; not in the failure)
+            h.rotation_mode = "XYZ"
+            l0 = h.location.copy()
+            for f in range(n + 1):
+                t = f / FPS
+                u = max(0.0, t - TOWER) if variant != "failure" else 0.0
+                lag = 0.5 * 3.0 * ((t - IGNITE) ** 2 - (TOWER - IGNITE) ** 2) if u > 0 else 0.0
+                h.rotation_euler = (-side * (math.radians(60) * min(1.0, u / 0.7) + math.radians(30) * u), 0, 0)
+                h.location = l0 + Vector((0, side * (0.8 * u + 0.6 * u * u), -lag))
+                h.keyframe_insert("rotation_euler", frame=f)
+                h.keyframe_insert("location", frame=f)
     if variant == "failure":
         sputnik_ascent.CENTRE_Z = 0
         space_breakup(root, fb, n, excol, pcol)
@@ -310,7 +323,8 @@ def sidecar(variant):
             dict(at=SEPARATE, sound="decoupler")]
     if variant != "failure":
         cues.append(dict(at=IGNITE, sound="rocket-roar", loop=True, until=DURATION[variant], fade=0.6))
-        cues.append(dict(at=TOWER, sound="decoupler"))
+        if saturn1.KIND != "1b-lpm":                     # (lunar-orbit Gemini's stack lets nothing go there)
+            cues.append(dict(at=TOWER, sound="decoupler"))
     if variant == "success":
         cues.append(dict(at=REVEAL["success"] + 0.05, sound="radio-staging"))
     if variant == "glitch":

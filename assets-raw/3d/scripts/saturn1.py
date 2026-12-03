@@ -18,6 +18,12 @@ With `craft_models.SATURN_ON` (`LW_SATURN_MODEL`, default on) the parts are the 
 (craft_models.saturn): every kind flies an S-IB and an S-IVB with its one J-2 (Pegasus too: the model is the Saturn IB,
 about 11 m taller than SA-8 to 10 were), Pegasus's boilerplate is the model's Apollo (its SLA, service module, command
 module and escape tower), Apollo 5's the SLA under our nose cone; the stations below follow the model.
+
+The lunar Gemini stacks on the three-stage Saturn IB (2026-12-03; shots/lunar-gemini.md, 13): "1b-lpm" (lunar-orbit
+Gemini: the Centaur adapter on the S-IVB, on it lunar_gemini.py's "lpm-centaur" stack, the Centaur with the propulsion
+module and Gemini, no shroud) and "1b-transtage" (circumlunar Gemini's Transtage on the adapter in the Centaur's place,
+under the shroud: `-fairing-a` on -Y and `-fairing-b` on +Y, each half under its hinge at the shroud's base, opening
+about X). The stack hangs from `-payload`, at the adapter's top.
 """
 import math
 import os
@@ -45,7 +51,8 @@ CG = 17.0
 KIND = os.environ.get("LW_SATURN", "1")   # "1b-tug": the Saturn IB, the S-IVB on it Gemini EOR's tug (its nose a cone over its
 S4_R = 2.745                              # docking ring), no Apollo, no tower *(the tug's nose a guess)*
 J2 = KIND != "1"
-if KIND in ("1b-tug", "1b-lm"):
+CENTAUR_KINDS = ("1b-lpm", "1b-transtage")     # the three-stage variant's adapter, a lunar Gemini stack on it
+if KIND in ("1b-tug", "1b-lm") + CENTAUR_KINDS:
     S4 = (24.5, 42.3)                     # the S-IVB: 6.6 m across, 17.8 m long
     IU = (42.3, 43.2)
     ADAPTER = (43.2, 46.6)
@@ -54,6 +61,11 @@ if KIND in ("1b-tug", "1b-lm"):
     S4_R = 3.3
 if KIND == "1b-lm":                       # Apollo 5's: the adapter with the LM inside (unseen), a nose cone in the CSM's place
     ADAPTER = (43.2, 54.4)                # (the adapter 8.5 m, 6.6 to 3.9 m across; the cone about 2.7 m *(a guess)*)
+if KIND in CENTAUR_KINDS:
+    ADAPTER = (43.2, 43.2 + 2.312)        # (the model's Centaur adapter: a cone 6.5 to 3.1 m across)
+CENTAUR_RING = 1.564                      # the adapter's top radius (the Centaur's, and the Transtage's, aft ring)
+SHROUD_CYL, SHROUD_OGIVE = 8.865, 8.534   # the shroud: 6.6 m across to its ogive nose (the model's: 260 in to STA 2048, tip 2384)
+SHROUD_HINGE = 3.32                       # its halves' hinges, out from the axis at its base (the model's)
 HAS_LES = KIND == "1"
 CHAMBER_R = 0.5                           # an H-1's exit
 MODEL = craft_models.SATURN_ON
@@ -76,8 +88,13 @@ if MODEL:                                 # the model's stations (craft_models.S
     else:
         top = craft_models.SAT_SLA[1]
         ADAPTER = (IU[1], IU[1] + 3.4) if KIND == "1b-tug" else (IU[1], top + 2.7)
+        if KIND in CENTAUR_KINDS:
+            ADAPTER = (IU[1], craft_models.SAT_CEN_SEP)
         SM = CM = LES = (ADAPTER[1], ADAPTER[1])
         LM_CONE = [(0.0, top), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
+
+
+SHROUD = (ADAPTER[0], ADAPTER[0] + SHROUD_CYL + SHROUD_OGIVE) if KIND == "1b-transtage" else None
 
 
 def _materials():
@@ -98,6 +115,24 @@ def _tank(r, z0, z1):
     dome = [(r * math.cos(a), z1 + r * 0.55 * math.sin(a)) for a in [math.radians(d) for d in (0, 30, 55, 75, 90)]]
     prof = [(0.0, z0 - r * 0.4), (r * 0.7, z0 - r * 0.3), (r, z0)] + dome[:-1] + [(0.0, dome[-1][1])]
     return common.lathe(prof, 48)
+
+
+def _shroud(col, m, parent, name):
+    """The shroud's two halves (split in the XZ plane), each under its hinge empty at the shroud's base (`-fairing-a` on
+    -Y, `-fairing-b` on +Y): turning a hinge about X swings its half open (a by +, b by -)."""
+    r, ln = S4_R, SHROUD_OGIVE
+    rho = (r * r + ln * ln) / (2 * r)
+    z0, z1 = SHROUD[0], SHROUD[0] + SHROUD_CYL
+    prof = [(r, z0), (r, z1)] + [(max(0.0, math.sqrt(rho * rho - x * x) + r - rho), z1 + x)
+                                 for x in [ln * k / 12 for k in range(1, 13)]]
+    prof[-1] = (0.0, SHROUD[1])
+    for half, side in (("a", -1), ("b", 1)):
+        hinge = common.empty(f"{name}-fairing-{half}", col, parent, (0, side * SHROUD_HINGE, z0))
+        bm = common.lathe(prof, 96)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(0, side, 0), clear_inner=True)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, -side * SHROUD_HINGE, -z0))
+        common.mesh_object(f"{name}-fairing-{half}-shell", bm, col, m["white"], hinge, smooth_angle=35)
 
 
 def build(col, name="sat1"):
@@ -166,13 +201,26 @@ def _build(col, name):
         e.hide_render = J2 and k > 0
     common.mesh_object(f"{name}-s4-band", common.lathe([(S4_R + 0.01, S4[1] - 1.2), (S4_R + 0.01, S4[1] - 0.6)], 96), col,
                        m["black"], stage4, smooth_angle=30)
-    iu = common.mesh_object(f"{name}-iu", common.lathe([(0.0, IU[0]), (S4_R, IU[0]), (S4_R, IU[1]), (0.0, IU[1])], 96),
-                            col, m["metal"], stage4, smooth_angle=30)
+    iu_prof = [(0.0, IU[0]), (S4_R, IU[0]), (S4_R, IU[1]), (0.0, IU[1])]
+    if KIND in CENTAUR_KINDS:                                      # a ring: the stage's engines hang into it
+        iu_prof = [(S4_R - 0.3, IU[0]), (S4_R, IU[0]), (S4_R, IU[1]), (S4_R - 0.3, IU[1])]
+    iu = common.mesh_object(f"{name}-iu", common.lathe(iu_prof, 96), col, m["metal"], stage4, smooth_angle=30)
     prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96 if not J2 else 0.9, ADAPTER[1]), (0.0, ADAPTER[1])]
+    if KIND in CENTAUR_KINDS:                                      # an open cone (the stage's engines inside it)
+        prof = [(S4_R - 0.07, ADAPTER[0]), (CENTAUR_RING, ADAPTER[1])]
     if KIND == "1b-lm":
         top = ADAPTER[0] + 8.5
         prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
     adapter = common.mesh_object(f"{name}-adapter", common.lathe(prof, 96), col, m["white"], stage4, smooth_angle=30)
+    if KIND in CENTAUR_KINDS:                                      # the stack on the adapter (the Transtage under the shroud)
+        import lunar_gemini
+        lunar_gemini.stack("lpm-centaur" if KIND == "1b-lpm" else "transtage", col,
+                           common.empty(f"{name}-payload", col, stage4, (0, 0, ADAPTER[1])))
+        if SHROUD:
+            _shroud(col, m, stage4, name)
+        csm = common.empty(f"{name}-csm", col, stage4)
+        common.empty(f"{name}-les", col, csm)
+        return root
     if KIND == "1b-lm":
         csm = common.empty(f"{name}-csm", col, stage4)
         common.empty(f"{name}-les", col, csm)

@@ -488,6 +488,88 @@
     "gemini-direct-ascent"
    ],
    "clip": "gemini-reentry"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-ascent"
+  },
+  {
+   "step": "deployment",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-deployment"
+  },
+  {
+   "step": "parking-orbit",
+   "programs": [
+    "lunar-orbital-gemini"
+   ],
+   "clip": "gemini-lpm-saturn-earth-orbit"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "circumlunar-gemini"
+   ],
+   "vehicle": "transtage",
+   "clip": "transtage-saturn-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "circumlunar-gemini"
+   ],
+   "vehicle": "transtage",
+   "clip": "transtage-saturn-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "circumlunar-gemini"
+   ],
+   "vehicle": "transtage",
+   "clip": "transtage-saturn-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "circumlunar-gemini"
+   ],
+   "vehicle": "transtage",
+   "clip": "transtage-saturn-ascent"
+  },
+  {
+   "step": "deployment",
+   "programs": [
+    "circumlunar-gemini"
+   ],
+   "vehicle": "transtage",
+   "clip": "transtage-saturn-deployment"
   }
  ],
  "vehicles": []

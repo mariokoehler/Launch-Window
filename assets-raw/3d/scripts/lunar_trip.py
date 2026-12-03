@@ -1,7 +1,8 @@
 """The lunar Gemini proposals' flights to the Moon (#120-126; shots/lunar-gemini.md), through builders that already fly a craft
 there, their timings the same as the drawn ones:
 - **the trans-lunar injection** (`<prefix>-tli`): lunar_gemini_space.py's high-orbit injection (the same drawn timings: the burn
-  1.0 to 2.6 s; the heat-shield stack's Transtage lets go after);
+  1.0 to 2.6 s; the heat-shield stack's Transtage lets go after; lunar-orbit Gemini's Centaur, its Saturn IB's third stage,
+  burns and lets go, 2026-12-03);
 - **the coasts** (`-tlc`, `-tec`) and **the flyby** (`-lunar-flyby`): Zond 5's (zond5_flight.py, its `lone_ship` the craft);
 - **the lunar approach** (`-lunar-approach`): Ranger's (ranger_space.py, its `SHIP` the craft);
 - **the Earth approach** (`gemini-earth-approach`, `-lpm-earth-approach`, `-da-earth-approach`): the Earth big ahead, the craft
@@ -208,6 +209,8 @@ def main(which):
         lgs.ALONE["craft"] = TOP
     if which == "tli" and TOP == "da":                    # the hydrogen stage burns for the Moon and lets the craft go
         lgs.ALONE["craft"] = "da-stack"
+    if which == "tli" and TOP == "lpm":                   # so does lunar-orbit Gemini's Centaur (shots/lunar-gemini.md, 13)
+        lgs.ALONE["craft"] = "lpm-centaur"
     HOME["on"] = TOP == "eor" and which in ("tei", "tec", "earth")
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n

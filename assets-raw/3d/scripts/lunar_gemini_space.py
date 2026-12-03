@@ -45,7 +45,9 @@ FPS = 30
 smooth = launch_clip.smooth
 keyed = rs.keyed
 PREFIX = {"gemini-transtage": "gemini-transtage", "transtage": "transtage", "lpm": "gemini-lpm", "da": "gemini-da", "eor": "gemini-eor",
-          "da-stack": "gemini-da", "da-asc": "gemini-da"}[TOP]
+          "da-stack": "gemini-da", "da-asc": "gemini-da", "lpm-centaur": "gemini-lpm-saturn"}[TOP]
+if TOP == "lpm-centaur":                  # (lunar-orbit Gemini's parking orbit on the Centaur: its timings the game's lpm clip's)
+    ms.drawn_clip = lambda clip: clip.replace("gemini-lpm-saturn-", "gemini-lpm-")
 ALONE = {"craft": TOP}                    # what flies in the orbit clips ("gemini": the capsule alone, after the Transtage)
 
 
@@ -60,7 +62,8 @@ def craft(col, name="gm"):
 
 
 ms.CRAFT = craft
-ms.CAM_SCALE = {"gemini-transtage": 2.4, "transtage": 1.6, "lpm": 2.2, "da": 2.0, "eor": 2.4, "da-stack": 3.6, "da-asc": 1.8}[TOP]
+ms.CAM_SCALE = {"gemini-transtage": 2.4, "transtage": 1.6, "lpm": 2.2, "da": 2.0, "eor": 2.4, "da-stack": 3.6, "da-asc": 1.8,
+                "lpm-centaur": 4.2}[TOP]
 ms.JET_AT = Vector((1.5, 0.0, 1.2))
 
 
@@ -105,7 +108,7 @@ def build_hoi(variant, n):
             rs.key_flame(e, f, k, 1.0)
     if variant == "failure":
         space_fx.gas(pcol, "sputter", Vector((-1.6, 0, 0)), int(round(2.6 * FPS)), n, count=8, reach=1.2, size=0.3, opacity=0.5)
-    sep = {"gemini-transtage": "tt", "da-stack": "hs"}.get(key)
+    sep = {"gemini-transtage": "tt", "da-stack": "hs", "lpm-centaur": "ce"}.get(key)
     if sep:                                               # the stage lets go after its burn, drifts back and turns
         let = plan[-1][1] + 0.4
         tt = bpy.data.objects[sep]
@@ -116,7 +119,8 @@ def build_hoi(variant, n):
         for f in range(n + 1):
             w = max(0.0, f / FPS - let)
             keyed(tt, f, Matrix.Translation((-(0.5 * w + 0.15 * w * w), 0, -0.1 * w)) @ m0 @ Matrix.Rotation(math.radians(14) * w, 4, "X"))
-        space_fx.gas(pcol, "let", Vector((0.0, 0, 0)) + (SIDE.to_3x3() @ Vector((0, 0, lg.TT_L if sep == "tt" else 9.7))), lf, n, count=6,
+        space_fx.gas(pcol, "let", Vector((0.0, 0, 0)) + (SIDE.to_3x3() @ Vector((0, 0, {"tt": lg.TT_L, "hs": 9.7, "ce": lg.CE_L}[sep]))), lf, n,
+                     count=6,
                      reach=0.6, size=0.15)
     L = lg.LENGTH[key]
     gs.pair_camera(Vector((L * 0.2, -L * 2.1, L * 0.55)), Vector((L * 0.3, 0, 0.0)), n)
@@ -273,7 +277,7 @@ WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "retur
          "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion"],
          "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"],
          "eor": ["ascent", "deploy", "orbit", "insertion"],
-         "da-stack": ["deploy", "orbit"], "da-asc": []}[TOP]
+         "da-stack": ["deploy", "orbit"], "da-asc": [], "lpm-centaur": ["orbit"]}[TOP]
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update({w: CLIPS[w] for w in WHICH})
 ms.BUILD.update({"orbit": ms.build_orbit, "hoi": build_hoi, "high": build_high_orbit, "trim": build_trim, "return": build_return,
