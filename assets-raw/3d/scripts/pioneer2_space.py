@@ -115,6 +115,23 @@ DP_PULL = 1.6                   # the camera's pull-back from the joint, from 0.
 DP_CLOSE = (Vector((-0.9, -4.6, 1.1)), Vector((0.4, 0.0, -0.15)))   # the opening, on the joint (the band at x -0.36)
 BAND_V, BAND_SPIN = 1.6, math.radians(80)    # a band half's throw (m/s), its tumble once 0.9 m out (the model's checked pose)
 FAIR_V, FAIR_SPIN = 1.5, math.radians(35)    # a fairing half's, once 1.2 m out
+DP_CUT = 2.3                    # the failure's Able shut down (its reveal; the glitch parts then): lit like the others at
+#                                 1.5 s, so the variants match until 1.8 s (rs.SEPARATE), where the four bolts never fire
+TA_ABLE_IN = craft_models.TA_SEP_Z - craft_models.TA_ABLE_EXIT[0]   # the Able's nozzle exit this far inside the Thor's top
+
+
+def able_room(exit, up, rim):
+    """How long the model's Able flame may be (m) with the Thor behind it, and the gap the stages have opened (m): its tip
+    kept 0.15 m short of the Thor's rim (its tumble tilts the rim), so it grows with the gap; until then the vent jets are its exhaust (as they were:
+    the nozzle's exit sits 0.13 m above the Thor's forward closure). No flame fits in the Thor's top: its outer glow is
+    0.73 m across at any length, the top's bore 0.48 m, and a flame in it showed through the Thor's skin."""
+    h = (exit - rim).dot(up)                         # (the exit above the rim: -TA_ABLE_IN while they're together)
+    return max(0.0, h - 0.15) / 1.05, h + TA_ABLE_IN   # (/ the flames' flicker, up to 5 % longer)
+
+
+def jets_fade(room):
+    """The vent jets' share once the stages part: gone as the Able's own flame reaches 0.3 m."""
+    return 1.0 - min(1.0, room / 0.3)
 
 
 def band_halves():
@@ -254,7 +271,7 @@ def build_deploy_model(variant, n):
     e = flame_at(excol, "delta-stage2-chamber", S2_EXIT_R, 3.0, "able-flame")
     jets = vent_jets(excol, thor)
     sep = rs.SEPARATE[variant]
-    lit = None if sep is None else rs.SEPARATE["success"] - DP_LIGHT
+    lit = rs.SEPARATE["success"] - DP_LIGHT          # (in every variant; the failure's shut down at DP_CUT)
     fair = None if sep is None else sep + DP_FAIR_AFTER
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
     pivot = Vector((-9.0, 0, 0))
@@ -265,15 +282,16 @@ def build_deploy_model(variant, n):
 
     for f in range(n + 1):
         t = f / FPS
-        on = lit is not None and t >= lit
-        k = 0.0 if not on else (0.12 if t < sep else min(1.0, (t - sep) / 0.12)) * (1 + 0.05 * math.sin(f * 3.3))
-        key_flame(e, f, k, 1.4 if sep is not None and t >= sep else 1.0)    # (a stub inside the Thor until they part)
-        key_jets(jets, f, vent_level(t, lit, sep))
         u = rs.parted(variant, t)
         back = -0.35 * u - 0.5 * u * u
         spin = math.radians(6) * max(0.0, u - DP_TUMBLE)
-        keyed(thor, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
-              @ Matrix.Translation(-pivot) @ c0)
+        move = (Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
+                @ Matrix.Translation(-pivot))
+        room, gap = able_room(Vector((able_x(t) - TA_ABLE_IN, 0, 0)), Vector((1, 0, 0)), move @ Vector((0, 0, 0)))
+        k = 0.0 if t < lit else min(1.0, room / 3.0)     # (the exhaust out of the vent gap until they part, then the flame)
+        key_flame(e, f, k * (1 + 0.05 * math.sin(f * 3.3)), 1.0 + 0.4 * smooth((gap - 0.3) / 1.0))
+        key_jets(jets, f, vent_level(t, lit, DP_CUT if sep is None else None) * jets_fade(room))
+        keyed(thor, f, move @ c0)
         keyed(able, f, Matrix.Translation((able_x(t), 0, 0)) @ a0)
         for h, b0, side in bands:
             s = max(0.0, t - DP_BAND)
@@ -288,8 +306,8 @@ def build_deploy_model(variant, n):
                       @ throw(h0, side, s, FAIR_V, FAIR_SPIN, 1.2, math.radians(14), base=FAIR_BASE))
     fb = int(round(DP_BAND * FPS))
     band_bolts(pcol, rest, fb, n)
-    if lit is not None:
-        vent_puffs(pcol, rest, int(round(lit * FPS)), n)
+    vent_puffs(pcol, rest, int(round(lit * FPS)), n)
+    if sep is not None:
         space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(sep * FPS)), n, count=8, reach=1.0, size=0.25)
     if fair is not None:
         ff = int(round(fair * FPS))
@@ -299,7 +317,7 @@ def build_deploy_model(variant, n):
         for f in range(n + 1):
             ant.scale.z = ANT_STOWED + (1.0 - ANT_STOWED) * smooth((f / FPS - fair - 0.4) / 0.8)
             ant.keyframe_insert("scale", frame=f)
-    pull = (sep if sep is not None else rs.SEPARATE["success"]) - 0.1
+    pull = rs.SEPARATE["success"] - 0.1               # (in every variant: they match until then)
     for f in range(n + 1):
         t = f / FPS
         dx = able_x(t)
@@ -494,24 +512,31 @@ def build_ascent(variant, n, shot):
         k1 = 1.0 if t < rs.A_STAGE - 0.1 else max(0.0, (rs.A_STAGE + 0.02 - t) / 0.12)
         for e in main:
             key_flame(e, f, k1, 2.0)
-        k2 = 0.0 if t < A_LIT or (failed and t >= rs.A_BREAK) else min(1.0, (t - A_LIT) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))
-        if ABLE_MODEL and (failed or t < A_PART):
-            k2 *= 0.12                                   # (a stub inside the Thor: its exhaust goes out of the vent gap)
-        key_flame(e2, f, k2, 1.6 if not ABLE_MODEL or (not failed and t >= A_PART) else 1.0)
-        if ABLE_MODEL:
-            key_jets(jets, f, vent_level(t, A_LIT, rs.A_BREAK - 0.1 if failed else A_PART))
-            for h, b0, side in bands:
-                keyed(h, f, throw(b0, side, max(0.0, t - rs.A_STAGE), BAND_V * 1.5, BAND_SPIN, 0.9, math.radians(12)))
         u = max(0.0, t - A_PART) if not failed else 0.0
-        thor.matrix_basis = Matrix.Translation((0, 0, -0.5 * 8.0 * u * u)) @ Quaternion(tumble, math.radians(12) * max(0.0, u - A_TUMBLE)).to_matrix().to_4x4()
-        thor.keyframe_insert("location", frame=f)
-        thor.keyframe_insert("rotation_quaternion", frame=f)
+        thor_m = (Matrix.Translation((0, 0, -0.5 * 8.0 * u * u))
+                  @ Quaternion(tumble, math.radians(12) * max(0.0, u - A_TUMBLE)).to_matrix().to_4x4())
         w = max(0.0, t - (A_PART if ABLE_MODEL else A_LIT)) if not failed else 0.0
         wob = Matrix()
         if variant == "glitch" and t > A_DRIFT:
             ang = math.radians(7) * smooth((t - A_DRIFT) / 0.7) * (1 - smooth((t - 4.6) / 1.2))
             wob = Matrix.Translation((0, 0, S2_BASE + 3.0)) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((0, 0, -S2_BASE - 3.0))
-        able.matrix_basis = Matrix.Translation((0, 0, 0.5 * 3.0 * w * w)) @ wob
+        able_m = Matrix.Translation((0, 0, 0.5 * 3.0 * w * w)) @ wob
+        k2 = 0.0 if t < A_LIT or (failed and t >= rs.A_BREAK) else min(1.0, (t - A_LIT) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))
+        width, room = 1.6, 0.0
+        if ABLE_MODEL:                                   # (the exhaust out of the vent gap until they part, then the flame)
+            room, gap = able_room(able_m @ Vector((0, 0, craft_models.TA_ABLE_EXIT[0])),
+                                  (able_m.to_3x3() @ Vector((0, 0, 1))).normalized(), thor_m @ Vector((0, 0, craft_models.TA_SEP_Z)))
+            k2 *= min(1.0, room / 4.0)
+            width = 1.0 + 0.6 * smooth((gap - 0.3) / 1.0)
+        key_flame(e2, f, k2, width)
+        if ABLE_MODEL:
+            key_jets(jets, f, vent_level(t, A_LIT, rs.A_BREAK - 0.1 if failed else None) * jets_fade(room))
+            for h, b0, side in bands:
+                keyed(h, f, throw(b0, side, max(0.0, t - rs.A_STAGE), BAND_V * 1.5, BAND_SPIN, 0.9, math.radians(12)))
+        thor.matrix_basis = thor_m
+        thor.keyframe_insert("location", frame=f)
+        thor.keyframe_insert("rotation_quaternion", frame=f)
+        able.matrix_basis = able_m
         able.keyframe_insert("location", frame=f)
         able.keyframe_insert("rotation_quaternion", frame=f)
     space_fx.gas(pcol, "staging", rest @ Vector((0, 0, S2_BASE)), int(round(rs.A_STAGE * FPS)), n, count=8, reach=2.5, size=0.5,

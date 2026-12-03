@@ -752,7 +752,7 @@ The last three added (checked 2026-11-12):
   before and after it swung out (no text source found for when). The clips show the panels and dish after the TPI, the
   boom in the coast, the omni and altimeter in the approach.
 - **How the Thor-Able staged** (the 3D experiment's, checked 2026-12-03 in STL's final report, NASA Memo 5-25-59W, Vol. 3,
-  pp. 3 and 18, for the user's Thor-Able model): a two-inch gap ran round the rocket between the top of the Thor and the
+  pp. 1, 3, 17, 23 and 32, for the user's Thor-Able model; its ordnance list, p. 40, gives the fairing three bolts): a two-inch gap ran round the rocket between the top of the Thor and the
   transition section bolted on it, so the Able's exhaust could escape while its thrust built up. Through the first
   stage's flight an aluminium blast band covered the gap, held by two explosive bolts that were fired just before the
   Able lit (either bolt freed it). The Able's own transition sat on the Thor's on four explosive bolts, which parted the
