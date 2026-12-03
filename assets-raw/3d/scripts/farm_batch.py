@@ -21,6 +21,7 @@ A file PAUSE beside the renders holds the batch before it builds and submits its
 already submitted render on (pause them in the Manager's web page, http://localhost:8080/).
 """
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -67,6 +68,33 @@ def wait_while_paused():
     while PAUSE.exists():
         time.sleep(30)
     print("resumed", flush=True)
+
+
+BUILD_FREE_GB = 12.0   # a build loads its whole scene here, beside this PC's worker rendering another: it waits for room
+
+
+def free_gb():
+    """This PC's free memory (GB)."""
+    class Status(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + \
+                   [(f, ctypes.c_ulonglong) for f in ("total", "avail", "page_total", "page_avail", "virt_total",
+                                                       "virt_avail", "ext_avail")]
+    st = Status()
+    st.length = ctypes.sizeof(Status)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+    return st.avail / 2 ** 30
+
+
+def wait_for_memory(state, keep):
+    """Holds the next build until BUILD_FREE_GB are free, publishing what's done meanwhile (2026-12-03: builds beside
+    this PC's worker and other work here ran memory out, and Claude Code's reaper stopped the batch)."""
+    if free_gb() >= BUILD_FREE_GB:
+        return
+    print(f"waiting for {BUILD_FREE_GB:.0f} GB free to build ({free_gb():.1f} GB now)", flush=True)
+    while free_gb() < BUILD_FREE_GB:
+        settle(state, keep)
+        time.sleep(20)
+    print(f"building again ({free_gb():.1f} GB free)", flush=True)
 
 
 def wait_for_out():
@@ -240,6 +268,7 @@ def main():
                 continue                                 # (submitted by an earlier run of this batch)
             wait_for_out()
             wait_while_paused()
+            wait_for_memory(state, a.keep)
             try:
                 shots, last = build(clip, v, script, folder)
                 s["last"] = last

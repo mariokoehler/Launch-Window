@@ -138,7 +138,10 @@ It builds each variant's scene here and saves it instead of rendering it (`LW_FA
 file per shot in `X:\Video\LaunchWindow\replay-3d\farm\<run>\`, every image packed; it refuses a file that would
 need anything off `X:`), sends each shot to the Manager as a Simple Blender Render job of one task, and publishes a
 variant here once every frame is in. All the builds come first (about 15 s a variant), so after the first minutes the
-batch only waits and publishes. Each finished shot's line names its worker, the worker's GPU and the seconds a frame
+batch only waits and publishes. A build waits until 12 GB are free here (`BUILD_FREE_GB`): beside this PC's worker
+rendering a shot of the user's models and other work on this PC, builds ran memory out once (2026-12-03) and Claude
+Code's reaper stopped the batch; the batch's own Python lived on without its console, and every Blender it started then
+failed at once (exit 0xC0000142), so a reaped batch is stopped (`taskkill`) before it's run again. Each finished shot's line names its worker, the worker's GPU and the seconds a frame
 took. The run's state is in `state.json` beside the files: killed, the same command takes up the jobs already sent;
 after a run that ended with failures it renders just those again, and a run with none puts its state aside
 (`state-<time>.json`), so the same command later renders everything anew. `--keep` keeps the saved files (otherwise
