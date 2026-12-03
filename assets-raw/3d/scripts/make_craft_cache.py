@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable
+        r7vostok|atlasagena|ranger3|thorable|luna2
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -32,6 +32,9 @@ version the user called ready.
   `stow_deg` or `stow_m` property (craft_models.ranger_set reads them).
 - `thorable`: the Thor-Able I (Thor-Able/), as it is: saved in its stack pose, every jettisoned piece its own object (the
   blast band's two halves, the Able, the fairing's halves, the X-248, its four struts).
+- `luna2`: Luna 2 on its 1959 Block E (Luna-2/), as it is: saved in its launch pose, its whips' hinges at 0 (folded, their
+  `deploy_deg` out) and its ribbon rigs coiled (`deploy` 0 to 1); the rigs' bones follow `deploy` by drivers, kept here
+  (every other model's animation data is cleared whole).
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
 first built; the Scout's, the Vostok's, the Atlas-Agena's and the Thor-Able's 6144; the others 4096), and theirs also until their
@@ -71,6 +74,7 @@ SOURCE, CACHE, ROOT = {
                    "AA_Root"),
     "ranger3": (SRC / "Ranger-3" / "blender" / "Ranger-3.blend", OUT / "ranger-3" / "ranger3_cache.blend", "R3_Root"),
     "thorable": (SRC / "Thor-Able" / "blender" / "Thor-Able.blend", OUT / "thor-able" / "thor_able_cache.blend", "TA_Root"),
+    "luna2": (SRC / "Luna-2" / "blender" / "Luna-2.blend", OUT / "luna-2" / "luna2_cache.blend", "L2_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable")
@@ -96,7 +100,10 @@ keep = {root} | set(root.children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    o.animation_data_clear()
+    if WHICH == "luna2" and o.animation_data:           # (its ribbon rigs run on drivers: only the actions go)
+        o.animation_data.action = None
+    else:
+        o.animation_data_clear()
 
 if WHICH == "titan":                                 # the adapter in two: faces above the joint go to the retro section
     sm = bpy.data.objects["Gemini_ServiceModule"]
