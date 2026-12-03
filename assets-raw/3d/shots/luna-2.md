@@ -49,8 +49,8 @@ list's (the whips after the let-go) *(check: when the whips went out)*.
   grows as the stages part, its tip 0.15 m short of the core's nearest surface over the glow's width). 1.8 s: the
   stages part (the glitch 2.3 s, burning in the truss longer); the core tumbles only once the engine is out of the
   truss (0.75 m apart). The failure never parts: its Block E shuts down still on the core at 2.3 s (the reveal).
-  *(check: that the 8K72's Block E lit before the stages parted, as the open truss suggests: the sources read on
-  2026-12-03, Wikipedia's Luna (rocket) and Vostok (rocket family) and RussianSpaceWeb's Vostok launcher page, don't say)*
+  The core's engine is already out when the Block E lights, as on Vostok 1 (`design.md` §1.1, how the Block E staged;
+  for the 8K72 of 1959 itself no source read says).
 - **TPI:** 3 s longer (9 s; the failure's 6 s, never let go), the drawn reveal and cue kept. 4.4 s: the sphere springs
   straight out of its basket (its tapes' drums sit 0.56 m down in the well) and turns from 5.1 s; 5.0 s: the whips swing
   out; 6.2 s: the two tapes unroll, out and down (by then 1.8 m out: their 1.46 m drop clears the basket); the camera

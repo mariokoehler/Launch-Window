@@ -760,6 +760,13 @@ The last three added (checked 2026-11-12):
   lit, its halves pushed radially outward at about 10 ft/s by two explosive bolts and two pyrotechnic actuators. The
   clips keep that order (band, the Able lit on the Thor with its exhaust out of the gap, the parting) and bring the
   fairing forward, 1.2 s after the parting.
+- **How the Block E staged** (the 3D experiment's, checked 2026-12-03 in RussianSpaceWeb's page on Vostok 1's launch,
+  for the user's Luna 2 model): about five minutes in, the core's main engine shut down while its four verniers fired a
+  few seconds more; then the third stage, the Block E, fired, and moments later the spent core separated. So the Block E
+  lit while still on the core, on the open truss between them. That page is Vostok 1's (1961); the 8K72 Luna of 1959 had
+  an earlier Block E on the same kind of truss, and the sources read (Wikipedia's Luna (rocket), Vostok (rocket family),
+  R-7 Semyorka and RD-0109; RussianSpaceWeb's Vostok launcher page) don't describe its staging. Luna 2's clips stage it
+  the same way: the core's engine already out, the Block E lit on it, its exhaust out through the truss, then the parting.
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no
