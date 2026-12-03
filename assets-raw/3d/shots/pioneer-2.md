@@ -54,4 +54,4 @@ The model's staging order (design.md §1.1, "How the Thor-Able staged"), its bla
   for 0.35 s before it tumbles (the Able's engine sits 0.23 m inside it), the glitch's drift from 3.4 s. The band is
   small at this distance.
 - **TPI:** the model's X-248 (its struts go with the Able); **pad:** the model, its oxygen tank frosting forward *(check:
-  the Delta G model's tank, from this Thor's aft ring)*, turned so its umbilicals face the mast.
+  the Delta G model's tank, from this Thor's aft ring)*, turned so its umbilical plate is on the mast's side (the plate at 352°, the mast at 25°).

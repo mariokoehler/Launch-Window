@@ -273,9 +273,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   "agena" kind, its ice layer keyed with the oxygen on the pad; Ranger 3 (`LW_RANGER_MODEL=` for ours) unfolds in stages
   through its space clips, the TPI 3 s longer for it and the approach 2 s (at its start: the drawn timeline after it;
   shots/ranger-3.md). The Thor-Able I (`LW_THORABLE_MODEL=` for ours) is delta.py's "thor-able" kind (Pioneer 2's clips,
-  the Thor-Able's pad clips), turned half round so its umbilicals face LC-17's mast; its blast band's two halves (over the
-  vent gap under the Able, turned a further quarter so they part along X as the fairing's) are blown off just before the
-  Able lights on the Thor, its exhaust out of the gap; then the stages part and the fairing goes (shots/pioneer-2.md).
+  the Thor-Able's pad clips), turned half round so its umbilical plates are on LC-17's mast's side (33° off it); its
+  blast band's two halves (over the vent gap under the Able, turned a further quarter so they part along X as the
+  fairing's) are blown off just before the Able lights on the Thor, its exhaust out of the gap; then the stages part, its
+  flame growing with the gap, and the fairing goes (shots/pioneer-2.md).
   Our probe stays on its X-248, its antenna telescoped under the model's fairing (the Pioneer 2 model isn't ready).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,

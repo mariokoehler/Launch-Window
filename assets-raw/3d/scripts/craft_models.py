@@ -728,7 +728,8 @@ def biosat_g(name="biosat"):
 
 # --- the Thor-Able I ----------------------------------------------------------------------------------
 
-TA_YAW = math.pi            # the model turned half round: its umbilicals (172 degrees, Thor and Able) toward LC-17's mast (+X)
+TA_YAW = math.pi            # the model turned half round: its umbilical plates (172 degrees, Thor and Able) to 352, the side
+#                             of LC-17's mast (it stands at 25 degrees: 33 off, left for the user's review)
 TA_BAND_TURN = math.pi / 2  # the band turned a further quarter: its halves part along X as the fairing's (the user's along
 #                             Y; checked as clear as the model's own pose: the Thor's top is round under it)
 TA_THOR_CUT = 11.18         # the Thor's cylinder meets its cone: cut in two there, for the break-ups' groups
