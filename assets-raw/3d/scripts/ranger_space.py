@@ -432,7 +432,7 @@ FORK = 2.9
 SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
 PAYLOAD = None   # another probe on the Agena (deployment, TPI): dict(build=(col, parent) -> root, folded; root=its name;
                  # key_open=(f, u) unfolding it after it's let go; shroud_r=the shroud's radius, or None)
-VIEW = 1.0       # the coast's and approach's camera distance, for a probe smaller or bigger than Ranger (3 m)
+VIEW = 1.0       # the coast's, approach's and impact dive's camera distance, for a probe smaller or bigger than Ranger (3 m)
 
 
 def framed(loc, aim):
