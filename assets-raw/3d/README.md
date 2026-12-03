@@ -131,6 +131,33 @@ it before its next clip, and `DRAFT` (user, 2026-12-01: the first full pass is f
 published 960 x 540 with 12 samples instead of 1920 x 1080 with 24, each draft clip listed in `draft-clips.txt` (taken
 off when it's rendered in full again).
 
+**The render farm** (the user's, since 2026-12-03: Flamenco 3.9, its Manager and one worker on this PC, three workers on
+the others, the shared folder `X:` on all four; the Manager's page is http://localhost:8080/):
+`python assets-raw/3d/scripts/farm_batch.py <clip>:<script> ... [--variants ...] [--keep]` is `batch.py` on the farm.
+It builds each variant's scene here and saves it instead of rendering it (`LW_FARM_SAVE`, `launch_clip.farm_save`: a
+file per shot in `X:\Video\LaunchWindow\replay-3d\farm\<run>\`, every image packed; it refuses a file that would
+need anything off `X:`), sends each shot to the Manager as a Simple Blender Render job of one task, and publishes a
+variant here once every frame is in. All the builds come first (about 15 s a variant), so after the first minutes the
+batch only waits and publishes. Each finished shot's line names its worker, the worker's GPU and the seconds a frame
+took. The run's state is in `state.json` beside the files: killed, the same command takes up the jobs already sent,
+and a rerun tries the failures again. `--keep` keeps the saved files (otherwise they go once their variant is
+published). The pilot (2026-12-03, the five Transtage clips, 15 variants, 3,174 frames in draft): 16 minutes, the
+seconds a frame, file loading included, about 0.55 on this PC's RTX 4090 and on the RTX 5070 Laptop, 0.8 to 1.7 on
+the RTX 4070, 2.2 on the Quadro T1000.
+- **A shot is one task, never split:** the first frame a Blender process renders has less motion blur than the same
+  frame rendered after the one before it (Findings), so every chunk's first frame would jump. Like with like (a frame
+  in a run against one in a run, a fresh one against a fresh one), every worker's frames are this PC's within 9
+  levels in 255, and a saved file renders pixel for pixel what its script renders itself.
+- **The job skips frames already there** (Flamenco sets `use_overwrite = False`): `farm_batch.py` empties a variant's
+  frames folder before it sends the variant.
+- **Freeing this PC** (for ComfyUI, say): in the Manager's page, send its worker to sleep "after task is finished",
+  and wake it after; the other three render on.
+- **The rules:** the Manager, its variables and the other workers are shared and never changed from here (the user's
+  setup notes, `X:\Flamenco\new-worker-prompt.md`); only the batch's own jobs are touched. `PAUSE` holds only the
+  batch's next build, never the farm or this PC's worker, so a local `batch.py` or `render_parallel.py` render and farm
+  jobs never run at once (two renders on this PC at once is how chains were stopped for low memory). The local scripts
+  stay for stills and a single quick clip.
+
 **A program's own clip where the game shares another's** (Pegasus's pad clips, which the game takes
 from Apollo's): `../clips/rules.json` holds rules in `replay-clips.json`'s form; `publish_clip.py`
 copies it into the look's folder, and the replayer puts them before the game's
@@ -249,6 +276,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
 
 ## Findings so far
 
+- **A fresh start blurs less** (2026-12-03): the first frame a Blender process renders has less motion blur than the
+  same frame rendered right after the frame before it (in the Transtage countdown's moving shot, 0.6 % of the pixels
+  off by up to 107 levels in 255; frames rendered in a run match each other, on any GPU). So `render_parallel.py`'s
+  three slices give a clip with a moving camera a one-frame jump in its blur where the second and third slices begin;
+  the farm renders a shot in one run.
 - **Speed:** EEVEE renders on the GPU, which runs at 97-99 % (380 W) while it does; Task Manager's
   default GPU graph doesn't show it, so the machine looks idle. Blender prepares each frame on one
   CPU thread, so three processes on slices of the frames still gain a little. What counts is the

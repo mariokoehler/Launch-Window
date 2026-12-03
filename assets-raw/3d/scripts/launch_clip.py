@@ -577,7 +577,68 @@ def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     sc.render.filepath = str(out) + "\\"
     sc.frame_start = sc.frame_start if first is None else first
     sc.frame_end = sc.frame_end if last is None else last
+    if _os.environ.get("LW_FARM_SAVE"):                       # (farm_batch.py: the render farm renders the saved scene)
+        farm_save(Path(_os.environ["LW_FARM_SAVE"]), out, clip, variant, draft)
+        return
     bpy.ops.render.render(animation=True)
+
+
+FARM_INFO = """import bpy
+
+
+def _lw_farm_info(scene, *args):
+    try:
+        import gpu
+        what = f"{gpu.platform.renderer_get()} ({gpu.platform.vendor_get()})"
+    except Exception as e:
+        what = f"unknown ({e})"
+    print(f"LW farm: Blender {bpy.app.version_string}, GPU {what}", flush=True)
+    bpy.app.handlers.render_post.remove(_lw_farm_info)
+
+
+bpy.app.handlers.render_post.append(_lw_farm_info)   # (after the first frame: the GPU is up only then)
+"""
+
+
+def farm_save(folder, out, clip, variant, draft):
+    """The scene as built, saved into `folder` for the render farm instead of rendered (farm_batch.py; the 3D README), as
+    `<clip>-<variant>-<first frame>.blend`: a clip of several shots renders each from its own build, one file each. Every
+    image and font packed (the repo's textures are on this PC only; the models' caches come appended, their maps packed
+    already), a text block that names the worker's GPU in the task's log after the first frame, and beside the file its
+    frame range, scene and frames' folder. Fails if the file would need anything the workers can't read."""
+    import json as _json
+    sc = bpy.context.scene
+    path = folder / f"{clip}-{variant}-{sc.frame_start:04d}.blend"
+    for img in bpy.data.images:
+        if img.packed_file or img.source == "VIEWER" or img.source == "GENERATED" and not img.is_dirty:
+            continue
+        img.pack()
+    for font in bpy.data.fonts:
+        if font.filepath != "<builtin>" and not font.packed_file:
+            font.pack()
+    for sound in bpy.data.sounds:
+        if not sound.packed_file:
+            sound.pack()
+    # What a worker must read besides the file: linked data, files not packed (volumes and caches can't be). The shared
+    # drive is the same on every worker; anything else isn't. (bpy.utils.blend_paths also lists the appended data's weak
+    # references to the models' caches and the default brush's asset library: bookkeeping, never read for a render.)
+    linked = [f"{type(i).__name__} {i.name} from {i.library.filepath}" for i in bpy.data.user_map() if getattr(i, "library", None)]
+    loose = [bpy.path.abspath(i.filepath) for coll in (bpy.data.images, bpy.data.fonts, bpy.data.sounds, bpy.data.movieclips,
+                                                       bpy.data.volumes, bpy.data.cache_files) for i in coll
+             if i.filepath not in ("", "<builtin>") and not getattr(i, "packed_file", None)
+             and not (coll is bpy.data.images and i.source in ("VIEWER", "GENERATED"))]
+    outside = linked + [q for q in loose if not q.upper().startswith("X:\\")]
+    if outside:
+        raise RuntimeError(f"the farm's file would need what the workers can't read: {outside[:10]}")
+    info = bpy.data.texts.get("lw_farm_info.py") or bpy.data.texts.new("lw_farm_info.py")
+    info.from_string(FARM_INFO)
+    info.use_module = True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True, copy=True, relative_remap=False)
+    meta = dict(clip=clip, variant=variant, scene=sc.name, first=sc.frame_start, last=sc.frame_end, frames=str(out),
+                draft=bool(draft), fps=sc.render.fps)
+    path.with_suffix(".json").write_text(_json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+    print(f"farm: saved {path} ({path.stat().st_size / 1e6:.0f} MB), frames {sc.frame_start}-{sc.frame_end}")
 
 
 def render_still(variant, t, path, samples=24):
