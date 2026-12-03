@@ -111,7 +111,7 @@ DP_BAND = rs.DP_SHROUD          # the blast band blown off (the drawn clips' fir
 DP_LIGHT = 0.3                  # the Able lit this long before the success's parting (the glitch burns longer on the Thor)
 DP_FAIR_AFTER = 1.2             # the fairing thrown off this long after the stages part
 DP_TUMBLE = 0.6                 # the Thor backs straight off this long first (the Able's engine sits 0.23 m inside it)
-DP_PULL = 1.6                   # the camera's pull-back from the joint, from 0.1 s before the parting
+DP_PULL = 1.6                   # the camera's pull-back from the joint, from 0.1 s before the success's parting (all variants)
 DP_CLOSE = (Vector((-0.9, -4.6, 1.1)), Vector((0.4, 0.0, -0.15)))   # the opening, on the joint (the band at x -0.36)
 BAND_V, BAND_SPIN = 1.6, math.radians(80)    # a band half's throw (m/s), its tumble once 0.9 m out (the model's checked pose)
 FAIR_V, FAIR_SPIN = 1.5, math.radians(35)    # a fairing half's, once 1.2 m out
@@ -171,7 +171,8 @@ def key_jets(jets, f, k):
 
 
 def vent_level(t, lit, parted):
-    """The vent gap's jets: on as the Able lights, gone as the stages part (or at `parted`, the failure's break)."""
+    """The vent gap's jets: on as the Able lights, off at `parted` (a failure's break or shut-down); with None, on (faded by
+    jets_fade as the Able's own flame comes once the stages part)."""
     if lit is None or t < lit or (parted is not None and t >= parted + 0.1):
         return 0.0
     k = min(1.0, (t - lit) / 0.1)
