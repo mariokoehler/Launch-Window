@@ -221,6 +221,12 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   (`start_replayer.cmd`, L switches looks). Batches of clips go to the user's Flamenco render farm (four PCs, since
   2026-12-03) with `assets-raw/3d/scripts/farm_batch.py` (the 3D README): never change its Manager, variables or other
   workers, and never run a local render beside farm jobs.
+- **The 3D builder workflow** (user, 2026-12-03): "go work on the 3d builder workflow" means running the pipeline that
+  turns the clips' procedural rockets and payloads into the user's models in the private `R:\LaunchWindowd-models`.
+  This session orchestrates: it creates the projects, runs the research and builder subagents, commits their work
+  there, and integrates approved models here. The user reviews each model in its `Status.md`. How it runs:
+  `R:\LaunchWindowd-models\_workflow\WORKFLOW.md`; the overview is `PIPELINE.md` there
+  (`python _workflow/pipeline.py`).
 - **The trailer** (a live-action AI teaser for the January kick-off, not part of the game):
   `assets-raw/trailer/PLAN.md` (Qwen keyframes, MiniMax H3 clips, a FilmCraft edit, all from one script).
 - **Other converters** in `assets-raw/`: `make_hub_art.py`, `make_content_art.py`,
