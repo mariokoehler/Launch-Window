@@ -2,6 +2,13 @@
 `-lunar-approach`, `-lunar-impact`), three variants each, as frames, timed to the drawn clips' sidecars
 (their cues kept as they are). (shots/ranger-3.md, steps 4-9)
 
+With the user's models (atlas.MODEL, ranger.MODEL): the spent Atlas backs straight off until the Agena's engine is out of
+the adapter, the booster section drops straight until clear of the tank, the one-piece shroud is thrown straight ahead
+until clear of the Ranger; the ice layer is gone in space. The Ranger unfolds in stages: its panels and dish after it's
+let go (the TPI, longer: `TPI_D`), the gamma-ray boom in the coast, the omni antenna and the radar altimeter in the
+approach (the omni swung off the capsule's top and the altimeter out before the capsule would part), seen from behind on
+the sunlit side (`AP_CAM`) before the camera swings round to the drawn view.
+
     blender -b --python assets-raw/3d/scripts/ranger_<ascent|deploy|tpi|coast|approach|impact>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/ranger_space.py -- --sidecars
 """
@@ -21,6 +28,7 @@ import atlas  # noqa: E402
 import atlas_fx  # noqa: E402
 import biosat_return  # noqa: E402
 import common  # noqa: E402
+import craft_models  # noqa: E402
 import earth  # noqa: E402
 import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
@@ -49,6 +57,17 @@ def drawn(clip, v):
 
 def D(clip):
     return {v: drawn(clip, v)["duration"] for v in ("success", "glitch", "failure")}
+
+
+TPI_D = {"success": 9.0, "glitch": 9.0, "failure": 6.0}   # the model's TPI: 3 s longer where it unfolds (user, 2026-12-03:
+# "if necessary make the clips longer to let the model shine"); the drawn timing (reveal, cues) kept
+
+
+def durations(which):
+    """The clip's lengths: the drawn ones, the TPI's own with the Ranger's model (not another probe's)."""
+    if which == "tpi" and ranger.MODEL and PAYLOAD is None:
+        return dict(TPI_D)
+    return D(CLIPS_OF[which])
 
 
 def space(altitude, over, clouds=0.7):
@@ -99,6 +118,7 @@ def constant(*owners):
 # --- ascent ---------------------------------------------------------------------------------------
 
 A_CUT, A_STAGE, A_BREAK, A_DRIFT = 2.6, 2.9, 3.4, 3.2
+A_CLEAR = 1.1       # the model's booster section, its ring 4.6 m up round the tank's foot: straight aft until clear (5.4 m)
 A_AXIS = Vector((math.cos(math.radians(30)), 0.0, math.sin(math.radians(30))))
 
 
@@ -137,6 +157,7 @@ def build_ascent(variant, n, shot):
         return
     launch_clip.VOLUME_RANGE = (1.0, 300.0)
     root = atlas.build(common.collection("atlas"))
+    atlas.frost(0.0)
     space(8.0e4, (27.0, -70.0))
     cam = style_tests.camera(location=(-10.0, -52.0, 10.0), target=(6.0, 0, 3.0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7       # (made after the Earth: earth.build's range missed it)
@@ -149,6 +170,7 @@ def build_ascent(variant, n, shot):
     bst.rotation_mode = "QUATERNION"
     staged = variant != "failure"
     tumble = Vector((0.3, 1.0, 0.2)).normalized()
+    clear = A_CLEAR if atlas.MODEL else 0.0
     for f in range(n + 1):
         t = f / FPS
         dead = variant == "failure" and t >= A_BREAK
@@ -159,7 +181,9 @@ def build_ascent(variant, n, shot):
         for e in boost:
             key_flame(e, f, kb, 2.4)
         u = max(0.0, t - A_STAGE) if staged else 0.0
-        bst.matrix_basis = Matrix.Translation((0, 0, -0.5 * 9.0 * u * u)) @ Quaternion(tumble, math.radians(14) * u).to_matrix().to_4x4()
+        w = max(0.0, u - clear)
+        w = w * w / (w + 0.4) if atlas.MODEL else w            # (the model's: eased in once clear)
+        bst.matrix_basis = Matrix.Translation((0, 0, -0.5 * 9.0 * u * u)) @ Quaternion(tumble, math.radians(14) * w).to_matrix().to_4x4()
         bst.keyframe_insert("location", frame=f)
         bst.keyframe_insert("rotation_quaternion", frame=f)
         if variant == "glitch":
@@ -189,6 +213,8 @@ def build_ascent(variant, n, shot):
 # --- deployment: the Agena off the Atlas, the shroud off ---------------------------------------------
 
 DP_SHROUD = 1.0     # the shroud opens (the drawn clips' decoupler cue), in every variant
+DP_CLEAR = 2.5      # the model's Agena, its engine 2.6 m down in the adapter: the Atlas backs straight off until 3 m apart
+DP_THROW, DP_FREE = 1.6, 4.0    # the model's one-piece shroud: thrown straight ahead (m/s), clear of the Ranger after (m)
 SEPARATE = {"success": 1.8, "glitch": 2.3, "failure": None}   # the stages part; the glitch late (its second
 # decoupler cue); the failure never (user, 2026-11-29: failures may be anti-climactic, and a collision clipped).
 # 1.8 s: 0.5 s before the failure's reveal (2.3 s), where the variants may part.
@@ -212,6 +238,9 @@ def parted(variant, t):
     return 0.0 if sep is None else max(0.0, t - sep)
 
 
+R_ROLL = math.pi    # the model on its mount: its dish (on the yoke's side) swings out toward the TPI's camera, the panels across
+
+
 def stack(with_ranger=True, boosters=False):
     """The Atlas's core (or none) with the Agena and shroud, along +X, the adapter's top near the origin."""
     root = atlas.build(common.collection("atlas"), shroud_r=PAYLOAD["shroud_r"] if PAYLOAD else None)
@@ -220,6 +249,8 @@ def stack(with_ranger=True, boosters=False):
     elif with_ranger:
         r = ranger.build(common.collection("ranger"), bpy.data.objects["atlas-payload"])
         ranger.set_open(0.0, 0.0)
+        if ranger.MODEL:
+            r.rotation_euler.z = R_ROLL
     if not boosters:
         for o in list(bpy.data.objects):
             if o.name.startswith("atlas-boosters") or o.name.startswith("atlas-booster"):
@@ -235,9 +266,11 @@ def build_deploy(variant, n):
     globe, air = space(1.8e5, (25.0, -50.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
     root = stack()
+    atlas.frost(0.0)
     cam = style_tests.camera(location=(1.0, -16.0, 3.0), target=(1.0, 0, 0.0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7
     core = bpy.data.objects["atlas-core"]
+    clear = DP_CLEAR if atlas.MODEL else 0.0
     ag = bpy.data.objects["atlas-agena"]
     a0 = unparent(ag)
     c0 = core.matrix_world.copy()
@@ -248,7 +281,8 @@ def build_deploy(variant, n):
         t = f / FPS
         u = parted(variant, t)
         back = -0.5 * u - 0.15 * u * u                   # its retro rockets push the spent Atlas back
-        spin = math.radians(9) * u
+        w = max(0.0, u - clear)
+        spin = math.radians(9) * (w * w / (w + 0.5) if atlas.MODEL else w)
         pivot = Vector((-10.0, 0, 0))                    # about its middle
         cm = Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4() \
             @ Matrix.Translation(-pivot) @ c0
@@ -271,6 +305,21 @@ def build_deploy(variant, n):
             h.matrix_basis = lm
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
+    sh = bpy.data.objects.get("atlas-shroud-model")
+    if sh is not None:                                    # (the model's one piece: straight ahead, then drifting, turning)
+        s0 = sh.matrix_basis.copy()
+        mid = s0 @ Vector((0, 0, 1.6))
+        axis = Vector((0.2, 1.0, 0.3)).normalized()
+        sh.rotation_mode = "QUATERNION"
+        for f in range(n + 1):
+            u = max(0.0, f / FPS - DP_SHROUD)
+            w = max(0.0, u - DP_FREE / DP_THROW)
+            ang = math.radians(25) * w * w / (w + 0.6)
+            drift = Vector((-0.25 * w, 0.15 * w, DP_THROW * u))      # (its frame's -X: up in the shot's)
+            sh.matrix_basis = Matrix.Translation(drift) @ Matrix.Translation(mid) @ Matrix.Rotation(ang, 4, axis) \
+                @ Matrix.Translation(-mid) @ s0
+            sh.keyframe_insert("location", frame=f)
+            sh.keyframe_insert("rotation_quaternion", frame=f)
     sep_at = (Matrix.Rotation(math.radians(90), 4, "Y") @ Vector((0, 0, 0)))
     sep = SEPARATE[variant]
     space_fx.gas(pcol, "sep", sep_at, int(round((sep if sep is not None else SEPARATE["success"]) * FPS)), n,
@@ -286,6 +335,9 @@ def build_deploy(variant, n):
 # --- TPI: the Agena's second burn, the Ranger let go ---------------------------------------------------
 
 TP_FIRE, TP_SHORT, TP_END, TP_LET, TP_OPEN = 1.5, 2.9, 3.8, 4.4, 4.9     # the burn from 0.5 s before the first reveal (2.0 s)
+TP_PANELS = 2.0     # the model's panels: unfolding over 2 s
+TP_DISH = (6.4, 1.8)  # then the dish swings out (its rim sweeps 1.2 m aft of the base: 2.4 m clear of the Agena by then)
+TP_CAM = Vector((3.8, -7.2, 2.4))   # the model's: the camera closes in to here off the Ranger as it unfolds (ahead: the cells show)
 
 
 def build_tpi(variant, n):
@@ -336,19 +388,29 @@ def build_tpi(variant, n):
             else:
                 m = Matrix.Translation(((v_stack + 1.2) * (t - (fl - 1) / FPS), 0, 0)) @ let_m
             keyed(rg, f, m)
-        for p in ([] if PAYLOAD else ranger.panels()):
+        for p in ([] if PAYLOAD or ranger.MODEL else ranger.panels()):
             for f in range(n + 1):
                 p.rotation_euler.y = ranger.OPEN * smooth((f / FPS - TP_OPEN) / 1.2)
                 p.keyframe_insert("rotation_euler", frame=f)
+        if ranger.MODEL and not PAYLOAD:
+            for f in range(n + 1):
+                t = f / FPS
+                ranger.key(f, panels=smooth((t - TP_OPEN) / TP_PANELS), dish=smooth((t - TP_DISH[0]) / TP_DISH[1]))
         if PAYLOAD:
             for f in range(n + 1):
                 PAYLOAD["key_open"](f, smooth((f / FPS - TP_OPEN) / 1.2))
         space_fx.gas(pcol, "let", let_m.translation, fl, n, count=6, reach=0.6, size=0.12)
     x0 = r0.translation.x
+    close = ranger.MODEL and not PAYLOAD and variant != "failure"
     for f in range(n + 1):
         bpy.context.scene.frame_set(f)
         dx = root.matrix_world.translation.x - x0
-        cam_keys(cam, f, Vector((0.5 + dx * 0.9, -14.0, 3.0)), Vector((4.5 + dx * 0.95 + 1.5 * smooth((f / FPS - TP_LET) / 1.5), 0, 0.0)))
+        loc, aim = Vector((0.5 + dx * 0.9, -14.0, 3.0)), Vector((4.5 + dx * 0.95 + 1.5 * smooth((f / FPS - TP_LET) / 1.5), 0, 0.0))
+        if close:
+            k = smooth((f / FPS - TP_LET - 0.3) / 3.0)
+            at = rg.matrix_world.translation + Vector((0.6, 0, 0))
+            loc, aim = loc.lerp(at + TP_CAM, k), aim.lerp(at, k)
+        cam_keys(cam, f, loc, aim)
     blur()
 
 
@@ -370,13 +432,13 @@ def framed(loc, aim):
     return near, near + (Vector(aim) - Vector(loc))
 
 
-def lone_ranger(col, along=Vector((1, 0, 0))):
+def lone_ranger(col, along=Vector((1, 0, 0)), roll=0.0):
     if SHIP is not None:
         r = SHIP(col)
     else:
         r = ranger.build(col)
         ranger.set_open(1.0, 1.0)
-    r.matrix_world = Vector((0, 0, 1)).rotation_difference(along).to_matrix().to_4x4()
+    r.matrix_world = Vector((0, 0, 1)).rotation_difference(along).to_matrix().to_4x4() @ Matrix.Rotation(roll, 4, "Z")
     bpy.context.view_layer.update()
     return r
 
@@ -391,6 +453,12 @@ def attitude(variant, t, kind):
     return ang
 
 
+CO_GAMMA = (0.4, 2.2)       # the model's gamma-ray boom: from, over (s); the same in every variant (they part at FORK)
+AP_OMNI, AP_ALT = (0.4, 1.6), (1.2, 1.4)   # the model's omni antenna swung aside, then its radar altimeter out
+AP_CAM = (Vector((-4.0, 7.5, 2.5)), Vector((1.2, 0.0, 0.3)))   # the model's: behind it on the sunlit side first (it rolled
+AP_ROUND = (0.3, 2.6)                     # half a turn: the omni and altimeter there), round to the Moon by FORK (2.9 s)
+
+
 def build_coast(variant, n):
     fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
@@ -401,6 +469,10 @@ def build_coast(variant, n):
     rg = lone_ranger(common.collection("ranger"))
     r0 = rg.matrix_world.copy()
     pcol = common.collection("puffs")
+    if ranger.MODEL and SHIP is None:                     # (the model's gamma-ray boom telescopes out; the omni, altimeter stowed)
+        craft_models.ranger_set("ranger", omni=0.0, altimeter=0.0)
+        for f in range(n + 1):
+            ranger.key(f, gamma=smooth((f / FPS - CO_GAMMA[0]) / CO_GAMMA[1]))
     for f in range(n + 1):
         t = f / FPS
         a = attitude(variant, t, "coast")
@@ -429,9 +501,13 @@ def build_approach(variant, n):
     m.scale = (MOON_SCALE,) * 3
     bpy.context.view_layer.update()
     base = m.matrix_world.copy()
-    rg = lone_ranger(common.collection("ranger"))
+    rg = lone_ranger(common.collection("ranger"), roll=math.pi if ranger.MODEL and SHIP is None else 0.0)
     r0 = rg.matrix_world.copy()
     pcol = common.collection("puffs")
+    if ranger.MODEL and SHIP is None:
+        for f in range(n + 1):
+            t = f / FPS
+            ranger.key(f, omni=smooth((t - AP_OMNI[0]) / AP_OMNI[1]), altimeter=smooth((t - AP_ALT[0]) / AP_ALT[1]))
     for f in range(n + 1):
         t = f / FPS
         d = dist0 + (dist1 - dist0) * (t / 6.0)
@@ -448,7 +524,11 @@ def build_approach(variant, n):
         vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)) * VIEW, int(round(JETS * FPS)), n, Vector((0, 1, 0)), 43)
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, c0 + Vector((0.1, 0.05, 0.0)) * VIEW * t, a0)
+        loc, aim = c0 + Vector((0.1, 0.05, 0.0)) * VIEW * t, a0
+        if ranger.MODEL and SHIP is None:
+            k = smooth((t - AP_ROUND[0]) / AP_ROUND[1])
+            loc, aim = AP_CAM[0].lerp(loc, k), AP_CAM[1].lerp(aim, k)
+        cam_keys(cam, f, loc, aim)
     blur()
 
 
@@ -479,6 +559,7 @@ def build_impact(variant, n, shot="dive"):
     pcol = common.collection("puffs")
     fi = int(round(IMPACT * FPS))
     bend = Vector((0.0, 0.0, 0.0))
+    shown = [c for c in rg.children_recursive if not c.hide_render]     # (what's hidden from the start stays hidden)
     for f in range(n + 1):
         t = f / FPS
         s = SPEED * (IMPACT - t)                                    # metres to go
@@ -488,7 +569,7 @@ def build_impact(variant, n, shot="dive"):
         keyed(rg, f, Matrix.Translation(at) @ r0)
         rg.hide_render = f >= fi
         rg.keyframe_insert("hide_render", frame=f)
-        for c in rg.children_recursive:
+        for c in shown:
             c.hide_render = f >= fi
             c.keyframe_insert("hide_render", frame=f)
         # the camera: 30 m behind, then braking (3 to 4 s) to watch from about 800 m back along the path
@@ -578,7 +659,7 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = CLIPS / f"{clip}-{v}.json"
-            d = deploy_sidecar(clip, v) if which == "deploy" else drawn(clip, v)
+            d = deploy_sidecar(clip, v) if which == "deploy" else dict(drawn(clip, v), duration=durations(which)[v])
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -589,7 +670,7 @@ def main(which):
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene
     sc.render.fps = FPS
-    n = int(round(D(clip)[variant] * FPS))
+    n = int(round(durations(which)[variant] * FPS))
     shots = shots_of(which, variant)
 
     def build(shot):

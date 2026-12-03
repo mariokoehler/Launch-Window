@@ -130,6 +130,7 @@ def blur(shutter=0.3):
 DEP_D = {"success": 6.4, "glitch": 6.8, "failure": 6.8}
 DEP_R = {"success": 2.9, "glitch": 3.2, "failure": 3.6}
 DEP_CUT, DEP_PUSH, DEP_RETRY, DEP_HIT = 0.6, 2.4, 3.4, 3.5
+DEP_FLANGE, DEP_TIP = 1.25, math.radians(30)     # the model's flange radius; how far it tips over the Block E's rim
 
 
 def build_deploy(variant, n, shot):
@@ -167,6 +168,32 @@ def build_deploy(variant, n, shot):
     r0 = root.matrix_world.copy()
     start = DEP_RETRY if variant == "glitch" else DEP_PUSH
     tumble = Vector((0.2, 1.0, 0.4)).normalized()
+    po = bpy.data.objects.get("r7-vostok-module-model")
+    chase = 0.5 * 0.9                                       # the failure's stage, running on: x = chase * b^2
+    if po is not None:
+        # The model's retro cone sits 1.3 m deep in the Block E's skirt, still in it when the stage runs into the ship: the
+        # stage catches the flange (at DEP_HIT, from below), the ship tips over the rim about the contact, then tumbles free.
+        chase = 0.45 * (DEP_HIT - start) / (DEP_HIT - start - 0.5) ** 2
+        edge = po.matrix_world.translation + Vector((0.45 * (DEP_HIT - start), 0.0, -DEP_FLANGE))
+        w = math.radians(70)
+        tip = Matrix.Translation(edge) @ Matrix.Rotation(DEP_TIP, 4, tumble) @ Matrix.Translation(-edge)
+        cm = tip @ (s0.translation + Vector((0.45 * (DEP_HIT - start) + 2.0, 0, 0)))
+        kick = (w * tumble).cross(cm - edge)                # the centre's speed as it leaves the rim, kept
+
+    def knocked(uh):
+        drift = Matrix.Translation(Vector((0.45 * (DEP_HIT - start) + 0.15 * uh, 0.3 * uh, 0.4 * uh)))
+        if po is None:
+            c = s0.translation + Vector((2.0, 0, 0))
+            return drift @ Matrix.Translation(c) @ Quaternion(tumble, math.radians(70) * uh).to_matrix().to_4x4() \
+                @ Matrix.Translation(-c) @ s0
+        th = w * uh
+        drift = Matrix.Translation(Vector((0.15 * uh, 0.3 * uh, 0.4 * uh)))
+        at = Matrix.Translation((0.45 * (DEP_HIT - start), 0, 0)) @ s0
+        if th <= DEP_TIP:
+            return drift @ Matrix.Translation(edge) @ Matrix.Rotation(th, 4, tumble) @ Matrix.Translation(-edge) @ at
+        free = uh - DEP_TIP / w
+        return drift @ Matrix.Translation(kick * free) @ Matrix.Translation(cm) @ Matrix.Rotation(th - DEP_TIP, 4, tumble) \
+            @ Matrix.Translation(-cm) @ tip @ at
     for f in range(n + 1):
         t = f / FPS
         k = 1.0 if t < DEP_CUT - 0.12 else max(0.0, (DEP_CUT - t) / 0.12)
@@ -177,15 +204,12 @@ def build_deploy(variant, n, shot):
             c.keyframe_insert("hide_render", frame=f)
         u = max(0.0, t - start)
         if variant == "failure" and t >= DEP_HIT:
-            uh = t - DEP_HIT
-            att = Quaternion(tumble, math.radians(70) * uh).to_matrix().to_4x4()
-            c = s0.translation + Vector((2.0, 0, 0))
-            m = Matrix.Translation(Vector((0.45 * (DEP_HIT - start) + 0.15 * uh, 0.3 * uh, 0.4 * uh))) @ Matrix.Translation(c) @ att @ Matrix.Translation(-c) @ s0
+            m = knocked(t - DEP_HIT)
         else:
             m = Matrix.Translation((0.45 * u, 0, 0)) @ s0
         keyed(shipo, f, m)
         b = max(0.0, t - (start + 0.5))
-        back = (0.5 * 0.9 * b * b if t < DEP_HIT else 0.5 * 0.9 * max(0.0, DEP_HIT - start - 0.5) ** 2 - 0.2 * (t - DEP_HIT)) \
+        back = (chase * b * b if t < DEP_HIT else chase * max(0.0, DEP_HIT - start - 0.5) ** 2 - 0.2 * (t - DEP_HIT)) \
             if variant == "failure" else -0.22 * b
         keyed(root, f, Matrix.Translation((back, 0, 0)) @ r0)
     space_fx.gas(pcol, "springs", Vector((0.0, 0, 0)), int(round(start * FPS)), n)
@@ -241,7 +265,8 @@ def build_orbit(variant, n, shot):
     if low:
         old = earth_orbit_clip.HEAT
         earth_orbit_clip.HEAT = HEAT0
-        earth_orbit_clip.heating(root, [bpy.data.objects[f"vostok-antenna{k}"] for k in range(4)], n)
+        earth_orbit_clip.heating(root, [a for a in (bpy.data.objects[f"vostok-antenna{k}"] for k in range(4))
+                                        if not a.hide_render], n)       # (the model's module has none)
         earth_orbit_clip.HEAT = old
         parts = [o for o in root.children_recursive if o.type == "MESH"]
         groups = {"sphere": [o for o in parts if o.name.startswith("vostok-sphere") or o.name.startswith("vostok-window")

@@ -65,3 +65,14 @@ For `vostok-uncrewed-suborbital`, `-suborbital`, `-orbital-duration-1`, `-2`, `-
 timings) with the Vostok through their `CRAFT` hook; `vostok-retro-shutdown` its own: the TDU burning, cut off (1.4 s).
 Glitch: late (2.8 s). Failure: it never cuts off. (`vostok_extra.py`, `vx_*.py`.) The Vostok never flew a rendezvous (Vostok 3
 and 4 passed within about 5 km on their own orbits); the joint flight's clip is the game's.
+
+## With the user's model (2026-12-03)
+
+The R-7 Vostok and the Vostok spacecraft (`LW_VOSTOK_MODEL=` for ours; craft_models.r7 with `vostok`, craft_models.vostok)
+in every Vostok clip (the Voskhod keeps ours). The pad and climb: the model's core and blocks, its Block E and the
+one-piece fairing with its window over the entry hatch. In space: its instrument module (the four clamps follow our
+straps' hinges, opening like fingers at the separation), its sphere, the entry hatch's cover (blown off at the landing).
+The deployment's failure: the model's retro cone sits 1.3 m deep in the Block E's skirt, so the stage catches the
+module's flange from below, the ship tips 30 degrees over the rim about the contact, then tumbles free (checked: nothing
+passes through the stage's wall). The clamps graze the rising sphere by 1.4 cm on two frames of the separation (not
+visible).

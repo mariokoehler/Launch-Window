@@ -56,3 +56,23 @@ Agena B), `lc12.py`, `atlas_fx.py`, `ranger.py` (Block II).
 - `lunar_ground.py`: a polar mesh (square cells, 0.6 m at the centre to 60 km out, about 425,000
   vertices), about 85,000 craters in halving sizes from 8 km to 2 m, each size only within 150
   diameters of the centre; building it takes about 30 s.
+
+## With the user's models (2026-12-03)
+
+- **The Atlas-Agena B** (`LW_ATLAS_MODEL=` for ours; craft_models.atlas_agena) in every clip of atlas.py's "agena" kind:
+  these, the pad clips, Lunar Orbiter's and Mariner 5's (with our wider two-half shroud: theirs don't fit the model's) and
+  the Agena target vehicle's deployment. Its boosters' exits where ours were, so the stack is about 2 m shorter (30.3 m).
+  Its ice layer is full on the pad, keyed with the oxygen in the prep clip, gone in space (the climb's high shot, the
+  deployment).
+- **Deployment:** the spent Atlas backs straight off until the Agena's engine (2.6 m down in the adapter) is clear, then
+  tumbles; the one-piece shroud is thrown straight ahead (1.6 m/s) until 4 m clear of the Ranger, then drifts and turns.
+- **Climb:** the booster section (its ring 4.6 m up round the tank's foot) drops straight until clear, then tumbles.
+- **The Ranger 3** (`LW_RANGER_MODEL=` for ours; craft_models.ranger3), unfolding in stages (design.md §1.1, "How a
+  Ranger Block II unfolded"): rolled half a turn on its mount so the dish swings toward the TPI's camera. TPI: let go at
+  4.4 s, the panels out from 4.9 s (2 s), the dish from 6.4 s (1.8 s, its rim 2.4 m clear of the Agena by then), the camera
+  closing in to watch; 9 s long in the success and glitch (the drawn 6 s; the reveal and cues kept), the failure (no burn,
+  never let go) 6 s. Coast: the gamma-ray boom telescopes out (0.4 s, over 2.2 s). Approach: the omni antenna swings off
+  the capsule's top (0.4 s) and the radar altimeter deploys (1.2 s), watched from behind on the sunlit side (the craft
+  rolled half a turn here too, so both face the camera), the camera swinging round to the drawn view of the Moon by 2.9 s,
+  where the variants part. Impact: everything out. The capsule's separation isn't
+  shown (a proposal: the approach could end on it, or a clip of its own).

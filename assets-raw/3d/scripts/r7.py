@@ -33,7 +33,11 @@ With `craft_models.R7_ON` (`LW_R7_MODEL`, default on) the core, the four blocks,
 are the user's model's (craft_models.r7), our empties still the parts that move; its core is 0.83 m shorter than ours, so
 every upper stage's station comes down by that (the block at the end of this file). With it, `LW_SPUTNIK2_MODEL` (default
 on) puts the user's Sputnik 2 on the core in place of ours (craft_models.sputnik2): its adapter and satellite under `r7-sp2`,
-its fairing in one piece under `r7-sp2fairing`. On the Baikonur pad (baikonur.py, in
+its fairing in one piece under `r7-sp2fairing`. With it, `LW_VOSTOK_MODEL` (default on) builds the "vostok" upper (never
+the Voskhod's) from the R-7 Vostok's model (craft_models.r7's `vostok`, vostok_ship.py's): its own core and blocks, its
+Block E and fairing on our `r7-blocke`, its spacecraft turned so the entry hatch is behind the fairing's window (its
+sphere's centre on ours: our `VOSTOK_AT`, 30.22 with the model, puts its instrument module's flange on the Block E's rim,
+31.73). On the Baikonur pad (baikonur.py, in
 the scene before the rocket is built) the packet turns 225 degrees about its axis, the blocks between the pad's arms:
 `PACKET_YAW` (the last build's turn; strap-on k stands at k * 90 degrees plus it).
 """
@@ -309,7 +313,8 @@ def build(col, name="r7", upper=None):
         skirt = common.lathe([(STRAP_R - 0.08, STRAP_BASE), (STRAP_R - 0.2, STRAP_BASE - 0.15),
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
-    MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik") if MODEL else []
+    MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON) \
+        if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root
@@ -340,8 +345,11 @@ def _vostok_upper(col, name, m, core, voskhod=False):
     under a longer fairing (`VOSTOK_AT`, `VFAIRING` set for it when `LW_R7_UPPER` is "voskhod")."""
     import vostok_ship
     blocke = _blocki(col, name, m, core) if voskhod else _blocke(col, name, m, core)
-    ship, sphere, module = vostok_ship.build(col, blocke, name=f"{name}-vostok")
+    model = craft_models.VOSTOK_ON and not voskhod
+    ship, sphere, module = vostok_ship.build(col, blocke, name=f"{name}-vostok", model=model)
     ship.location = (0, 0, VOSTOK_AT - FAIRING_BASE)
+    if model:                                           # (the model's hatch behind its fairing's window)
+        ship.rotation_euler = (0, 0, PACKET_YAW - ship["lw_model_yaw"])
     fz0, fz1 = VFAIRING[0] - FAIRING_BASE, VFAIRING[1] - FAIRING_BASE
     prof = [(0.0, fz0), (1.32, fz0), (1.32, fz0 + 2.6), (0.9, fz0 + 3.9), (0.35, fz1 - 0.2), (0.0, fz1)]
     if voskhod:

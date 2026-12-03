@@ -27,6 +27,19 @@ README) in place of our procedural builds, behind switches:
   the "l1" kind but the Soyuz family's landing clips (vostok_flight.py keeps ours there, as the shared re-entry before
   them): its instrument compartment with the wings under our `-sm`, its descent module with the dish's boom under our
   `-dm` (moved down to the model's heat shield, `Z5_DM_Z`), its support cone (the nose) there too, as our adapter.
+- `LW_VOSTOK_MODEL` (default on, and only with the R-7's model; empty for r7.py's and vostok_ship.py's procedural
+  builds): the R-7 Vostok (8K72K) with the Vostok spacecraft (2026-12-03). For r7.py's "vostok" upper (never the
+  Voskhod's): its core (the Block E's truss on it), its four blocks, its Block E under our `-blocke` and its one-piece
+  fairing (`-vfairing-model`, its window over the sphere's entry hatch). For every `vostok_ship.build` but the
+  Voskhod's: the instrument module under our `-module` (its four clamps following our straps' hinges), the sphere under
+  our `-sphere` (its centre on ours), the entry hatch's cover under our `-hatch` (the landing blows it off).
+- `LW_ATLAS_MODEL` (default on; empty for atlas.py's procedural Atlas-Agena): the Atlas-Agena B (2026-12-03) for atlas.py's
+  "agena" kind (Ranger, Lunar Orbiter, Mariner 5, the Agena target vehicle, the Atlas-Agena's pad clips): the Atlas (in two
+  at its adapter's base) under our `-core`, its booster section under `-boosters`, the Agena under `-agena`, its one-piece
+  shroud too unless a wider payload keeps our halves (`atlas.build`'s `shroud_r`). Its ice layer (the materials' `Frost`)
+  is full on the pad; the prep clip keys it as the tank fills (atlas.lox_levels), the space shots clear it (atlas.frost).
+- `LW_RANGER_MODEL` (default on; empty for ranger.py's procedural Block II): Ranger 3 (2026-12-03), every part under our
+  root, its hinges and the gamma-ray boom's telescope set by `ranger_set` (ranger.set_open, ranger.key).
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -56,6 +69,9 @@ SCOUT = MODELS / "scout-b" / "scout_b_cache.blend"
 PIONEER4 = MODELS / "pioneer-4" / "pioneer4_cache.blend"
 SPUTNIK2 = MODELS / "sputnik-2" / "sputnik2_cache.blend"
 ZOND5 = MODELS / "zond-5" / "zond5_cache.blend"
+R7VOSTOK = MODELS / "r7-vostok" / "r7_vostok_cache.blend"
+ATLAS_AGENA = MODELS / "atlas-agena" / "atlas_agena_cache.blend"
+RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -66,6 +82,9 @@ SCOUT_ON = bool(os.environ.get("LW_SCOUT_MODEL", "1"))
 PIONEER4_ON = bool(os.environ.get("LW_PIONEER4_MODEL", "1"))
 SPUTNIK2_ON = bool(os.environ.get("LW_SPUTNIK2_MODEL", "1")) and R7_ON
 ZOND5_ON = bool(os.environ.get("LW_ZOND5_MODEL", "1"))
+VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
+ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
+RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -283,18 +302,23 @@ def _drive_antenna(a, whip):
     d.expression = f"(w + {-WHIP_FOLDED:.6f}) * {full / (WHIP_SWEPT - WHIP_FOLDED):.6f}"
 
 
-def r7(name, yaw, sputnik):
+def r7(name, yaw, sputnik, vostok=False):
     """r7.build's packet with the model's blocks: our core's and strap-ons' meshes hidden, the model's under our `-core`
     and `-strapon<k>` empties, turned `yaw` about the axis (on the Baikonur pad its 225 degrees, else 0), the main
     chambers (the flames' exits) moved onto the model's. `sputnik`: the model's fairing under ours, its Sputnik under our
     `-sputnik` empty (turned with the core: the antennas stow in the core's well, which fits them at its own turn), each
-    antenna driven by our whip k. Returns [(frost_level socket, band)] for the core and the blocks."""
+    antenna driven by our whip k. `vostok`: the R-7 Vostok's core (its truss on it) and blocks, its Block E under our
+    `-blocke` (ours hidden, its chamber, the flame's exit, moved onto the model's), its fairing there too
+    (`-vfairing-model`; our halves hidden). Returns [(frost_level socket, band)] for the core and the blocks."""
     core = bpy.data.objects[f"{name}-core"]
     col = core.users_collection[0]
-    names = ["R7_Core", *R7_BLOCKS]
+    src, cn, blocks = (R7VOSTOK, "VK_Core", VK_BLOCKS) if vostok else (R7, "R7_Core", R7_BLOCKS)
+    names = [cn, *blocks]
     if sputnik:
         names += ["R7_Fairing", "R7_Sputnik"] + [f"R7_Antenna_{k}" for k in range(1, 5)]
-    p = append(R7, names, f"{name}-model-")
+    if vostok:
+        names += ["VK_BlokE", "VK_Fairing"]
+    p = append(src, names, f"{name}-model-")
     turn = Matrix.Rotation(yaw, 3, "Z")
     diag = ((1, 1), (-1, 1), (-1, -1), (1, -1))
     core.hide_render = True
@@ -303,9 +327,9 @@ def r7(name, yaw, sputnik):
             o.hide_render = True
     for k, (dx, dy) in enumerate(diag):
         bpy.data.objects[f"{name}-core-chamber{k}"].location = turn @ Vector((R7_CHAMBER * dx, R7_CHAMBER * dy, 0.0))
-    place(p["R7_Core"], col, core, yaw=yaw)
-    p["R7_Core"].name = f"{name}-core-model"
-    for k, mn in enumerate(R7_BLOCKS):
+    place(p[cn], col, core, yaw=yaw)
+    p[cn].name = f"{name}-core-model"
+    for k, mn in enumerate(blocks):
         holder = bpy.data.objects[f"{name}-strapon{k}"]
         for o in holder.children:
             if o.type == "MESH":
@@ -331,9 +355,182 @@ def r7(name, yaw, sputnik):
             col.objects.link(a)
             a.name = f"{name}-sputnik-model-antenna{k}"
             _drive_antenna(a, bpy.data.objects[f"{name}-sputnik-whip{k}"])
-    core_frost = frost(_material(p["R7_Core"], "R7_Core"), R7_CORE_LOX)
-    block_frost = frost(_material(p[R7_BLOCKS[0]], "R7_Booster"), R7_BLOCK_LOX)
+    if vostok:
+        blocke = bpy.data.objects[f"{name}-blocke"]
+        z0 = blocke.location.z                          # (r7.FAIRING_BASE: the Block E's empty on the core's top)
+        for o in blocke.children:                       # our Block E's truss, body, band and chamber, the fairing's halves
+            if o.type == "MESH":
+                o.hide_render = True
+        bpy.data.objects[f"{name}-blocke-chamber"].location = (0, 0, VK_BLOCKE_EXIT - z0)
+        place(p["VK_BlokE"], col, blocke, (0, 0, VK_BLOCKE_Z - z0), yaw=yaw)
+        p["VK_BlokE"].name = f"{name}-blocke-model"
+        place(p["VK_Fairing"], col, blocke, (0, 0, VK_TOP_Z - z0), yaw=yaw)
+        p["VK_Fairing"].name = f"{name}-vfairing-model"
+    core_frost = frost(_material(p[cn], cn), R7_CORE_LOX)
+    block_frost = frost(_material(p[blocks[0]], "VK_Booster" if vostok else "R7_Booster"), R7_BLOCK_LOX)
     return [(core_frost, R7_CORE_LOX), (block_frost, R7_BLOCK_LOX)]
+
+
+# --- the R-7 Vostok's upper stack and the Vostok ---------------------------------------------------
+
+VK_BLOCKS = ("VK_Booster_B", "VK_Booster_V", "VK_Booster_G", "VK_Booster_D")   # (as R7_BLOCKS; the lower stack the same)
+VK_BLOCKE_Z = 28.75         # the Block E's base on the core's truss (the separation plane)
+VK_BLOCKE_EXIT = 28.20      # its chamber's exit, inside the truss
+VK_TOP_Z = 31.73            # the Block E's rim: the instrument module's flange (its origin) and the fairing's base
+VK_SA_Z, VK_SA_C = 32.86, 33.50     # the sphere's seat (its origin) and its centre
+VK_TDU_EXIT = 30.43         # the retro-rocket's exit (inside the Block E's skirt on the stack)
+VK_HATCH_PHI = 270.0        # the entry hatch's azimuth (behind the fairing's window)
+
+
+def vostok(name, root, sphere, module):
+    """vostok_ship.build's Vostok with the model's parts: our meshes hidden, the instrument module under our `-module`
+    and the sphere under our `-sphere`, the sphere's centre on ours, both turned about the axis so the entry hatch is
+    where ours is (`root["lw_model_yaw"]` keeps the turn: r7.py turns the ship back on the stack, the hatch behind the
+    fairing's window); the hatch's cover under our `-hatch` (the landing blows it off); the four clamps
+    (`-module-model-clamp<k>`) following our straps' hinges (`-strap<k>`, swung open by the modules' separation); our TDU
+    (the retro flame's parent, its exit 0.45 below it) moved onto the model's."""
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    col = root.users_collection[0]
+    h = bpy.data.objects[f"{name}-hatch"]
+    yaw = math.atan2(h.location.y, h.location.x) - math.radians(VK_HATCH_PHI)
+    clamps = [f"VK_Clamp_{k}" for k in range(1, 5)]
+    p = append(R7VOSTOK, ["VK_PO", "VK_SA", "VK_SA_Hatch"] + clamps, f"{name}-model-")
+    zc = sphere.location.z
+    place(p["VK_PO"], col, module, (0, 0, zc - (VK_SA_C - VK_TOP_Z)), yaw=yaw)
+    place(p["VK_SA"], col, sphere, (0, 0, VK_SA_Z - VK_SA_C), yaw=yaw)
+    place(p["VK_SA_Hatch"], col, sphere, (0, 0, VK_SA_Z - VK_SA_C), yaw=yaw)
+    p["VK_PO"].name, p["VK_SA"].name = f"{name}-module-model", f"{name}-sphere-model"
+    lid = p["VK_SA_Hatch"]
+    lid.name = f"{name}-sphere-model-hatch"
+    bpy.context.view_layer.update()
+    mw = lid.matrix_world.copy()
+    lid.parent = h
+    lid.matrix_world = mw
+    for k, cn in enumerate(clamps):
+        c = p[cn]
+        col.objects.link(c)
+        c.name = f"{name}-module-model-clamp{k}"
+        _drive_clamp(c, bpy.data.objects[f"{name}-strap{k}"])
+    bpy.data.objects[f"{name}-tdu"].location = (0, 0, zc - (VK_SA_C - VK_TDU_EXIT) + 0.45)
+    root["lw_model_yaw"] = yaw
+
+
+def _drive_clamp(c, strap):
+    """The model's clamp (`rotation_axis_angle[0]`, 0 closed, opening outward to its `open_deg`) follows our strap's
+    hinge (`rotation_euler[0]`, its swing outward) up to the clamp's own stop."""
+    full = math.radians(c.get("open_deg", 40.0))
+    d = c.driver_add("rotation_axis_angle", 0).driver
+    d.type = "SCRIPTED"
+    v = d.variables.new()
+    v.name = "s"
+    v.type = "SINGLE_PROP"
+    v.targets[0].id_type = "OBJECT"
+    v.targets[0].id = strap
+    v.targets[0].data_path = "rotation_euler[0]"
+    d.expression = f"min(s, {full:.6f})"
+
+
+# --- the Atlas-Agena B ------------------------------------------------------------------------------
+
+AA_Z = -0.55                # the model's z 0 (its boosters' exits) in atlas.py's frame: where our boosters' exits were
+AA_SUSTAINER = 0.15         # the sustainer's exit, on the axis
+AA_BOOSTER_X = 1.65         # the boosters' exits, on +-X at z 0
+AA_BOOSTER_TOP = 4.60       # the booster section's origin: the top of its ring round the tank's foot (it drops straight aft)
+AA_VERNIER = (1.794, 4.387, 19.3)   # the verniers' exits (at 90 and 270 degrees): out from the axis, height, cant outward
+AA_TANK = (16.40, 20.30)    # the tank's cylinder top; the cone's top (the oxygen tank's dome), the adapter's base
+AA_LOX = 9.25               # the ice layer's lower edge, the oxygen tank's base (the materials' own z)
+AA_SEP = 23.75              # the Agena's origin: the separation plane, the adapter's top
+AA_BELL = 21.14             # the Agena's engine's exit, 2.6 m down inside the adapter
+AA_PAYLOAD = 27.07          # the shroud's origin: the payload plane
+AA_FIT = 0.08               # the spacecraft's base above it (the Ranger's: the model's shroud fit is checked there)
+AA_FROST = 0.85             # the materials' `Frost` at full
+
+
+def atlas_agena(name="atlas", shroud=True):
+    """atlas.build's Atlas-Agena with the model's parts: the Atlas under our `-core` (in two at the adapter's base:
+    `-core-body-model` and `-adapter-model`, for the break-ups' groups), its booster section under `-boosters`, the Agena
+    under `-agena`, the one-piece shroud there too (`-shroud-model`; `shroud` False keeps our halves for a wider payload).
+    Our meshes hidden, the engines' chambers (the flames' anchors) moved onto the model's exits. Returns the two
+    materials' `Frost` sockets, set full."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH" and (shroud or not o.name.startswith(f"{name}-shroud")):
+            o.hide_render = True
+    p = append(ATLAS_AGENA, ["AA_Atlas", "AA_Booster", "AA_Agena"] + (["AA_Shroud"] if shroud else []), f"{name}-model-")
+    z = AA_Z
+    bpy.data.objects[f"{name}-sustainer"].location = (0, 0, AA_SUSTAINER + z)
+    for k, side in enumerate((1, -1)):
+        nac = bpy.data.objects[f"{name}-boosters-nacelle{k}"]
+        bpy.data.objects[f"{name}-booster{k}"].location = (side * AA_BOOSTER_X - nac.location.x, 0, z - nac.location.z)
+    r, h, cant = AA_VERNIER
+    for k, a in enumerate((math.radians(90), math.radians(270))):
+        v = bpy.data.objects[f"{name}-vernier{k}"]
+        v.location = (r * math.cos(a), r * math.sin(a), h + z)
+        v.rotation_euler = (math.radians(cant) * math.sin(a), 0, 0)
+    bpy.data.objects[f"{name}-agena-chamber"].location = (0, 0, AA_BELL + z)
+    place(p["AA_Atlas"], col, bpy.data.objects[f"{name}-core"], (0, 0, z))
+    tank, _ = split(p["AA_Atlas"], (AA_TANK[1],), [f"{name}-core-body-model", f"{name}-adapter-model"])
+    place(p["AA_Booster"], col, bpy.data.objects[f"{name}-boosters"], (0, 0, AA_BOOSTER_TOP + z))
+    p["AA_Booster"].name = f"{name}-boosters-model"
+    ag = bpy.data.objects[f"{name}-agena"]
+    place(p["AA_Agena"], col, ag, (0, 0, AA_SEP + z))
+    p["AA_Agena"].name = f"{name}-agena-model"
+    if shroud:
+        place(p["AA_Shroud"], col, ag, (0, 0, AA_PAYLOAD + z))
+        p["AA_Shroud"].name = f"{name}-shroud-model"
+    out = []
+    for mn in ("AA_Atlas", "AA_Stainless"):
+        s = _material(tank, mn).node_tree.nodes["Frost"].outputs[0]
+        s.default_value = AA_FROST
+        out.append(s)
+    return out
+
+
+# --- Ranger 3 ---------------------------------------------------------------------------------------
+
+R3_PARTS = {"panels": ("R3_Panel_1", "R3_Panel_2"), "dish": ("R3_Dish",), "omni": ("R3_Omni", "R3_OmniHead"),
+            "altimeter": ("R3_Altimeter",), "gamma": ("R3_Gamma_1", "R3_Gamma_2", "R3_Gamma_3", "R3_Gamma_4", "R3_Gamma")}
+
+
+def ranger3(name="ranger"):
+    """ranger.build's Ranger Block II with the model's (Ranger 3 as flown, not the proof-test model's shield): all of it
+    under our root (its base plane, the separation plane on the Agena, on our root's), in its cruise pose; our meshes
+    hidden. Its objects are `<name>-model-R3_...`; `ranger_set` moves them."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    with bpy.data.libraries.load(str(RANGER3), link=False) as (src, dst):
+        names = [n for n in src.objects if n.startswith("R3_") and n != "R3_Shield_PTM"]
+    p = append(RANGER3, names, f"{name}-model-")
+    for n, o in p.items():
+        if n != "R3_Root":
+            col.objects.link(o)
+    place(p["R3_Root"], col, root)
+    for n in R3_PARTS["gamma"]:
+        p[n]["lw_rest_y"] = p[n].location.y
+    return p["R3_Root"]
+
+
+def ranger_set(name="ranger", **deployed):
+    """The model's parts by group (R3_PARTS' keys) `deployed` (1, the cruise pose: the hinges at 0, the gamma-ray boom
+    out) or stowed (0: each hinge at its `stow_deg`, each telescope section `stow_m` back). Returns [(object, data path)]
+    moved, for keying."""
+    out = []
+    for part, u in deployed.items():
+        for n in R3_PARTS[part]:
+            o = bpy.data.objects[f"{name}-model-{n}"]
+            if part == "gamma":
+                o.location.y = o["lw_rest_y"] + o["stow_m"] * (1.0 - u)
+                out.append((o, "location"))
+            else:
+                o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - u)
+                out.append((o, "rotation_axis_angle"))
+    return out
 
 
 # --- the Saturn IB ---------------------------------------------------------------------------------

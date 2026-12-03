@@ -4,7 +4,8 @@ objects kept (no studio cameras, lights or world), its textures halved where the
 the NAS beside the suit caches. The source commit is stored on the root (`source_commit`), so a clip's model is the
 version the user called ready.
 
-    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5
+    blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
+        r7vostok|atlasagena|ranger3
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -23,19 +24,27 @@ version the user called ready.
 - `sputnik2`: Sputnik 2 with its fairing and its adapter onto the R-7's core (Sputnik-2/), as it is.
 - `zond5`: Zond 5, the Soyuz 7K-L1 (Zond-5/), as it is: saved in its launch pose, every hinge's stowed angle in its
   `stow_deg` property and the dish's in its "Stowed" shape key (craft_models.zond5_set reads them).
+- `r7vostok`: the R-7 8K72K with the Vostok spacecraft (R7-Vostok/). The entry hatch's cover (proud of the sphere:
+  its faces within the hatch's cone and off the sphere's skin, by the model's spec.py) is split off the sphere
+  (`VK_SA_Hatch`): the landing blows it off.
+- `atlasagena`: the Atlas-Agena B without a payload (Atlas-Agena/), as it is (its `Frost` value nodes at 0).
+- `ranger3`: Ranger 3 (Ranger-3/), as it is: saved in its cruise pose, every deployable's stowed angle or travel in its
+  `stow_deg` or `stow_m` property (craft_models.ranger_set reads them).
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
-first built; the Scout's 6144; the others 4096), and the Scout's also until their shorter side is at most 2048 (its
-maps are tall strips round a slim stack: the longer side alone would leave the first stage's four times coarser than
-the third's). The source's textures are generated files outside git (their projects' textures/), so
+first built; the Scout's, the Vostok's and the Atlas-Agena's 6144; the others 4096), and theirs also until their
+shorter side is at most 2048 (their maps are tall strips round a slim stack: the longer side alone would leave the
+Scout's first stage four times coarser than its third, the Vostok's core and the Atlas's tank lettering blurred). The source's textures are generated files outside git (their projects' textures/), so
 the cache fails if any image has no pixels.
 """
+import math
 import subprocess
 import sys
 from pathlib import Path
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 SRC = Path(r"R:\LaunchWindow\3d-models")
 OUT = Path(r"X:\Video\LaunchWindow\replay-3d\models")
@@ -55,10 +64,15 @@ SOURCE, CACHE, ROOT = {
     "pioneer4": (SRC / "Pioneer-4" / "blender" / "Pioneer-4.blend", OUT / "pioneer-4" / "pioneer4_cache.blend", "P4_Root"),
     "sputnik2": (SRC / "Sputnik-2" / "blender" / "Sputnik-2.blend", OUT / "sputnik-2" / "sputnik2_cache.blend", "SP2_Root"),
     "zond5": (SRC / "Zond-5" / "blender" / "Zond-5.blend", OUT / "zond-5" / "zond5_cache.blend", "Z5_Root"),
+    "r7vostok": (SRC / "R7-Vostok" / "blender" / "R7-Vostok.blend", OUT / "r7-vostok" / "r7_vostok_cache.blend", "VK_Root"),
+    "atlasagena": (SRC / "Atlas-Agena" / "blender" / "Atlas-Agena.blend", OUT / "atlas-agena" / "atlas_agena_cache.blend",
+                   "AA_Root"),
+    "ranger3": (SRC / "Ranger-3" / "blender" / "Ranger-3.blend", OUT / "ranger-3" / "ranger3_cache.blend", "R3_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-MAX_SIDE = {"titan": 2048, "lc19": 2048, "scout": 6144}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
-MAX_SHORT = {"scout": 2048}.get(WHICH, 1 << 20)
+TALL = ("scout", "r7vostok", "atlasagena")
+MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
+MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
 commit = subprocess.run(["git", "-C", str(SRC), "log", "-1", "--format=%h", "--", SOURCE.parent.parent.name],
                         capture_output=True, text=True).stdout.strip()
@@ -66,6 +80,9 @@ dirty = subprocess.run(["git", "-C", str(SRC), "status", "--short", "--", SOURCE
                        capture_output=True, text=True).stdout.strip()
 if dirty:
     print("WARNING: uncommitted changes in the source:\n" + dirty)
+if not commit:                                       # (never committed: the stamp says so, with the file's date)
+    import datetime
+    commit = "uncommitted " + datetime.datetime.fromtimestamp(SOURCE.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
 
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
 for c in bpy.data.collections:                       # (Saturn's three-stage variant is saved hidden: unhidden, so its parts
@@ -141,6 +158,38 @@ if WHICH == "saturn":                                # the SPS nozzle (below the
     keep.add(sps)
     print("SM split at its base: SM %d faces, SPS %d" % (len(sm.data.polygons), len(sps_me.polygons)))
 
+if WHICH == "r7vostok":                             # the entry hatch's cover on its own (the model's spec.py: pure Python)
+    sys.path.insert(0, str(SOURCE.parent.parent / "scripts"))
+    import spec as vk
+    sa = bpy.data.objects["VK_SA"]
+    dphi, polar, rad = vk.SA_HATCH["entry"]
+    a, p = math.radians(vk.FRONT_PHI + dphi), math.radians(polar)
+    axis = Vector((math.sin(p) * math.cos(a), math.sin(p) * math.sin(a), math.cos(p)))
+    centre = Vector((0, 0, vk.SA_ZC - sa.matrix_world.translation.z))
+    lim = math.asin(rad / vk.SA_R) + math.radians(1.0)
+
+    def cover(f):
+        d = f.calc_center_median() - centre
+        return d.length > vk.SA_R + 0.002 and d.angle(axis) < lim
+    bm = bmesh.new()
+    bm.from_mesh(sa.data)
+    lid = bmesh.new()
+    lid.from_mesh(sa.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if cover(f)], context="FACES")
+    bmesh.ops.delete(lid, geom=[f for f in lid.faces if not cover(f)], context="FACES")
+    lid_me = sa.data.copy()
+    lid.to_mesh(lid_me)
+    bm.to_mesh(sa.data)
+    bm.free()
+    lid.free()
+    h = sa.copy()
+    h.data = lid_me
+    for c in sa.users_collection:
+        c.objects.link(h)
+    h.name = "VK_SA_Hatch"
+    keep.add(h)
+    print("sphere split: sphere %d faces, hatch cover %d" % (len(sa.data.polygons), len(lid_me.polygons)))
+
 missing = [im.name for im in bpy.data.images if im.source == "FILE" and im.users and not im.size[0]]
 if missing:
     raise SystemExit(f"images without pixels (regenerate the source's textures/): {missing}")
@@ -159,7 +208,7 @@ for o in sorted(keep, key=lambda o: o.name):
           tuple(round(v, 4) for v in (o.rotation_axis_angle if o.rotation_mode == "AXIS_ANGLE" else o.rotation_euler)),
           "bounds z", (round(min((o.matrix_world @ v.co).z for v in o.data.vertices), 3),
                        round(max((o.matrix_world @ v.co).z for v in o.data.vertices), 3)) if o.type == "MESH" else "")
-root["source_commit"] = commit + ("+dirty" if dirty else "")
+root["source_commit"] = commit + ("+dirty" if dirty and not commit.startswith("uncommitted") else "")
 CACHE.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.file.pack_all()
 bpy.ops.outliner.orphans_purge(do_recursive=True)

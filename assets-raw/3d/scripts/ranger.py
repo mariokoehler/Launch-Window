@@ -8,6 +8,11 @@ silver finishes; the panels' cells dark blue *(check the tower's and capsule's p
 `build(col, parent=None)` returns the root at the bus's underside, +Z up the tower. `panels()` lists the
 panels' hinges (rotate about local Y: 0 folded up, `OPEN` flat); `dish()` the dish's hinge (0 stowed
 flat under the bus, `DISH_OPEN` swung out); `capsule()` the capsule's root (for its separation).
+
+`MODEL` (`craft_models.RANGER_ON`): the user's Ranger 3 model in place of our meshes (craft_models.ranger3), its frame
+ours (its base plane our root's, the panels on +-X, the dish's yoke on +Y). `set_open` poses it too; `key` poses and keys
+its parts one by one: the panels, the dish, the gamma-ray boom (`gamma`, telescoping out on -Y), the omni antenna
+(`omni`, swung off the sphere's top) and the radar altimeter (`altimeter`).
 """
 import math
 
@@ -15,11 +20,13 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
 BUS_R = 0.75
 BUS_H = 0.42
 OPEN = math.radians(90)
 DISH_OPEN = math.radians(-115)
+MODEL = craft_models.RANGER_ON
 
 
 def build(col, parent=None, name="ranger"):
@@ -68,6 +75,8 @@ def build(col, parent=None, name="ranger"):
     o.location = (0.0, -(BUS_R - 0.1), -0.05)
     common.mesh_object(f"{name}-dish-feed", common.lathe([(0.0, -0.15), (0.02, -0.15), (0.02, -0.45), (0.0, -0.45)], 8), col, dark, d).location = \
         (0.0, -(BUS_R - 0.1), 0.0)
+    if MODEL:
+        craft_models.ranger3(name)
     return root
 
 
@@ -76,10 +85,18 @@ def panels(name="ranger"):
 
 
 def set_open(panel_u=1.0, dish_u=1.0, name="ranger"):
-    """Panels and dish part way open (0 stowed, 1 deployed)."""
+    """Panels and dish part way open (0 stowed, 1 deployed); the model's other parts with the dish."""
     for p in panels(name):
         p.rotation_euler.y = OPEN * panel_u
     bpy.data.objects[f"{name}-dish"].rotation_euler.x = DISH_OPEN * dish_u
+    if MODEL:
+        craft_models.ranger_set(name, panels=panel_u, dish=dish_u, gamma=dish_u, omni=dish_u, altimeter=dish_u)
+
+
+def key(f, name="ranger", **deployed):
+    """The model's parts (craft_models.R3_PARTS' groups) part way deployed (1) or stowed (0), keyed at frame `f`."""
+    for o, path in craft_models.ranger_set(name, **deployed):
+        o.keyframe_insert(path, frame=f)
 
 
 def dish(name="ranger"):

@@ -34,7 +34,11 @@ adapters)*
 "gemini" builds the Gemini-Titan II (the GLV, 1964-66): the Titan II's two stages (3.05 m across, storable propellants: no
 frost, no venting), the Gemini spacecraft on top; about 33 m. `atlas-boosters` is its first stage with its two engines (it
 drops at staging), `atlas-core` the second stage (its engine `atlas-sustainer`, lit through the interstage as the first
-burns out: hot staging), `atlas-agena` holds the spacecraft."""
+burns out: hot staging), `atlas-agena` holds the spacecraft.
+
+`MODEL` (the "agena" kind, `craft_models.ATLAS_ON`): the user's Atlas-Agena B model's parts in place of our meshes
+(craft_models.atlas_agena), the stations below moved onto the model's: its boosters' exits where ours were (0.55 m below
+the root), the Agena's separation plane at 23.2 m, the payload's mount at 26.6 m, about 30.3 m to the shroud's tip."""
 import math
 import os
 
@@ -42,6 +46,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 R = 1.525
@@ -109,6 +114,17 @@ if KIND == "titan" and TOP != "centaur":
     SHROUD = (29.3, 29.3)
     LOX = (60.0, 61.0)                       # (none: storable propellants)
     VENT = (R, 28.0)
+MODEL = KIND == "agena" and craft_models.ATLAS_ON
+MODEL_FROST = []                             # the model's ice layer: its materials' `Frost` sockets (atlas.build fills it)
+if MODEL:                                    # the model's stations in our frame (craft_models.atlas_agena)
+    _z = craft_models.AA_Z
+    TANK = (TANK[0], craft_models.AA_TANK[0] + _z)
+    TAPER_TOP = craft_models.AA_TANK[1] + _z
+    ADAPTER = (TAPER_TOP, craft_models.AA_SEP + _z)
+    AGENA = (ADAPTER[1], craft_models.AA_PAYLOAD + craft_models.AA_FIT + _z)
+    SHROUD = (AGENA[1] - 0.8, AGENA[1] + 4.0)    # (our halves', for a wider payload: as they sat on our Agena)
+    LOX = (craft_models.AA_LOX + _z, TAPER_TOP)
+    VENT = (1.03, TAPER_TOP - 0.55)              # (on the cone, near the oxygen tank's top)
 
 
 def _materials():
@@ -189,6 +205,8 @@ def build(col, name="atlas", shroud_r=None):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-shroud-{half}", bm, col, m["white"], ag, smooth_angle=35)
+    if MODEL:
+        MODEL_FROST[:] = craft_models.atlas_agena(name, shroud=shroud_r is None)
     return root
 
 
@@ -332,7 +350,15 @@ def _titan(col, name):
     return root
 
 def lox_levels():
-    return [(bpy.data.materials["atlas-steel"].node_tree.nodes["frost_level"].outputs[0], LOX)]
+    """[(socket, (bottom, top))]: our frost's level, and the model's ice layer's amount (0 to full)."""
+    return [(bpy.data.materials["atlas-steel"].node_tree.nodes["frost_level"].outputs[0], LOX)] + \
+        [(s, (0.0, craft_models.AA_FROST)) for s in MODEL_FROST]
+
+
+def frost(u):
+    """The model's ice layer `u` of full (the space shots: none; it stays on the pad). Ours untouched."""
+    for s in MODEL_FROST:
+        s.default_value = craft_models.AA_FROST * u
 
 
 def engine_exits(name="atlas"):

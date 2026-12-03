@@ -4,9 +4,11 @@ a double cone with a ring of gas bottles round its widest part, the TDU retro-ro
 aft end and antennas (Wikipedia's Vostok (spacecraft); russianspaceweb.com's Vostok pages). Details
 plausible, not surveyed *(check the bottles' count, the antennas)*.
 
-`build(col, parent=None, name="vostok")` returns (root, sphere, module): the root at the instrument
+`build(col, parent=None, name="vostok", model=None)` returns (root, sphere, module): the root at the instrument
 module's aft end on the axis, +Z towards the sphere; `sphere` and `module` are empties for the two
-halves (the modules' separation moves `sphere`); straps are on the module.
+halves (the modules' separation moves `sphere`); straps are on the module. `model` (default: `LW_VOSTOK_MODEL`,
+never for the Voskhod): the user's model's spacecraft in place of ours (craft_models.vostok), our empties still the
+parts that move.
 """
 import math
 
@@ -16,6 +18,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
 VOSKHOD = os.environ.get("LW_VOSKHOD", "")      # "1": the Voskhod (the backup retro on the sphere's top); "airlock": also Volga
 
@@ -24,7 +27,7 @@ WIDEST = (1.21, 1.45)   # its widest radius, and how far up (nearer the sphere)
 SPHERE_R = 1.15
 
 
-def build(col, parent=None, name="vostok"):
+def build(col, parent=None, name="vostok", model=None):
     grey = common.material(f"{name}-sphere", (0.42, 0.41, 0.38), roughness=0.75)
     metal = common.material(f"{name}-metal", (0.68, 0.68, 0.66), roughness=0.35, metallic=0.85)
     bottle = common.material(f"{name}-bottle", (0.55, 0.56, 0.55), roughness=0.3, metallic=0.9)
@@ -133,6 +136,10 @@ def build(col, parent=None, name="vostok"):
         lid = common.empty(f"{name}-airlock-lid", col, al, (0.42, 0, 2.35))      # hinged at its edge
         common.mesh_object(f"{name}-airlock-lid-disc", common.lathe([(0.0, 0.0), (0.42, 0.0), (0.42, 0.04), (0.0, 0.04)], 32), col, dark, lid,
                            smooth_angle=30).location = (-0.42, 0, 0)
+    if model is None:
+        model = craft_models.VOSTOK_ON and not VOSKHOD
+    if model:
+        craft_models.vostok(name, root, sphere, module)
     return root, sphere, module
 
 

@@ -738,6 +738,19 @@ The last three added (checked 2026-11-12):
   russianspaceweb.com's diagram names a fairing release mechanism and a "piro-pneumatic lock (for fairing
   separation?)", its question mark. One piece, held by two locks at its base and pushed straight off by a spring at its
   top: the user's model brief, from the museum mock-up's photos (no text source found).
+- **How a Ranger Block II unfolded** (the 3D experiment's, checked 2026-12-03, for the user's Ranger 3 model): the plan for
+  Rangers 3 to 5. About five minutes after the Agena let it go (some 48 minutes after launch) it unfolded its solar panels
+  and its high-gain dish together and looked for the Sun; it then rolled until the dish locked onto the Earth, about four
+  hours after launch. The gamma-ray spectrometer's boom (1.8 m, extendable) was to go out only after the single midcourse
+  burn, once the cruise attitude was back (about 15 hours out). At the Moon the radar altimeter's signal at 21.4 km, 8.1
+  seconds before the bus would hit, was to cut the capsule and its retro-rocket free. Ranger 3 never got that far: its
+  course correction went the wrong way and it missed the Moon by some 36,000 km (the sources differ: 35,134 and 36,785 km). Sources: The Space Review,
+  "The difficult road to the Moon" (Andrew J. LePage, 2012); Drew Ex Machina, "NASA's First Moon Lander" (2016); a JPL
+  chronology found by search, not opened, says Ranger 3 did deploy its arrays and acquired the Sun and Earth. The omni
+  antenna sat on the capsule's sphere at launch and swung down and aside before the capsule would part, and the radar
+  altimeter's dish deployed before then too: the user's model brief, from JPL's Chronology figures of Ranger 4's omni
+  before and after it swung out (no text source found for when). The clips show the panels and dish after the TPI, the
+  boom in the coast, the omni and altimeter in the approach.
 - **The LK-700** (the replay's, 2026-10-19): a real proposal, not BASPM's invention. Vladimir Chelomei's OKB-52
   offered it in 1964 as a simpler way than Korolev's N1-L3: one craft for three cosmonauts, launched on his UR-700
   (a heavy rocket related to the Proton, never built), flying straight to the Moon's surface and back with no
