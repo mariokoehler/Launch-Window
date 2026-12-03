@@ -12,8 +12,10 @@ use_overwrite off), so a variant's frames folder is emptied before it is sent.
 
 The batch can be killed (Claude Code's memory reaper); the farm renders on. Its state lives beside the saved files in
 `farm\\<run>\\state.json` (the run named after the arguments): run the same command again and it takes up the jobs
-already submitted, publishes what is done, and goes on. `--keep` keeps the saved files after publishing (to compare a
-worker's frames with this PC's: farm_compare.py); otherwise they go once their variant is published.
+already submitted, publishes what is done, and goes on; after a run that ended with failures, it renders just those
+again. A run with none puts its state aside (`state-<time>.json`), so the same command later renders everything anew.
+A shot handed to more than one worker counts as failed (provenance()). `--keep` keeps the saved files after publishing
+(to compare each worker's frames with this PC's: farm_check.py); otherwise they go once their variant is published.
 
 A file PAUSE beside the renders holds the batch before it builds and submits its next variant, as with batch.py; jobs
 already submitted render on (pause them in the Manager's web page, http://localhost:8080/).
@@ -132,22 +134,26 @@ def submit(blend, m, run_id):
 
 
 def provenance(job_id):
-    """The worker that rendered a job's task, the GPU its log names (launch_clip.FARM_INFO) and the seconds it took
-    (from the task's log: assigned to done, the file's load included)."""
+    """The worker that rendered a job's task, the GPU its log names (launch_clip.FARM_INFO), the seconds it took (from
+    the task's log: assigned to done, the file's load included), and how often it was handed to a worker. More than once
+    (a worker slept "immediately", went away, or failed it) means the shot wasn't rendered in one run: the job skips the
+    frames already there, so the next worker starts fresh mid-shot (a fresh start blurs less: the README's Findings), and
+    a frame half-written when the first stopped stays."""
+    task = api(f"/api/v3/jobs/{job_id}/tasks")["tasks"][0]
+    detail = api(f"/api/v3/tasks/{task['id']}")
+    worker = (detail.get("worker") or {}).get("name", "?")
+    gpu, secs, handed = "?", None, 1 + len(detail.get("failed_by_workers") or [])
     try:
-        task = api(f"/api/v3/jobs/{job_id}/tasks")["tasks"][0]
-        worker = (api(f"/api/v3/tasks/{task['id']}").get("worker") or {}).get("name", "?")
         url = api(f"/api/v3/tasks/{task['id']}/log").get("url")
-        gpu, secs = "?", None
-        if url:
-            with urllib.request.urlopen(MANAGER + url, timeout=60) as r:
-                lines = r.read().decode("utf-8", "replace").splitlines()
-            gpu = next((ln.split("GPU", 1)[-1].strip() for ln in lines if "LW farm:" in ln), "?")
-            stamps = [datetime.fromisoformat(ln.split(" ", 1)[0]) for ln in (lines[0], lines[-1])]
-            secs = (stamps[1] - stamps[0]).total_seconds()
-        return worker, gpu, secs
-    except Exception as e:                               # (only a report: never stop a batch for it)
-        return "?", f"? ({e})", None
+        with urllib.request.urlopen(MANAGER + url, timeout=60) as r:
+            lines = r.read().decode("utf-8", "replace").splitlines()
+        gpu = next((ln.split("GPU", 1)[-1].strip() for ln in lines if "LW farm:" in ln), "?")
+        stamps = [datetime.fromisoformat(ln.split(" ", 1)[0]) for ln in (lines[0], lines[-1])]
+        secs = (stamps[1] - stamps[0]).total_seconds()
+        handed = max(handed, sum("Task assigned to worker" in ln for ln in lines))
+    except Exception as e:                               # (the log is only a report)
+        gpu = f"? ({e})"
+    return worker, gpu, secs, handed
 
 
 def settle(state, keep):
@@ -161,16 +167,21 @@ def settle(state, keep):
             if shot.get("status") not in (DONE,) + BAD:
                 shot["status"] = api(f"/api/v3/jobs/{shot['job']}")["status"]
                 if shot["status"] in (DONE,) + BAD:
-                    shot["worker"], shot["gpu"], shot["seconds"] = provenance(shot["job"])
+                    shot["worker"], shot["gpu"], shot["seconds"], shot["handed"] = provenance(shot["job"])
                     took = "" if shot["seconds"] is None else \
                         f", {shot['seconds']:.0f} s, {shot['seconds'] / (shot['last'] - shot['first'] + 1):.2f} s a frame"
                     print(f"{name} frames {shot['first']}-{shot['last']}: {shot['status']} on {shot['worker']} "
                           f"(GPU {shot['gpu']}{took})", flush=True)
             statuses.append(shot["status"])
+        split = [sh for sh in s["shots"] if sh.get("handed", 1) > 1]
         if any(st in BAD for st in statuses):
             s["result"] = "failed"
             print(f"FAILED {name}: a shot's job {', '.join(sh['job'] for sh in s['shots'] if sh['status'] in BAD)}",
                   flush=True)
+        elif split and all(st == DONE for st in statuses):
+            s["result"] = "failed"                       # (not in one run: a rerun renders it again; provenance())
+            print(f"FAILED {name}: frames {split[0]['first']}-{split[0]['last']} went to {split[0]['handed']} workers, "
+                  f"not one run", flush=True)
         elif all(st == DONE for st in statuses):
             got = len(list((FRAMES / name).glob("*.png")))
             if got != s["last"] + 1:
@@ -229,6 +240,8 @@ def main():
     run([str(HERE.parent / "shots" / "make_index.py")])
     failed = [n for n, s in state.data.items() if s.get("result") != "published"]
     print("failed:", ", ".join(failed) if failed else "none", flush=True)
+    if not failed:                                       # (done: the same command renders everything again)
+        state.path.replace(state.path.with_name(f"state-{datetime.now():%Y%m%d-%H%M%S}.json"))
     sys.exit(1 if failed else 0)
 
 

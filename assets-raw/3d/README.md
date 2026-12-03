@@ -139,19 +139,24 @@ file per shot in `X:\Video\LaunchWindow\replay-3d\farm\<run>\`, every image pack
 need anything off `X:`), sends each shot to the Manager as a Simple Blender Render job of one task, and publishes a
 variant here once every frame is in. All the builds come first (about 15 s a variant), so after the first minutes the
 batch only waits and publishes. Each finished shot's line names its worker, the worker's GPU and the seconds a frame
-took. The run's state is in `state.json` beside the files: killed, the same command takes up the jobs already sent,
-and a rerun tries the failures again. `--keep` keeps the saved files (otherwise they go once their variant is
-published). The pilot (2026-12-03, the five Transtage clips, 15 variants, 3,174 frames in draft): 16 minutes, the
+took. The run's state is in `state.json` beside the files: killed, the same command takes up the jobs already sent;
+after a run that ended with failures it renders just those again, and a run with none puts its state aside
+(`state-<time>.json`), so the same command later renders everything anew. `--keep` keeps the saved files (otherwise
+they go once their variant is published) for `farm_check.py <run folder>`, which renders three frames of one shot per
+worker here and compares them with the worker's. The pilot (2026-12-03, the five Transtage clips, 15 variants, 3,174 frames in draft): 16 minutes, the
 seconds a frame, file loading included, about 0.55 on this PC's RTX 4090 and on the RTX 5070 Laptop, 0.8 to 1.7 on
-the RTX 4070, 2.2 on the Quadro T1000.
+the RTX 4070, 2.2 on the Quadro T1000 (0.8 for a shot it rendered alone afterwards, the deployment's failure). The
+Manager's task timeout (10 minutes) counts silence, not a task's length: a rendering task is touched every few seconds.
 - **A shot is one task, never split:** the first frame a Blender process renders has less motion blur than the same
   frame rendered after the one before it (Findings), so every chunk's first frame would jump. Like with like (a frame
   in a run against one in a run, a fresh one against a fresh one), every worker's frames are this PC's within 9
   levels in 255, and a saved file renders pixel for pixel what its script renders itself.
 - **The job skips frames already there** (Flamenco sets `use_overwrite = False`): `farm_batch.py` empties a variant's
-  frames folder before it sends the variant.
-- **Freeing this PC** (for ComfyUI, say): in the Manager's page, send its worker to sleep "after task is finished",
-  and wake it after; the other three render on.
+  frames folder before it sends the variant. So a task handed to a second worker (its first slept "immediately", went
+  away or failed it) goes on from the first missing frame, a fresh start mid-shot, and keeps whatever frame the first
+  left half-written: `farm_batch.py` counts such a variant as failed, and a rerun renders it again.
+- **Freeing this PC** (for ComfyUI, say): in the Manager's page, send its worker to sleep "after task is finished"
+  (not "immediately", above), and wake it after; the other three render on.
 - **The rules:** the Manager, its variables and the other workers are shared and never changed from here (the user's
   setup notes, `X:\Flamenco\new-worker-prompt.md`); only the batch's own jobs are touched. `PAUSE` holds only the
   batch's next build, never the farm or this PC's worker, so a local `batch.py` or `render_parallel.py` render and farm
@@ -277,10 +282,12 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
 ## Findings so far
 
 - **A fresh start blurs less** (2026-12-03): the first frame a Blender process renders has less motion blur than the
-  same frame rendered right after the frame before it (in the Transtage countdown's moving shot, 0.6 % of the pixels
-  off by up to 107 levels in 255; frames rendered in a run match each other, on any GPU). So `render_parallel.py`'s
-  three slices give a clip with a moving camera a one-frame jump in its blur where the second and third slices begin;
-  the farm renders a shot in one run.
+  same frame rendered right after the frame before it (frames rendered in a run match each other, on any GPU). How much
+  depends on what moves: in the Transtage countdown's frame 105, 0.6 % of the pixels off by up to 107 levels in 255.
+  So `render_parallel.py`'s three slices can give a clip a one-frame jump in its blur where the second and third begin:
+  in the lunar-orbit Gemini countdown's success, slice 2's first frame is off by up to 15 levels (0.02 % of the
+  pixels), slice 3's not at all (the frames before them, rendered in a run both ways, match exactly). The farm renders a
+  shot in one run, so the final pass on the farm leaves none.
 - **Speed:** EEVEE renders on the GPU, which runs at 97-99 % (380 W) while it does; Task Manager's
   default GPU graph doesn't show it, so the machine looks idle. Blender prepares each frame on one
   CPU thread, so three processes on slices of the frames still gain a little. What counts is the
