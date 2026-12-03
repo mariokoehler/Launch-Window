@@ -14,7 +14,7 @@ The batch can be killed (Claude Code's memory reaper); the farm renders on. Its 
 `farm\\<run>\\state.json` (the run named after the arguments): run the same command again and it takes up the jobs
 already submitted, publishes what is done, and goes on; after a run that ended with failures, it renders just those
 again. A run with none puts its state aside (`state-<time>.json`), so the same command later renders everything anew.
-A shot handed to more than one worker counts as failed (provenance()). `--keep` keeps the saved files after publishing
+A shot handed to more than one worker counts as failed unless the last rendered all of it (provenance()). `--keep` keeps the saved files after publishing
 (to compare each worker's frames with this PC's: farm_check.py); otherwise they go once their variant is published.
 
 A file PAUSE beside the renders holds the batch before it builds and submits its next variant, as with batch.py; jobs
@@ -90,7 +90,14 @@ class State:
     def save(self):
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.data, indent=1) + "\n", encoding="utf-8")
-        tmp.replace(self.path)
+        for attempt in range(20):                        # (Windows refuses the swap while something else has the file
+            try:                                         # open a moment: it stopped a batch once, 2026-12-03)
+                tmp.replace(self.path)
+                return
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.5)
 
 
 def build(clip, v, script, folder):
@@ -133,27 +140,34 @@ def submit(blend, m, run_id):
     return job["id"]
 
 
-def provenance(job_id):
-    """The worker that rendered a job's task, the GPU its log names (launch_clip.FARM_INFO), the seconds it took (from
-    the task's log: assigned to done, the file's load included), and how often it was handed to a worker. More than once
-    (a worker slept "immediately", went away, or failed it) means the shot wasn't rendered in one run: the job skips the
-    frames already there, so the next worker starts fresh mid-shot (a fresh start blurs less: the README's Findings), and
-    a frame half-written when the first stopped stays."""
+def provenance(job_id, first, last):
+    """The worker that rendered a job's task (frames first to last), the GPU its log names (launch_clip.FARM_INFO), the
+    seconds it took (from the task's log: its last assignment to done, the file's load included), how often it was
+    handed to a worker, and whether the last one rendered every frame itself. Handed on (a worker slept "immediately",
+    went away, or failed it: a laptop's GPU lost its device on the user's models, 2026-12-03) after the first had saved
+    frames, the shot wasn't rendered in one run: the job skips the frames already there, so the next worker starts fresh
+    mid-shot (a fresh start blurs less: the README's Findings), and a frame half-written when the first stopped stays.
+    Handed on before any frame was written, the last worker rendered it all in one run, which is as good."""
     task = api(f"/api/v3/jobs/{job_id}/tasks")["tasks"][0]
     detail = api(f"/api/v3/tasks/{task['id']}")
     worker = (detail.get("worker") or {}).get("name", "?")
     gpu, secs, handed = "?", None, 1 + len(detail.get("failed_by_workers") or [])
+    whole = handed == 1
     try:
         url = api(f"/api/v3/tasks/{task['id']}/log").get("url")
         with urllib.request.urlopen(MANAGER + url, timeout=60) as r:
             lines = r.read().decode("utf-8", "replace").splitlines()
-        gpu = next((ln.split("GPU", 1)[-1].strip() for ln in lines if "LW farm:" in ln), "?")
-        stamps = [datetime.fromisoformat(ln.split(" ", 1)[0]) for ln in (lines[0], lines[-1])]
+        starts = [i for i, ln in enumerate(lines) if "Task assigned to worker" in ln] or [0]
+        mine = lines[starts[-1]:]                        # (the last worker's run)
+        gpu = next((ln.split("GPU", 1)[-1].strip() for ln in mine if "LW farm:" in ln), "?")
+        stamps = [datetime.fromisoformat(ln.split(" ", 1)[0]) for ln in (mine[0], lines[-1])]
         secs = (stamps[1] - stamps[0]).total_seconds()
-        handed = max(handed, sum("Task assigned to worker" in ln for ln in lines))
-    except Exception as e:                               # (the log is only a report)
+        handed = max(handed, len(starts))
+        saved = [int(Path(ln.split("Saved:", 1)[1].strip().strip("'\"")).stem) for ln in mine if "Saved:" in ln]
+        whole = handed == 1 or saved == list(range(first, last + 1))
+    except Exception as e:                               # (the log is only a report; unread, a shot handed on fails)
         gpu = f"? ({e})"
-    return worker, gpu, secs, handed
+    return worker, gpu, secs, handed, whole
 
 
 def settle(state, keep):
@@ -167,13 +181,14 @@ def settle(state, keep):
             if shot.get("status") not in (DONE,) + BAD:
                 shot["status"] = api(f"/api/v3/jobs/{shot['job']}")["status"]
                 if shot["status"] in (DONE,) + BAD:
-                    shot["worker"], shot["gpu"], shot["seconds"], shot["handed"] = provenance(shot["job"])
+                    shot["worker"], shot["gpu"], shot["seconds"], shot["handed"], shot["whole"] = \
+                        provenance(shot["job"], shot["first"], shot["last"])
                     took = "" if shot["seconds"] is None else \
                         f", {shot['seconds']:.0f} s, {shot['seconds'] / (shot['last'] - shot['first'] + 1):.2f} s a frame"
                     print(f"{name} frames {shot['first']}-{shot['last']}: {shot['status']} on {shot['worker']} "
                           f"(GPU {shot['gpu']}{took})", flush=True)
             statuses.append(shot["status"])
-        split = [sh for sh in s["shots"] if sh.get("handed", 1) > 1]
+        split = [sh for sh in s["shots"] if sh.get("handed", 1) > 1 and not sh.get("whole")]
         if any(st in BAD for st in statuses):
             s["result"] = "failed"
             print(f"FAILED {name}: a shot's job {', '.join(sh['job'] for sh in s['shots'] if sh['status'] in BAD)}",

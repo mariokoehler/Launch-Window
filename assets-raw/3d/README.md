@@ -154,7 +154,10 @@ Manager's task timeout (10 minutes) counts silence, not a task's length: a rende
 - **The job skips frames already there** (Flamenco sets `use_overwrite = False`): `farm_batch.py` empties a variant's
   frames folder before it sends the variant. So a task handed to a second worker (its first slept "immediately", went
   away or failed it) goes on from the first missing frame, a fresh start mid-shot, and keeps whatever frame the first
-  left half-written: `farm_batch.py` counts such a variant as failed, and a rerun renders it again.
+  left half-written: `farm_batch.py` counts such a variant as failed, and a rerun renders it again. Not when the first
+  had saved no frame (the task's log says what each worker saved): the second then rendered the whole shot in one run.
+  On the user's models (2026-12-03) the RTX 5070 Laptop's GPU lost its device (Vulkan, `VK_ERROR_DEVICE_LOST`) on two
+  of the first Ranger shots, once before its first frame and once 29 frames in; the Manager handed both on.
 - **Freeing this PC** (for ComfyUI, say): in the Manager's page, send its worker to sleep "after task is finished"
   (not "immediately", above), and wake it after; the other three render on.
 - **The rules:** the Manager, its variables and the other workers are shared and never changed from here (the user's
