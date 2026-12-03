@@ -1,7 +1,7 @@
 """Luna 3 from the staging to the far side (`luna-3-deployment`, `-tpi`, `-trans-lunar-coast`, `-lunar-flyby`; the
 ascent is luna2_ascent.py with `LW_CLIP=luna-3-ascent`), three variants each, as frames, timed to the drawn sidecars
 (Luna 2's timings; the flyby's Pioneer 4's). Luna 2's clips (luna2_space.py) with the E-2A in place of the E-1
-(`LW_LUNA_PROBE`). (shots/luna-3.md)
+(`LW_LUNA_PROBE`; never on the user's Luna 2, `LW_LUNA2_MODEL`, whose fairing can't hold it). (shots/luna-3.md)
 - flyby: past the Moon's far side, sunlit (it was new Moon from the Earth), the probe turning its camera's port
   to it. Glitch: its pointing drifts and the jets bring it back. Failure: it drifts and the Moon slides away.
 
@@ -16,6 +16,7 @@ from pathlib import Path
 
 os.environ["LW_PREFIX"] = "luna-3"
 os.environ["LW_LUNA_PROBE"] = "e2a"
+os.environ["LW_LUNA2_MODEL"] = ""
 
 import bpy
 from mathutils import Matrix, Vector

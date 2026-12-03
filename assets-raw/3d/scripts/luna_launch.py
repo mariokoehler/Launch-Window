@@ -1,8 +1,8 @@
 """`r7-luna-launch`: sputnik_launch.py's clip with the 8K72 Luna (the R-7 with the Block E and the E-1 probe under
-its cone), as its own script for render_parallel.py; the look's rules give it to Luna 2 and Luna 3
-(shots/luna-2.md, steps 1-3).
+its cone; with the R-7 Vostok's model the user's Luna 2, `LW_LUNA2_MODEL`), as its own script for render_parallel.py; the
+look's rules give it to Luna 2 (Luna 3's: luna3_launch.py) (shots/luna-2.md, steps 1-3).
 
-    blender -b --python assets-raw/3d/scripts/luna_launch.py -- <variant> [first last] [--still t] | --sidecars
+    blender -b --python assets-raw/3d/scripts/luna_launch.py -- <variant> [first last] [--still t]
 """
 import os
 import runpy

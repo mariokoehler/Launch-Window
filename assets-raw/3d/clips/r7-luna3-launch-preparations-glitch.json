@@ -1,0 +1,29 @@
+{
+ "duration": 7.6,
+ "revealAt": 3.2,
+ "cues": [
+  {
+   "at": 0.5,
+   "sound": "fueling",
+   "loop": true,
+   "until": 2.85,
+   "fade": 0.4
+  },
+  {
+   "at": 3.25,
+   "sound": "radio-pad-glitch"
+  },
+  {
+   "at": 4.3,
+   "sound": "fueling",
+   "loop": true,
+   "until": 4.95,
+   "fade": 0.4
+  },
+  {
+   "at": 4.37,
+   "sound": "vent",
+   "loop": true
+  }
+ ]
+}

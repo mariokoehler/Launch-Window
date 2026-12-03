@@ -44,6 +44,11 @@ README) in place of our procedural builds, behind switches:
   delta.py's "thor-able" kind (Pioneer 2's clips, the Thor-Able's pad clips): the Thor (in two at its cone's start) under
   our `-thor-body`, the blast band's two halves under new holders `-band-a`/`-b` on the Thor, the Able and its four X-248
   struts under `-stage2-body`, the X-248 under `-stage3-body`, the fairing's halves under ours (`thor_able`).
+- `LW_LUNA2_MODEL` (default on, and only with the R-7's model; empty for r7.py's procedural Block E, cone and E-1, as
+  Luna 3's clips keep, its E-2A too big for the model's fairing): Luna 2 on its 1959 Block E (2026-12-03), for r7.py's
+  "luna" upper: the R-7 Vostok's core (its truss) and blocks, the model's Block E under our `-blocke`, its one-piece
+  fairing under a new holder `-lfairing` there, its sphere (the whips and ribbon rigs on it) under our `-luna`, moved onto
+  the sphere's centre (`luna2_upper`); `luna2_sphere` builds the sphere alone (the coast), `luna2_set` folds and unfolds it.
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -77,6 +82,7 @@ R7VOSTOK = MODELS / "r7-vostok" / "r7_vostok_cache.blend"
 ATLAS_AGENA = MODELS / "atlas-agena" / "atlas_agena_cache.blend"
 RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
 THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
+LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -91,6 +97,7 @@ VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
 ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
+LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -308,17 +315,19 @@ def _drive_antenna(a, whip):
     d.expression = f"(w + {-WHIP_FOLDED:.6f}) * {full / (WHIP_SWEPT - WHIP_FOLDED):.6f}"
 
 
-def r7(name, yaw, sputnik, vostok=False):
+def r7(name, yaw, sputnik, vostok=False, luna2=False):
     """r7.build's packet with the model's blocks: our core's and strap-ons' meshes hidden, the model's under our `-core`
     and `-strapon<k>` empties, turned `yaw` about the axis (on the Baikonur pad its 225 degrees, else 0), the main
     chambers (the flames' exits) moved onto the model's. `sputnik`: the model's fairing under ours, its Sputnik under our
     `-sputnik` empty (turned with the core: the antennas stow in the core's well, which fits them at its own turn), each
     antenna driven by our whip k. `vostok`: the R-7 Vostok's core (its truss on it) and blocks, its Block E under our
     `-blocke` (ours hidden, its chamber, the flame's exit, moved onto the model's), its fairing there too
-    (`-vfairing-model`; our halves hidden). Returns [(frost_level socket, band)] for the core and the blocks."""
+    (`-vfairing-model`; our halves hidden). `luna2`: the R-7 Vostok's core and blocks too, the Luna 2 model's Block E,
+    fairing and sphere on them (`luna2_upper`). Returns [(frost_level socket, band)] for the core and the blocks."""
     core = bpy.data.objects[f"{name}-core"]
     col = core.users_collection[0]
-    src, cn, blocks = (R7VOSTOK, "VK_Core", VK_BLOCKS) if vostok else (R7, "R7_Core", R7_BLOCKS)
+    vk = vostok or luna2
+    src, cn, blocks = (R7VOSTOK, "VK_Core", VK_BLOCKS) if vk else (R7, "R7_Core", R7_BLOCKS)
     names = [cn, *blocks]
     if sputnik:
         names += ["R7_Fairing", "R7_Sputnik"] + [f"R7_Antenna_{k}" for k in range(1, 5)]
@@ -372,8 +381,10 @@ def r7(name, yaw, sputnik, vostok=False):
         p["VK_BlokE"].name = f"{name}-blocke-model"
         place(p["VK_Fairing"], col, blocke, (0, 0, VK_TOP_Z - z0), yaw=yaw)
         p["VK_Fairing"].name = f"{name}-vfairing-model"
+    if luna2:
+        luna2_upper(name, yaw)
     core_frost = frost(_material(p[cn], cn), R7_CORE_LOX)
-    block_frost = frost(_material(p[blocks[0]], "VK_Booster" if vostok else "R7_Booster"), R7_BLOCK_LOX)
+    block_frost = frost(_material(p[blocks[0]], "VK_Booster" if vk else "R7_Booster"), R7_BLOCK_LOX)
     return [(core_frost, R7_CORE_LOX), (block_frost, R7_BLOCK_LOX)]
 
 
@@ -436,6 +447,71 @@ def _drive_clamp(c, strap):
     v.targets[0].id = strap
     v.targets[0].data_path = "rotation_euler[0]"
     d.expression = f"min(s, {full:.6f})"
+
+
+# --- Luna 2 on its Block E -------------------------------------------------------------------------
+
+L2_SPH_ZC = 2.55            # the sphere's centre above the Block E's base (the separation plane, VK_BLOCKE_Z)
+L2_SPH_ORIGIN = 2.533       # the sphere's origin: its flange's underside, on the basket's ring
+L2_FAIR_Z = 2.32            # the fairing's origin: its base, on the Block E's rim (its tip 4.75)
+L2_NOZZLE_R = 0.30          # the Block E's engine: its exit's radius (the exit at VK_BLOCKE_EXIT, as the Vostok's)
+L2_HEAT_Z = 27.50           # the core's heat shield, a disc across the truss (the Block E's exhaust spreads out on it)
+L2_WHIPS = [f"L2_Whip_{k}" for k in range(1, 5)]
+L2_RIBBONS = ["L2_RibbonRig_1", "L2_RibbonRig_2"]
+L2_SPHERE = ["L2_Sphere", *L2_WHIPS, *L2_RIBBONS, "L2_Ribbon_1", "L2_Ribbon_2"]
+
+
+def luna2_sphere(col, parent, prefix, yaw=0.0):
+    """The model's sphere, its whips and ribbon rigs on it, under `parent` with its centre on the parent's origin, folded
+    (`luna2_set`). The rigs' bones follow their `deploy` by drivers, which the cache keeps."""
+    p = append(LUNA2, L2_SPHERE, prefix)
+    place(p["L2_Sphere"], col, parent, (0, 0, L2_SPH_ORIGIN - L2_SPH_ZC), yaw=yaw)
+    for n in L2_SPHERE[1:]:
+        col.objects.link(p[n])
+    luna2_set(prefix, 0.0, 0.0)
+    return p
+
+
+def luna2_set(prefix, whips=None, ribbons=None, frame=None):
+    """The sphere's whips out by `whips` (0 folded along the mast, 1 out: each hinge's `deploy_deg`) and its ribbons by
+    `ribbons` (0 coiled, 1 the tape straight out), keyed at `frame` if given; None leaves them."""
+    if whips is not None:
+        for n in L2_WHIPS:
+            w = bpy.data.objects[f"{prefix}{n}"]
+            w.rotation_axis_angle[0] = math.radians(w["deploy_deg"]) * whips
+            if frame is not None:
+                w.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    if ribbons is not None:
+        for n in L2_RIBBONS:
+            rig = bpy.data.objects[f"{prefix}{n}"]
+            rig["deploy"] = ribbons
+            if frame is not None:
+                rig.keyframe_insert('["deploy"]', frame=frame)
+
+
+def luna2_upper(name, yaw):
+    """r7.py's "luna" upper with the model's parts (r7(..., luna2=True)): our Block E's, adapter's, probe's and cone's
+    meshes hidden; the model's Block E under our `-blocke` (`-blocke-model`; our chamber, the flame's exit, moved onto
+    its engine's), its one-piece fairing under a new holder `-lfairing` on it (`-lfairing-model`; it lifts straight
+    off), the sphere under our `-luna`, which moves onto the sphere's centre (its parts `<name>-luna-model-L2_*`). The
+    Block E's ten lugs sit on the truss's ten nodes at the core's turn, `yaw`."""
+    import common
+    blocke = bpy.data.objects[f"{name}-blocke"]
+    col = blocke.users_collection[0]
+    z0 = blocke.location.z                          # (r7.FAIRING_BASE: the Block E's empty on the core's top)
+    for o in blocke.children_recursive:             # our Block E's truss, body, band and chamber, the adapter, the E-1, the cone
+        if o.type == "MESH":
+            o.hide_render = True
+    bpy.data.objects[f"{name}-blocke-chamber"].location = (0, 0, VK_BLOCKE_EXIT - z0)
+    p = append(LUNA2, ["L2_BlockE", "L2_Fairing"], f"{name}-model-")
+    place(p["L2_BlockE"], col, blocke, (0, 0, VK_BLOCKE_Z - z0), yaw=yaw)
+    p["L2_BlockE"].name = f"{name}-blocke-model"
+    holder = common.empty(f"{name}-lfairing", col, blocke, (0, 0, VK_BLOCKE_Z + L2_FAIR_Z - z0))
+    place(p["L2_Fairing"], col, holder, yaw=yaw)
+    p["L2_Fairing"].name = f"{name}-lfairing-model"
+    probe = bpy.data.objects[f"{name}-luna"]
+    probe.location = (0, 0, VK_BLOCKE_Z + L2_SPH_ZC - z0)
+    luna2_sphere(col, probe, f"{name}-luna-model-", yaw=yaw)
 
 
 # --- the Atlas-Agena B ------------------------------------------------------------------------------

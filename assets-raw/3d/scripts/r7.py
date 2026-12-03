@@ -37,7 +37,10 @@ its fairing in one piece under `r7-sp2fairing`. With it, `LW_VOSTOK_MODEL` (defa
 the Voskhod's) from the R-7 Vostok's model (craft_models.r7's `vostok`, vostok_ship.py's): its own core and blocks, its
 Block E and fairing on our `r7-blocke`, its spacecraft turned so the entry hatch is behind the fairing's window (its
 sphere's centre on ours: our `VOSTOK_AT`, 30.22 with the model, puts its instrument module's flange on the Block E's rim,
-31.73). On the Baikonur pad (baikonur.py, in
+31.73). With it, `LW_LUNA2_MODEL` (default on) builds the "luna" upper with the E-1 (never Luna 3's E-2A, `LW_LUNA_PROBE`
+"e2a": the model's fairing can't hold it) from the R-7 Vostok's core and blocks and the user's Luna 2 (craft_models.r7's
+`luna2`): its Block E, its one-piece fairing (`r7-lfairing-model` on a holder `r7-lfairing`) and its sphere under our
+`r7-luna`, moved onto the sphere's centre. On the Baikonur pad (baikonur.py, in
 the scene before the rocket is built) the packet turns 225 degrees about its axis, the blocks between the pad's arms:
 `PACKET_YAW` (the last build's turn; strap-on k stands at k * 90 degrees plus it).
 """
@@ -74,6 +77,7 @@ STRAP_VENT = (1.95, 15.0)   # its oxygen vent, on its outer side: radius from th
 CORE_VENT_R = 1.5           # the core's vents, under its upper ring
 PACKET_YAW = 0.0            # the packet's turn about its axis (on the Baikonur pad, baikonur.YAW)
 MODEL = craft_models.R7_ON
+LUNA2 = craft_models.LUNA2_ON and os.environ.get("LW_LUNA_PROBE") != "e2a"     # (the "luna" upper: the user's Luna 2)
 MODEL_FROST = []            # (the model's frost sockets and bands, set by `build`)
 UPPER = os.environ.get("LW_R7_UPPER", "sputnik")   # a clip script for the Vostok sets it
 BLOCKE = (28.2, 31.0)       # the Block E's tank section (on its truss from the core's top)
@@ -313,8 +317,8 @@ def build(col, name="r7", upper=None):
         skirt = common.lathe([(STRAP_R - 0.08, STRAP_BASE), (STRAP_R - 0.2, STRAP_BASE - 0.15),
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
-    MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON) \
-        if MODEL else []
+    MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
+                                  luna2=upper == "luna" and LUNA2) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root

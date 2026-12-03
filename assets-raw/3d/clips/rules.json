@@ -79,26 +79,44 @@
   {
    "step": "launch-preparations",
    "programs": [
-    "luna-2",
-    "luna-3"
+    "luna-2"
    ],
    "clip": "r7-luna-launch-preparations"
   },
   {
+   "step": "launch-preparations",
+   "programs": [
+    "luna-3"
+   ],
+   "clip": "r7-luna3-launch-preparations"
+  },
+  {
    "step": "countdown",
    "programs": [
-    "luna-2",
-    "luna-3"
+    "luna-2"
    ],
    "clip": "r7-luna-countdown"
   },
   {
-   "step": "launch",
+   "step": "countdown",
    "programs": [
-    "luna-2",
     "luna-3"
    ],
+   "clip": "r7-luna3-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "luna-2"
+   ],
    "clip": "r7-luna-launch"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "luna-3"
+   ],
+   "clip": "r7-luna3-launch"
   },
   {
    "step": "launch-preparations",
