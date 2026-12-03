@@ -32,7 +32,7 @@ whoever builds them first writes one, choosing reasonable defaults, and the user
 - **Show what really happened** where history has it (Explorer 1's whips, its flat spin).
 - **Shared assets get real effort:** they pay off in many clips (the library below).
 - **Shipping:** no 3D clip goes into the repo until every clip has a 3D version; until then
-  they live in `O:\Video\LaunchWindow\replay-3d` and the replayer shows them.
+  they live in `X:\Video\LaunchWindow\replay-3d` and the replayer shows them.
 
 ## How a mission file is laid out
 

@@ -20,8 +20,8 @@ from mathutils import Matrix, Vector
 
 import common
 
-SUITS = {"gemini": Path("O:/Video/LaunchWindow/replay-3d/models/gemini-suit/gemini_suit_cache.blend"),
-         "a7l": Path("O:/Video/LaunchWindow/replay-3d/models/apollo-suit/a7l_suit_cache.blend")}   # (Apollo's, 2026-12-01)
+SUITS = {"gemini": Path("X:/Video/LaunchWindow/replay-3d/models/gemini-suit/gemini_suit_cache.blend"),
+         "a7l": Path("X:/Video/LaunchWindow/replay-3d/models/apollo-suit/a7l_suit_cache.blend")}   # (Apollo's, 2026-12-01)
 SUITS_ON = not os.environ.get("LW_NO_SUITS")       # (the stick figure everywhere with it set)
 SUIT_HEIGHT = 1.8                    # (the stick figure's 1.77 m, feet to helmet)
 FEET = 0.86                          # the suit's soles below the waist (the Moon clips stand the waist 0.85 m up: a cm of dust)

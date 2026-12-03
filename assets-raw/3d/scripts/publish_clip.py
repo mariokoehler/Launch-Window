@@ -2,7 +2,7 @@
 
     python assets-raw/3d/scripts/publish_clip.py <clip>-<variant> [--kbps 800]
 
-Reads O:\\Video\\LaunchWindow\\replay-3d\\frames\\<clip>-<variant>\\*.png (1920 x 1080), writes
+Reads X:\\Video\\LaunchWindow\\replay-3d\\frames\\<clip>-<variant>\\*.png (1920 x 1080), writes
   replay-3d\\clean\\<clip>-<variant>.webm     scaled to 960 x 540
   replay-3d\\archival\\<clip>-<variant>.webm  graded (grade_archival.py, no grain), then scaled
 as VP9 at the game's 800 kbps, 30 fps, and copies the game's sidecar (assets/ui/replay/<name>.json:
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grade_archival import grade  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path(r"O:\Video\LaunchWindow\replay-3d")
+ROOT = Path(r"X:\Video\LaunchWindow\replay-3d")
 REPO = Path(__file__).resolve().parents[3]
 SIZE = (960, 540)
 FPS = 30

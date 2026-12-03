@@ -6,7 +6,7 @@ need each clip (that mission's shot list plans it) and which clips already exist
 
 The clip each step plays is ReplayClips.clipName, ported: keep the two in step if its matching
 changes. A clip counts as built when all three variants are in the looks folder (by default
-O:\\Video\\LaunchWindow\\replay-3d\\clean).
+X:\\Video\\LaunchWindow\\replay-3d\\clean).
 """
 import json
 import re
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-LOOKS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"O:\Video\LaunchWindow\replay-3d\clean")
+LOOKS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"X:\Video\LaunchWindow\replay-3d\clean")
 VARIANTS = ("success", "glitch", "failure")
 
 clips_json = json.loads((ROOT / "assets/content/replay-clips.json").read_text(encoding="utf-8"))

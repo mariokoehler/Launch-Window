@@ -43,7 +43,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
-MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models")
+MODELS = Path(r"X:\Video\LaunchWindow\replay-3d\models")
 TITAN = MODELS / "titan-gemini" / "titan_gemini_cache.blend"
 LC19 = MODELS / "lc19" / "lc19_cache.blend"
 R7 = MODELS / "r7-sputnik" / "r7_sputnik_cache.blend"

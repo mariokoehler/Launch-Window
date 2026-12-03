@@ -15,7 +15,7 @@ Sizes as soyuz.py's (its constants): the service module 2.7 m with the transfer 
 2.2 m across, the orbital module a 2.26 m sphere; the details placed from photographs and NASA's Apollo-Soyuz model (its Soyuz
 the 7K-TM, the 7K-OK's successor) as reference only *(positions approximate)*.
 
-    blender -b --python assets-raw/3d/scripts/soyuz_hq.py -- [kind]            (a turntable check: O:/.../previews/soyuz-hq/)
+    blender -b --python assets-raw/3d/scripts/soyuz_hq.py -- [kind]            (a turntable check: X:/.../previews/soyuz-hq/)
 """
 import math
 import os
@@ -409,7 +409,7 @@ def _check(kind):
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 40
-    out = Path("O:/Video/LaunchWindow/replay-3d/previews/soyuz-hq")
+    out = Path("X:/Video/LaunchWindow/replay-3d/previews/soyuz-hq")
     out.mkdir(parents=True, exist_ok=True)
     centre = Vector((3.8, 0, 0))
     for nm, d in (("three_quarter", Vector((0.5, -1.0, 0.45))), ("hatch_side", Vector((0.1, -1.0, 0.1))), ("aft", Vector((-1.0, -0.6, 0.4))),

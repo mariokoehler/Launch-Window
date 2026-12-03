@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-OUT = Path(r"O:\Video\LaunchWindow\replay-3d")
+OUT = Path(r"X:\Video\LaunchWindow\replay-3d")
 
 
 PAUSE = OUT / "PAUSE"                                   # while this file exists, batches wait before their next clip (the GPU free)

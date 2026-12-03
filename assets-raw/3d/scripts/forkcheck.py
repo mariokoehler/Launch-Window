@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
-ROOT = Path(r"O:/Video/LaunchWindow/replay-3d/clean")
+ROOT = Path(r"X:/Video/LaunchWindow/replay-3d/clean")
 VARIANTS = ("success", "glitch", "failure")
 
 

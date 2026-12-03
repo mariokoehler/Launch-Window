@@ -8,7 +8,7 @@ current lighting) or a spec "key=value;...": fill (the world's lower-hemisphere 
 earthshine lamp's factor), look (punchy, mhc, hc, base: AgX's looks), exp (exposure), gi=1 (EEVEE's fast GI), ao=<m> (cavity
 darkening in every craft material), grade=<0..1> (bloom, vignette, a cool lift; sat=<x>), probe=1 (a reflection probe).
 Environment: LAB_OVER (lat,lon below), LAB_SUN (the sun's direction), LAB_DIST (the camera's distance factor), LAB_TZ (its aim's
-height), and the shared switches (LW_EARTH_SIMPLE, LW_HISTORICAL, LW_NO_WEAR, LW_NO_GREEBLES: the 3D README). The best so far (O:/.../previews/look-lab/):
+height), and the shared switches (LW_EARTH_SIMPLE, LW_HISTORICAL, LW_NO_WEAR, LW_NO_GREEBLES: the 3D README). The best so far (X:/.../previews/look-lab/):
     LAB_DIST=0.72 LAB_SUN=-0.75,-0.15,0.65 LAB_OVER=20,-40 blender ... -- metal <out>
         "fill=0.6;es=0;look=hc;exp=-0.1;gi=1;grade=1;ao=0.3" 100     (one command)
 """

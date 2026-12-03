@@ -3319,7 +3319,7 @@ style rather than 3D, made in EffectCraft and played with gdx-video as WebM, the
   show clock counting the clips played.
 - **Rendered 3D, an experiment (the user's idea, 2026-11-29; `assets-raw/3d/README.md`):** the clips
   remade in Blender, scripted so they rebuild headless. They replace the drawn clips only once every
-  clip exists in the new style; until then the renders stay outside the repo (`O:\Video\LaunchWindow\`)
+  clip exists in the new style; until then the renders stay outside the repo (`X:\Video\LaunchWindow\`)
   and the replayer dev tool plays them where they exist (L switches looks). Decided (user, 2026-11-29):
   the clean daylight look (not the archival grade); glitches look like real anomalies, never cartoon
   (a launch glitch is a thrust hiccup, no drift); cuts between clips are fine; a clip shows the

@@ -8,7 +8,7 @@ cd /d "%~dp0"
 
 set PACK=%~1
 if "%PACK%"=="" set PACK=standard
-set LOOKS=O:\Video\LaunchWindow\replay-3d
+set LOOKS=X:\Video\LaunchWindow\replay-3d
 
 rem Always reinstall core fresh, not conditionally: dev-tools resolves core from the
 rem local Maven repository, so a stale install silently runs old core code.

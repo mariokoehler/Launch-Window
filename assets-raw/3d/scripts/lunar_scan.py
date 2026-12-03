@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-BLEND = r"O:\Video\LaunchWindow\replay-3d\models\moon-terrain-blenderkit\moon_surface_terrain.blend"
+BLEND = r"X:\Video\LaunchWindow\replay-3d\models\moon-terrain-blenderkit\moon_surface_terrain.blend"
 PERIOD = 1539.7477                                       # the tile's width (BlenderKit's dimensions)
 R_MOON = 1.7374e6
 LEVEL, EASE = 24.0, 50.0                                 # the site level within LEVEL m, eased back into the ground by EASE

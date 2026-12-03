@@ -38,7 +38,7 @@ import bmesh
 import bpy
 
 SRC = Path(r"R:\LaunchWindow\3d-models")
-OUT = Path(r"O:\Video\LaunchWindow\replay-3d\models")
+OUT = Path(r"X:\Video\LaunchWindow\replay-3d\models")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 WHICH = argv[0] if argv else "titan"
 SOURCE, CACHE, ROOT = {

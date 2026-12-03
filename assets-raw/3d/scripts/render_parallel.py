@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
-LOGS = Path(r"O:\Video\LaunchWindow\replay-3d\frames\logs")
+LOGS = Path(r"X:\Video\LaunchWindow\replay-3d\frames\logs")
 FPS = 30
 
 

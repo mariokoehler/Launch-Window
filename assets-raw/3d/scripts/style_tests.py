@@ -5,7 +5,7 @@
 Looks: `clean` (daylight, a clean museum-model look), `archival` (the same frame graded like
 1950s colour film: done after the render by `grade_archival.py`), `night` (the launch as it
 was, at night under floodlights, with the LOX venting). Stills go to
-O:\\Video\\LaunchWindow\\replay-3d\\previews\\style-tests\\.
+X:\\Video\\LaunchWindow\\replay-3d\\previews\\style-tests\\.
 """
 import math
 import sys
@@ -19,7 +19,7 @@ import common  # noqa: E402
 import juno1  # noqa: E402
 import pad  # noqa: E402
 
-OUT = Path(r"O:\Video\LaunchWindow\replay-3d\previews\style-tests")
+OUT = Path(r"X:\Video\LaunchWindow\replay-3d\previews\style-tests")
 LOOKS = ("clean", "archival", "night")
 
 

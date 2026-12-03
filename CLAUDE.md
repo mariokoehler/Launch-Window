@@ -217,7 +217,7 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   `blender_mcp` add-on, which starts its socket on localhost:9876 when Blender opens: the user keeps Blender open. Use
   the MCP to explore; build anything shipped headless (`blender -b <file> --python <script>`) so it rebuilds. Every
   downloaded model is licence-checked and credited; nothing from BASPM. Scripts, looks and findings:
-  `assets-raw/3d/README.md`; renders stay on `O:` until every clip exists in 3D (user); the replayer shows them
+  `assets-raw/3d/README.md`; renders stay on `X:` (the multimedia drive, O: until 2026-12-03) until every clip exists in 3D (user); the replayer shows them
   (`start_replayer.cmd`, L switches looks).
 - **The trailer** (a live-action AI teaser for the January kick-off, not part of the game):
   `assets-raw/trailer/PLAN.md` (Qwen keyframes, MiniMax H3 clips, a FilmCraft edit, all from one script).

@@ -88,7 +88,7 @@ separation at the Moon (`bd_n1_sep`) is soyuz_space.py's Block D deployment with
 the service module's flared skirt, ribbed radiator band, seams and thruster clusters, the main engine and its backup, the
 panels' roots, hinges, frames and cell grids, the descent module's windows, periscope and parachute lid, the orbital module's
 hatch (a lid on a hinge), windows, whips, handrails, the 7K-OK's Igla antenna, the active ship's probe and the passive one's
-drogue (a ship named "sb"). Reference: photographs and NASA's Apollo-Soyuz model (`O:/Video/LaunchWindow/models/`, not in
+drogue (a ship named "sb"). Reference: photographs and NASA's Apollo-Soyuz model (`X:/Video/LaunchWindow/models/`, not in
 the repo) *(positions approximate)*. Comparison stills: `previews/soyuz-hq/`.
 Its materials (surface.py): quilted blankets, glossy paint with panel lines and streaked shine, bare metal for the frames,
 nozzles and docking gear. With them, every space scene's world (earth.sky) shows the camera black space but lights the

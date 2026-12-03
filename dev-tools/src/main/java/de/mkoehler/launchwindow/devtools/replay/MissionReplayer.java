@@ -52,7 +52,7 @@ import java.util.function.Consumer;
  *
  * <p>Run it with {@code mvn -pl dev-tools compile exec:exec@replayer} (core installed first), which
  * runs it from {@code assets/}; {@code -Dreplayer.pack=early-era} for the small pack,
- * {@code -Dreplayer.looks=O:\\Video\\LaunchWindow\\replay-3d} for the looks.</p>
+ * {@code -Dreplayer.looks=X:\\Video\\LaunchWindow\\replay-3d} for the looks.</p>
  *
  * @author Mario Koehler
  */

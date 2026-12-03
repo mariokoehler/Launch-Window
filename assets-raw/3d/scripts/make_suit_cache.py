@@ -15,7 +15,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-MODELS = Path(r"O:\Video\LaunchWindow\replay-3d\models")
+MODELS = Path(r"X:\Video\LaunchWindow\replay-3d\models")
 GEMINI = MODELS / "gemini-suit" / "Gemini_Space_Suit_Rigged_18_Animations.glb"
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SUIT = argv.pop(0) if argv and not argv[0][0].isdigit() else "gemini"

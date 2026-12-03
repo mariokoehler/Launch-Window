@@ -15,7 +15,7 @@ cloud rolling out; release at RELEASE; then the climb, the camera tilting after 
   drifting a few degrees, slows and starts to fall; range safety's destruct charge breaks it up,
   a fireball, and Bullet takes the pieces down to the pad and the ground (`break_up`).
 
-Frames go to O:\\Video\\LaunchWindow\\replay-3d\\frames\\explorer-1-launch-<variant>\\ at 1920 x 1080,
+Frames go to X:\\Video\\LaunchWindow\\replay-3d\\frames\\explorer-1-launch-<variant>\\ at 1920 x 1080,
 30 fps; `publish_clip.py` makes the game-size WebMs, `clean` and `archival`, from them.
 """
 import math
@@ -37,7 +37,7 @@ import puffs  # noqa: E402
 import style_tests  # noqa: E402
 
 CLIP = os.environ.get("LW_CLIP", "explorer-1-launch")      # another Juno mission's: juno2_*.py
-FRAMES = Path(r"O:\Video\LaunchWindow\replay-3d\frames")
+FRAMES = Path(r"X:\Video\LaunchWindow\replay-3d\frames")
 FPS = 30
 DURATION = {"success": 6.3, "glitch": 6.7, "failure": 7.6}
 
