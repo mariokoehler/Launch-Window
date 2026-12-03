@@ -34,3 +34,7 @@ years; its sampler dug the soil for the biology experiments.
 `atlas.py`'s "titan" kind (`atlas_fx._radius` guarded), `atlas_pad.py`'s Titan shots, `titan_prep`/`_countdown`/`_launch`,
 `viking.py` (the orbiter, the capsule, the lander), `planets.py`'s `mars_world`, `mars_ground` (the Venus plain recoloured),
 the entry over Mars, `viking_space.py` (+ `vk_*.py`). The drawn sidecars kept.
+
+**Fixed 2026-12-03:** the flight clips had been building the Atlas-Centaur, not the Titan IIIE. `vk_*.py` set the
+"titan" kind, but `surveyor_space`, imported first, overrode it; it now only sets a default. Re-rendered on
+the Titan IIIE.

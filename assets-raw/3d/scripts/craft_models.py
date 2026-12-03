@@ -49,6 +49,12 @@ README) in place of our procedural builds, behind switches:
   "luna" upper: the R-7 Vostok's core (its truss) and blocks, the model's Block E under our `-blocke`, its one-piece
   fairing under a new holder `-lfairing` there, its sphere (the whips and ribbon rigs on it) under our `-luna`, moved onto
   the sphere's centre (`luna2_upper`); `luna2_sphere` builds the sphere alone (the coast), `luna2_set` folds and unfolds it.
+- `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
+  Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
+  two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
+  insulation panels (`-agena-panel1..4-model`, hinged at their feet) under `-agena`, the fairing's two halves (hinged at
+  their feet, `-shroud-a-model`/`-b-model`) under a holder there, unless a wider payload keeps our halves. Its ice layer
+  as the Atlas-Agena's (the cache's `Frost` value nodes).
 
 The models are real scale, Z up, like ours, and their frames match ours: the Gemini's adapter base at 27.10 m in the
 model is gemini.py's root, its heat shield 2.29 m above it (ours 2.3), its hatches on +X. The R-7's and the Saturn's
@@ -83,6 +89,7 @@ ATLAS_AGENA = MODELS / "atlas-agena" / "atlas_agena_cache.blend"
 RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
 THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
+ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -95,6 +102,7 @@ SPUTNIK2_ON = bool(os.environ.get("LW_SPUTNIK2_MODEL", "1")) and R7_ON
 ZOND5_ON = bool(os.environ.get("LW_ZOND5_MODEL", "1"))
 VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
 ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
+ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -569,6 +577,86 @@ def atlas_agena(name="atlas", shroud=True):
         s.default_value = AA_FROST
         out.append(s)
     return out
+
+
+# --- the Atlas-Centaur (AC-10) -----------------------------------------------------------------------
+
+AC_Z = -0.55                # the model's z 0 (its boosters' exits) in atlas.py's frame, as the Atlas-Agena's
+AC_YAW = math.radians(90)   # its boosters on its +-Y: turned onto ours (+-X), its down-range side (-Y) onto our +X
+AC_SUSTAINER = 0.15         # the sustainer's exit, on the axis
+AC_BOOSTER_X = 1.65         # the boosters' exits, out along the nacelles at z 0
+AC_BOOSTER_TOP = 4.242      # the booster section's origin: the thrust ring (it drops straight aft)
+AC_VERNIER = (1.793, 4.029, 19.3)   # the verniers' exits (at 90 and 270 degrees once turned): out, height, cant outward
+AC_TANK = 18.542            # the tank's top, the interstage's base (station 570)
+AC_LOX = 8.636              # the oxygen tank's base: the ice layer's lower edge (station 960)
+AC_SEP = 22.537             # the Centaur's origin: the separation plane, in the interstage's top (station 412.72)
+AC_RL10 = (0.533, 19.787)   # the two RL10s' exits (at 90 and 270 degrees once turned), 2.75 m down in the interstage
+AC_PANEL_HINGE = 0.037      # the insulation panels' hinges above the separation plane (each panel's origin)
+AC_FAIRING = 27.457         # the fairing's base (station 219), its halves hinged at their feet on +-X once turned
+AC_FLANGE = (0.757, 28.640)   # the mounting ring on the Centaur's forward cone (Surveyor's adapter sits on it): r, z
+AC_CAP = 28.847             # the forward bulkhead's cap, 0.2 m above the ring
+AC_MOUNT = 29.39            # our payloads' base on our adapter over the ring (their parts hang up to 0.65 m below it)
+AC_FROST = 1.0              # the materials' `Frost` at full (the model's own scale)
+
+
+def atlas_centaur(name="atlas", shroud=True):
+    """atlas.build's Atlas-Centaur with the model's parts: the Atlas under our `-core` (in two at the interstage's base:
+    `-core-body-model` and `-adapter-model`, for the break-ups' groups), its booster section under `-boosters`, the
+    Centaur under `-agena` with its insulation panels (`-agena-panel1..4-model`), the fairing's halves under a holder
+    there (`-shroud-holder-model`, `-shroud-a-model`/`-b-model`; `shroud` False keeps our halves for a wider payload).
+    Our meshes hidden, the engines' chambers (the flames' anchors) moved onto the model's exits. Returns the materials'
+    `Frost` sockets, set full."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH" and (shroud or not o.name.startswith(f"{name}-shroud")):
+            o.hide_render = True
+    panels = [f"AC_Panel_{k}" for k in range(1, 5)]
+    halves = ["AC_FairingHalf_1", "AC_FairingHalf_2"]
+    p = append(ATLAS_CENTAUR, ["AC_Atlas", "AC_Booster", "AC_Centaur"] + panels + (["AC_Fairing"] + halves if shroud else []),
+               f"{name}-model-")
+    mats = {m for o in p.values() if o.type == "MESH" for m in o.data.materials if m and m.node_tree}
+    z = AC_Z
+    bpy.data.objects[f"{name}-sustainer"].location = (0, 0, AC_SUSTAINER + z)
+    for k, side in enumerate((1, -1)):
+        nac = bpy.data.objects[f"{name}-boosters-nacelle{k}"]
+        bpy.data.objects[f"{name}-booster{k}"].location = (side * AC_BOOSTER_X - nac.location.x, 0, z - nac.location.z)
+    r, h, cant = AC_VERNIER
+    for k, a in enumerate((math.radians(90), math.radians(270))):
+        v = bpy.data.objects[f"{name}-vernier{k}"]
+        v.location = (r * math.cos(a), r * math.sin(a), h + z)
+        v.rotation_euler = (math.radians(cant) * math.sin(a), 0, 0)
+    for k, s in enumerate((1, -1)):
+        bpy.data.objects[f"{name}-agena-chamber" + ("2" if k else "")].location = (0, s * AC_RL10[0], AC_RL10[1] + z)
+    place(p["AC_Atlas"], col, bpy.data.objects[f"{name}-core"], (0, 0, z), yaw=AC_YAW)
+    place(p["AC_Booster"], col, bpy.data.objects[f"{name}-boosters"], (0, 0, AC_BOOSTER_TOP + z), yaw=AC_YAW)
+    p["AC_Booster"].name = f"{name}-boosters-model"
+    split(p["AC_Atlas"], (AC_TANK,), [f"{name}-core-body-model", f"{name}-adapter-model"])
+    ag = bpy.data.objects[f"{name}-agena"]
+    place(p["AC_Centaur"], col, ag, (0, 0, AC_SEP + z), yaw=AC_YAW)
+    p["AC_Centaur"].name = f"{name}-agena-model"
+    for k, n in enumerate(panels):
+        col.objects.link(p[n])
+        p[n].name = f"{name}-agena-panel{k + 1}-model"
+    if shroud:
+        place(p["AC_Fairing"], col, ag, (0, 0, AC_FAIRING + z), yaw=AC_YAW)
+        p["AC_Fairing"].name = f"{name}-shroud-holder-model"
+        for n, half in zip(halves, ("a", "b")):
+            col.objects.link(p[n])
+            p[n].name = f"{name}-shroud-{half}-model"
+    out = []
+    for mat in mats:
+        node = mat.node_tree.nodes.get("Frost")
+        if node is not None and node.type == "VALUE":
+            node.outputs[0].default_value = AC_FROST
+            out.append(node.outputs[0])
+    return out
+
+
+def atlas_centaur_panels(name="atlas"):
+    """The insulation panels' objects (1..4: on our +Y, -X, -Y, +X once turned), each hinged at its foot: AXIS_ANGLE,
+    its angle `rotation_axis_angle[0]` (positive swings its top outward)."""
+    return [bpy.data.objects[f"{name}-agena-panel{k}-model"] for k in range(1, 5)]
 
 
 # --- Ranger 3 ---------------------------------------------------------------------------------------

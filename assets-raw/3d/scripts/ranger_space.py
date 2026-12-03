@@ -128,7 +128,35 @@ def constant(*owners):
 
 A_CUT, A_STAGE, A_BREAK, A_DRIFT = 2.6, 2.9, 3.4, 3.2
 A_CLEAR = 1.1       # the model's booster section, its ring 4.6 m up round the tank's foot: straight aft until clear (5.4 m)
+A_PANELS = 4.6      # the Atlas-Centaur model's insulation panels go (after the reveals; in flight 31 s after the boosters,
+A_PANEL_SWING = 0.5     # before the fairing and the Centaur's separation, the deployment's): hinged out from their feet
+A_PANEL_FREE = math.radians(45)     # over this long, free at 45 degrees (the model's README), then tumbling away aft
 A_AXIS = Vector((math.cos(math.radians(30)), 0.0, math.sin(math.radians(30))))
+
+
+def centaur_model():
+    return atlas.MODEL and atlas.KIND == "centaur"
+
+
+def ascent_shroud():
+    """The ascent's shroud: the Atlas-Centaur's as in the payload's deployment (the model's fairing holds only Surveyor),
+    the Atlas-Agena's always the model's (Lunar Orbiter's shot list)."""
+    return PAYLOAD["shroud_r"] if PAYLOAD and atlas.KIND == "centaur" else None
+
+
+def key_panels(n):
+    """The Atlas-Centaur model's four insulation panels: each hinged out from its foot, then free, turning and falling
+    behind (the stack's thrust), a little apart from the others."""
+    for k, pn in enumerate(craft_models.atlas_centaur_panels()):
+        rest = pn.location.copy()
+        out = Vector((rest.x, rest.y, 0.0)).normalized()
+        for f in range(n + 1):
+            u = max(0.0, f / FPS - A_PANELS - 0.04 * k)
+            w = max(0.0, u - A_PANEL_SWING)
+            pn.rotation_axis_angle[0] = A_PANEL_FREE * min(1.0, u / A_PANEL_SWING) ** 2 + math.radians(60 + 12 * k) * w
+            pn.location = rest + out * (1.1 * w) + Vector((0, 0, -0.5 * 9.0 * w * w))
+            pn.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+            pn.keyframe_insert("location", frame=f)
 
 
 def build_ascent(variant, n, shot):
@@ -139,7 +167,7 @@ def build_ascent(variant, n, shot):
     if shot == "ground":
         launch_clip.VOLUME_RANGE = (25.0, 140.0)
         lc12.build(common.collection("lc12"))
-        root = atlas.build(common.collection("atlas"))
+        root = atlas.build(common.collection("atlas"), shroud_r=ascent_shroud())
         style_tests.look_clean()
         o = bpy.data.objects.get("lox-vent")
         if o:
@@ -165,7 +193,7 @@ def build_ascent(variant, n, shot):
         sc.render.use_motion_blur = True
         return
     launch_clip.VOLUME_RANGE = (1.0, 300.0)
-    root = atlas.build(common.collection("atlas"))
+    root = atlas.build(common.collection("atlas"), shroud_r=ascent_shroud())
     atlas.frost(0.0)
     space(8.0e4, (27.0, -70.0))
     cam = style_tests.camera(location=(-10.0, -52.0, 10.0), target=(6.0, 0, 3.0), lens=30)
@@ -203,6 +231,8 @@ def build_ascent(variant, n, shot):
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_euler", frame=f)
     space_fx.gas(pcol, "staging", rest @ Vector((0, 0, 2.0)), int(round(A_STAGE * FPS)), n, count=10, reach=4.0, size=0.9, opacity=0.35)
+    if centaur_model() and staged:
+        key_panels(n)
     if variant == "failure":
         meshes = [o for o in root.children_recursive if o.type == "MESH"]
         groups = {"boosters": [o for o in meshes if o.name.startswith("atlas-booster")],
@@ -264,6 +294,9 @@ def stack(with_ranger=True, boosters=False):
         for o in list(bpy.data.objects):
             if o.name.startswith("atlas-boosters") or o.name.startswith("atlas-booster"):
                 bpy.data.objects.remove(o, do_unlink=True)
+    if centaur_model():                              # (the Centaur's insulation panels went in the ascent)
+        for o in craft_models.atlas_centaur_panels():
+            bpy.data.objects.remove(o, do_unlink=True)
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -atlas.ADAPTER[1]))
     bpy.context.view_layer.update()
     return root
@@ -366,6 +399,10 @@ def build_tpi(variant, n):
     ch = bpy.data.objects["atlas-agena-chamber"]
     e = common.empty("agena-exit", excol, ch, (0, 0, 0))
     exhaust.flame(e, excol, nozzle_r=0.42, length=5.0, name="agena-flame")
+    e2 = None
+    if centaur_model():                              # the model's two RL10s, side by side
+        e2 = common.empty("agena-exit2", excol, bpy.data.objects["atlas-agena-chamber2"], (0, 0, 0))
+        exhaust.flame(e2, excol, nozzle_r=0.42, length=5.0, name="agena-flame2")
     fired = variant != "failure"
     end = TP_SHORT if variant == "glitch" else TP_END
     r0 = root.matrix_world.copy()
@@ -375,6 +412,8 @@ def build_tpi(variant, n):
         t = f / FPS
         on = fired and TP_FIRE <= t < end
         key_flame(e, f, (min(1.0, (t - TP_FIRE) / 0.1) * (1 + 0.05 * math.sin(f * 3.3))) if on else 0.0, 1.8)
+        if e2 is not None:
+            key_flame(e2, f, (min(1.0, (t - TP_FIRE) / 0.1) * (1 + 0.05 * math.sin(f * 3.1 + 1.0))) if on else 0.0, 1.8)
         b = max(0.0, min(t, end) - TP_FIRE) if fired else 0.0
         push = 0.5 * 2.5 * b * b + (2.5 * (end - TP_FIRE) * max(0.0, t - end) if fired and t > end else 0.0)
         keyed(root, f, Matrix.Translation((push * 0.3, 0, 0)) @ r0)

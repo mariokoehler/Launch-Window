@@ -24,3 +24,8 @@ tumbled when a vernier failed; Surveyor 4 went silent during its descent.
 `surveyor.py`, `atlas.py`'s "centaur" kind (`LW_ATLAS`; the Agena unchanged, checked object by object),
 `centaur_prep`, `_countdown`, `_launch`, `surveyor_space.py` (+ `sv_ascent`, `_deploy`, `_tpi`, `_coast`,
 `_approach`, `_landing`), `lunar_ground.build(relief=...)` for a level site. The drawn sidecars kept.
+
+**With the user's Atlas-Centaur model (2026-12-03):** the pad clips show it with its own fairing. The flight
+clips stay as rendered, with our rocket, until Surveyor's own model is in. The model's fairing is built for
+that model, so Surveyor will fly in it (`PAYLOAD`'s `shroud_r` to None). Until then the source builds the
+model's rocket with our halves, as the other Centaur programs do.

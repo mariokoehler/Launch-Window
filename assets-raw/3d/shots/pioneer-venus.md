@@ -25,3 +25,10 @@ almost fourteen years, until it burned up in 1992.
 `pioneer_venus.py` (the Orbiter and the Multiprobe's bus), `planets.py`'s `build_departure`, `build_venus_orbit`
 (Venus casts no shadow: at its size its shadow map swallowed the probe), `pvo_space.py` (+ `pvo_*.py`). The drawn
 sidecars kept.
+
+**With the user's Atlas-Centaur model (2026-12-03):** its Atlas and Centaur fly the ascent, deployment and TPI
+(`craft_models.atlas_centaur`), turned a quarter so its boosters lie where ours did. The booster section drops at
+2.9 s and the four insulation panels hinge off at 4.6 s, after the reveals. The fairing and the Centaur's
+separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
+program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
+Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).

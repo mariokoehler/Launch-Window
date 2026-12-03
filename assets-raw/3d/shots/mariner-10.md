@@ -23,3 +23,10 @@ Mercury in 1974-75, the first pictures of it.
 
 `mariner10.py`, `mariner10_space.py` (+ `m10_ascent`, `_deploy`, `_tpi`, `_evt`, `_venus`, `_vmt`, `_mercury`). The
 drawn sidecars kept.
+
+**With the user's Atlas-Centaur model (2026-12-03):** its Atlas and Centaur fly the ascent, deployment and TPI
+(`craft_models.atlas_centaur`), turned a quarter so its boosters lie where ours did. The booster section drops at
+2.9 s and the four insulation panels hinge off at 4.6 s, after the reveals. The fairing and the Centaur's
+separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
+program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
+Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).

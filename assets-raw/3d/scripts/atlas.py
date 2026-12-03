@@ -38,7 +38,11 @@ burns out: hot staging), `atlas-agena` holds the spacecraft.
 
 `MODEL` (the "agena" kind, `craft_models.ATLAS_ON`): the user's Atlas-Agena B model's parts in place of our meshes
 (craft_models.atlas_agena), the stations below moved onto the model's: its boosters' exits where ours were (0.55 m below
-the root), the Agena's separation plane at 23.2 m, the payload's mount at 26.6 m, about 30.3 m to the shroud's tip."""
+the root), the Agena's separation plane at 23.2 m, the payload's mount at 26.6 m, about 30.3 m to the shroud's tip.
+With the "centaur" kind (`craft_models.ATLAS_CENTAUR_ON`) the user's Atlas-Centaur instead (craft_models.atlas_centaur):
+its boosters' exits as the Agena model's, the Centaur's separation plane at 22.0 m, its fairing's tip at 33.7 m. That
+fairing is Surveyor's and holds no other payload of ours: `shroud_r` keeps our halves, from the model's fairing seat
+(26.9 m), and our adapter on the Centaur's mounting ring carries the payload (its mount at 28.8 m)."""
 import math
 import os
 
@@ -114,9 +118,9 @@ if KIND == "titan" and TOP != "centaur":
     SHROUD = (29.3, 29.3)
     LOX = (60.0, 61.0)                       # (none: storable propellants)
     VENT = (R, 28.0)
-MODEL = KIND == "agena" and craft_models.ATLAS_ON
+MODEL = (KIND == "agena" and craft_models.ATLAS_ON) or (KIND == "centaur" and craft_models.ATLAS_CENTAUR_ON)
 MODEL_FROST = []                             # the model's ice layer: its materials' `Frost` sockets (atlas.build fills it)
-if MODEL:                                    # the model's stations in our frame (craft_models.atlas_agena)
+if MODEL and KIND == "agena":                # the model's stations in our frame (craft_models.atlas_agena)
     _z = craft_models.AA_Z
     TANK = (TANK[0], craft_models.AA_TANK[0] + _z)
     TAPER_TOP = craft_models.AA_TANK[1] + _z
@@ -125,6 +129,16 @@ if MODEL:                                    # the model's stations in our frame
     SHROUD = (AGENA[1] - 0.8, AGENA[1] + 4.0)    # (our halves', for a wider payload: as they sat on our Agena)
     LOX = (craft_models.AA_LOX + _z, TAPER_TOP)
     VENT = (1.03, TAPER_TOP - 0.55)              # (on the cone, near the oxygen tank's top)
+if MODEL and KIND == "centaur":              # the Atlas-Centaur model's (craft_models.atlas_centaur)
+    _z = craft_models.AC_Z
+    TANK = (TANK[0], craft_models.AC_TANK + _z)
+    TAPER_TOP = TANK[1]
+    ADAPTER = (TAPER_TOP, craft_models.AC_SEP + _z)     # the interstage
+    AGENA = (ADAPTER[1], craft_models.AC_MOUNT + _z)    # the Centaur, to our payloads' mount
+    SHROUD = (craft_models.AC_FAIRING + _z, AGENA[1] + 6.9)   # (our halves, for a wider payload: its room as on ours)
+    LOX = (craft_models.AC_LOX + _z, TAPER_TOP)
+    VENT = (R + 0.04, craft_models.AC_FAIRING + _z - 0.3)     # (the Centaur's boil-off, at the panels' top)
+FROST_FULL = craft_models.AC_FROST if KIND == "centaur" else craft_models.AA_FROST
 
 
 def _materials():
@@ -205,7 +219,14 @@ def build(col, name="atlas", shroud_r=None):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-shroud-{half}", bm, col, m["white"], ag, smooth_angle=35)
-    if MODEL:
+    if MODEL and KIND == "centaur":
+        MODEL_FROST[:] = craft_models.atlas_centaur(name, shroud=shroud_r is None)
+        if shroud_r is not None:                 # our adapter on the Centaur's mounting ring, up to the payload's mount
+            fr, fz = craft_models.AC_FLANGE
+            common.mesh_object(f"{name}-agena-padapter", common.lathe([(0.0, fz + craft_models.AC_Z - 0.02),
+                               (fr, fz + craft_models.AC_Z - 0.02), (0.62, AGENA[1] - 0.03), (0.6, AGENA[1]), (0.0, AGENA[1])], 64),
+                               col, m["metal"], ag, smooth_angle=30)
+    elif MODEL:
         MODEL_FROST[:] = craft_models.atlas_agena(name, shroud=shroud_r is None)
     return root
 
@@ -352,13 +373,13 @@ def _titan(col, name):
 def lox_levels():
     """[(socket, (bottom, top))]: our frost's level, and the model's ice layer's amount (0 to full)."""
     return [(bpy.data.materials["atlas-steel"].node_tree.nodes["frost_level"].outputs[0], LOX)] + \
-        [(s, (0.0, craft_models.AA_FROST)) for s in MODEL_FROST]
+        [(s, (0.0, FROST_FULL)) for s in MODEL_FROST]
 
 
 def frost(u):
     """The model's ice layer `u` of full (the space shots: none; it stays on the pad). Ours untouched."""
     for s in MODEL_FROST:
-        s.default_value = craft_models.AA_FROST * u
+        s.default_value = FROST_FULL * u
 
 
 def engine_exits(name="atlas"):

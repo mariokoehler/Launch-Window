@@ -17,7 +17,7 @@ import random
 import sys
 from pathlib import Path
 
-os.environ["LW_ATLAS"] = "centaur"          # before anything imports atlas
+os.environ.setdefault("LW_ATLAS", "centaur")   # before anything imports atlas (Viking's clips set "titan" first: kept)
 
 import bpy
 from mathutils import Matrix, Vector

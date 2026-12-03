@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -35,9 +35,13 @@ version the user called ready.
 - `luna2`: Luna 2 on its 1959 Block E (Luna-2/), as it is: saved in its launch pose, its whips' hinges at 0 (folded, their
   `deploy_deg` out) and its ribbon rigs coiled (`deploy` 0 to 1); the rigs' bones follow `deploy` by drivers, kept here
   (every other model's animation data is cleared whole).
+- `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
+  its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
+  material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
+  at 0, as the Atlas-Agena's are.
 
 Textures are halved until their longer side is at most the target's `MAX_SIDE` (the Titan's and LC-19's: 2048, as
-first built; the Scout's, the Vostok's, the Atlas-Agena's and the Thor-Able's 6144; the others 4096), and theirs also until their
+first built; the Scout's, the Vostok's, the Atlas-Agena's, the Thor-Able's and the Atlas-Centaur's 6144; the others 4096), and theirs also until their
 shorter side is at most 2048 (their maps are tall strips round a slim stack: the longer side alone would leave the
 Scout's first stage four times coarser than its third, the Vostok's core and the Atlas's tank lettering blurred). The source's textures are generated files outside git (their projects' textures/), so
 the cache fails if any image has no pixels.
@@ -75,9 +79,11 @@ SOURCE, CACHE, ROOT = {
     "ranger3": (SRC / "Ranger-3" / "blender" / "Ranger-3.blend", OUT / "ranger-3" / "ranger3_cache.blend", "R3_Root"),
     "thorable": (SRC / "Thor-Able" / "blender" / "Thor-Able.blend", OUT / "thor-able" / "thor_able_cache.blend", "TA_Root"),
     "luna2": (SRC / "Luna-2" / "blender" / "Luna-2.blend", OUT / "luna-2" / "luna2_cache.blend", "L2_Root"),
+    "atlascentaur": (SRC / "Atlas-Centaur" / "blender" / "Atlas-Centaur.blend",
+                     OUT / "atlas-centaur" / "atlas_centaur_cache.blend", "AC_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
@@ -199,6 +205,28 @@ if WHICH == "r7vostok":                             # the entry hatch's cover on
     h.name = "VK_SA_Hatch"
     keep.add(h)
     print("sphere split: sphere %d faces, hatch cover %d" % (len(sa.data.polygons), len(lid_me.polygons)))
+
+if WHICH == "atlascentaur":                          # the frost: a value node in place of the object attribute
+    done = set()
+    for o in keep:
+        for slot in getattr(o, "material_slots", []):
+            mat = slot.material
+            if mat is None or mat.name in done or not mat.node_tree:
+                continue
+            nt = mat.node_tree
+            att = nt.nodes.get("Frost")
+            if att is None or att.type != "ATTRIBUTE":
+                continue
+            val = nt.nodes.new("ShaderNodeValue")
+            val.outputs[0].default_value = 0.0
+            for link in list(att.outputs["Fac"].links):
+                nt.links.new(val.outputs[0], link.to_socket)
+            nt.nodes.remove(att)
+            val.name = val.label = "Frost"
+            done.add(mat.name)
+    print("frost value nodes in", sorted(done))
+    if not done:
+        raise SystemExit("no frost Attribute nodes found: the source changed")
 
 missing = [im.name for im in bpy.data.images if im.source == "FILE" and im.users and not im.size[0]]
 if missing:
