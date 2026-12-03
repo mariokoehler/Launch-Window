@@ -29,3 +29,5 @@ at the end of a 15 m tether) was ever used. Both orbiters worked for months.
 
 `mars2.py` (the orbiter, the capsule, the station with the PrOP-M), `planets.py`'s `build_separation` (moved from Viking's),
 the descent's `world` and `fork`, `mars2_space.py` (+ `mt2_*.py`). The drawn sidecars kept.
+
+**With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The craft keeps our fairing's halves, on the model's adapter: it is wider than the model's fairing, and its panels poke through ours as before (for its own model project). Stage 3 no longer tumbles until the Block D is out of the adapter.

@@ -10,6 +10,11 @@ oxide's reddish brown. The paint: light grey, darker bands *(check against colou
 (the first stage, its outboard modules and engines), `proton-s2`, `proton-s3`, `proton-blockd`, the
 fairing's halves `proton-fairing-a/-b` and the tower `proton-sas` (on the fairing), and the payload's
 mount `proton-payload` (an empty at the Block D's top).
+
+With `LW_PROTON_MODEL` (default on) the user's Proton-K (craft_models.proton_k) in place of our meshes, the stations
+its own. The halves' `open_dir` says which way each opens (ours along +-X, the model's along +-Y). `PLAIN` picks the
+plain fairing's head with the model: "ours" (our halves, for payloads wider than its fairing: the Lunas' footpads,
+the Mars craft) or "model" (its planetary fairing: the Veneras, the pad).
 """
 import math
 import os
@@ -18,6 +23,7 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 S1 = (0.0, 21.2)
@@ -30,6 +36,14 @@ CORE_R = 2.05
 OUT_R = 0.8
 OUT_AT = 2.85
 CG = 15.0
+MODEL = craft_models.PROTON_ON
+if MODEL:                                       # the model's stations (the fairing's length ours, for our halves)
+    S1, S2, S3 = (0.0, craft_models.PK_S2), (craft_models.PK_S2, craft_models.PK_S3), (craft_models.PK_S3, craft_models.PK_S3_TOP)
+    BLOCKD = (craft_models.PK_BD, craft_models.PK_TOP)
+    FAIRING = (craft_models.PK_FAIRING, craft_models.PK_FAIRING + FAIRING[1] - FAIRING[0])
+    SAS = (craft_models.PK_SAS, craft_models.PK_SAS_TIP)
+    OUT_AT = craft_models.PK_TANK_C
+PLAIN = "ours"                                  # the plain fairing with the model: "ours" or "model" (its planetary one)
 
 
 def _blockd_detail(col, bd, m, name):
@@ -158,6 +172,10 @@ def build(col, name="proton", payload=None):
             fin = common.prism([(0.42, 0.2), (0.42, 1.2), (0.9, 0.3), (0.9, 0.2)], 0.05)
             f = common.mesh_object(f"{name}-sas-fin{k}", fin, col, m["white"], sas)
             f.rotation_euler = (0, 0, a)
+    for half, d in (("a", (1.0, 0.0, 0.0)), ("b", (-1.0, 0.0, 0.0))):
+        bpy.data.objects[f"{name}-fairing-{half}"]["open_dir"] = d
+    if MODEL:
+        craft_models.proton_k(name, "l1" if payload == "l1" else "planetary" if PLAIN == "model" else "ours")
     return root
 
 

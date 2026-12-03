@@ -23,3 +23,5 @@ through the clouds until mid-1984.
 `venera.py` (the 4V-2 here; the 4V-1 and Venera 7 for later), `zond5_flight.PAYLOAD_BUILD` and
 `luna15_space.SHIP_ROOT` (another probe on the Block D), `venera_space.py` (`LW_PREFIX`, `LW_VENERA`; + `v15_*.py`).
 The radar's antenna is drawn 3.5 m long, not 6, to fit the fairing. The drawn sidecars kept.
+
+**With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Venera flies under its planetary fairing (0.36 m to spare).

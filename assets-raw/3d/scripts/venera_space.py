@@ -60,6 +60,7 @@ def surface(col):
 
 
 zond5_flight.PAYLOAD_BUILD = folded
+zond5_flight.proton.PLAIN = "model"     # (the Venera fits the user's Proton-K's planetary fairing: 0.36 m to spare)
 l15.SHIP_ROOT = "vn"
 rs.SHIP = opened
 rs.VIEW = 2.0 if KIND != "venera-7" else 1.2

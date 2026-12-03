@@ -69,6 +69,13 @@ def stack(with_ship=True):
     return root, ship
 
 
+def half_tip(h, angle):
+    """A fairing half's swing, its top outward along its `open_dir` (proton.build): about Y for ours (+-X), about X for the
+    model's (+-Y)."""
+    d = h.get("open_dir", (1.0, 0.0, 0.0))
+    return Matrix.Rotation(d[0] * angle, 4, "Y") if d[0] else Matrix.Rotation(-d[1] * angle, 4, "X")
+
+
 def flame_on(col, obj_name, r, length, name):
     e = common.empty(f"{name}-exit", col, bpy.data.objects[obj_name], (0, 0, 0))
     exhaust.flame(e, col, nozzle_r=r, length=length, name=name)
@@ -177,14 +184,14 @@ def build_ascent(variant, n, shot):
         h.parent = None
         h.matrix_world = h0
         h.rotation_mode = "QUATERNION"
-        side = rest.to_3x3() @ (Vector((1, 0, 0)) if k == 0 else Vector((-1, 0, 0)) if k == 1 else Vector((0, 0, 1)))
+        side = rest.to_3x3() @ (Vector(h["open_dir"]) if k < 2 else Vector((0, 0, 1)))
         for f in range(n + 1):
             t = f / FPS
             u = max(0.0, t - A_FAIR) if variant != "failure" else 0.0
             if f < int(round(A_FAIR * FPS)):
                 sc.frame_set(f)
             keyed(h, f, Matrix.Translation(side * (1.8 if k < 2 else 6.0) * u + A_AXIS * 0.5 * 4.0 * max(0.0, t - lit) ** 2 * (1 if variant != "failure" else 0)) @ h0
-                  @ Matrix.Rotation(math.radians(50) * u * (1 if k == 0 else -1 if k == 1 else 0), 4, "Y"))
+                  @ (half_tip(h, math.radians(50) * u) if k < 2 else Matrix.Rotation(0.0, 4, "Y")))
     space_fx.gas(pcol, "hot-staging", rest @ Vector((0, 0, proton.S2[0])), int(round(lit * FPS)), n, count=12, reach=4.0, size=1.0, opacity=0.4)
     if variant == "failure":
         meshes = [o for o in root.children_recursive if o.type == "MESH"]
@@ -225,6 +232,7 @@ def orbit_stack():
         if o.name.startswith("proton-s1") or o.name.startswith("proton-s2-") or o.name.startswith("proton-fairing") \
                 or o.name.startswith("proton-sas"):
             bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.objects["proton-payload"].rotation_euler.z = 0.0     # (turned with the model's L1 fairing: back, the fairing gone)
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -proton.BLOCKD[0]))
     bpy.context.view_layer.update()
     for p in (soyuz.panels() if "soyuz-panel1" in bpy.data.objects else []):

@@ -54,6 +54,7 @@ def mats():
 
 
 def scene(cam):
+    proton.PLAIN = "model"                          # (no payload on the pad: the model's own planetary fairing)
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
     lift = site81.build(common.collection("site81"))

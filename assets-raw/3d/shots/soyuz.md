@@ -101,3 +101,5 @@ the folded stack stands clear of the hull; the orbital module's pads keep their 
 
 The 7K-L1's clips here show the user's Zond 5, unfolded, without its support cone (shots/zond-5.md; `LW_ZOND5_MODEL=`
 for ours). `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule.
+
+**With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The LOK's and the LK-700's clips on the Block D use its Block D and stage 3.

@@ -26,3 +26,5 @@ pictures from another planet's surface for 53 minutes.
 
 `venera.py`'s `surface_lander()`, `venera_space.py` with `LW_VENERA=4v1` (+ `v9_*.py`), `planets.py`'s landing without
 a canopy and the flyby's `view`. The drawn sidecars kept.
+
+**With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Venera flies under its planetary fairing (0.36 m to spare).

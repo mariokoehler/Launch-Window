@@ -49,6 +49,11 @@ README) in place of our procedural builds, behind switches:
   "luna" upper: the R-7 Vostok's core (its truss) and blocks, the model's Block E under our `-blocke`, its one-piece
   fairing under a new holder `-lfairing` there, its sphere (the whips and ribbon rigs on it) under our `-luna`, moved onto
   the sphere's centre (`luna2_upper`); `luna2_sphere` builds the sphere alone (the coast), `luna2_set` folds and unfolds it.
+- `LW_PROTON_MODEL` (default on; empty for proton.py's procedural Proton): the Proton-K with the Block D (Proton-K/,
+  2026-12-04), turned a quarter (its fairings' split on our +-X, where the clips open ours): its stages under our `-s1`, `-s2`, `-s3` (the Block
+  D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
+  tower for the Zond, its planetary fairing for the Veneras and the pad, our halves for the payloads wider than that
+  (the Lunas, the Mars craft). proton.py takes the model's stations; the flames' anchors sit on its exits.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -90,6 +95,7 @@ RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
 THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
+PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -103,6 +109,7 @@ ZOND5_ON = bool(os.environ.get("LW_ZOND5_MODEL", "1"))
 VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
 ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
+PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1052,6 +1059,63 @@ def sputnik2(name="r7", yaw=0.0):
     p["SP2_Adapter"].name, p["SP2_Satellite"].name = f"{name}-sp2-adapter-model", f"{name}-sp2-model"
     p["SP2_Fairing"].name = f"{name}-sp2fairing-model"
     return fairing
+
+
+# --- the Proton-K ---------------------------------------------------------------------------------
+
+PK_S2, PK_S3, PK_S3_TOP = 19.90, 38.20, 42.35    # the stage joints (the model's spec.py); stage 3's top: the adapter's base
+PK_BD, PK_TOP = 43.92, 47.97     # the Block D's origin (its attach ring) and its top ring, the spacecraft's plane
+PK_BD_EXIT = 42.47               # the RD-58's exit, deep in stage 3's adapter (the Block D slides 4.5 m to clear it)
+PK_FAIRING = 47.00               # either fairing's base, on the adapter's top
+PK_SAS, PK_SAS_TIP = 53.40, 59.45
+PK_TANK_C, PK_ENGINE1 = 2.90, 2.15   # the outboard tanks' axes and the RD-253s' (exits at z 0), at 0, 60, ... 300 degrees
+PK_S2_EXIT = 20.12               # the second stage's four engines' exits (r 0.98, inside the lattice)
+PK_CLEAR = 4.6                   # how far the Block D moves before it is out of the adapter
+PK_YAW = math.radians(-90)       # the model turned: its halves' split (its +-X) onto our +-Y, so they open along our
+                                 # +-X as ours do (its front, -Y, onto our -X); its tanks land on ours (30, 90, ...)
+
+
+def proton_k(name="proton", head="l1"):
+    """proton.build's Proton-K with the model's parts, turned PK_YAW (its fairings' halves open along our +-X): the stages
+    under our `-s1`, `-s2`, `-s3` (`-s1-model`, `-s2-model`, `-s3-model`; the Block D's adapter `-s3-adapter-model` stays
+    on stage 3), the Block D under `-blockd` (`-blockd-model`, its pods `-blockd-soz1-model`, `-soz2-model`), and by
+    `head`: "l1" the L1 fairing's halves under our `-fairing-a`/`-b` (`-fairing-a-model`, ...) and its tower under `-sas`;
+    "planetary" the planetary fairing's halves; "ours" our halves kept (payloads wider than its fairing). Our other meshes
+    hidden, the flames' anchors moved onto the model's exits (the RD-253s, the second stage's engines, the RD-58). The
+    model's half A (its front) goes under our `-b` (our -X), B under `-a`. With the L1 head the payload's mount turns
+    with the rocket (the Zond was fitted to the fairing in the model's frame; zond5_flight.orbit_stack turns it back once
+    the fairing is gone)."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    model_head = head in ("l1", "planetary")
+    for o in root.children_recursive:
+        if o.type == "MESH" and (model_head or not o.name.startswith(f"{name}-fairing")):
+            o.hide_render = True
+    stages = ["PK_Stage1", "PK_Stage2", "PK_Stage3", "PK_Adapter", "PK_BlockD", "PK_BlockD_SOZ_1", "PK_BlockD_SOZ_2"]
+    halves = {"l1": ["PK_L1_Fairing_A", "PK_L1_Fairing_B"], "planetary": ["PK_PL_Fairing_A", "PK_PL_Fairing_B"]}.get(head, [])
+    p = append(PROTON_K, stages + halves + (["PK_L1_SAS"] if head == "l1" else []), f"{name}-model-")
+    for part, empty in (("PK_Stage1", "s1"), ("PK_Stage2", "s2"), ("PK_Stage3", "s3"), ("PK_BlockD", "blockd")):
+        place(p[part], col, bpy.data.objects[f"{name}-{empty}"], yaw=PK_YAW)
+        p[part].name = f"{name}-{empty}-model"
+    for part, new in (("PK_Adapter", "s3-adapter"), ("PK_BlockD_SOZ_1", "blockd-soz1"), ("PK_BlockD_SOZ_2", "blockd-soz2")):
+        col.objects.link(p[part])                    # (their parents as in the model)
+        p[part].name = f"{name}-{new}-model"
+    for part, half in zip(halves, ("b", "a")):
+        place(p[part], col, bpy.data.objects[f"{name}-fairing-{half}"], yaw=PK_YAW)   # (the planetary halves: saved hidden, at z 0)
+        p[part].hide_render = False
+        p[part].name = f"{name}-fairing-{half}-model"
+    r = bpy.data.objects.get("PK_Root")             # (the stages' parent, appended with them, in no collection)
+    if r and not r.users_collection:
+        bpy.data.objects.remove(r)
+    if head == "l1":
+        place(p["PK_L1_SAS"], col, bpy.data.objects[f"{name}-sas"], yaw=PK_YAW)
+        p["PK_L1_SAS"].name = f"{name}-sas-model"
+        bpy.data.objects[f"{name}-payload"].rotation_euler.z = PK_YAW
+    for k in range(6):
+        a = math.radians(60 * k) + PK_YAW
+        bpy.data.objects[f"{name}-s1-module{k}"].location = (PK_ENGINE1 * math.cos(a), PK_ENGINE1 * math.sin(a), 0.0)
+    bpy.data.objects[f"{name}-s2-body"].location.z = PK_S2_EXIT - PK_S2 + 0.2     # (the clips hang its flame 0.2 below)
+    bpy.data.objects[f"{name}-blockd-chamber"].location.z = PK_BD_EXIT - PK_BD
 
 
 # --- Zond 5 (the Soyuz 7K-L1) ------------------------------------------------------------------------

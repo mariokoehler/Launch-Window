@@ -82,6 +82,9 @@ def blockd_flame(col):
     return e
 
 
+TUMBLE_AFTER = 2.1      # (s, after parting) the model's Block D out of the adapter: 0.4 u + 0.95 u^2 > craft_models.PK_CLEAR
+
+
 def build_deploy(variant, n):
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
@@ -106,8 +109,9 @@ def build_deploy(variant, n):
         u = rs.parted(variant, t)
         back = -0.4 * u - 0.5 * u * u
         pivot = Vector((-3.0, 0, 0))
+        w = u if not proton.MODEL else max(0.0, u - TUMBLE_AFTER)   # (the model's Block D starts 4.5 m deep in the adapter)
         keyed(s3, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot)
-              @ Matrix.Rotation(math.radians(6) * u, 4, tumble) @ Matrix.Translation(-pivot) @ c0)
+              @ Matrix.Rotation(math.radians(6) * w, 4, tumble) @ Matrix.Translation(-pivot) @ c0)
         keyed(bd, f, Matrix.Translation((0.45 * u * u, 0, 0)) @ b0)
     bpy.context.scene.frame_set(0)
     for k, h in enumerate([bpy.data.objects["proton-fairing-a"], bpy.data.objects["proton-fairing-b"]]):
@@ -117,8 +121,9 @@ def build_deploy(variant, n):
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
             u = max(0.0, f / FPS - rs.DP_SHROUD)
-            h.matrix_basis = Matrix.Translation((side * (1.0 * u + 0.7 * u * u), 0, 0.3 * u)) @ Matrix.Translation((0, 0, base_z)) \
-                @ Matrix.Rotation(side * (math.radians(70) * min(1.0, u / 0.8) + math.radians(25) * u), 4, "Y") \
+            d = Vector(h["open_dir"])
+            h.matrix_basis = Matrix.Translation(d * (1.0 * u + 0.7 * u * u) + Vector((0, 0, 0.3 * u))) @ Matrix.Translation((0, 0, base_z)) \
+                @ zond5_flight.half_tip(h, math.radians(70) * min(1.0, u / 0.8) + math.radians(25) * u) \
                 @ Matrix.Translation((0, 0, -base_z)) @ h0
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)

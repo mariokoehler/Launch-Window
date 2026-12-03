@@ -76,3 +76,5 @@ The user's Zond 5 (Launch-Window-3d `Zond-5/`, d719645) is the 7K-L1 in every cl
   own capsule changes look between its modules' separation and its re-entry.
 - **Framing:** the model's wings are three panels each, longer than our two. The close coast and flyby shots crop them
   at the frame's top and bottom; their camera is shared with the Gemini's and Apollo's coasts, so it stays.
+
+**With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Zond flies under its L1 fairing and escape tower; Checked through every frame: the stowed Zond touches neither (Zond-5's fix, 2.3 cm at the closest).
