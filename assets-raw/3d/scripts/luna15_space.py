@@ -40,7 +40,7 @@ import zond5_flight  # noqa: E402
 
 FPS = 30
 PREFIX = os.environ.get("LW_PREFIX", "luna-15")
-if PREFIX == "luna-15" and ye8.MODEL:      # (the user's Luna 15 fits the user's Proton-K's planetary fairing: 8.8 cm)
+if PREFIX in ("luna-15", "luna-17") and ye8.MODEL:   # (the user's Luna 15 and 17 fit its planetary fairing: 8.8, 7.9 cm)
     zond5_flight.proton.PLAIN = "model"
 smooth = launch_clip.smooth
 keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.unparent

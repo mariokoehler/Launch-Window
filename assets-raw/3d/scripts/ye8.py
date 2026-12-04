@@ -27,9 +27,10 @@ PAD_A0 = 0.0                 # the first pad's azimuth (then every 90 degrees)
 
 
 def model_kind(kind=None):
-    """Whether `kind` (default `LW_YE8`) builds with the user's Luna 15 model: the sampler only (Luna 17's rover
-    keeps ours until its own model)."""
-    return craft_models.LUNA15_ON and (kind or os.environ.get("LW_YE8", "sampler")) == "sampler"
+    """Whether `kind` (default `LW_YE8`) builds with the user's model: Luna 15's for the sampler, Luna 17's (the same
+    KT) for the rover."""
+    kind = kind or os.environ.get("LW_YE8", "sampler")
+    return craft_models.LUNA15_ON if kind == "sampler" else craft_models.LUNA17_ON
 
 
 MODEL = model_kind()
@@ -43,7 +44,7 @@ def build(col, parent=None, name="ye8", kind=None):
     ramps folded up at the ends, the Lunokhod on the deck: `ye8-ramp0/1`, `set_ramps(u)`)."""
     kind = kind or os.environ.get("LW_YE8", "sampler")
     if model_kind(kind):
-        return craft_models.luna15(col, parent, name)
+        return (craft_models.luna15 if kind == "sampler" else craft_models.luna17)(col, parent, name)
     green = common.material(f"{name}-green", (0.32, 0.36, 0.3), roughness=0.6)
     alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
     gold = common.material(f"{name}-gold", (0.8, 0.62, 0.3), roughness=0.3, metallic=1.0)
@@ -138,7 +139,11 @@ def key_arm(f, u, name="ye8"):
 
 
 def set_ramps(u, name="ye8"):
-    """The ramps folded up (0) or down to the ground (1): 1.45 m down over 2.3 m."""
+    """The ramps folded up (0) or down to the ground (1): 1.45 m down over 2.3 m (the model's four rails: 1.70 m
+    down at its rails' slope)."""
+    if f"{name}-model-L17_Deck" in bpy.data.objects:
+        craft_models.luna17_ramps(u, name)
+        return
     for k in range(2):
         bpy.data.objects[f"{name}-ramp{k}"].rotation_euler.y = math.radians(-95) * (1 - u) + math.radians(39) * u
 

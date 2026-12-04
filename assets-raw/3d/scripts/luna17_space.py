@@ -35,9 +35,11 @@ import lunokhod  # noqa: E402
 import puffs  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import style_tests  # noqa: E402
+import craft_models  # noqa: E402
 import ye8  # noqa: E402
 
 FPS = 30
+M = ye8.MODEL                                  # the user's Luna 17: its deck 1.70 m up, four rails at their slope
 smooth = launch_clip.smooth
 keyed, cam_keys, unparent = rs.keyed, rs.cam_keys, rs.unparent
 DECK = ye8.DESC_Z + 0.45                       # the rover's wheels on the deck
@@ -47,11 +49,18 @@ RAMP_DOWN = math.radians(39)
 
 DP_RAMPS, DP_LID, DP_ROLL = (0.2, 2.6), (3.0, 3.6), 4.6
 DP_SLIP, DP_LATE = 4.4, 5.5
+DP_HGA = (2.4, 2.95)                           # (the model) the high-gain antenna up off the lid before it opens
+DP_GAIN = 1.75 if M else 1.0                   # (the model) its deck 1.70 m up, its rails 3.26 m: rolled faster to the ground
 
 
 def ramp_path(s):
     """The rover's middle along its way off the lander, s metres from where it sits: (x, z, pitch). Along the deck,
-    down the ramp, out on the ground; the pitch eased over a wheelbase where the slope changes."""
+    down the ramp, out on the ground; the pitch eased over a wheelbase where the slope changes. The model: its own
+    path (the lowest wheel touching), nose down positive here."""
+    if M:
+        slope = bpy.data.objects["ye8-model-L17_Ramp_Fwd_L"]["slope_deg"]
+        z, p = craft_models.luna17_path(s, slope)
+        return s, z, -p
     x_top = RAMP_HINGE
     run = RAMP_LEN * math.cos(RAMP_DOWN)
     drop = RAMP_LEN * math.sin(RAMP_DOWN)
@@ -86,6 +95,9 @@ def rover_on_ground(spot, x, y, heading=0.0):
 
 
 def spin_wheels(f, dist):
+    if M:
+        craft_models.luna17_spin(dist, key=f)
+        return
     for w in lunokhod.wheels():
         w.rotation_euler.y = dist / lunokhod.WHEEL_R
         w.keyframe_insert("rotation_euler", frame=f)
@@ -109,7 +121,7 @@ def build_deploy(variant, n):
     bpy.context.view_layer.update()
     rover = bpy.data.objects["lk"]
     unparent(rover)
-    lid = lunokhod.lid()
+    lid = None if M else lunokhod.lid()
     pcol = common.collection("puffs")
     dust = l15.dust_mat()
     rnd = random.Random(17)
@@ -117,16 +129,22 @@ def build_deploy(variant, n):
     dist = 0.0
     for f in range(n + 1):
         t = f / FPS
-        ye8.set_ramps(smooth((t - DP_RAMPS[0]) / (DP_RAMPS[1] - DP_RAMPS[0])))
-        for k in range(2):
-            bpy.data.objects[f"ye8-ramp{k}"].keyframe_insert("rotation_euler", frame=f)
+        ramp_u = smooth((t - DP_RAMPS[0]) / (DP_RAMPS[1] - DP_RAMPS[0]))
         lid_u = 0.0 if variant == "failure" else smooth((t - DP_LID[0]) / (DP_LID[1] - DP_LID[0]))
-        lid.rotation_euler.y = lunokhod.LID_OPEN * lid_u
-        lid.keyframe_insert("rotation_euler", frame=f)
+        if M:
+            craft_models.luna17_ramps(ramp_u, key=f)
+            craft_models.luna17_hga(smooth((t - DP_HGA[0]) / (DP_HGA[1] - DP_HGA[0])), key=f)
+            craft_models.luna17_lid(lid_u, key=f)
+        else:
+            ye8.set_ramps(ramp_u)
+            for k in range(2):
+                bpy.data.objects[f"ye8-ramp{k}"].keyframe_insert("rotation_euler", frame=f)
+            lid.rotation_euler.y = lunokhod.LID_OPEN * lid_u
+            lid.keyframe_insert("rotation_euler", frame=f)
         s = 0.0
         if variant != "failure" and t > roll:
             w = t - roll
-            s = 1.2 * w * w if w < 1.0 else 1.2 + 2.4 * (w - 1.0)            # drawn fast (it went about 1 km/h)
+            s = DP_GAIN * (1.2 * w * w if w < 1.0 else 1.2 + 2.4 * (w - 1.0))   # drawn fast (it went about 1 km/h)
         x, z, pitch = ramp_path(s)
         keyed(rover, f, Matrix.Translation(spot + Vector((x, 0, z))) @ Matrix.Rotation(pitch, 4, "Y"))
         turning = variant == "glitch" and DP_SLIP <= t < DP_LATE
@@ -155,6 +173,9 @@ def track_strip(col, spot, y0, length):
     import bmesh
     bm = bmesh.new()
     start = RAMP_HINGE + RAMP_LEN * math.cos(RAMP_DOWN) + 0.1      # from the ramp's foot
+    if M:
+        slope = math.radians(bpy.data.objects["ye8-model-L17_Ramp_Fwd_L"]["slope_deg"])
+        start = craft_models.L17_LANE_X + (craft_models.L17_DECK + craft_models.L15_GROUND) / math.tan(slope) + 0.1
     steps = int((length - start) / 0.15)
     rows = []
     for i in range(steps + 1):
@@ -207,7 +228,12 @@ def build_drive(variant, n):
     bpy.context.view_layer.update()
     rover = bpy.data.objects["lk"]
     unparent(rover)
-    lunokhod.lid().rotation_euler.y = lunokhod.LID_OPEN
+    if M:                                        # (the model) working: the antenna up, the lid open, the ninth wheel down
+        craft_models.luna17_hga(1.0)
+        craft_models.luna17_lid(1.0)
+        craft_models.luna17_odo(1.0)
+    else:
+        lunokhod.lid().rotation_euler.y = lunokhod.LID_OPEN
     x0 = 6.0                                     # it starts out on the ground beyond the ramp, driving on along +X
     tcol = common.collection("tracks")
     mat = track_strip(tcol, spot, 0.8, x0 + 8.0)

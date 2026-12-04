@@ -81,6 +81,10 @@ README) in place of our procedural builds, behind switches:
   (its solids on our +-Y, its front toward the pads' cameras): its two stages and the interstage under our `-core`, each
   solid under its `-boosters-srb<k>`, the Centaur and the shroud's holder under `-agena`, the shroud's halves
   (`-shroud-a-tc`/`-b-tc`, hinged on their own lines) under the holder; our chambers on its exits.
+- `LW_LUNA17_MODEL` (default on; empty for ye8.py's rover and lunokhod.py): Luna 17 (Luna-17/, 2026-12-04), Luna 15's
+  KT with the rover deck, four folding rails and Lunokhod 1, as ye8.build's rover kind (`luna17`: the KT's names as
+  luna15's, the rover's root `lk`); the rails, lid, antenna, ninth wheel and wheels by `luna17_ramps`, `_lid`, `_hga`,
+  `_odo`, `_spin`, the way off the deck by `luna17_path`.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -129,6 +133,7 @@ MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
 MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
+LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -156,6 +161,7 @@ MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR
 MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
+LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -2147,3 +2153,124 @@ def luna15_tip(name="ye8"):
     from mathutils import Vector
     bit = bpy.data.objects[f"{name}-drill"]
     return min((bit.matrix_world @ Vector(c) for c in bit.bound_box), key=lambda v: v.z)
+
+
+# --- Luna 17 (the Ye-8 with Lunokhod 1, the user's model: Luna 15's KT, the rover deck, four folding rails) ---------
+
+L17_DECK = 1.30           # the lanes' running surface in the KT's frame (the rover's root, its wheels' contact plane)
+L17_LANE_X = 1.33         # the lanes' ends: the front rails' hinges
+L17_WHEEL_R, L17_ODO_R = 0.255, 0.125
+L17_WHEEL_X = (0.8525, 0.284, -0.284, -0.8525)
+L17_HIDDEN = ("LK_Decal_CCCP",)
+L17_RAMPS = ("L17_Ramp_Fwd_L", "L17_Ramp_Fwd_R", "L17_Ramp_Aft_L", "L17_Ramp_Aft_R")
+L17_WHEELS = tuple(f"LK_Wheel_{k}" for k in range(1, 9))
+
+
+def luna17(col, parent=None, name="ye8", pose=None, rover="lk"):
+    """ye8.build's rover lander with the model, placed as luna15() places Luna 15 (the same KT, the same names for its
+    parts: `<name>-desc`, `-engine`), the rover's root `rover` (its wheels' contact plane, +X forward; unparent it to
+    drive off), the rest `<name>-model-<model name>`. Every pose here has the rails folded up, the high-gain antenna
+    stowed, the lid closed and the ninth wheel raised (luna17_ramps, _lid, _hga, _odo move them); drop tanks on in
+    launch and cruise, gone landed."""
+    import common
+    pose = pose or L15_POSE or ("launch" if parent is not None else "landed")
+    with bpy.data.libraries.load(str(LUNA17), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    drop = list(L17_HIDDEN)
+    if parent is None:
+        drop += ["KT_Adapter", "KT_AdapterRoot"]
+    if pose == "landed":
+        drop += ["KT_DropTank_A", "KT_DropTank_B"]
+    for n in drop:
+        if n in objs:
+            bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    root = common.empty(name, col, parent)
+    kt = objs["KT_Root"]
+    kt.parent = root
+    kt.matrix_parent_inverse.identity()
+    kt.location = (0, 0, L15_SEP_UP if parent is not None else L15_GROUND)
+    if parent is not None:
+        ad = objs["KT_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+    for n, o in objs.items():
+        if pose == "launch" and n.startswith("KT_Leg_"):
+            _aa(o, o["stow_deg"])
+    for n, o in objs.items():
+        o.name = rover if n == "LK_Root" else f"{name}-" + L15_ALIAS[n] if n in L15_ALIAS else f"{name}-model-{n}"
+    luna17_ramps(0.0, name)
+    luna17_hga(0.0, name)
+    luna17_odo(0.0, name)
+    bpy.context.view_layer.update()
+    return root
+
+
+def _l17_key(o, key):
+    if key is not None:
+        o.keyframe_insert("rotation_axis_angle", frame=key)
+
+
+def luna17_ramps(u, name="ye8", key=None):
+    """The four rails folded up (0) or unfolded to the ground (1), both their hinges together (the model's sweep)."""
+    for n in L17_RAMPS:
+        for m in (n, n + "_Tip"):
+            o = bpy.data.objects[f"{name}-model-{m}"]
+            _aa(o, o["stow_deg"] * (1 - u))
+            _l17_key(o, key)
+
+
+def luna17_lid(u, name="ye8", key=None):
+    """The rover's lid closed (0) or open to its driving angle (1); open it only with the high-gain antenna working."""
+    o = bpy.data.objects[f"{name}-model-LK_Lid"]
+    _aa(o, o["open_deg"] * u)
+    _l17_key(o, key)
+
+
+def luna17_hga(u, name="ye8", key=None):
+    """The high-gain antenna stowed back over the lid (0) or working, forward and up (1)."""
+    o = bpy.data.objects[f"{name}-model-LK_HGA"]
+    _aa(o, o["stow_deg"] * (1 - u))
+    _l17_key(o, key)
+
+
+def luna17_odo(u, name="ye8", key=None):
+    """The ninth (odometer) wheel's arm raised (0) or down on the ground (1)."""
+    o = bpy.data.objects[f"{name}-model-LK_OdoArm"]
+    _aa(o, o["stow_deg"] * (1 - u))
+    _l17_key(o, key)
+
+
+def luna17_spin(dist, name="ye8", key=None):
+    """Every wheel turned for `dist` metres rolled forward (+X), the ninth wheel with them."""
+    for n in L17_WHEELS + ("LK_OdoWheel",):
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        _aa(o, math.degrees(dist / (L17_ODO_R if n == "LK_OdoWheel" else L17_WHEEL_R)))
+        _l17_key(o, key)
+
+
+def luna17_path(x, slope_deg, name="ye8"):
+    """The rover rolled off along +X with its centre x from the deck's centre (the KT's frame): (z, pitch) of its root
+    above the ground, all eight wheels on or above the lane, the front rail and the ground, the lowest touching
+    (the model's poses.path, which its drive-off check proved); pitch negative nose down."""
+    th = math.radians(slope_deg)
+    ground = -L15_GROUND
+
+    def surface(px):
+        if px <= L17_LANE_X:
+            return L17_DECK
+        return max(L17_DECK - (px - L17_LANE_X) * math.tan(th), ground)
+    xf, xr = x + L17_WHEEL_X[0], x + L17_WHEEL_X[-1]
+    pitch = math.atan2(surface(xf) - surface(xr), xf - xr)
+    need = -1e9
+    for wx in L17_WHEEL_X:
+        cx = x + wx * math.cos(pitch) - L17_WHEEL_R * math.sin(pitch)
+        cz = wx * math.sin(pitch) + L17_WHEEL_R * math.cos(pitch)
+        for i in range(-25, 26):
+            k = L17_WHEEL_R * i / 25.5
+            bottom = cz - math.sqrt(max(L17_WHEEL_R ** 2 - k * k, 0.0))
+            need = max(need, surface(cx + k) - bottom)
+    return need - ground, pitch
