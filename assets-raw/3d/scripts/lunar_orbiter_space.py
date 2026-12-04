@@ -43,9 +43,12 @@ def _open(col):
 
 
 rs.PAYLOAD = dict(build=_folded, root="lo", key_open=lambda f, u: lunar_orbiter.key_open(f, u), shroud_r=0.98)
+LO_OPEN, LO_OPEN_S = rs.TP_OPEN + 1.6, 2.0   # the model's panels: they fold under the deck and swing aft past the
+#                                               adapter, so they open once it is clear, over 2 s (the TPI 3 s longer)
 if lunar_orbiter.MODEL:            # (the model's own one-piece shroud, in the ascent too)
     import craft_models  # noqa: E402
-    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.lunar_orbiter_shroud)
+    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.lunar_orbiter_shroud,
+                      key_open=lambda f, u: lunar_orbiter.key_open(f, smooth((f / FPS - LO_OPEN) / LO_OPEN_S)))
 rs.SHIP = _open
 
 OR_FORK = 3.1
@@ -66,6 +69,13 @@ def build_orbit(variant, n):
     bpy.context.view_layer.update()
     base = m.matrix_world.copy()
     lo = _open(common.collection("lo"))
+    jet_at = Vector((0.6, 0.0, 1.6))
+    if lunar_orbiter.MODEL:            # (its camera window on -Y: turned to the Moon, the door open)
+        lo.matrix_world = Matrix.Rotation(math.radians(90), 4, "X") @ lo.matrix_world
+        door = bpy.data.objects["lo-model-LO_CameraDoor"]
+        door.rotation_axis_angle[0] = math.radians(door["open_deg"])
+        jet_at = Matrix.Rotation(math.radians(90), 3, "X") @ jet_at
+        bpy.context.view_layer.update()
     p0 = lo.matrix_world.copy()
     pcol = common.collection("puffs")
     for f in range(n + 1):
@@ -85,7 +95,7 @@ def build_orbit(variant, n):
         sunlamp.data.keyframe_insert("energy", frame=f)
         rs.cam_keys(cam, f, Vector((4.5, -7.5, 2.5)) + Vector((0.05, -0.04, 0.0)) * t, Vector((0.0, 0.0, -0.4)))
     if variant == "glitch":
-        vostok_flight.jets(pcol, "jet", Vector((0.6, 0.0, 1.6)), int(round((OR_FORK + 1.2) * FPS)), n, Vector((0, -1, 0)), 61)
+        vostok_flight.jets(pcol, "jet", jet_at, int(round((OR_FORK + 1.2) * FPS)), n, Vector((0, -1, 0)), 61)
     rs.blur(0.2)
 
 
@@ -94,12 +104,19 @@ CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi
 BUILD = {"deploy": rs.build_deploy, "tpi": rs.build_tpi, "coast": rs.build_coast, "approach": rs.build_approach, "orbit": build_orbit}
 
 
+def durations(which):
+    """The drawn lengths; the model's TPI Ranger's model's (3 s longer: it unfolds after the adapter is clear)."""
+    if which == "tpi" and lunar_orbiter.MODEL:
+        return dict(rs.TPI_D)
+    return rs.D(CLIPS_OF[which])
+
+
 def write_sidecars():
     rs.CLIPS.mkdir(parents=True, exist_ok=True)
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            d = rs.deploy_sidecar(clip, v) if which == "deploy" else rs.drawn(clip, v)
+            d = rs.deploy_sidecar(clip, v) if which == "deploy" else dict(rs.drawn(clip, v), duration=durations(which)[v])
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -110,7 +127,7 @@ def main(which):
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene
     sc.render.fps = FPS
-    n = int(round(rs.D(clip)[variant] * FPS))
+    n = int(round(durations(which)[variant] * FPS))
     shots = rs.shots_of(which, variant)
 
     def build(shot):

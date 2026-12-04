@@ -1364,7 +1364,8 @@ def lunar_orbiter(col, parent=None, name="lo"):
     Agena's forward face (the model's payload plane), staying there. Its hinges in their `stow_deg` (lunar_orbiter_set)."""
     import common
     parts = ["LO_Bus", "LO_Blanket", "LO_CameraDoor", "LO_HGA_Dish", *LO_HINGES]
-    names = parts + (["LO_Adapter", "LO_VBand_A", "LO_VBand_B"] if parent is not None else [])
+    adapter = parent is not None and bpy.data.objects.get(f"{name}-model-LO_Adapter") is None
+    names = parts + (["LO_Adapter", "LO_VBand_A", "LO_VBand_B"] if adapter else [])
     p = append(LUNAR_ORBITER, names, f"{name}-model-")
     for o in p.values():
         col.objects.link(o)
@@ -1379,7 +1380,7 @@ def lunar_orbiter(col, parent=None, name="lo"):
         if o.parent is None:                         # (the spacecraft's: the dish stays on its boom)
             o.parent = root
             o.matrix_parent_inverse.identity()
-    if parent is not None:
+    if adapter:
         ad = p["LO_Adapter"]
         ad.parent = parent
         ad.matrix_parent_inverse.identity()
@@ -1389,7 +1390,8 @@ def lunar_orbiter(col, parent=None, name="lo"):
 
 def lunar_orbiter_shroud(name="atlas", prefix="lo"):
     """The Atlas-Agena's shroud swapped for Lunar Orbiter's own (one piece, thrown forward as the model's): the
-    Agena model's removed, our halves hidden, Lunar Orbiter's as `<name>-shroud-model` on the Agena."""
+    Agena model's removed, our halves hidden, Lunar Orbiter's as `<name>-shroud-model` on the Agena, with the
+    spacecraft's adapter under it on the Agena's forward face (`<prefix>-model-LO_Adapter`: the ascent has no payload)."""
     o = bpy.data.objects.get(f"{name}-shroud-model")
     if o is not None:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -1398,11 +1400,17 @@ def lunar_orbiter_shroud(name="atlas", prefix="lo"):
         if h is not None:
             h.hide_render = True
     ag = bpy.data.objects[f"{name}-agena"]
-    p = append(LUNAR_ORBITER, ["LO_Shroud"], f"{prefix}-model-")
+    adapter = bpy.data.objects.get(f"{prefix}-model-LO_Adapter") is None
+    p = append(LUNAR_ORBITER, ["LO_Shroud"] + (["LO_Adapter", "LO_VBand_A", "LO_VBand_B"] if adapter else []),
+               f"{prefix}-model-")
     r = bpy.data.objects.get("LO_Root")
     if r is not None and not r.users_collection:
         bpy.data.objects.remove(r)
     place(p["LO_Shroud"], ag.users_collection[0], ag, (0, 0, AA_PAYLOAD + AA_Z + LO_SHROUD))
+    if adapter:
+        for n in ("LO_VBand_A", "LO_VBand_B"):
+            ag.users_collection[0].objects.link(p[n])
+        place(p["LO_Adapter"], ag.users_collection[0], ag, (0, 0, AA_PAYLOAD + AA_Z))
     p["LO_Shroud"].name = f"{name}-shroud-model"
 
 

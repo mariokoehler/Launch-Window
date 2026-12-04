@@ -140,7 +140,7 @@ def centaur_model():
 
 def ascent_shroud():
     """The ascent's shroud: the Atlas-Centaur's as in the payload's deployment (the model's fairing holds only Surveyor),
-    the Atlas-Agena's always the model's (Lunar Orbiter's shot list)."""
+    the Atlas-Agena's always the model's (or the payload's own: own_shroud)."""
     return PAYLOAD["shroud_r"] if PAYLOAD and atlas.KIND == "centaur" else None
 
 
