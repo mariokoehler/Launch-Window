@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -41,6 +41,7 @@ version the user called ready.
   under their bands; the whip rigs' bones follow each rig's `deploy` by drivers, kept here (as Luna 2's).
 - `lunarorbiter`: Lunar Orbiter 4 with its one-piece shroud and its adapter onto the Atlas-Agena (Lunar-Orbiter/), as it is:
   saved at rest (deployed), every hinge's stowed angle in its `stow_deg` property (craft_models.lunar_orbiter_set reads them).
+- `pioneer2`: Pioneer 2, the Able probe with its vernier cluster (Pioneer-2/), as it is.
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -92,6 +93,7 @@ SOURCE, CACHE, ROOT = {
               "JE_Root"),
     "lunarorbiter": (SRC / "Lunar-Orbiter" / "blender" / "Lunar-Orbiter.blend",
                      OUT / "lunar-orbiter" / "lunar_orbiter_cache.blend", "LO_Root"),
+    "pioneer2": (SRC / "Pioneer-2" / "blender" / "Pioneer-2.blend", OUT / "pioneer-2" / "pioneer2_cache.blend", "P2_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1")

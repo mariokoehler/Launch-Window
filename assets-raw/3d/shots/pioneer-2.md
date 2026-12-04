@@ -55,3 +55,5 @@ The model's staging order (design.md §1.1, "How the Thor-Able staged"), its bla
   small at this distance.
 - **TPI:** the model's X-248 (its struts go with the Able); **pad:** the model, its oxygen tank frosting forward *(check:
   the Delta G model's tank, from this Thor's aft ring)*, turned so its umbilical plate is on the mast's side (the plate at 352°, the mast at 25°).
+
+**With the user's Pioneer 2 model (2026-12-04):** the probe and its vernier cluster replace ours in every clip that shows the probe (`craft_models.pioneer2` through `able_probe.build`, `LW_PIONEER2_MODEL=` for ours), its root at the attach plane as ours; the cluster stays on (no clip jettisons it). The ascent doesn't show the probe and is unchanged.

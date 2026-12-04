@@ -62,6 +62,8 @@ README) in place of our procedural builds, behind switches:
 - `LW_LO_MODEL` (default on, with the Atlas-Agena's): Lunar Orbiter 4 (Lunar-Orbiter/, 2026-12-04) as our `lo`, at
   its separation plane, its adapter on the Agena's forward face; its own one-piece shroud for the Atlas-Agena's
   (`lunar_orbiter_shroud`, through ranger_space's PAYLOAD hook); its hinges by `lunar_orbiter_set`.
+- `LW_PIONEER2_MODEL` (default on): Pioneer 2, the Able probe (Pioneer-2/, 2026-12-04), as able_probe.build's `p2`
+  (`pioneer2`): its root at the attach plane, as ours.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -106,6 +108,7 @@ ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
+PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -122,6 +125,7 @@ ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
 PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
 JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
 LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
+PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1412,3 +1416,24 @@ def lunar_orbiter_set(u, name="lo", frame=None):
         o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - k)
         if frame is not None:
             o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+# --- Pioneer 2 (the Able probe) ------------------------------------------------------------------------
+
+def pioneer2(col, parent=None, name="p2"):
+    """able_probe.build with the model: `<name>` at the attach plane (the X-248's adapter), the probe and its vernier
+    cluster under it (`<name>-model`, `<name>-verniers-model`), Z forward through the probe as ours."""
+    import common
+    p = append(PIONEER2_PROBE, ["P2_Probe", "P2_Verniers"], f"{name}-model-")
+    for o in p.values():
+        col.objects.link(o)
+    r = bpy.data.objects.get("P2_Root")
+    if r is not None and not r.users_collection:
+        bpy.data.objects.remove(r)
+    root = common.empty(name, col, parent)
+    pr = p["P2_Probe"]
+    pr.parent = root
+    pr.matrix_parent_inverse.identity()
+    pr.name = f"{name}-model"
+    p["P2_Verniers"].name = f"{name}-verniers-model"
+    return root

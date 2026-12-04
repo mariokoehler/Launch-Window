@@ -5,6 +5,7 @@ stripes for its temperature (Wikipedia's Pioneer 1 and Pioneer 2; NASA's NSSDCA 
 stripes)*.
 
 `build(col, parent=None, name="p2")` returns the root at the retro's end, +Z through the probe.
+With `LW_PIONEER2_MODEL` on (craft_models.py) it is the user's Pioneer 2 model (2026-12-04), its root at the attach plane.
 """
 import math
 
@@ -12,7 +13,9 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
+MODEL = craft_models.PIONEER2_ON
 R = 0.37
 H = 0.76
 
@@ -56,6 +59,8 @@ def _striped(name):
 
 
 def build(col, parent=None, name="p2"):
+    if MODEL:
+        return craft_models.pioneer2(col, parent, name)
     skin = _striped(f"{name}-skin")
     metal = common.material(f"{name}-metal", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
     dark = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
