@@ -121,3 +121,5 @@ accordion).
   station is Explorer's Microlock station standing in (unconfirmed what tracked Pegasus); the
   meteoroid flashes are 0.1 s sparks on random panels.
 - Unconfirmed: the S-I's paint pattern, LC-37's arms and their order, the wings' panel layout.
+
+**With the user's Pegasus model (2026-12-04):** it replaces ours in the deployment, the orbit and the advanced experiments (`craft_models.pegasus` through pegasus_sat.build, `LW_PEGASUS_MODEL=` for ours), on the Saturn IB model's SLA top (its datum). Each wing opens by its `deploy` (the restraints let go over its first tenth, the frames and scissor bars follow by the model's drivers); the forward restraint leaves with the boilerplate; the service module's aft bulkhead is cut away for it, as the model's fit check asks. The failure's jam is each inner frame's `hinge_offset` (the scissor bars follow); the meteoroid flashes land on its frames.

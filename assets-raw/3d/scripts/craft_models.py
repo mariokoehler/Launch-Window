@@ -67,6 +67,8 @@ README) in place of our procedural builds, behind switches:
 - `LW_SURVEYOR_MODEL` (default on, with the Atlas-Centaur's): Surveyor 3 (Surveyor/, 2026-12-04) as surveyor.build's
   `sv` (`surveyor`), its adapters on the Centaur, flying in the Atlas-Centaur model's fairing; its hinges by
   `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
+- `LW_PEGASUS_MODEL` (default on, with the Saturn's): Pegasus (Pegasus/, 2026-12-04) as pegasus_sat.build's (`pegasus`),
+  its wings by each one's `deploy` (`pegasus_unfold`), the service module's aft bulkhead cut for it (PG_CUT).
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -113,6 +115,7 @@ JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
+PEGASUS = MODELS / "pegasus" / "pegasus_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -131,6 +134,7 @@ JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
 LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
+PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1538,3 +1542,59 @@ def fairing_halves(name="atlas"):
     """The Atlas-Centaur model's fairing halves, if it flies its own (else None)."""
     a, b = (bpy.data.objects.get(f"{name}-shroud-{h}-model") for h in "ab")
     return [a, b] if a and b else None
+
+
+# --- Pegasus -----------------------------------------------------------------------------------------
+
+PG_CUT = (0.03, 1.956)   # Pegasus's clips: the service module's faces wholly below this (local z, over its base) within
+#                          this radius go (its aft bulkhead annulus, the SPS mount): the folded package fits with that cut
+PG_SIDES = ("PX", "NX")  # our wing 0 (+X), wing 1 (-X)
+
+
+def pegasus(col, parent, base_z, name="pegasus"):
+    """pegasus_sat.build with the model: `<name>` at the SLA's top (the model's datum), Pegasus folded on it (its objects
+    `<name>-model-PG_...`), its forward restraint on the boilerplate (`sat1-csm`: it leaves with it), the service module's
+    aft bulkhead cut away (PG_CUT). Returns (root, wings): each wing's frames, root to tip (PX first)."""
+    import bmesh
+    import common
+    with bpy.data.libraries.load(str(PEGASUS), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    root = common.empty(name, col, parent, (0, 0, base_z))
+    pg = objs["PG_Root"]
+    pg.parent = root
+    pg.matrix_parent_inverse.identity()
+    pg.location = (0, 0, 0)
+    for o in objs.values():
+        o.name = f"{name}-model-{o.name}"
+    bpy.context.view_layer.update()
+    csm = bpy.data.objects.get("sat1-csm")
+    fr = objs["PG_Forward_Restraint"]
+    if csm is not None:
+        m = fr.matrix_world.copy()
+        fr.parent = csm
+        fr.matrix_world = m
+    sm = bpy.data.objects.get("sat1-sm-model")
+    if sm is not None and not sm.get("pegasus_cut"):
+        z1, r = PG_CUT
+        sm.data = sm.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(sm.data)
+        cut = [f for f in bm.faces if all(v.co.z < z1 and v.co.xy.length < r for v in f.verts)]
+        bmesh.ops.delete(bm, geom=cut, context="FACES")
+        bm.to_mesh(sm.data)
+        bm.free()
+        sm["pegasus_cut"] = len(cut)
+    wings = [[bpy.data.objects[f"{name}-model-PG_{s}_Frame{k}"] for k in range(7)] for s in PG_SIDES]
+    return root, wings
+
+
+def pegasus_unfold(u_of, frame=None, name="pegasus"):
+    """Each wing's `deploy` (0 folded .. 1 open; the restraints let go over its first tenth), keyed at `frame`."""
+    for w, s in enumerate(PG_SIDES):
+        o = bpy.data.objects[f"{name}-model-PG_Wing_{s}"]
+        o["deploy"] = float(u_of(w))
+        if frame is not None:
+            o.keyframe_insert('["deploy"]', frame=frame)

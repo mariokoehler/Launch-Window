@@ -57,13 +57,11 @@ def deployed(col):
     root, csm, wings = pegasus_deploy.stack(col)
     for o in [csm] + list(csm.children_recursive):
         bpy.data.objects.remove(o, do_unlink=True)
-    for w in wings:
-        for p in w:
-            p.animation_data_clear()
-    pegasus_sat.unfold(wings, lambda w: 1.0, 0)
-    for w in wings:
-        for p in w:
-            p.animation_data_clear()
+    if not pegasus_sat.MODEL:                       # (the model's frames run on drivers: kept)
+        for w in wings:
+            for p in w:
+                p.animation_data_clear()
+    pegasus_sat.unfold(wings, lambda w: 1.0, None)
     return root, wings
 
 
@@ -204,13 +202,13 @@ def build_advanced(variant):
     pcol = common.collection("puffs")
     flash = puffs.material("puff-strike", density=3.0, white=(1.0, 0.95, 0.85), heat=14.0, heat_color=(1.0, 0.85, 0.6))
     rnd = random.Random(65)
-    panels = [o for o in bpy.data.objects if o.name.startswith("pegasus-wing") and "-panel" in o.name]
+    panels = pegasus_sat.panels()
     times = sorted(rnd.uniform(0.6, ADV_DURATION[variant] - 0.4) for _ in range(5))
     for j, t in enumerate(times):
         f = int(round(t * FPS))
         bpy.context.scene.frame_set(f)
         p = rnd.choice(panels)
-        at = p.matrix_world @ Vector((rnd.uniform(-0.9, 0.9) * (1 if "wing1" in p.name else -1), 0.05, rnd.uniform(-1.8, 1.8)))
+        at = p.matrix_world @ pegasus_sat.panel_point(p, rnd)
         puffs.emit(pcol, flash, f"strike-{j}", f, range(f, n + 1), lambda age, at=at.copy(): at,
                    lambda age: 0.25 + 0.6 * min(1.0, age / 0.05),
                    lambda age: max(0.0, 1.0 - age / 0.12), None, lambda age: max(0.0, 1.0 - age / 0.1))

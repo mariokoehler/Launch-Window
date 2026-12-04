@@ -6,7 +6,8 @@ short edges; the detector surfaces as grids of metal tiles *(check the layout ag
 
 `build(col, parent)` puts it at the top of the instrument unit (`parent` in the rocket's space) and
 returns (root, wings); `unfold(wings, u, frame)` keys the wings from folded (u = 0) to flat (u = 1);
-a wing's own u can lag (the glitch's stalled wing).
+a wing's own u can lag (the glitch's stalled wing). With `LW_PEGASUS_MODEL` on (craft_models.py) it is the user's
+model (2026-12-04): `wings` its frames, opened by each wing's `deploy`; `jam` and `panels` work on either.
 """
 import math
 
@@ -15,7 +16,9 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import craft_models
 
+MODEL = craft_models.PEGASUS_ON
 PANELS = 7
 PANEL_W = 2.09           # along the span
 PANEL_H = 4.3            # across the span (along the rocket's axis while folded)
@@ -57,6 +60,8 @@ def build(col, parent, base_z):
     wings = [[panel pivots], [panel pivots]] (+X wing, -X wing)."""
     panel = _panel_material()
     frame = common.material("pegasus-frame", (0.7, 0.7, 0.68), roughness=0.4, metallic=0.6)
+    if MODEL:
+        return craft_models.pegasus(col, parent, base_z)
     gold = common.material("pegasus-canister", (0.75, 0.6, 0.3), roughness=0.3, metallic=1.0)
     root = common.empty("pegasus", col, parent, (0, 0, base_z))
     cx, cy, cz = CENTRE
@@ -98,7 +103,11 @@ def fold_angle(u):
 
 def unfold(wings, u_of, frame):
     """Keys the wings at `frame`: `u_of(side_index)` how far each has opened (0..1). The accordion:
-    each panel turns the other way from the one before, so the stack opens like a fan of pages."""
+    each panel turns the other way from the one before, so the stack opens like a fan of pages. (`frame` None: set,
+    not keyed.)"""
+    if MODEL:
+        craft_models.pegasus_unfold(u_of, frame)
+        return
     for w, pivots in enumerate(wings):
         side = 1 if w == 0 else -1
         a = fold_angle(u_of(w))
@@ -106,4 +115,38 @@ def unfold(wings, u_of, frame):
             sign = 1 if i % 2 == 0 else -1
             turn = (a / 2 if i == 0 else a) * sign * side
             p.rotation_euler = (0, 0, turn)
-            p.keyframe_insert("rotation_euler", frame=frame)
+            if frame is not None:
+                p.keyframe_insert("rotation_euler", frame=frame)
+
+
+def jam(wings, f0, n, fps):
+    """The failure: bound on themselves from `f0`, the motor straining, the inner frames skewing a little out of line
+    and shuddering (the model's through each frame's `hinge_offset`, which its scissor bars follow)."""
+    for w, pivots in enumerate(wings):
+        for i, p in enumerate(pivots[:3]):
+            for f in range(f0, n + 1):
+                k = min(1.0, max(0.0, (f - f0) / (0.4 * fps)))
+                shudder = 0.25 * math.sin((f - f0) * 1.9 + i) * math.exp(-(f - f0) / (0.6 * fps))
+                bend = (6 + 4 * i) * (k * k * (3 - 2 * k) + shudder) * (1 if w == 0 else -1)
+                if MODEL:
+                    p["hinge_offset"] = (1 if i % 2 == 0 else -1) * bend
+                    p.keyframe_insert('["hinge_offset"]', frame=f)
+                else:
+                    p.rotation_euler.x = math.radians(bend)
+                    p.keyframe_insert("rotation_euler", frame=f)
+
+
+def panels():
+    """The objects carrying detector panels (ours: each panel; the model's: each frame)."""
+    if MODEL:
+        return [bpy.data.objects[f"pegasus-model-PG_{s}_Frame{k}"] for s in craft_models.PG_SIDES for k in range(7)]
+    return [o for o in bpy.data.objects if o.name.startswith("pegasus-wing") and "-panel" in o.name]
+
+
+def panel_point(p, rnd):
+    """A random point on panel object `p`, in its own space."""
+    if MODEL:
+        lo = Vector([min(b[i] for b in p.bound_box) for i in range(3)])
+        hi = Vector([max(b[i] for b in p.bound_box) for i in range(3)])
+        return Vector((rnd.uniform(lo.x, hi.x), (lo.y + hi.y) / 2 + 0.05, rnd.uniform(lo.z, hi.z)))
+    return Vector((rnd.uniform(-0.9, 0.9) * (1 if "wing1" in p.name else -1), 0.05, rnd.uniform(-1.8, 1.8)))

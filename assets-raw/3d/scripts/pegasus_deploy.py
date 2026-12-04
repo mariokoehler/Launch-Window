@@ -131,14 +131,8 @@ def build(variant):
         t = f / FPS
         pegasus_sat.unfold(wings, lambda w, t=t: u_of(w, t), f)
     if variant == "failure":
-        # bound on themselves: the motor strains, the outer panels skew a little out of line and shudder
-        for w, pivots in enumerate(wings):
-            for i, p in enumerate(pivots[:3]):
-                for f in range(fb, n + 1):
-                    shudder = 0.25 * math.sin((f - fb) * 1.9 + i) * math.exp(-(f - fb) / (0.6 * FPS))
-                    bend = math.radians(6 + 4 * i) * (smooth((f - fb) / (0.4 * FPS)) + shudder) * (1 if w == 0 else -1)
-                    p.rotation_euler.x = bend
-                    p.keyframe_insert("rotation_euler", frame=f)
+        # bound on themselves: the motor strains, the inner frames skew a little out of line and shudder
+        pegasus_sat.jam(wings, fb, n, FPS)
     camera(cam, variant, n)
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.3
