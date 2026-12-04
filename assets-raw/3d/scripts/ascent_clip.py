@@ -50,6 +50,7 @@ SEPARATE = 3.45
 BUMP = 3.75            # failure: the tanks start to run into the instrument section
 CUT_CLOSE = 4.3        # high up -> closer on the instrument section and the tub
 IGNITE = 4.55          # the second stage fires
+SLIDE_OUT = 0.22       # the model's stage 2 clear of its tub (1.3 m at 5.5 g)
 SPIN_FLIGHT = 750 / 60
 DEAD_NOZZLE = 7        # the glitch's motor that doesn't light
 
@@ -99,7 +100,7 @@ def build_ground(variant, n):
     sc = bpy.context.scene
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
-    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.z(juno1.NOZZLE_Y)))
+    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.EXIT_Z))
     exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=14.0)
     exit_.scale = (1.4, 1.4, 1.0)       # the plume widens as the air thins
     for f in range(n + 1):
@@ -233,7 +234,7 @@ def build_high(variant, n):
 
     # the booster's last seconds: a wide pale vacuum plume, dying at burnout
     exit_ = common.empty("tank-exit", excol)
-    exit_.matrix_world = rest @ Matrix.Translation((0, 0, juno1.z(juno1.NOZZLE_Y)))
+    exit_.matrix_world = rest @ Matrix.Translation((0, 0, juno1.EXIT_Z))
     bpy.context.view_layer.update()
     exit_.parent = tank                                   # parented where it is
     exit_.matrix_parent_inverse = tank.matrix_world.inverted()
@@ -311,7 +312,8 @@ def split(booster, root, col):
     fins, and the instrument section with its fairings (Bullet-ready joined pieces)."""
     bpy.context.view_layer.update()
     cut = launch_clip.CUTS[2]
-    attached = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")]
+    attached = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")
+                and not o.hide_render]                     # (the model's: ours hidden under it)
     inv = booster.matrix_world.inverted()
     pieces = []
     for name, keep_above in (("tank", False), ("instrument", True)):
@@ -326,7 +328,8 @@ def split(booster, root, col):
         me = bpy.data.meshes.new(f"cut-{name}")
         bm.to_mesh(me)
         bm.free()
-        me.materials.append(booster.data.materials[0])
+        for m in booster.data.materials:
+            me.materials.append(m)
         tmp = bpy.data.objects.new(f"cut-{name}", me)
         col.objects.link(tmp)
         tmp.matrix_world = booster.matrix_world
@@ -347,6 +350,12 @@ def fly_upper(variant, upper, instr, up_local, n, excol, pcol):
     """The upper stages: on the instrument section, spinning at 750 rpm, until the eleven fire;
     then away along the way they pointed when they lit, their plumes behind."""
     fi = int(round(IGNITE * FPS))
+    tub = bpy.data.objects.get("juno1-tub-holder")      # (the model's tub: it stays, spinning, on the guidance section)
+    if tub is not None:
+        bpy.context.view_layer.update()
+        tub_local = upper.matrix_world.inverted() @ tub.matrix_world
+        tub.parent = None
+        tub.rotation_mode = "QUATERNION"
     upper.parent = None
     upper.rotation_mode = "QUATERNION"
     bpy.context.scene.frame_set(fi)
@@ -368,7 +377,9 @@ def fly_upper(variant, upper, instr, up_local, n, excol, pcol):
             wob = Matrix()
             if variant == "glitch":
                 # one motor dark: an uneven push, the spinning stage cones round its line
-                cone = math.radians(5.0) * min(1.0, u / 0.4)
+                # (the model's stage 2 first slides 1.3 m out of the tub: the coning starts once it's clear)
+                late = max(0.0, u - SLIDE_OUT) if tub is not None else u
+                cone = math.radians(5.0) * min(1.0, late / 0.4)
                 wob = (Quaternion(axis, 2 * math.pi * 1.6 * u) @ Quaternion(Vector((0, 1, 0)), cone)).to_matrix().to_4x4()
                 s *= 0.93
             m = Matrix.Translation(axis * s) @ Matrix.Translation(launch.translation) @ wob @ Matrix.Translation(-launch.translation) @ launch
@@ -376,6 +387,10 @@ def fly_upper(variant, upper, instr, up_local, n, excol, pcol):
         upper.matrix_world = m
         upper.keyframe_insert("location", frame=f)
         upper.keyframe_insert("rotation_quaternion", frame=f)
+        if tub is not None:
+            tub.matrix_world = instr.matrix_world @ up_local @ Matrix.Rotation(spin, 4, "Z") @ tub_local
+            tub.keyframe_insert("location", frame=f)
+            tub.keyframe_insert("rotation_quaternion", frame=f)
     # the eleven plumes, each from its nozzle
     for k in range(11):
         nz = bpy.data.objects[f"juno1-s2-nozzle{k}"]

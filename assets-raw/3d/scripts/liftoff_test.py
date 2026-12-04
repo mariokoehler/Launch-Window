@@ -33,7 +33,7 @@ def build():
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
     exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent,
-                         (0, 0, juno1.z(juno1.NOZZLE_Y)))
+                         (0, 0, juno1.EXIT_Z))
     exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=7.0)
     bpy.context.view_layer.update()
     at = exit_.matrix_world.translation

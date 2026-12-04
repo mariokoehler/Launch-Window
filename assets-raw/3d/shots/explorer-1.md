@@ -130,6 +130,8 @@ told by light and the radio: Explorer 1 ran on batteries *(check)*.
 
 ---
 
+**With the user's Juno I + Explorer 1 model (2026-12-04):** it replaces ours in all seven clips (`craft_models.juno1`, `LW_JUNO1_MODEL=` for ours; the Juno II keeps ours). The Redstone's mesh is the booster's own, so the break-ups cut the model at its joints (`juno1.CUTS`: the guidance section's at 14.25 m). The flame sits on the A-7's exit, the eleven on stage 2's. In the ascent the tub stays spinning on the guidance section while stage 2 slides out of it; the glitch's coning starts once it's clear (0.22 s). In the deployment and orbit clips the model's whip rigs follow our hinges (folded 0, out 1; the failure's two bent whips show only as far as fully out), the bands go as they start out, and stage 3's ring with its support cone falls behind. Fin I's "UE" faces the pad cameras.
+
 ## Shared pieces to build once
 
 - **The pad at different times:** the gantry round the rocket (preparations) and rolled back;

@@ -26,6 +26,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import craft_models  # noqa: E402
 import earth  # noqa: E402
 import exhaust  # noqa: E402
 import juno1  # noqa: E402
@@ -65,6 +66,7 @@ def build_satellite(col):
     m = explorer.matrix_world.copy()
     explorer.parent = None
     explorer.matrix_world = m
+    s3 = craft_models.juno1_stage3() if juno1.MODEL else None     # (the model's stage 3, kept for the cluster below)
     keep = {explorer} | set(explorer.children_recursive)
     for o in list(bpy.data.objects):
         if o.name.startswith("juno1") and o not in keep:
@@ -97,6 +99,8 @@ def build_satellite(col):
         common.mesh_object(f"stage3-collar{zc}", ring, col, case, cluster)
     cluster.rotation_mode = "QUATERNION"
     cluster.matrix_world = Matrix.Translation((-1.45, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    if juno1.MODEL:
+        craft_models.juno1_satellite(explorer, hinges, cluster, s3)
     return explorer, hinges, cluster
 
 

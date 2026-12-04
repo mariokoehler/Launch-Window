@@ -141,7 +141,7 @@ def early_start(root, rest, lift, pcol, n):
     then a hard start blows the tail out."""
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
-    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.z(juno1.NOZZLE_Y)))
+    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.EXIT_Z))
     outer, core = exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=5.0)
     light = bpy.data.lights.new("early-light", "POINT")
     light.color = (1.0, 0.45, 0.15)

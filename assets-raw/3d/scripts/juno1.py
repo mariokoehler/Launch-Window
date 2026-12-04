@@ -8,6 +8,9 @@ same units. Overall length 68 ft 7 in (21.2 m), body diameter 70 in, fin span 13
 Its parts are children, named so a later clip can animate them: `juno1-booster` (the Redstone
 stage with the tail and fins), `juno1-upper` (the spinning tub with the upper stages), and
 `juno1-explorer` (the satellite with its last stage).
+
+With `LW_JUNO1_MODEL` on (craft_models.py), the Juno I wears the user's model (2026-12-04): `MODEL`; its stations here
+(LOX_TANK, EXIT_Z, CUTS) are the model's.
 """
 import math
 import os
@@ -35,6 +38,13 @@ BODY_R = 0.89 if VARIANT == "juno1" else 1.335
 LOX_TANK = (z(1210) + 0.05, z(805) - 0.04) if VARIANT == "juno1" else (7.2, 14.2)   # metres: where the oxygen tank frosts
 BASE_Y = 1385      # the tail's bottom edge; the nozzle reaches to 1400
 NOZZLE_Y = 1400
+import craft_models  # noqa: E402
+MODEL = VARIANT == "juno1" and craft_models.JUNO1_ON
+if MODEL:
+    LOX_TANK = craft_models.JE_LOX
+EXIT_Z = craft_models.JE_EXIT if MODEL else z(NOZZLE_Y)      # the A-7's nozzle exit
+# the break-ups' joints: tail | lower tank | upper tank | guidance (the model's: just off its seams)
+CUTS = [2.90, 9.10, craft_models.JE_SEP - 0.004] if MODEL else [z(1210), z(790), z(380)]
 
 
 def _materials():
@@ -275,6 +285,8 @@ def build(col, name="juno1"):
     upper = common.empty(f"{name}-upper", col, root, (0, 0, z(236)))
     _tub(col, name, m, upper)
     _explorer(col, name, m, upper)
+    if MODEL:
+        craft_models.juno1(name)
     return root
 
 

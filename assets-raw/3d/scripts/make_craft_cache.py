@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -37,6 +37,8 @@ version the user called ready.
   (every other model's animation data is cleared whole).
 - `protonk`: the Proton-K with the Block D and both heads, the L1 fairing with its tower and the planetary fairing
   (Proton-K/), as it is (the planetary halves saved hidden at z 0: craft_models.proton_k places and shows them).
+- `juno1`: the Juno I (RS-29) with Explorer 1 (Juno-I-Explorer-1/), as it is: saved in its launch pose, the whips folded
+  under their bands; the whip rigs' bones follow each rig's `deploy` by drivers, kept here (as Luna 2's).
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -84,9 +86,11 @@ SOURCE, CACHE, ROOT = {
     "atlascentaur": (SRC / "Atlas-Centaur" / "blender" / "Atlas-Centaur.blend",
                      OUT / "atlas-centaur" / "atlas_centaur_cache.blend", "AC_Root"),
     "protonk": (SRC / "Proton-K" / "blender" / "Proton-K.blend", OUT / "proton-k" / "proton_k_cache.blend", "PK_Root"),
+    "juno1": (SRC / "Juno-I-Explorer-1" / "blender" / "Juno-I-Explorer-1.blend", OUT / "juno-1" / "juno1_cache.blend",
+              "JE_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
@@ -109,7 +113,7 @@ keep = {root} | set(root.children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH == "luna2" and o.animation_data:           # (its ribbon rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

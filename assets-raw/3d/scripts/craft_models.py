@@ -54,6 +54,11 @@ README) in place of our procedural builds, behind switches:
   D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
   tower for the Zond, its planetary fairing for the Veneras and the pad, our halves for the payloads wider than that
   (the Lunas, the Mars craft). proton.py takes the model's stations; the flames' anchors sit on its exits.
+- `LW_JUNO1_MODEL` (default on; empty for juno1.py's procedural Juno I): the Juno I with Explorer 1
+  (Juno-I-Explorer-1/, 2026-12-04; not the Juno II, which keeps ours): the Redstone's mesh as our `-booster`'s, the
+  guidance section on it, the tub unit under `-upper` (the tub on a holder: it stays on the guidance section when stage 2
+  slides out), stage 4 with Explorer under `-explorer`. Its whips by the model's rigs, driven from our hinges
+  (`juno1_satellite`).
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -96,6 +101,7 @@ THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
+JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -110,6 +116,7 @@ VOSTOK_ON = bool(os.environ.get("LW_VOSTOK_MODEL", "1")) and R7_ON
 ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
 PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
+JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1188,3 +1195,148 @@ def zond5_drop_cone(name="soyuz"):
     o = bpy.data.objects.get(f"{name}-adapter-model")
     if o is not None:
         bpy.data.objects.remove(o, do_unlink=True)
+
+
+# --- the Juno I and Explorer 1 ---------------------------------------------------------------------
+
+JE_SEP = 14.254          # the tank / guidance section joint (the model's z: its fins' trailing edges at 0)
+JE_SPINDLE = 17.64       # the tub's spindle (ours: juno1.z(236), 17.626)
+JE_EXIT = 0.373          # the A-7's nozzle exit (radius 0.322: ours 0.318)
+JE_LOX = (2.824, 9.26)   # the oxygen tank's skin (MAT_LOX_Tank)
+JE_S4_BASE = 18.88       # stage 4's base (Explorer's motor) in the stack
+JE_CONE_TOP = 19.312     # the support cone's top, stage 4's seat
+JE_STAGE3 = 17.673       # stage 3's origin (its motors' exits)
+JE_WHIP = (math.radians(172.0), math.radians(90.0))   # deployment_clip's hinge angles: folded, out
+
+
+def juno1(name="juno1", yaw=0.0):
+    """juno1.build's Juno I with the model's parts: the Redstone's mesh (tail, fins, tanks) as `-booster`'s own (its
+    modifiers dropped; the clips cut it at its joints), its rudders and jet vanes and the guidance section under it; the
+    tub unit under `-upper`, the tub on a holder of its own (`-tub-holder`: the ascent leaves it on the guidance section
+    while stage 2 slides out); stage 4 with Explorer, its bands and whip rigs under `-explorer`, moved onto stage 4's base.
+    Our meshes hidden, the eleven nozzles (anchors for the flames) moved onto the model's exits. The oxygen tank's
+    material grafted with the frost and named `juno1-paint`, as ours (the clips read its `frost_level`)."""
+    import common
+    root = bpy.data.objects[name]
+    booster = bpy.data.objects[f"{name}-booster"]
+    upper = bpy.data.objects[f"{name}-upper"]
+    explorer = bpy.data.objects[f"{name}-explorer"]
+    col = booster.users_collection[0]
+    whips = [f"JE_Whip_{k}" for k in range(1, 5)]
+    rigs = [f"JE_WhipRig_{k}" for k in range(1, 5)]
+    tail = [f"JE_{p}_{n}" for p in ("Rudder", "JetVane") for n in ("I", "II", "III", "IV")]
+    exits = [f"JE_Exit_S2_{k:02d}" for k in range(1, 12)]
+    names = ["JE_Booster", "JE_Guidance", *tail, "JE_Cluster", "JE_Tub", "JE_Stage2", "JE_Stage3", "JE_Cone4",
+             "JE_Stage4", "JE_Explorer", "JE_Band_1", "JE_Band_2", "JE_Band_3", *rigs, *whips, *exits]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    p = append(JUNO1, names, f"{name}-model-")
+    for o in p.values():
+        col.objects.link(o)
+    r = bpy.data.objects.get("JE_Root")
+    if r and not r.users_collection:
+        bpy.data.objects.remove(r)
+
+    def adopt(o, parent, loc, rot=0.0):
+        o.parent = parent
+        o.matrix_parent_inverse.identity()
+        o.location = loc
+        o.rotation_mode = "XYZ"
+        o.rotation_euler = (0, 0, rot)
+
+    # the Redstone: the model's mesh in our booster (the clips' cuts and break-ups read its data)
+    model = p["JE_Booster"]
+    booster.modifiers.clear()
+    booster.data = model.data
+    booster.hide_render = False
+    booster.rotation_euler.z = yaw
+    for n in tail:
+        o = p[n]
+        adopt(o, booster, tuple(o.location))
+    bpy.data.objects.remove(model, do_unlink=True)
+    adopt(p["JE_Guidance"], booster, (0, 0, JE_SEP))
+    ours = bpy.data.materials.get(f"{name}-paint")
+    if ours is not None:
+        ours.name = f"{name}-paint-ours"
+    lox = next(m for m in booster.data.materials if m and m.name == "MAT_LOX_Tank")
+    frost(lox, JE_LOX)
+    lox.name = f"{name}-paint"
+    # the tub unit: the cluster at the spindle, the tub on its own holder there
+    off = JE_SPINDLE - upper.location.z
+    adopt(p["JE_Cluster"], upper, (0, 0, off), yaw)
+    holder = common.empty(f"{name}-tub-holder", col, upper, (0, 0, off))
+    holder.rotation_euler = (0, 0, yaw)
+    adopt(p["JE_Tub"], holder, (0, 0, 0))
+    # stage 4 and Explorer under our explorer, which moves onto stage 4's base
+    explorer.location = (0, 0, off + JE_S4_BASE - JE_SPINDLE)
+    adopt(p["JE_Stage4"], explorer, (0, 0, JE_CONE_TOP - JE_S4_BASE), yaw)
+    # the eleven flames' anchors (our hidden nozzles: the flames start 0.12 below them) on the model's exits
+    bpy.context.view_layer.update()
+    inv = upper.matrix_world.inverted()
+    for k, n in enumerate(exits):
+        nz = bpy.data.objects[f"{name}-s2-nozzle{k}"]
+        at = inv @ p[n].matrix_world.translation
+        nz.location = (at.x, at.y, at.z + 0.12)
+        nz.rotation_euler = (0, 0, 0)
+    return root
+
+
+def _drive(owner, path, expr, variables):
+    """A simple-expression driver on owner's `path` from (name, object, data path) variables."""
+    owner.driver_remove(path)
+    d = owner.driver_add(path).driver
+    d.type = "SCRIPTED"
+    for vn, ob, dp in variables:
+        v = d.variables.new()
+        v.name = vn
+        v.type = "SINGLE_PROP"
+        v.targets[0].id = ob
+        v.targets[0].data_path = dp
+    d.expression = expr
+    return d
+
+
+def juno1_stage3(name="juno1"):
+    """Stage 3's ring of motors with the support cone, taken off the stack and out of `juno1`'s names (deployment_clip
+    removes the rest of the rocket), for juno1_satellite."""
+    s3 = bpy.data.objects.get(f"{name}-model-JE_Stage3")
+    if s3 is None:
+        return None
+    s3.parent = None
+    s3.name = "deploy-s3-model"
+    cone = bpy.data.objects.get(f"{name}-model-JE_Cone4")
+    if cone is not None:
+        cone.name = "deploy-s3-cone-model"
+    return s3
+
+
+def juno1_satellite(explorer, hinges, cluster, s3, name="juno1"):
+    """deployment_clip.build_satellite's Explorer with the model: our whip rods and third stage removed (not hidden: the
+    clips key their hinges' visibility); each whip rig's `deploy` driven from our hinge's angle (folded 0, out 1), the
+    whip shown while its hinge is; the bands gone once the whips start out; stage 3 and its cone under our `stage3`, the
+    cone's top where our motors' tops were."""
+    for h in hinges:
+        for o in list(h.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in list(cluster.children_recursive):
+        bpy.data.objects.remove(o, do_unlink=True)
+    if s3 is not None:
+        s3.parent = cluster
+        s3.matrix_parent_inverse.identity()
+        s3.location = (0, 0, 1.25 - (JE_CONE_TOP - JE_STAGE3))
+        s3.rotation_euler = (0, 0, 0)
+    folded, out = JE_WHIP
+    for k, h in enumerate(hinges):
+        rig = bpy.data.objects[f"{name}-model-JE_WhipRig_{k + 1}"]
+        whip = bpy.data.objects[f"{name}-model-JE_Whip_{k + 1}"]
+        d = _drive(rig, '["deploy"]', f"max(0.0, min(1.0, ({folded:.5f} - a) / {folded - out:.5f}))",
+                   [("a", h, "rotation_euler[1]")])
+        assert d.is_simple_expression, d.expression
+        for o in (rig, whip):
+            d = _drive(o, "hide_render", "h > 0.5", [("h", h, "hide_render")])
+            assert d.is_simple_expression
+    rig = bpy.data.objects[f"{name}-model-JE_WhipRig_1"]
+    for k in range(1, 4):
+        d = _drive(bpy.data.objects[f"{name}-model-JE_Band_{k}"], "hide_render", "d > 0.002", [("d", rig, '["deploy"]')])
+        assert d.is_simple_expression

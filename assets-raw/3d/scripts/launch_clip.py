@@ -168,7 +168,7 @@ def build(variant):
 
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
-    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.z(juno1.NOZZLE_Y)))
+    exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.EXIT_Z))
     flame_outer, flame_core = exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=8.0)
     light = bpy.data.lights.new("flame-light", "POINT")
     light.color = (1.0, 0.45, 0.15)
@@ -354,7 +354,7 @@ def trail(flight, exit_, col, mat, n, soot=None):
 
 # --- the failure -------------------------------------------------------------------------------
 
-CUTS = [juno1.z(1210), juno1.z(790), juno1.z(380)]   # tail | lower tank | upper tank | cone
+CUTS = juno1.CUTS   # tail | lower tank | upper tank | cone
 
 
 def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, blast_y=790):
@@ -371,7 +371,8 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
     booster = bpy.data.objects["juno1-booster"]
     upper = bpy.data.objects["juno1-upper"]
     rest = root.matrix_world.copy()          # the rocket's pose while these are built
-    attached = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")]
+    attached = [o for o in booster.children_recursive if o.type == "MESH" and o.name.startswith("juno1-")
+                and not o.hide_render]                     # (the model's: ours hidden under it)
     inv = booster.matrix_world.inverted()
 
     pieces = []                              # (object, mass, offset from the root)
@@ -397,7 +398,8 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
         me = bpy.data.meshes.new(f"cut{i}")
         bm.to_mesh(me)
         bm.free()
-        me.materials.append(booster.data.materials[0])
+        for m in booster.data.materials:
+            me.materials.append(m)
         tmp = bpy.data.objects.new(f"cut{i}", me)
         col.objects.link(tmp)
         tmp.matrix_world = booster.matrix_world
@@ -410,7 +412,9 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
         bpy.data.objects.remove(tmp)
         bpy.data.meshes.remove(me)
         pieces.append((obj, masses[i], Matrix.Translation(mid)))
-    up_parts = [o for o in upper.children_recursive if o.type == "MESH"]
+    up_all = [o for o in upper.children_recursive if o.type == "MESH" and not o.hide_render]
+    # (the model's rigged whips stay out of the join: their rest pose isn't their pose; they go with the rest)
+    up_parts = [o for o in up_all if not (o.parent and o.parent.type == "ARMATURE")]
     obj, mid = physics.joined("frag-upper", up_parts, rest, col)
     pieces.append((obj, 700, Matrix.Translation(mid)))
     skin = bpy.data.materials["juno1-white"]
@@ -449,7 +453,7 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
             obj.hide_render = hide
             obj.keyframe_insert("hide_render", frame=f)
     # the rocket's own parts go at the breakup
-    for o in [x for x in [booster] + attached + up_parts if not x.hide_render]:     # (a hidden part stays hidden)
+    for o in [x for x in [booster] + attached + up_all if not x.hide_render]:     # (a hidden part stays hidden)
         for f, hide in ((fb - 1, False), (fb, True)):
             o.hide_render = hide
             o.keyframe_insert("hide_render", frame=f)
