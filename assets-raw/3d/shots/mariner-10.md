@@ -30,3 +30,11 @@ drawn sidecars kept.
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**The user's Mariner 10 (2026-12-04):** the model flies every clip (`craft_models.mariner10`, `LW_MARINER10_MODEL`).
+On the Centaur it sits on its own payload adapter, which stays behind; its own D-1A stub and fairing halves replace
+the Atlas-Centaur model's fairing (`craft_models.mariner10_shroud`), the halves opening on their hinge lines on the
+stub's top as Surveyor's do. After it is let go it unfolds on the model's own timeline (the sunshade first, then the
+panels, the magnetometer boom, the high-gain boom, the dish and the scan platform), squeezed into the TPI's opening.
+Alone (the transits and flybys) it is open, turned over so its cameras look along -Z. With the flag off every clip
+dumps as before.

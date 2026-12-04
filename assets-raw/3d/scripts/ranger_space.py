@@ -362,7 +362,7 @@ def build_deploy(variant, n):
         h0 = hold @ h.matrix_local
         mid = sum((Vector(b) for b in h.bound_box), Vector()) / 8
         side = 1 if (h0 @ mid).x > 0 else -1
-        pin = Vector((side * 1.559, 0, craft_models.AC_FAIRING + craft_models.AC_Z))
+        pin = Vector((side * 1.559, 0, h.get("pin_z", craft_models.AC_FAIRING + craft_models.AC_Z)))   # (a payload's own: its hinges)
         back = (hold @ h.matrix_parent_inverse).inverted()
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):

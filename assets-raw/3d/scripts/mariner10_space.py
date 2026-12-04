@@ -21,13 +21,17 @@ os.environ["LW_ATLAS"] = "centaur"
 PREFIX = os.environ.setdefault("LW_PREFIX", "mariner-10")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import craft_models  # noqa: E402
 import mariner10  # noqa: E402
 import planets  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import surveyor_space  # noqa: E402
 
 FPS = 30
-rs.PAYLOAD = dict(build=lambda col, parent: mariner10.build(col, parent), root="m10", key_open=mariner10.key_open, shroud_r=1.65)
+rs.PAYLOAD = dict(build=lambda col, parent: mariner10.build(col, parent), root="m10", key_open=mariner10.key_open,
+                  shroud_r=None if mariner10.MODEL else 1.65)
+if mariner10.MODEL:                               # (the model brings its own D-1A fairing and stub)
+    rs.PAYLOAD["shroud"] = craft_models.mariner10_shroud
 
 
 def _open(col):

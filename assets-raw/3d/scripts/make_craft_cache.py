@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -48,6 +48,9 @@ version the user called ready.
 - `pegasus`: Pegasus, folded for launch, with its payload adapter and forward restraint (Pegasus/), as it is: its wings
   run on drivers from each wing's `deploy` (and `steps`, each frame's `hinge_offset`), kept (as Luna 2's).
 - `juno2`: the Juno II (AM-14) without a payload (Juno-II/), as it is: saved in its launch pose, the shroud on.
+- `mariner10`: Mariner 10 and its D-1A launch hardware (Mariner-10/), as it is: two roots (`M10_Root`, `M10_Launch`),
+  both kept; saved at rest (cruise), every hinge's launch angle in its `stow_deg` (craft_models.mariner10_open reads
+  them); the sunshade's shape keys run on drivers from its `fold`, kept.
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -103,6 +106,8 @@ SOURCE, CACHE, ROOT = {
     "surveyor": (SRC / "Surveyor" / "blender" / "Surveyor.blend", OUT / "surveyor" / "surveyor_cache.blend", "SV_Root"),
     "pegasus": (SRC / "Pegasus" / "blender" / "Pegasus.blend", OUT / "pegasus" / "pegasus_cache.blend", "PG_Root"),
     "juno2": (SRC / "Juno-II" / "blender" / "Juno-II.blend", OUT / "juno-2" / "juno2_cache.blend", "J2_Root"),
+    "mariner10": (SRC / "Mariner-10" / "blender" / "Mariner-10.blend", OUT / "mariner-10" / "mariner10_cache.blend",
+                  "M10_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2")
@@ -125,7 +130,7 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)

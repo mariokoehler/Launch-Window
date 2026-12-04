@@ -54,6 +54,8 @@ README) in place of our procedural builds, behind switches:
   D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
   tower for the Zond, its planetary fairing for the Veneras and the pad, our halves for the payloads wider than that
   (the Lunas, the Mars craft). proton.py takes the model's stations; the flames' anchors sit on its exits.
+- `LW_MARINER10_MODEL` (default on, with the Atlas-Centaur's): Mariner 10 (Mariner-10/, 2026-12-04) as mariner10.build's
+  (`mariner10`), unfolded on its own timeline (`mariner10_open`), in its own D-1A fairing on its stub (`mariner10_shroud`).
 - `LW_JUNO2_MODEL` (default on; empty for juno1.py's procedural Juno II): the Juno II (Juno-II/, 2026-12-04) as
   juno1.py's `juno2` variant (`juno2`): the Jupiter's mesh as our `-booster`'s, the instrument compartment with the
   shroud on it, the cluster under `-upper` (the tub on a holder, as Juno I's); Pioneer 4 on stage 4's skirt.
@@ -116,6 +118,7 @@ ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 JUNO2 = MODELS / "juno-2" / "juno2_cache.blend"
+MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -139,6 +142,7 @@ JUNO2_ON = bool(os.environ.get("LW_JUNO2_MODEL", "1"))
 LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
+MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR_ON
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -1732,3 +1736,116 @@ def juno2_stage3(ring, ring_z, name="p3"):
         bpy.data.objects.remove(o)
     place(p["J2_Stage3"], col, ring, (0, 0, J2_S3 - 0.12 - J2_S4_EXIT - ring_z))
     col.objects.link(p["J2_Cone4"])
+
+
+# --- Mariner 10 --------------------------------------------------------------------------------------
+
+M10_SEP = 29.8196        # the separation plane (the model's z 0) in the Atlas-Centaur model's frame (its PAYLOAD_INTERFACE)
+M10_HINGE = (1.559, -1.725)   # the D-1A halves' hinge lines: r, and z below the separation plane (on the stub's top)
+M10_LAUNCH_HW = ("M10_Launch", "M10_StubAdapter", "M10_FairingHalf_1", "M10_FairingHalf_2", "M10_PayloadAdapter")
+M10_SHADE = "M10_Sunshade"
+_M10_E0, _M10_E1 = 0.05, 0.65
+
+
+def _m10_ev(sec):
+    return _M10_E0 + (_M10_E1 - _M10_E0) * sec / 235.0
+
+
+M10_SEQUENCE = [   # the model's poses.SEQUENCE (TM 33-734): (object, u from, u to)
+    (M10_SHADE, 0.00, 0.05),
+    ("M10_LGA_Mast", _m10_ev(12), _m10_ev(17)), ("M10_MagBoom_Inner", _M10_E0, _m10_ev(10)),
+    ("M10_MagBoom_Outer", _m10_ev(10), _m10_ev(20)), ("M10_PanelFold_PX", _M10_E0, _m10_ev(90)),
+    ("M10_PanelFold_NX", _M10_E0, _m10_ev(90)), ("M10_HGA_Boom", _M10_E0, _M10_E1),
+    ("M10_PSE_Boom", 0.70, 0.78), ("M10_HGA_Dish", 0.82, 0.90),
+    ("M10_Scan_Clock", 0.92, 1.00), ("M10_Scan_Cone", 0.92, 1.00)]
+
+
+def mariner10_shroud(name="atlas"):
+    """ranger_space's PAYLOAD `shroud` for Mariner 10: the Atlas-Centaur model's fairing (Surveyor's) swapped for the model's
+    own D-1A hardware: the stub on the Centaur, the two halves (`<name>-shroud-a-model`/`-b-model`, hinged at their feet:
+    `pin_z`, in the Centaur's frame) under a holder at the separation plane, turned with the Centaur (AC_YAW)."""
+    import common
+    ag = bpy.data.objects[f"{name}-agena"]
+    col = ag.users_collection[0]
+    old = bpy.data.objects.get(f"{name}-shroud-holder-model")
+    if old is not None:
+        for o in [old] + list(old.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+    p = append(MARINER10, ["M10_StubAdapter", "M10_FairingHalf_1", "M10_FairingHalf_2"], f"{name}-m10-")
+    for o in [o for o in bpy.data.objects if o.name.startswith("M10_") and not o.users_collection]:
+        bpy.data.objects.remove(o)
+    holder = common.empty(f"{name}-shroud-holder-model", col, ag, (0, 0, M10_SEP + AC_Z))
+    holder.rotation_euler = (0, 0, AC_YAW)
+    for n in p:
+        o = p[n]
+        m = o.matrix_basis.copy()
+        col.objects.link(o)
+        o.parent = holder
+        o.matrix_parent_inverse.identity()
+        o.matrix_basis = m
+    p["M10_StubAdapter"].name = f"{name}-m10-stub-model"
+    for n, half in (("M10_FairingHalf_1", "a"), ("M10_FairingHalf_2", "b")):
+        p[n].name = f"{name}-shroud-{half}-model"
+        p[n]["pin_z"] = M10_SEP + AC_Z + M10_HINGE[1]
+
+
+def mariner10(col, parent=None, name="m10"):
+    """mariner10.build with the model: `<name>` at the separation plane, the spacecraft (`M10_Root`) under it, stowed
+    (mariner10_open(0)). Alone (no `parent`): turned over (its Sun side up, the cameras and the low-gain antenna along -Z),
+    no launch hardware. On the Centaur (`parent`: atlas.build's `-payload`): turned with the Atlas-Centaur model (AC_YAW),
+    its separation plane on the model's, the payload adapter under `parent` there (it stays on the Centaur; the stub and
+    the fairing come with mariner10_shroud). Objects are `<name>-model-M10_...`."""
+    import common
+    with bpy.data.libraries.load(str(MARINER10), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    drop = [n for n in M10_LAUNCH_HW if not (parent is not None and n == "M10_PayloadAdapter")]
+    for n in drop:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    if parent is None:
+        root = common.empty(name, col, None)
+        root.rotation_euler = (math.pi, 0, 0)
+    else:
+        face = M10_SEP + AC_Z - parent.location.z
+        root = common.empty(name, col, parent, (0, 0, face))
+        root.rotation_euler = (0, 0, AC_YAW)
+        ad = objs["M10_PayloadAdapter"]
+        m = ad.matrix_basis.copy()
+        ad.parent = root
+        ad.matrix_parent_inverse.identity()
+        ad.matrix_basis = m
+        bpy.context.view_layer.update()
+        w = ad.matrix_world.copy()
+        ad.parent = parent
+        ad.matrix_world = w
+    m10 = objs["M10_Root"]
+    m10.parent = root
+    m10.matrix_parent_inverse.identity()
+    m10.location = (0, 0, 0)
+    for o in objs.values():
+        o.name = f"{name}-model-{o.name}"
+    mariner10_open(0.0, name)
+    return root
+
+
+def mariner10_open(u, name="m10", frame=None):
+    """Stowed for launch (0: every hinge at its `stow_deg`, the sunshade folded, the panels' tip tie on) to cruise (1), on
+    the model's deployment timeline (M10_SEQUENCE); keyed at `frame`."""
+    ob = lambda n: bpy.data.objects[f"{name}-model-{n}"]
+    for n, t0, t1 in M10_SEQUENCE:
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        f = x * x * (3 - 2 * x)
+        o = ob(n)
+        if n == M10_SHADE:
+            o["fold"] = float(o.get("stow_value", 1.0) * (1.0 - f))
+            if frame is not None:
+                o.keyframe_insert('["fold"]', frame=frame)
+        else:
+            _sv_set(o, o.get("stow_deg", 0.0) * (1.0 - f), frame)
+    tie = bpy.data.objects.get(f"{name}-model-M10_PanelTipTie")
+    if tie is not None:
+        tie.hide_render = u > 0.0
+        if frame is not None:
+            tie.keyframe_insert("hide_render", frame=frame)

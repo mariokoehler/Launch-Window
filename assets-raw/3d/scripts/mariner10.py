@@ -5,6 +5,10 @@ antenna's mast (Wikipedia's Mariner 10; NASA's NSSDCA and JPL pages) *(check the
 
 `build(col, parent=None, name="m10")` returns the root at the bus's bottom, +Z through the bus (the mast's way).
 `set_open(u)`: the panels and the booms folded up along +Z for the fairing (0) or out (1).
+
+With `LW_MARINER10_MODEL` on (craft_models.py) it is the user's model (2026-12-04; `MODEL`): its root at the separation
+plane, unfolded on the model's own timeline (craft_models.mariner10_open); alone, turned over so its cameras look
+along -Z.
 """
 import math
 
@@ -12,12 +16,16 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
+MODEL = craft_models.MARINER10_ON
 BUS_R = 0.7
 BUS_H = 0.46
 
 
 def build(col, parent=None, name="m10"):
+    if MODEL:
+        return craft_models.mariner10(col, parent, name)
     bus_m = common.material(f"{name}-bus", (0.55, 0.5, 0.35), roughness=0.4, metallic=0.9)    # gold-ish blankets
     black = common.material(f"{name}-black", (0.05, 0.05, 0.06), roughness=0.4)
     cells = common.material(f"{name}-cells", (0.04, 0.06, 0.2), roughness=0.25, metallic=0.6)
@@ -66,12 +74,18 @@ def build(col, parent=None, name="m10"):
 
 
 def set_open(u, name="m10"):
+    if MODEL:
+        craft_models.mariner10_open(u, name)
+        return
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].rotation_euler.x = math.radians(90) * (1 - u)        # folded up (0) to flat out (1)
     bpy.data.objects[f"{name}-magboom"].rotation_euler.x = math.radians(-100) * u                   # up (0) to out sideways (1)
 
 
 def key_open(f, u, name="m10"):
+    if MODEL:
+        craft_models.mariner10_open(u, name, f)
+        return
     set_open(u, name)
     for o in [bpy.data.objects[f"{name}-panel{k}"] for k in range(2)] + [bpy.data.objects[f"{name}-magboom"]]:
         o.keyframe_insert("rotation_euler", frame=f)
