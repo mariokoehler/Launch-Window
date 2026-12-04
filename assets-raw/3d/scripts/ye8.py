@@ -17,17 +17,33 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
 DESC_Z = 1.0                 # the descent stage's tanks' centres above the pads' plane
 ASC_Z = 1.9                  # the ascent stage's base
 LEG_R = 2.0
+PAD_A0 = 0.0                 # the first pad's azimuth (then every 90 degrees)
+
+
+def model_kind(kind=None):
+    """Whether `kind` (default `LW_YE8`) builds with the user's Luna 15 model: the sampler only (Luna 17's rover
+    keeps ours until its own model)."""
+    return craft_models.LUNA15_ON and (kind or os.environ.get("LW_YE8", "sampler")) == "sampler"
+
+
+MODEL = model_kind()
+if MODEL:                    # the model's pads (craft_models.luna15)
+    LEG_R, PAD_A0 = craft_models.L15_PAD_R, craft_models.L15_PAD_A0
+    ASC_Z = craft_models.L15_GROUND + 1.54
 
 
 def build(col, parent=None, name="ye8", kind=None):
     """`kind` (default `LW_YE8`): "sampler" (Luna 16's: the drill and the ascent stage) or "rover" (Luna 17's: two
     ramps folded up at the ends, the Lunokhod on the deck: `ye8-ramp0/1`, `set_ramps(u)`)."""
     kind = kind or os.environ.get("LW_YE8", "sampler")
+    if model_kind(kind):
+        return craft_models.luna15(col, parent, name)
     green = common.material(f"{name}-green", (0.32, 0.36, 0.3), roughness=0.6)
     alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
     gold = common.material(f"{name}-gold", (0.8, 0.62, 0.3), roughness=0.3, metallic=1.0)
@@ -104,12 +120,18 @@ def build(col, parent=None, name="ye8", kind=None):
 def set_arm(u, name="ye8"):
     """The drill arm stowed up beside the ascent stage (0) or swung down (1), the drill then standing straight
     down on the ground beside the pads (it counter-turns as the arm comes down)."""
+    if f"{name}-model-LU_DrillHead" in bpy.data.objects:
+        craft_models.luna15_arm(u, name)
+        return
     a = -8 + 118 * u
     bpy.data.objects[f"{name}-arm"].rotation_euler.y = math.radians(a)
     bpy.data.objects[f"{name}-drill"].rotation_euler.y = math.radians(70 * u)
 
 
 def key_arm(f, u, name="ye8"):
+    if f"{name}-model-LU_DrillHead" in bpy.data.objects:
+        craft_models.luna15_arm(u, name, key=f)
+        return
     set_arm(u, name)
     bpy.data.objects[f"{name}-arm"].keyframe_insert("rotation_euler", frame=f)
     bpy.data.objects[f"{name}-drill"].keyframe_insert("rotation_euler", frame=f)

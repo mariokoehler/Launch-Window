@@ -36,3 +36,14 @@ did it all: landed, drilled, lifted its sample off and brought the capsule down 
 its separation cues).
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The lander keeps our fairing's halves, on the model's adapter: its footpads (r 2.28 m) are wider than the model's fairing. They poke out of our halves too, as they did before; the Luna-15 model project settles how the real craft fitted. Stage 3 no longer tumbles until the Block D is out of the adapter (2.1 s after parting).
+
+**With the user's Luna 15 model (2026-12-04):** the model (its descent stage, the return rocket, the capsule, the sampling arm
+and drill) replaces our Ye-8-5 in every Luna 15 clip (`craft_models.luna15`, through `ye8.build`'s sampler kind;
+`LW_LUNA15_MODEL=` for ours; Luna 17's rover kind keeps ours until its own model). On the Block D it stands folded for launch
+(legs at their `stow_deg`, the antennas folded up) on its adapter truss, which stays on the Block D, inside the Proton-K
+model's own planetary fairing (8.8 cm clear: `PLAIN = "model"` for Luna 15 only); in the coast and approach its legs are out
+and the drop tanks on; on the Moon the drop tanks are gone. The arm and the drill head swing down together (the sweep the
+model's gate proved), the bit spins and bores into the ground, the dust from its tip; at liftoff the arm stands swung out
+by its `clear_deg`. The flames sit on the model's exits (the main engine's and the return rocket's). The capsule's
+descent keeps its own sphere and cloth canopy (they carry the glitch's and failure's fills) *(to review)*; the Earth
+approach is framed as before, the craft at the top left *(to review)*.

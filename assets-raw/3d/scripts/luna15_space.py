@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biosat_return  # noqa: E402
+import craft_models  # noqa: E402
 import common  # noqa: E402
 import earth  # noqa: E402
 import exhaust  # noqa: E402
@@ -39,6 +40,8 @@ import zond5_flight  # noqa: E402
 
 FPS = 30
 PREFIX = os.environ.get("LW_PREFIX", "luna-15")
+if PREFIX == "luna-15" and ye8.MODEL:      # (the user's Luna 15 fits the user's Proton-K's planetary fairing: 8.8 cm)
+    zond5_flight.proton.PLAIN = "model"
 smooth = launch_clip.smooth
 keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.unparent
 
@@ -204,7 +207,8 @@ def site(relief=0.0004):
     for i in range(-6, 7):
         for j in range(-6, 7):
             x, y = i * 1.5, j * 1.5
-            hs = [lunar_ground.height(x + ye8.LEG_R * math.cos(k * math.pi / 2), y + ye8.LEG_R * math.sin(k * math.pi / 2)) for k in range(4)]
+            hs = [lunar_ground.height(x + ye8.LEG_R * math.cos(ye8.PAD_A0 + k * math.pi / 2),
+                                      y + ye8.LEG_R * math.sin(ye8.PAD_A0 + k * math.pi / 2)) for k in range(4)]
             spread = max(hs) - min(hs)
             if best is None or spread < best[0]:
                 best = (spread, Vector((x, y, sum(hs) / 4)))
@@ -243,7 +247,7 @@ def build_landing(variant, n):
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     e = common.empty("ye8-exit", excol, bpy.data.objects["ye8-engine"], (0, 0, 0))
-    exhaust.flame(e, excol, nozzle_r=0.28, length=2.6, name="ye8-flame")
+    exhaust.flame(e, excol, nozzle_r=craft_models.L15_MAIN_R if ye8.MODEL else 0.28, length=2.6, name="ye8-flame")
     dust = dust_mat()
     A, B = 5.0, 12.0
     z_fork = A * (1 - LD_FORK / LD_TOUCH) + B * (1 - LD_FORK / LD_TOUCH) ** 2
@@ -303,7 +307,7 @@ def build_landing(variant, n):
                        lambda age: max(0.0, 1.0 - age / 0.6), None, lambda age: max(0.0, 1.0 - age / 0.4))
         ground_dust(pcol, dust, spot, fc, n, "crash-dust", count=30, speed=(3.0, 9.0), big=1.6)
         bits = common.collection("bits")
-        mat = bpy.data.materials["ye8-green"]
+        mat = bpy.data.materials.get("ye8-green") or bpy.data.objects["ye8-desc"].active_material
         for j in range(10):
             b = common.mesh_object(f"bit{j}", common.box((rnd.uniform(0.2, 0.6), rnd.uniform(0.2, 0.5), 0.05), (0, 0, 0)), bits, mat)
             d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.4, 1.2))).normalized() * rnd.uniform(3.0, 7.0)
@@ -346,7 +350,7 @@ def build_sampler(variant, n):
     drill.rotation_mode = "ZYX"                        # spin about its own axis first, then the tilt
     late = SA_FREE - SA_JAM if variant == "glitch" else 0.0
     rnd = random.Random(9)
-    spin = 0.0
+    spin = bored = 0.0
     for f in range(n + 1):
         t = f / FPS
         if variant == "failure" and t >= SA_STOP:
@@ -362,12 +366,16 @@ def build_sampler(variant, n):
         if variant == "failure" and f / FPS >= SA_STOP:
             drilling = False
         spin += (2 * math.pi * 3.0 / FPS) if drilling else 0.0
-        drill.rotation_euler.z = spin
-        drill.keyframe_insert("rotation_euler", frame=f)
+        if ye8.MODEL:                                  # the model's bit: it spins and travels into the ground
+            bored = min(bored + (1.0 / ((SA_DRILL[1] - SA_DRILL[0]) * FPS) if drilling else 0.0), 1.0)
+            craft_models.luna15_bit(bored * arm, spin, key=f)
+        else:
+            drill.rotation_euler.z = spin
+            drill.keyframe_insert("rotation_euler", frame=f)
         if drilling and f % 3 == 0:
             sc_ = bpy.context.scene
             sc_.frame_set(f)
-            at = (drill.matrix_world @ Vector((0, 0, 0.7))).to_3d()
+            at = craft_models.luna15_tip() if ye8.MODEL else (drill.matrix_world @ Vector((0, 0, 0.7))).to_3d()
             for j in range(2):
                 d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.3, 1.0))).normalized()
                 puffs.emit(pcol, dust, f"drill-{f:03d}-{j}", f, range(f, n + 1),
@@ -394,14 +402,17 @@ def build_liftoff(variant, n):
     spot = site()
     lp = lander(common.collection("ye8"))
     keyed(lp, 0, Matrix.Translation(spot))
-    ye8.set_arm(0.0)
+    if ye8.MODEL:
+        craft_models.luna15_clear()                    # (the arm swung out, clear of the rising return rocket)
+    else:
+        ye8.set_arm(0.0)
     asc = bpy.data.objects["ye8-asc"]
     bpy.context.view_layer.update()
     a0 = unparent(asc)
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     e = common.empty("asc-exit", excol, bpy.data.objects["ye8-asc-engine"], (0, 0, 0))
-    exhaust.flame(e, excol, nozzle_r=0.12, length=1.6, name="asc-flame")
+    exhaust.flame(e, excol, nozzle_r=craft_models.L15_ASC_R if ye8.MODEL else 0.12, length=1.6, name="asc-flame")
     lit = LO_LATE if variant == "glitch" else LO_IGNITE
     fb = int(round(LO_BURST * FPS))
     for f in range(n + 1):
@@ -591,6 +602,7 @@ def main(which):
     clip = CLIPS_OF[which]
     if which == "tec":
         rs.SHIP = ascent_stage
+    craft_models.L15_POSE = {"coast": "cruise", "approach": "cruise"}.get(which)    # (the model: legs out, drop tanks on)
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene

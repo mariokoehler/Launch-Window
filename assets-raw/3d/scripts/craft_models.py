@@ -122,6 +122,7 @@ JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 JUNO2 = MODELS / "juno-2" / "juno2_cache.blend"
 MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
 MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
+LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -147,6 +148,7 @@ PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
 MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR_ON
 MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
+LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -1971,3 +1973,94 @@ def molniya_blockl(col, name="blockl"):
     root = common.empty(name, col)
     _mo_put(MO_BLOCKL_PARTS, _mo_holder(root, MO_TOP, 0.0, f"{name}-mo"), f"{name}-mo-")
     return root
+
+# --- Luna 15 (the Ye-8-5 sample-return lander, the user's model) -------------------------------------------
+
+L15_SEP_UP = 0.85         # the model's z 0 (its separation plane) above the Block D's top: the adapter truss's height
+L15_GROUND = 0.40         # the model's z 0 above the ground, landed (its pads' plane)
+L15_PAD_R, L15_PAD_A0 = 2.333, math.pi / 4     # the pads' centres, landed: r and the first one's azimuth (then every 90)
+L15_MAIN_R, L15_ASC_R = 0.158, 0.12            # the main engine's nozzle exit, the return rocket's
+L15_POSE = None           # "launch", "cruise" or "landed" (None: launch on a parent, landed alone; luna15_space sets it)
+L15_EARTH = ("LU_Parachute", "LU_CapsuleBalloon_1", "LU_CapsuleBalloon_2", "LU_CapsuleWhips")   # (saved hidden: dropped)
+L15_ALIAS = {"KT_Body": "desc", "KT_Exit_Main": "engine", "LU_Arm": "arm", "LU_DrillBit": "drill", "LU_Ascent": "asc",
+             "LU_Exit_Ascent": "asc-engine", "LU_Capsule": "capsule"}     # (ye8.build's names, which the clips address)
+
+
+def _aa(o, deg):
+    aa = list(o.rotation_axis_angle)
+    aa[0] = math.radians(deg)
+    o.rotation_axis_angle = aa
+
+
+def luna15(col, parent=None, name="ye8", pose=None):
+    """ye8.build's sampler with the model: `<name>` at the pads' plane alone (landed or cruise), or at `parent`'s origin
+    (proton.build's `-payload`, the Block D's top) with the craft stowed for launch on its adapter truss, the truss under
+    `parent` (it stays on the Block D). Objects are `<name>-model-<model name>`, but for ye8's own names (L15_ALIAS:
+    `<name>-desc`, `-engine` (the main engine's exit), `-arm`, `-drill` (the bit: its spin and travel), `-asc`,
+    `-asc-engine`, `-capsule`). Drop tanks on in launch and cruise, gone landed."""
+    import common
+    pose = pose or L15_POSE or ("launch" if parent is not None else "landed")
+    with bpy.data.libraries.load(str(LUNA15), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    drop = list(L15_EARTH)
+    if parent is None:
+        drop += ["KT_Adapter", "KT_AdapterRoot"]
+    if pose == "landed":
+        drop += ["KT_DropTank_A", "KT_DropTank_B"]
+    for n in drop:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    root = common.empty(name, col, parent)
+    kt = objs["KT_Root"]
+    kt.parent = root
+    kt.matrix_parent_inverse.identity()
+    kt.location = (0, 0, L15_SEP_UP if parent is not None else L15_GROUND)
+    if parent is not None:
+        ad = objs["KT_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+    if pose == "launch":
+        for o in objs.values():
+            if o.name.startswith("KT_Leg_") or o.name.startswith("LU_AscentAntenna_"):
+                _aa(o, o["stow_deg"])
+    for n, o in objs.items():
+        o.name = f"{name}-" + L15_ALIAS[n] if n in L15_ALIAS else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def luna15_arm(u, name="ye8", key=None):
+    """The sampling arm stowed upright (0) or down at the ground (1), its drill head turning bit-down with it (the sweep
+    the model's gate proved); `key`: the frame to key them on."""
+    arm, head = bpy.data.objects[f"{name}-arm"], bpy.data.objects[f"{name}-model-LU_DrillHead"]
+    _aa(arm, arm["sample_deg"] * u)
+    _aa(head, head["sample_deg"] * u)
+    if key is not None:
+        arm.keyframe_insert("rotation_axis_angle", frame=key)
+        head.keyframe_insert("rotation_axis_angle", frame=key)
+
+
+def luna15_clear(name="ye8"):
+    """The arm swung out by its `clear_deg`, clear of the rising return rocket (the model's liftoff_ready)."""
+    arm = bpy.data.objects[f"{name}-arm"]
+    _aa(arm, arm["clear_deg"])
+
+
+def luna15_bit(u, spin, name="ye8", key=None):
+    """The coring bit: `u` of its travel into the ground, turned by `spin` (radians) about its axis."""
+    bit = bpy.data.objects[f"{name}-drill"]
+    bit.location = (0.0, 0.0, -0.03 + u * bit.get("travel", 0.35))
+    bit.rotation_euler = (0.0, 0.0, spin)
+    if key is not None:
+        bit.keyframe_insert("location", frame=key)
+        bit.keyframe_insert("rotation_euler", frame=key)
+
+
+def luna15_tip(name="ye8"):
+    """The coring bit's lowest point, in the world (the dust's source)."""
+    from mathutils import Vector
+    bit = bpy.data.objects[f"{name}-drill"]
+    return min((bit.matrix_world @ Vector(c) for c in bit.bound_box), key=lambda v: v.z)
