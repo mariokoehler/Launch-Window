@@ -48,3 +48,16 @@ angle (60 degrees), then drift free; the Centaur backs out of the interstage (it
 turns away. The flames sit on the model's exits; the core's two LR87s share one flame between them *(to review)*. The
 stack is 1.8 m taller than ours, so it stands above LC-12's umbilical tower *(to review: LC-12 stands in for LC-41)*. In the preparations' close shot (the vent) the shroud's tip touches the frame's top edge *(to review)*.
 Viking is still ours, seated on the model's payload plane, until its own model.
+
+**With the user's Viking model (2026-12-05):** Viking 1's orbiter, lander capsule and lander replace ours in every Viking
+clip after the shroud opens (`craft_models.viking` and friends, `LW_VIKING_MODEL=` for ours), seated on the Titan IIIE
+model's VTA as the model's gate proved; its launch adapter stays on the Centaur. In the deployment and the TPI the
+bioshield's cap lifts off, then the solar panels unfold in their two steps, the outer panels, the relay antenna, the
+high-gain antenna and the scan platform, on the model's own timeline. The separation, the approach and the transit show it
+deployed; the orbit, the orbiter alone (the bioshield's base and the capsule adapter left on it). The entry flies the
+aeroshell with the lander folded inside. The descent shows the base cover under the model's parachute: its canopy rides
+about 30 m up, so the clip now opens wide on the whole canopy and moves in to the old framing before the lander drops
+(1.0 to 2.6 s) *(to review)*. The landing comes down with the legs out and the boom, the mast and the sampler still
+folded; the surface has them out, the sampler's shroud gone, the cameras turning about their posts and the boom reaching
+16 degrees down to the ground (2.9 m out), the dust where its head lands. The shared descent clips (Soyuz, Biosatellite)
+keep their parachutes for now; Mercury's will be the Mercury-Redstone model's own.

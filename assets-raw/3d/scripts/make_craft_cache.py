@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -61,6 +61,10 @@ version the user called ready.
 - `luna17`: Luna 17 (Luna-17/): Luna 15's KT with the rover deck, its four folding rails and Lunokhod 1 (`LK_Root`
   under `KT_Root`), and the adapter truss (`KT_AdapterRoot`), as it is: saved at rest (rails down, lid closed, every hinge
   W = 0), the other angles in each hinge's properties (craft_models.luna17 reads them); the СССР decal saved hidden.
+- `viking`: Viking 1's orbiter, lander capsule, lander and launch adapter (Viking/), as it is: saved at rest (every
+  hinge W = 0: the orbiter in cruise, the lander landed), the launch angles in each hinge's `stow_deg`, the parachute
+  saved hidden; its drivers kept (the legs' struts follow the legs, the parachute's `open` and the sampler's `extend`
+  run its shape keys).
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -124,6 +128,7 @@ SOURCE, CACHE, ROOT = {
     "titan3e": (SRC / "Titan-IIIE-Centaur" / "blender" / "Titan-IIIE-Centaur.blend", OUT / "titan-3e" / "titan3e_cache.blend",
                 "TC_Root"),
     "luna17": (SRC / "Luna-17" / "blender" / "Luna-17.blend", OUT / "luna-17" / "luna17_cache.blend", "KT_Root"),
+    "viking": (SRC / "Viking" / "blender" / "Viking.blend", OUT / "viking" / "viking_cache.blend", "VK_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e")
@@ -151,7 +156,7 @@ for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15":
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH in ("luna2", "juno1", "surveyor", "pegasus") and o.animation_data:   # (their rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

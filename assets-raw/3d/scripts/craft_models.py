@@ -85,6 +85,10 @@ README) in place of our procedural builds, behind switches:
   KT with the rover deck, four folding rails and Lunokhod 1, as ye8.build's rover kind (`luna17`: the KT's names as
   luna15's, the rover's root `lk`); the rails, lid, antenna, ninth wheel and wheels by `luna17_ramps`, `_lid`, `_hga`,
   `_odo`, `_spin`, the way off the deck by `luna17_path`.
+- `LW_VIKING_MODEL` (default on; empty for viking.py's): Viking 1 (Viking/, 2026-12-05): the orbiter on its adapter
+  (`viking`, seated on the Titan IIIE model's VTA as the model's gate proved), its deployment (`viking_deploy`), the
+  entry vehicle (`viking_entry`), the descent's base cover under the open parachute and the lander (`viking_descent`),
+  the lander alone (`viking_lander`) and its sampler (`viking_arm`).
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -134,6 +138,7 @@ MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
+VIKING = MODELS / "viking" / "viking_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -162,6 +167,7 @@ MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
+VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -2274,3 +2280,225 @@ def luna17_path(x, slope_deg, name="ye8"):
             bottom = cz - math.sqrt(max(L17_WHEEL_R ** 2 - k * k, 0.0))
             need = max(need, surface(cx + k) - bottom)
     return need - ground, pitch
+
+
+# --- Viking 1 (the user's model: the orbiter, the lander capsule, the lander, the launch adapter) --------------------
+
+VK_SEAT_DZ = 1.9533       # the model's z 0 (the orbiter's separation plane) above the VTA's top (the payload's mount)
+VK_SEAT_YAW = 37.0        # its seat about the axis, in the Titan IIIE model's frame (then TC_YAW into ours)
+VK_RIM = 1.76             # the capsule's rim plane (VK_Capsule), in the model's frame
+VK_NOSE = 1.105           # the aeroshell's nose (the heat shield faces -Z, toward the orbiter)
+VK_BODY = 1.45            # the lander's body bottom (VK_Lander's origin)
+VK_GROUND = 0.22          # landed: the pads' plane this far below the body's bottom
+VK_WINGS = ("VK_Wing_PX", "VK_Wing_PY", "VK_Wing_NX", "VK_Wing_NY")
+VK_WINGS_OUT = tuple(n.replace("Wing_", "WingOuter_") for n in VK_WINGS)
+VK_ORBITER_STOW = VK_WINGS + VK_WINGS_OUT + ("VK_RelayAntenna", "VK_HGA", "VK_ScanPlatform")
+VK_LEGS = ("VK_Leg_1", "VK_Leg_2", "VK_Leg_3")
+VK_LHGA = ("VK_LHGA_Mast", "VK_LHGA_Upper", "VK_LHGA_Dish")
+VK_LANDER_STOW = VK_LEGS + ("VK_MetBoom",) + VK_LHGA + ("VK_Sampler_Az",)
+VK_CAP = ("VK_BioshieldCap", "VK_EquipmentModule")
+VK_SEQ = {"cap": (0.00, 0.12), "inner1": (0.15, 0.30), "outer": (0.30, 0.50), "inner2": (0.50, 0.62),
+          "VK_RelayAntenna": (0.62, 0.72), "VK_HGA": (0.72, 0.88), "VK_ScanPlatform": (0.86, 1.00)}   # (poses.SEQUENCE)
+VK_CAP_THROW = 3.0
+VK_LANDER_ALIAS = {"VK_TDE_1": "tde0", "VK_TDE_2": "tde1", "VK_TDE_3": "tde2", "VK_Camera_1": "cam0", "VK_Camera_2": "cam1"}
+
+
+def _vk_load(col):
+    with bpy.data.libraries.load(str(VIKING), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    bpy.context.view_layer.update()          # (their world matrices, before any is moved)
+    return objs
+
+
+def _vk_drop(objs, n):
+    """`n` and everything under it, gone."""
+    o = objs.get(n)
+    if o is None:
+        return
+    for c in [o] + list(o.children_recursive):
+        objs.pop(c.name, None)
+        bpy.data.objects.remove(c, do_unlink=True)
+
+
+def _vk_seat(o, parent, loc, rot=None):
+    o.parent = parent
+    o.matrix_parent_inverse.identity()
+    o.matrix_basis = Matrix.Translation(loc) @ (rot or Matrix())
+
+
+def _vk_ease(u, span):
+    x = min(1.0, max(0.0, (u - span[0]) / (span[1] - span[0])))
+    return x * x * (3 - 2 * x)
+
+
+def _vk_stow(objs, names, u=1.0):
+    for n in names:
+        if n in objs:
+            _aa(objs[n], objs[n]["stow_deg"] * u)
+
+
+def viking(col, parent=None, name="vo", pose="launch", with_capsule=True):
+    """viking.orbiter's craft with the model, its root `name` on the orbiter's separation plane (+Z toward the capsule,
+    which rides as `<name>-cap` and leaves along +Z), the rest `<name>-model-<model name>`. On `parent` (atlas.py's
+    payload mount, the Centaur's VTA top) it sits on its adapter, seated as the model's gate proved; the adapter goes on
+    the mount (it stays on the Centaur). `pose`: "launch" (everything stowed, the bioshield's cap on: viking_deploy
+    unfolds it) or "cruise" (deployed, the cap gone, the lander folded in its capsule); `with_capsule`: False for the
+    orbiter alone (the capsule adapter and the bioshield's base stay on it)."""
+    import common
+    objs = _vk_load(col)
+    _vk_drop(objs, "VK_Parachute")
+    if parent is None:
+        _vk_drop(objs, "VK_SCAdapter")
+    if pose != "launch":
+        for n in VK_CAP:
+            _vk_drop(objs, n)
+    if not with_capsule:
+        _vk_drop(objs, "VK_Capsule")
+    root = common.empty(name, col, parent)
+    vk = objs["VK_Root"]
+    yaw = Matrix.Rotation(math.radians(VK_SEAT_YAW) + TC_YAW, 4, "Z") if parent is not None else Matrix()
+    _vk_seat(vk, root, (0, 0, 0))
+    if parent is not None:
+        root.location = (0, 0, VK_SEAT_DZ)
+        root.rotation_euler = yaw.to_euler()
+        ad = objs["VK_SCAdapter"]
+        _vk_seat(ad, parent, (0, 0, VK_SEAT_DZ), yaw)
+    _vk_stow(objs, VK_LANDER_STOW)
+    if pose == "launch":
+        _vk_stow(objs, VK_ORBITER_STOW)
+        objs["VK_BioshieldCap"]["lw_home"] = tuple(objs["VK_BioshieldCap"].location)
+    for n, o in objs.items():
+        o.name = f"{name}-cap" if n == "VK_Capsule" else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def viking_deploy(u, name="vo", key=None):
+    """The model's deployment after the Centaur lets go, 0 (launch) to 1 (cruise) on its own timeline: the bioshield's
+    cap thrown off along +Z, the solar panels' two stages and their outer panels, the relay antenna, the high-gain
+    antenna, the scan platform."""
+    ob = bpy.data.objects
+    cap = ob.get(f"{name}-model-VK_BioshieldCap")
+    if cap is not None:
+        fc = _vk_ease(u, VK_SEQ["cap"])
+        home = Vector(cap["lw_home"])
+        cap.location = home + Vector((0, 0, VK_CAP_THROW * fc))
+        for o in [cap] + list(cap.children_recursive):
+            o.hide_render = fc >= 1.0
+            if key is not None:
+                o.keyframe_insert("hide_render", frame=key)
+        if key is not None:
+            cap.keyframe_insert("location", frame=key)
+    i1, o_, i2 = (_vk_ease(u, VK_SEQ[k]) for k in ("inner1", "outer", "inner2"))
+    moved = []
+    for n in VK_WINGS:
+        w = ob[f"{name}-model-{n}"]
+        s, step = w["stow_deg"], w.get("step1_deg", w["stow_deg"] * 0.6)
+        _aa(w, s - step * i1 - (s - step) * i2)
+        moved.append(w)
+    for n in VK_WINGS_OUT:
+        w = ob[f"{name}-model-{n}"]
+        _aa(w, w["stow_deg"] * (1 - o_))
+        moved.append(w)
+    for n in ("VK_RelayAntenna", "VK_HGA", "VK_ScanPlatform"):
+        w = ob[f"{name}-model-{n}"]
+        _aa(w, w["stow_deg"] * (1 - _vk_ease(u, VK_SEQ[n])))
+        moved.append(w)
+    if key is not None:
+        for w in moved:
+            w.keyframe_insert("rotation_axis_angle", frame=key)
+
+
+def viking_entry(col, name="vc"):
+    """viking.capsule's entry vehicle with the model: the aeroshell, the base cover and the lander folded inside, its
+    heat shield along +Z, its nose 0.85 m ahead of the root (planets.build_venus_entry's probe)."""
+    import common
+    objs = _vk_load(col)
+    for n in ("VK_Orbiter", "VK_SCAdapter", "VK_VLCA", "VK_BioshieldCap", "VK_Parachute"):
+        _vk_drop(objs, n)
+    root = common.empty(name, col)
+    cap = objs["VK_Capsule"]
+    _vk_seat(cap, root, (0, 0, 0.85 - (VK_RIM - VK_NOSE)), Matrix.Rotation(math.pi, 4, "X"))
+    _vk_drop(objs, "VK_Root")  # (its children: only what the drops above left, if any)
+    _vk_stow(objs, VK_LANDER_STOW)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def viking_lander(col, name="vl", pose="landed"):
+    """viking.lander's lander with the model, its root `name` on its pads' plane, +Z up. `pose`: "landing" (the legs
+    out, the meteorology boom and the high-gain antenna still folded, the sampler's shroud on) or "landed" (everything
+    out, the shroud gone). The terminal engines' exits are `<name>-tde0..2` (local -Z along the exhaust), the camera
+    heads `<name>-cam0/1` (they turn about local Z: AXIS_ANGLE), the rest `<name>-model-<model name>`."""
+    import common
+    objs = _vk_load(col)
+    lander = objs["VK_Lander"]
+    keep = {lander.name} | {c.name for c in lander.children_recursive}
+    root = common.empty(name, col)
+    _vk_seat(lander, root, (0, 0, VK_GROUND))
+    for n in [n for n in objs if n not in keep]:
+        if n in objs:
+            _vk_drop(objs, n)
+    if pose == "landing":
+        _vk_stow(objs, ("VK_MetBoom",) + VK_LHGA + ("VK_Sampler_Az",))
+    else:
+        objs["VK_SamplerShroud"].hide_render = True
+    for n, o in objs.items():
+        o.name = f"{name}-" + VK_LANDER_ALIAS[n] if n in VK_LANDER_ALIAS else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def viking_descent(col, cap="vc", lander="vl"):
+    """The descent's two parts with the model: the base cover with the parachute open over it (`cap`, its root on the
+    capsule's rim plane, +Z up toward the chute) and the lander below it, its legs out (`lander`, on its pads' plane);
+    the aeroshell long gone. The lander's names as viking_lander's."""
+    import common
+    objs = _vk_load(col)
+    croot, lroot = common.empty(cap, col), common.empty(lander, col)
+    bc, ld = objs["VK_BaseCover"], objs["VK_Lander"]
+    keep = {bc.name, ld.name} | {c.name for c in bc.children_recursive} | {c.name for c in ld.children_recursive}
+    bcm = bc.matrix_world.copy()
+    _vk_seat(ld, lroot, (0, 0, VK_GROUND))
+    bc.parent = croot
+    bc.matrix_parent_inverse.identity()
+    bc.matrix_basis = Matrix.Translation((0, 0, -VK_RIM)) @ bcm
+    for n in [n for n in objs if n not in keep]:
+        if n in objs:
+            _vk_drop(objs, n)
+    _vk_stow(objs, ("VK_MetBoom",) + VK_LHGA + ("VK_Sampler_Az",))
+    chute = objs["VK_Parachute"]
+    chute.hide_render = False
+    chute.hide_viewport = False
+    chute["open"] = 1.0
+    keys = chute.data.shape_keys
+    if keys is not None:                     # (its drivers set them too; set at once, as the model's poses do)
+        kb = keys.key_blocks
+        if "stream" in kb:
+            kb["stream"].value = 0.0
+        if "inflate" in kb:
+            kb["inflate"].value = 1.0
+    for n, o in objs.items():
+        o.name = f"{lander}-" + VK_LANDER_ALIAS[n] if n in VK_LANDER_ALIAS else f"{lander}-model-{n}"
+    bpy.context.view_layer.update()
+    return croot, lroot
+
+
+def viking_arm(u, name="vl", key=None, down=0.0):
+    """The sampler's boom out by `u` (its `extend`), aimed `down` degrees below level, from its stowed azimuth to its
+    working one as it starts."""
+    ob = bpy.data.objects
+    boom, el, az = ob[f"{name}-model-VK_SamplerBoom"], ob[f"{name}-model-VK_Sampler_El"], ob[f"{name}-model-VK_Sampler_Az"]
+    boom["extend"] = u
+    boom.update_tag()                        # (its drivers: the boom's shape key, the head's place)
+    _aa(el, -down * min(1.0, u * 3.0))
+    _aa(az, az["stow_deg"] * (1 - min(1.0, u * 4.0)))
+    if key is not None:
+        boom.keyframe_insert('["extend"]', frame=key)
+        el.keyframe_insert("rotation_axis_angle", frame=key)
+        az.keyframe_insert("rotation_axis_angle", frame=key)

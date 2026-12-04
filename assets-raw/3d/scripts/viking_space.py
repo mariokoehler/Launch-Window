@@ -30,6 +30,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import craft_models  # noqa: E402
 import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
 import planets  # noqa: E402
@@ -45,25 +46,35 @@ smooth = launch_clip.smooth
 keyed, cam_keys, unparent, key_flame = rs.keyed, rs.cam_keys, rs.unparent, rs.key_flame
 
 
+M = craft_models.VIKING_ON          # the user's Viking 1 (its orbiter, capsule, lander and adapter)
+
+
 def folded(col, parent=None):
+    if M:
+        return craft_models.viking(col, parent, pose="launch")
     root = viking.orbiter(col, parent)
     viking.set_open(0.0)                                 # (its panels stowed: the TPI's failure never keys them open)
     return root
 
 
 def opened(col):
+    if M:
+        return craft_models.viking(col, pose="cruise")
     r = viking.orbiter(col)
     viking.set_open(1.0)
     return r
 
 
 def bare_orbiter(col):
+    if M:
+        return craft_models.viking(col, pose="cruise", with_capsule=False)
     r = viking.orbiter(col, with_capsule=False)
     viking.set_open(1.0)
     return r
 
 
-rs.PAYLOAD = dict(build=folded, root="vo", key_open=lambda f, u: viking.key_open(f, u), shroud_r=None)
+rs.PAYLOAD = dict(build=folded, root="vo", shroud_r=None,
+                  key_open=lambda f, u: craft_models.viking_deploy(u, key=f) if M else viking.key_open(f, u))
 rs.SHIP = opened
 rs.VIEW = 2.0
 
@@ -71,6 +82,7 @@ rs.VIEW = 2.0
 # --- down through Mars's sky ------------------------------------------------------------------------
 
 DS_DROP = 2.7
+DS_WIDE = (Vector((23.0, -37.0, 0.0)), Vector((0.0, 0.0, 17.0)))   # (the model) the opening view: canopy and capsule
 
 
 def _engines(col, prefix):
@@ -96,21 +108,25 @@ def build_descent(variant, n):
     for o in bpy.data.objects:
         if o.name.startswith("stone"):
             o.location.z -= 900.0
-    cap = viking.capsule(common.collection("cap"))
-    for o in cap.children:                                         # the aeroshell long gone: the backshell only
-        if o.name.endswith("aeroshell"):
-            o.hide_render = True
-    cap.rotation_euler = (math.pi, 0, 0)                           # the backshell's point up, toward the chute
-    white = common.material("chute-cloth", (0.9, 0.88, 0.84), roughness=0.8)
-    ccol = common.collection("chute")                              # (once: a second call empties it)
-    chute = common.mesh_object("chute", common.lathe([(0.0, 0.0), (5.0, -0.8), (8.0, -2.8)], 48), ccol, white)
-    chute.modifiers.new("solid", "SOLIDIFY").thickness = 0.03
-    lines = bmesh.new()
-    for k in range(16):
-        a = 2 * math.pi * k / 16
-        common.beam((0, 0, -18.0), (8.0 * math.cos(a), 8.0 * math.sin(a), -2.8), 0.012, lines)
-    common.mesh_object("chute-lines", lines, ccol, white, chute)
-    lnd = viking.lander(common.collection("vl"))
+    if M:                                                          # the base cover under its open chute, the lander
+        cap, lnd = craft_models.viking_descent(common.collection("vl"))
+        chute = None
+    else:
+        cap = viking.capsule(common.collection("cap"))
+        for o in cap.children:                                     # the aeroshell long gone: the backshell only
+            if o.name.endswith("aeroshell"):
+                o.hide_render = True
+        cap.rotation_euler = (math.pi, 0, 0)                       # the backshell's point up, toward the chute
+        white = common.material("chute-cloth", (0.9, 0.88, 0.84), roughness=0.8)
+        ccol = common.collection("chute")                          # (once: a second call empties it)
+        chute = common.mesh_object("chute", common.lathe([(0.0, 0.0), (5.0, -0.8), (8.0, -2.8)], 48), ccol, white)
+        chute.modifiers.new("solid", "SOLIDIFY").thickness = 0.03
+        lines = bmesh.new()
+        for k in range(16):
+            a = 2 * math.pi * k / 16
+            common.beam((0, 0, -18.0), (8.0 * math.cos(a), 8.0 * math.sin(a), -2.8), 0.012, lines)
+        common.mesh_object("chute-lines", lines, ccol, white, chute)
+        lnd = viking.lander(common.collection("vl"))
     excol = common.collection("exhaust")
     flames = _engines(excol, "tde-exit")
     lit = variant != "failure"
@@ -118,8 +134,11 @@ def build_descent(variant, n):
         t = f / FPS
         sway = math.radians(5) * math.sin(2 * math.pi * 0.3 * t)
         top = Matrix.Translation((0, 0, -12.0 * t)) @ Matrix.Rotation(sway, 4, "X")
-        keyed(chute, f, top @ Matrix.Translation((0, 0, 19.5)))
-        keyed(cap, f, top @ Matrix.Translation((0, 0, 1.0)) @ Matrix.Rotation(math.pi, 4, "X"))
+        if M:                                  # (the model's rim: the lander's pads 0.53 m under it, 0.6 under `top`)
+            keyed(cap, f, top @ Matrix.Translation((0, 0, -0.6 + craft_models.VK_RIM - craft_models.VK_BODY + craft_models.VK_GROUND)))
+        else:
+            keyed(chute, f, top @ Matrix.Translation((0, 0, 19.5)))
+            keyed(cap, f, top @ Matrix.Translation((0, 0, 1.0)) @ Matrix.Rotation(math.pi, 4, "X"))
         w = max(0.0, t - DS_DROP)
         drop = 4.0 * w * w * (0.35 if lit else 1.0)
         tilt = Matrix()
@@ -134,7 +153,13 @@ def build_descent(variant, n):
     cam.data.clip_start, cam.data.clip_end = 0.1, 20000.0
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, c0 + Vector((0, 0, -12.0 * t)), a0 + Vector((0, 0, -12.0 * t - 1.2 * smooth((t - DS_DROP) / 2.0))))
+        loc, aim = c0, a0 + Vector((0, 0, -1.2 * smooth((t - DS_DROP) / 2.0)))
+        lens = None
+        if M:                                  # (the model's canopy rides ~30 m up: open wide on all of it, then in)
+            u = smooth((t - 1.0) / (DS_DROP - 0.8))
+            loc, aim = DS_WIDE[0].lerp(loc, u), DS_WIDE[1].lerp(aim, u)
+            lens = 24.0 + 11.0 * u
+        cam_keys(cam, f, loc + Vector((0, 0, -12.0 * t)), aim + Vector((0, 0, -12.0 * t)), lens)
     rs.blur(0.2)
 
 
@@ -159,7 +184,7 @@ def dust_mat():
 
 def build_landing(variant, n):
     mars_scene()
-    lnd = viking.lander(common.collection("vl"))
+    lnd = craft_models.viking_lander(common.collection("vl"), pose="landing") if M else viking.lander(common.collection("vl"))
     excol = common.collection("exhaust")
     flames = _engines(excol, "tde-exit")
     pcol = common.collection("puffs")
@@ -213,29 +238,53 @@ def build_landing(variant, n):
 SF_CAM, SF_ARM, SF_JAM = 0.4, 1.7, 2.4
 
 
+def arm_down():
+    """(The model) how far below level the sampler's boom aims, fully out, for its head to reach the ground."""
+    head = bpy.data.objects["vl-model-VK_SamplerHead"]
+    for d in range(0, 62, 2):
+        craft_models.viking_arm(1.0, down=float(d))
+        bpy.context.view_layer.update()
+        if head.matrix_world.translation.z <= 0.15:
+            break
+    craft_models.viking_arm(0.0)
+    return float(d)
+
+
 def build_surface(variant, n):
     mars_scene()
-    lnd = viking.lander(common.collection("vl"))
+    lnd = craft_models.viking_lander(common.collection("vl")) if M else viking.lander(common.collection("vl"))
     keyed(lnd, 0, Matrix())
     cams = [bpy.data.objects[f"vl-cam{k}"] for k in range(2)]
+    down = arm_down() if M else 0.0
     pcol = common.collection("puffs")
     dust = dust_mat()
     for f in range(n + 1):
         t = f / FPS
         turn = math.radians(40) * smooth((t - SF_CAM) / 1.0)
         for c in cams:
-            c.rotation_euler = (0, 0, turn)
-            c.keyframe_insert("rotation_euler", frame=f)
+            if M:                                  # (the model's heads: AXIS_ANGLE about their posts)
+                c.rotation_axis_angle[0] = turn
+                c.keyframe_insert("rotation_axis_angle", frame=f)
+            else:
+                c.rotation_euler = (0, 0, turn)
+                c.keyframe_insert("rotation_euler", frame=f)
         if variant == "failure":
             u = 0.0
         elif variant == "glitch":
             u = 0.5 * smooth((t - SF_ARM) / (SF_JAM - SF_ARM))
         else:
             u = smooth((t - SF_ARM) / 0.8)
-        viking.key_arm(f, u)
+        if M:
+            craft_models.viking_arm(u, key=f, down=down)
+        else:
+            viking.key_arm(f, u)
     if variant == "success":
         fs = int(round((SF_ARM + 0.8) * FPS))
         tip = Vector((3.3, -0.1, 0.05))
+        if M:                                      # (the model's collector head, where the boom put it)
+            bpy.context.scene.frame_set(fs)
+            tip = bpy.data.objects["vl-model-VK_SamplerHead"].matrix_world.translation.copy()
+            tip.z = 0.05
         for j in range(10):
             puffs.emit(pcol, dust, f"scoop-{j}", fs + j, range(fs + j, n + 1),
                        lambda age, j=j: tip + Vector((0.1 * math.cos(j), 0.1 * math.sin(j), 0.2 * age)),
@@ -259,7 +308,8 @@ surveyor_space.CLIPS_OF.clear()
 surveyor_space.CLIPS_OF.update(CLIPS_OF)
 surveyor_space.BUILD.update({
     "transit": rs.build_coast, "approach": planets.build_mars_approach, "separation": lambda v, n: planets.build_separation(v, n, opened, "vo-cap"),
-    "entry": lambda v, n: planets.build_venus_entry(v, n, lambda col: viking.capsule(col), 1.75, 0.85, view=2.2, planet="mars", **ENTRY),
+    "entry": lambda v, n: planets.build_venus_entry(v, n, lambda col: craft_models.viking_entry(col) if M else viking.capsule(col),
+                                                     1.75, 0.85, view=2.2, planet="mars", **ENTRY),
     "descent": build_descent, "landing": build_landing, "surface": build_surface,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, bare_orbiter, spin=0.0, planet="mars")})
 
