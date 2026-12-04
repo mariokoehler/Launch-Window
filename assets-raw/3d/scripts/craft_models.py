@@ -54,6 +54,8 @@ README) in place of our procedural builds, behind switches:
   D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
   tower for the Zond, its planetary fairing for the Veneras and the pad, our halves for the payloads wider than that
   (the Lunas, the Mars craft). proton.py takes the model's stations; the flames' anchors sit on its exits.
+- `LW_MOLNIYA_MODEL` (default on, with the R-7's): the R-7 Molniya (R7-Molniya/, 2026-12-04) for r7.py's "molniya" and
+  "molniya-l" uppers: its core and blocks (`r7`'s `molniya`), its Block I, Block L, adapter and fairing (`molniya_upper`).
 - `LW_MARINER10_MODEL` (default on, with the Atlas-Centaur's): Mariner 10 (Mariner-10/, 2026-12-04) as mariner10.build's
   (`mariner10`), unfolded on its own timeline (`mariner10_open`), in its own D-1A fairing on its stub (`mariner10_shroud`).
 - `LW_JUNO2_MODEL` (default on; empty for juno1.py's procedural Juno II): the Juno II (Juno-II/, 2026-12-04) as
@@ -119,6 +121,7 @@ PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 JUNO2 = MODELS / "juno-2" / "juno2_cache.blend"
 MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
+MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -143,6 +146,7 @@ LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
 MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR_ON
+MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -364,7 +368,7 @@ def _drive_antenna(a, whip):
     d.expression = f"(w + {-WHIP_FOLDED:.6f}) * {full / (WHIP_SWEPT - WHIP_FOLDED):.6f}"
 
 
-def r7(name, yaw, sputnik, vostok=False, luna2=False):
+def r7(name, yaw, sputnik, vostok=False, luna2=False, molniya=False):
     """r7.build's packet with the model's blocks: our core's and strap-ons' meshes hidden, the model's under our `-core`
     and `-strapon<k>` empties, turned `yaw` about the axis (on the Baikonur pad its 225 degrees, else 0), the main
     chambers (the flames' exits) moved onto the model's. `sputnik`: the model's fairing under ours, its Sputnik under our
@@ -372,11 +376,14 @@ def r7(name, yaw, sputnik, vostok=False, luna2=False):
     antenna driven by our whip k. `vostok`: the R-7 Vostok's core (its truss on it) and blocks, its Block E under our
     `-blocke` (ours hidden, its chamber, the flame's exit, moved onto the model's), its fairing there too
     (`-vfairing-model`; our halves hidden). `luna2`: the R-7 Vostok's core and blocks too, the Luna 2 model's Block E,
-    fairing and sphere on them (`luna2_upper`). Returns [(frost_level socket, band)] for the core and the blocks."""
+    fairing and sphere on them (`luna2_upper`). `molniya`: the R-7 Molniya's core (its truss on it) and blocks (its
+    upper: `molniya_upper`, from r7.py). Returns [(frost_level socket, band)] for the core and the blocks."""
     core = bpy.data.objects[f"{name}-core"]
     col = core.users_collection[0]
     vk = vostok or luna2
     src, cn, blocks = (R7VOSTOK, "VK_Core", VK_BLOCKS) if vk else (R7, "R7_Core", R7_BLOCKS)
+    if molniya:
+        src, cn, blocks = MOLNIYA, "MO_Core", MO_BLOCKS
     names = [cn, *blocks]
     if sputnik:
         names += ["R7_Fairing", "R7_Sputnik"] + [f"R7_Antenna_{k}" for k in range(1, 5)]
@@ -433,7 +440,8 @@ def r7(name, yaw, sputnik, vostok=False, luna2=False):
     if luna2:
         luna2_upper(name, yaw)
     core_frost = frost(_material(p[cn], cn), R7_CORE_LOX)
-    block_frost = frost(_material(p[blocks[0]], "VK_Booster" if vk else "R7_Booster"), R7_BLOCK_LOX)
+    block_frost = frost(_material(p[blocks[0]], "MO_Booster" if molniya else "VK_Booster" if vk else "R7_Booster"),
+                        R7_BLOCK_LOX)
     return [(core_frost, R7_CORE_LOX), (block_frost, R7_BLOCK_LOX)]
 
 
@@ -1849,3 +1857,117 @@ def mariner10_open(u, name="m10", frame=None):
         tie.hide_render = u > 0.0
         if frame is not None:
             tie.keyframe_insert("hide_render", frame=frame)
+
+
+# --- the R-7 Molniya (8K78M) -------------------------------------------------------------------------
+
+MO_BLOCKS = ("MO_Booster_B", "MO_Booster_V", "MO_Booster_G", "MO_Booster_D")   # (as VK_BLOCKS; copied from R7-Vostok)
+MO_BLOCKI_EXIT = 27.89      # the Block I's four chambers' exits (the model's z, r7.py's with the R-7 models)
+MO_BLOCKI_XY = 0.495        # each at (+-, +-) this round the axis
+MO_BLOCKI_NOZZLE_R = 0.35   # their flames' nozzle radius (the exits about 0.41 across their skirts)
+MO_BLOCKL_EXIT = 35.60      # the Block L's engine's exit
+MO_BLOCKL_NOZZLE_R = 0.28
+MO_PAYLOAD = 37.70          # the payload plane: the Block L's spacecraft truss ring (PAYLOAD_INTERFACE)
+MO_TOP = 37.70              # the Block L's top (alone, for planets.build_departure: its top at the origin)
+MO_FAIR_HINGE = (1.32, 37.46)   # the fairing halves' hinges: out on +-X (their own origins), height
+MO_BLOCKI_PARTS = ["MO_BlockI"] + [f"MO_BlockI_Vernier_{k}" for k in range(1, 5)] + ["MO_Adapter"]
+MO_TAILS = [f"MO_BlockI_Tail_{k}" for k in range(1, 4)]
+MO_BLOCKL_PARTS = ["MO_BlockL", "MO_BlockL_Engine"]
+
+
+def _mo_holder(parent, zref, yaw, nm):
+    """An empty under `parent` where the model's frame sits: the model's z `zref` on the parent's origin, turned `yaw`."""
+    import common
+    h = common.empty(nm, parent.users_collection[0], parent, (0, 0, -zref))
+    h.rotation_euler = (0, 0, yaw)
+    return h
+
+
+def _mo_put(parts, holder, prefix):
+    """The model's `parts` (appended, parents among them kept) under `holder`, each at its own place in the model's frame."""
+    col = holder.users_collection[0]
+    p = append(MOLNIYA, parts, prefix)
+    roots = set()
+    for n, o in p.items():
+        col.objects.link(o)
+        if o.parent not in p.values():               # (the model's flat parts hang under MO_Root, not brought along)
+            if o.parent is not None:
+                roots.add(o.parent)
+            m = o.matrix_basis.copy()
+            o.parent = holder
+            o.matrix_parent_inverse.identity()
+            o.matrix_basis = m
+    for r in roots:                                   # (the orphaned roots, in no scene)
+        if not r.users_collection:
+            bpy.data.objects.remove(r)
+    return p
+
+
+def _mo_hide(o):
+    for c in o.children:
+        if c.type == "MESH":
+            c.hide_render = True
+
+
+def molniya_upper(name, yaw, l_only):
+    """r7.py's "molniya" upper with the model's: our Block I (`-blocke`), Block L (`-blockl`) and fairing halves
+    (`-lfairing-a/-b`) hidden, the model's under them (`<name>-mo-MO_...`): the Block I with its verniers, its three aft
+    segments (`molniya_tails`) and the adapter under `-blocke`; the Block L with its engine and the BOZ truss under
+    `-blockl`; each fairing half under ours (`pin_x` on ours: its hinge out on +-X, for the deployment's swing). The
+    Block I's chamber (the flames' parent) moved onto its exits, `lw_exits` their four places, `lw_nozzle_r` theirs.
+    "molniya-l" (`l_only`): the Block L alone with its engine under `-blocke`, its exit where our chamber is. Returns the
+    probe's height over the probe's parent (`-blockl`, or `-blocke` alone)."""
+    be = bpy.data.objects[f"{name}-blocke"]
+    z0 = be.location.z
+    pre = f"{name}-mo-"
+    _mo_hide(be)
+    ch = bpy.data.objects[f"{name}-blocke-chamber"]
+    if l_only:
+        zl = MO_BLOCKL_EXIT - ch.location.z
+        _mo_put(MO_BLOCKL_PARTS, _mo_holder(be, zl, yaw, f"{name}-blocke-mo"), pre)
+        ch["lw_nozzle_r"] = MO_BLOCKL_NOZZLE_R
+        return MO_PAYLOAD - zl
+    _mo_put(MO_BLOCKI_PARTS + MO_TAILS, _mo_holder(be, z0, yaw, f"{name}-blocke-mo"), pre)
+    ch.location = (0, 0, MO_BLOCKI_EXIT - z0)
+    ch["lw_exits"] = [(MO_BLOCKI_XY * dx, MO_BLOCKI_XY * dy) for dx, dy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    ch["lw_nozzle_r"] = MO_BLOCKI_NOZZLE_R
+    bl = bpy.data.objects[f"{name}-blockl"]
+    _mo_hide(bl)
+    zl = z0 + bl.location.z
+    _mo_put(MO_BLOCKL_PARTS + ["MO_BlockL_BOZ"], _mo_holder(bl, zl, yaw, f"{name}-blockl-mo"), pre)
+    for half, part in (("a", "MO_Fairing_1"), ("b", "MO_Fairing_2")):
+        h = bpy.data.objects[f"{name}-lfairing-{half}"]
+        h.hide_render = True
+        h["pin_x"] = MO_FAIR_HINGE[0]
+        _mo_put([part], _mo_holder(h, z0, yaw, f"{name}-lfairing-{half}-mo"), pre)
+    return MO_PAYLOAD - zl
+
+
+def molniya_tails(name="r7"):
+    """The Block I's three aft segments (`rotation_axis_angle[0]` tips one out by its `swing_deg`), or []."""
+    return [o for o in (bpy.data.objects.get(f"{name}-mo-{n}") for n in MO_TAILS) if o is not None]
+
+
+def key_molniya_tails(tails, f, w):
+    """The aft segments let go `w` seconds ago: pushed straight out 0.4 m first (tipped in place, one hits the Block I),
+    then tipping out and falling behind (the Block I's thrust, about 1 m/s/s, in its own frame)."""
+    for k, o in enumerate(tails):
+        if "lw_rest" not in o:
+            o["lw_rest"] = list(o.location)
+        rest = Vector(o["lw_rest"])
+        out = Vector((rest.x, rest.y, 0.0)).normalized()
+        u = max(0.0, w - 0.05 * k)
+        push = 0.4 * min(1.0, u / 0.35) + 0.5 * max(0.0, u - 0.35)
+        o.location = rest + out * push + Vector((0, 0, -0.5 * u * u))
+        o.rotation_axis_angle[0] = math.radians(o.get("swing_deg", 35.0)) * min(1.0, max(0.0, u - 0.35) / 1.2) \
+            + math.radians(20) * max(0.0, u - 1.55)
+        o.keyframe_insert("location", frame=f)
+        o.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+
+
+def molniya_blockl(col, name="blockl"):
+    """The model's Block L alone, with its engine, along +Z, its top at the origin (planets.upper_stage's frame)."""
+    import common
+    root = common.empty(name, col)
+    _mo_put(MO_BLOCKL_PARTS, _mo_holder(root, MO_TOP, 0.0, f"{name}-mo"), f"{name}-mo-")
+    return root

@@ -85,8 +85,23 @@ def stack():
 def blocke_flame(col, length=4.5):
     ch = bpy.data.objects["r7-blocke-chamber"]
     e = common.empty("blocke-exit", col, ch, (0, 0, 0))
-    exhaust.flame(e, col, nozzle_r=craft_models.L2_NOZZLE_R if l2_model() else 0.42, length=length, name="blocke-flame")
+    r = ch.get("lw_nozzle_r", craft_models.L2_NOZZLE_R if l2_model() else 0.42)
+    exhaust.flame(e, col, nozzle_r=r, length=length, name="blocke-flame")
     return e
+
+
+def blocke_flames(col, length=4.5):
+    """blocke_flame's, or one on each of the chamber's `lw_exits` (the user's Molniya's Block I: four chambers)."""
+    ch = bpy.data.objects["r7-blocke-chamber"]
+    exits = ch.get("lw_exits")
+    if not exits:
+        return [blocke_flame(col, length)]
+    out = []
+    for k, (x, y) in enumerate(exits):
+        e = common.empty(f"blocke-exit{k}", col, ch, (x, y, 0))
+        exhaust.flame(e, col, nozzle_r=ch.get("lw_nozzle_r", 0.42), length=length * 0.75, name=f"blocke-flame{k}")
+        out.append(e)
+    return out
 
 
 def l2_model():
@@ -104,6 +119,7 @@ DP_THROW, DP_FREE = 2.0, 2.8    # the fairing: lifted straight off (m/s), drifti
 JET_Z, JET_R0 = craft_models.L2_HEAT_Z + 0.3, 0.6      # the exhaust's collar over the core's heat shield (clear of its rim,
                                                        # 0.09 m up, and of the engine's exit, 0.7 m up), from this far out
 FLAME_L = 4.5       # blocke_flame's length
+TAILS_AFTER = 1.0   # the user's Molniya: its Block I's aft segments let go this long after it parts
 
 
 def core_rays(core, c0):
@@ -247,13 +263,17 @@ def build_deploy(variant, n):
     c0 = core.matrix_world.copy()
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
-    e = blocke_flame(excol)
+    es = blocke_flames(excol)
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
     sep = rs.SEPARATE[variant]
+    tails = craft_models.molniya_tails()          # (the user's Molniya: the Block I's aft segments, let go after it parts)
     for f in range(n + 1):
         t = f / FPS
         lit = sep is not None and t >= sep                       # the Block E lights as it parts (never in the failure)
-        key_flame(e, f, (min(1.0, (t - sep) / 0.15) * (1 + 0.05 * math.sin(f * 3.3))) if lit else 0.0, 1.6)
+        for e in es:
+            key_flame(e, f, (min(1.0, (t - sep) / 0.15) * (1 + 0.05 * math.sin(f * 3.3))) if lit else 0.0, 1.6)
+        if tails:
+            craft_models.key_molniya_tails(tails, f, max(0.0, t - sep - TAILS_AFTER) if sep is not None else 0.0)
         u = rs.parted(variant, t)
         back = -0.4 * u - 0.6 * u * u                            # the Block E's flame shoves the spent core back
         spin = math.radians(6) * u
@@ -267,12 +287,13 @@ def build_deploy(variant, n):
         when = DP_CONE
         side = 1 if k == 0 else -1
         base_z = CONE_BASE - r7.FAIRING_BASE
+        pin = Vector((side * h.get("pin_x", 0.0), 0, base_z))      # (the user's Molniya: each half on its hinge, out on +-X)
         h.rotation_mode = "QUATERNION"
         for f in range(n + 1):
             u = max(0.0, f / FPS - when)
-            h.matrix_basis = Matrix.Translation((side * (0.7 * u + 0.5 * u * u), 0, 0.2 * u)) @ Matrix.Translation((0, 0, base_z)) \
+            h.matrix_basis = Matrix.Translation((side * (0.7 * u + 0.5 * u * u), 0, 0.2 * u)) @ Matrix.Translation(pin) \
                 @ Matrix.Rotation(side * (math.radians(70) * min(1.0, u / 0.8) + math.radians(25) * u), 4, "Y") \
-                @ Matrix.Translation((0, 0, -base_z)) @ h0
+                @ Matrix.Translation(-pin) @ h0
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
     space_fx.gas(pcol, "sep", Vector((0.2, 0, 0)), int(round((sep if sep is not None else rs.SEPARATE["success"]) * FPS)), n,

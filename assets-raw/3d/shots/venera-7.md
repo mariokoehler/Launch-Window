@@ -35,3 +35,11 @@ planet's surface. The bus burned up in the air.
 `STACK_UPPER`, `CONE_BASE`, `WHIPS`, `venera.py`'s `lander()`, `planets.py`'s `build_probe_release`,
 `build_venus_landing`, `venus_ground`, the entry's timing parameters, `venera7_space.py` (+ `v7_*.py`). The drawn
 sidecars kept (the ascent's its own).
+
+**The user's R-7 Molniya (2026-12-04):** the model flies the Molniya's pad clips, the ascent, the deployment, the TPI and
+the Earth departure (`craft_models.molniya_upper`, `LW_MOLNIYA_MODEL`): its core and blocks, its Block I with its verniers
+and three aft segments, the adapter, the Block L with its BOZ truss, and its fairing; Venera 7 on its payload plane
+(37.70). In the deployment the Block I's four chambers each burn, its aft segments let go a second after it parts
+(pushed out, then tipping away), and the fairing halves swing on their own hinges. The TPI and the departure have the
+Block L alone. The deployment's framing is the drawn one, as before: the fairing opens mostly off the frame's right
+edge *(to review)*. The Baikonur gantry is too short for this stack (see the R7-Molniya project's Status.md).

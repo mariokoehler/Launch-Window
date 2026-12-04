@@ -19,6 +19,7 @@ PREFIX = os.environ.setdefault("LW_PREFIX", "venera-7")
 import bpy  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import craft_models  # noqa: E402
 import luna2_space  # noqa: E402
 import planets  # noqa: E402
 import r7  # noqa: E402
@@ -51,13 +52,15 @@ def bus_only(col):
 
 
 def block_l(col):
+    if r7.MOLNIYA:                                  # (the user's Molniya's Block L)
+        return craft_models.molniya_blockl(col)
     return planets.upper_stage(col, radius=r7.BLOCKL, length=3.0, name="blockl")
 
 
 rs.SHIP = opened
 rs.VIEW = 1.2
 luna2_space.WHIPS = False
-luna2_space.CONE_BASE = r7.MFAIRING[0]
+luna2_space.CONE_BASE = craft_models.MO_FAIR_HINGE[1] if r7.MOLNIYA else r7.MFAIRING[0]   # (where the halves hinge)
 
 
 def _deploy(v, n):

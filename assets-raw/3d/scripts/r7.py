@@ -78,6 +78,7 @@ CORE_VENT_R = 1.5           # the core's vents, under its upper ring
 PACKET_YAW = 0.0            # the packet's turn about its axis (on the Baikonur pad, baikonur.YAW)
 MODEL = craft_models.R7_ON
 LUNA2 = craft_models.LUNA2_ON and os.environ.get("LW_LUNA_PROBE") != "e2a"     # (the "luna" upper: the user's Luna 2)
+MOLNIYA = craft_models.MOLNIYA_ON  # (the "molniya" and "molniya-l" uppers: the user's R-7 Molniya)
 MODEL_FROST = []            # (the model's frost sockets and bands, set by `build`)
 UPPER = os.environ.get("LW_R7_UPPER", "sputnik")   # a clip script for the Vostok sets it
 BLOCKE = (28.2, 31.0)       # the Block E's tank section (on its truss from the core's top)
@@ -318,7 +319,8 @@ def build(col, name="r7", upper=None):
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
-                                  luna2=upper == "luna" and LUNA2) if MODEL else []
+                                  luna2=upper == "luna" and LUNA2,
+                                  molniya=upper in ("molniya", "molniya-l") and MOLNIYA) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root
@@ -479,7 +481,9 @@ def _blockl(col, name, m, parent, z0, as_blocke):
 def _molniya_upper(col, name, m, core, l_only):
     if l_only:
         bl = _blockl(col, name, m, core, FAIRING_BASE + 0.3, True)
-        _probe_on(col, bl, name, 3.45)
+        probe = _probe_on(col, bl, name, 3.45)
+        if MOLNIYA:                                   # (the user's Block L alone, the probe on its payload plane)
+            probe.location.z = craft_models.molniya_upper(name, PACKET_YAW, True)
         return
     blocke = common.empty(f"{name}-blocke", col, core, (0, 0, FAIRING_BASE))
     truss = bmesh.new()
@@ -495,8 +499,10 @@ def _molniya_upper(col, name, m, core, l_only):
     ch = common.mesh_object(f"{name}-blocke-chamber", _chamber(0.42, 0.9), col, m["nozzle"], blocke, smooth_angle=50)
     ch.location = (0, 0, z0 - 0.75)
     bl = _blockl(col, name, m, blocke, z1, False)
-    _probe_on(col, bl, name, 3.45)
+    probe = _probe_on(col, bl, name, 3.45)
     _fairing_halves(col, name, m, blocke)
+    if MOLNIYA:                                       # (the user's Block I, Block L and fairing; the probe on its payload plane)
+        probe.location.z = craft_models.molniya_upper(name, PACKET_YAW, False)
 
 
 def _blocki(col, name, m, core):

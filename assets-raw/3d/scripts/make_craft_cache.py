@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -48,6 +48,7 @@ version the user called ready.
 - `pegasus`: Pegasus, folded for launch, with its payload adapter and forward restraint (Pegasus/), as it is: its wings
   run on drivers from each wing's `deploy` (and `steps`, each frame's `hinge_offset`), kept (as Luna 2's).
 - `juno2`: the Juno II (AM-14) without a payload (Juno-II/), as it is: saved in its launch pose, the shroud on.
+- `r7molniya`: the R-7 Molniya (8K78M) as it launched Venera 7 (R7-Molniya/), without a payload, as it is.
 - `mariner10`: Mariner 10 and its D-1A launch hardware (Mariner-10/), as it is: two roots (`M10_Root`, `M10_Launch`),
   both kept; saved at rest (cruise), every hinge's launch angle in its `stow_deg` (craft_models.mariner10_open reads
   them); the sunshade's shape keys run on drivers from its `fold`, kept.
@@ -106,11 +107,13 @@ SOURCE, CACHE, ROOT = {
     "surveyor": (SRC / "Surveyor" / "blender" / "Surveyor.blend", OUT / "surveyor" / "surveyor_cache.blend", "SV_Root"),
     "pegasus": (SRC / "Pegasus" / "blender" / "Pegasus.blend", OUT / "pegasus" / "pegasus_cache.blend", "PG_Root"),
     "juno2": (SRC / "Juno-II" / "blender" / "Juno-II.blend", OUT / "juno-2" / "juno2_cache.blend", "J2_Root"),
+    "r7molniya": (SRC / "R7-Molniya" / "blender" / "R7-Molniya.blend", OUT / "r7-molniya" / "r7_molniya_cache.blend",
+                  "MO_Root"),
     "mariner10": (SRC / "Mariner-10" / "blender" / "Mariner-10.blend", OUT / "mariner-10" / "mariner10_cache.blend",
                   "M10_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
