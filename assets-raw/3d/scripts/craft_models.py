@@ -1989,7 +1989,7 @@ TC_SEP = 32.233             # the Centaur's origin: the separation plane in the 
 TC_PAYLOAD = 39.162         # the payload plane: the Viking transition adapter's top face
 TC_SHROUD = (31.425, 48.533)   # the shroud: its hinge plane, its tip
 TC_SHROUD_R = 2.162         # its outer radius
-TC_PARTS = {"TC_Stage1": ("core", "core-body-model"), "TC_Stage2": ("core", "core-stage2-model"),
+TC_PARTS = {"TC_Stage1": ("core", "core-body-model"), "TC_Stage2": ("core", "core-body2-model"),
             "TC_Interstage": ("core", "adapter-model"), "TC_Centaur": ("agena", "agena-model"),
             "TC_Shroud": ("agena", "shroud-holder-tc")}
 

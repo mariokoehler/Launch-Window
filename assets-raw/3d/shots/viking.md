@@ -46,5 +46,5 @@ front (the "4" on the shroud) faces the pads' cameras. At liftoff only the solid
 aft, its nose tipping out. In the deployment the shroud's halves swing out on their own hinge lines to their release
 angle (60 degrees), then drift free; the Centaur backs out of the interstage (its RL10s 2.75 m inside) before the core
 turns away. The flames sit on the model's exits; the core's two LR87s share one flame between them *(to review)*. The
-stack is 1.8 m taller than ours, so it stands above LC-12's umbilical tower *(to review: LC-12 stands in for LC-41)*.
+stack is 1.8 m taller than ours, so it stands above LC-12's umbilical tower *(to review: LC-12 stands in for LC-41)*. In the preparations' close shot (the vent) the shroud's tip touches the frame's top edge *(to review)*.
 Viking is still ours, seated on the model's payload plane, until its own model.
