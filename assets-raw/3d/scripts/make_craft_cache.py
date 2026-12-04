@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -39,6 +39,8 @@ version the user called ready.
   (Proton-K/), as it is (the planetary halves saved hidden at z 0: craft_models.proton_k places and shows them).
 - `juno1`: the Juno I (RS-29) with Explorer 1 (Juno-I-Explorer-1/), as it is: saved in its launch pose, the whips folded
   under their bands; the whip rigs' bones follow each rig's `deploy` by drivers, kept here (as Luna 2's).
+- `lunarorbiter`: Lunar Orbiter 4 with its one-piece shroud and its adapter onto the Atlas-Agena (Lunar-Orbiter/), as it is:
+  saved at rest (deployed), every hinge's stowed angle in its `stow_deg` property (craft_models.lunar_orbiter_set reads them).
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -88,6 +90,8 @@ SOURCE, CACHE, ROOT = {
     "protonk": (SRC / "Proton-K" / "blender" / "Proton-K.blend", OUT / "proton-k" / "proton_k_cache.blend", "PK_Root"),
     "juno1": (SRC / "Juno-I-Explorer-1" / "blender" / "Juno-I-Explorer-1.blend", OUT / "juno-1" / "juno1_cache.blend",
               "JE_Root"),
+    "lunarorbiter": (SRC / "Lunar-Orbiter" / "blender" / "Lunar-Orbiter.blend",
+                     OUT / "lunar-orbiter" / "lunar_orbiter_cache.blend", "LO_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1")

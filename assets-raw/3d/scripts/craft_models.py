@@ -59,6 +59,9 @@ README) in place of our procedural builds, behind switches:
   guidance section on it, the tub unit under `-upper` (the tub on a holder: it stays on the guidance section when stage 2
   slides out), stage 4 with Explorer under `-explorer`. Its whips by the model's rigs, driven from our hinges
   (`juno1_satellite`).
+- `LW_LO_MODEL` (default on, with the Atlas-Agena's): Lunar Orbiter 4 (Lunar-Orbiter/, 2026-12-04) as our `lo`, at
+  its separation plane, its adapter on the Agena's forward face; its own one-piece shroud for the Atlas-Agena's
+  (`lunar_orbiter_shroud`, through ranger_space's PAYLOAD hook); its hinges by `lunar_orbiter_set`.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -102,6 +105,7 @@ LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
+LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -117,6 +121,7 @@ ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
 PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
 JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
+LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1340,3 +1345,70 @@ def juno1_satellite(explorer, hinges, cluster, s3, name="juno1"):
     for k in range(1, 4):
         d = _drive(bpy.data.objects[f"{name}-model-JE_Band_{k}"], "hide_render", "d > 0.002", [("d", rig, '["deploy"]')])
         assert d.is_simple_expression
+
+
+# --- Lunar Orbiter -----------------------------------------------------------------------------------
+
+LO_SEP = 0.257           # the spacecraft's separation plane above the Agena's forward face (the model's LO_Root)
+LO_SHROUD = 0.12         # its shroud's origin (its joint) above that face
+LO_HINGES = ["LO_Panel_1", "LO_Panel_2", "LO_Panel_3", "LO_Panel_4", "LO_HGA_Boom", "LO_LGA_Boom"]
+
+
+def lunar_orbiter(col, parent=None, name="lo"):
+    """lunar_orbiter.build with the model: `<name>` the spacecraft at its separation plane (its parts under it, named
+    `<name>-model-LO_...`); on the Agena (`parent`: atlas.build's `-payload`) its adapter with the V-band too, on the
+    Agena's forward face (the model's payload plane), staying there. Its hinges in their `stow_deg` (lunar_orbiter_set)."""
+    import common
+    parts = ["LO_Bus", "LO_Blanket", "LO_CameraDoor", "LO_HGA_Dish", *LO_HINGES]
+    names = parts + (["LO_Adapter", "LO_VBand_A", "LO_VBand_B"] if parent is not None else [])
+    p = append(LUNAR_ORBITER, names, f"{name}-model-")
+    for o in p.values():
+        col.objects.link(o)
+    for n in ("LO_Spacecraft", "LO_Root"):          # (dragged in as parents, unlinked)
+        o = bpy.data.objects.get(n)
+        if o is not None and not o.users_collection:
+            bpy.data.objects.remove(o)
+    face = 0.0 if parent is None else AA_PAYLOAD + AA_Z - parent.location.z
+    root = common.empty(name, col, parent, (0, 0, face + (LO_SEP if parent is not None else 0.0)))
+    for n in parts:
+        o = p[n]
+        if o.parent is None:                         # (the spacecraft's: the dish stays on its boom)
+            o.parent = root
+            o.matrix_parent_inverse.identity()
+    if parent is not None:
+        ad = p["LO_Adapter"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, face)
+    return root
+
+
+def lunar_orbiter_shroud(name="atlas", prefix="lo"):
+    """The Atlas-Agena's shroud swapped for Lunar Orbiter's own (one piece, thrown forward as the model's): the
+    Agena model's removed, our halves hidden, Lunar Orbiter's as `<name>-shroud-model` on the Agena."""
+    o = bpy.data.objects.get(f"{name}-shroud-model")
+    if o is not None:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for half in ("a", "b"):
+        h = bpy.data.objects.get(f"{name}-shroud-{half}")
+        if h is not None:
+            h.hide_render = True
+    ag = bpy.data.objects[f"{name}-agena"]
+    p = append(LUNAR_ORBITER, ["LO_Shroud"], f"{prefix}-model-")
+    r = bpy.data.objects.get("LO_Root")
+    if r is not None and not r.users_collection:
+        bpy.data.objects.remove(r)
+    place(p["LO_Shroud"], ag.users_collection[0], ag, (0, 0, AA_PAYLOAD + AA_Z + LO_SHROUD))
+    p["LO_Shroud"].name = f"{name}-shroud-model"
+
+
+def lunar_orbiter_set(u, name="lo", frame=None):
+    """The model's hinges from stowed (0) to deployed (1): the panels first, then the antenna booms; keyed at `frame`."""
+    for n in LO_HINGES:
+        o = bpy.data.objects.get(f"{name}-model-{n}")
+        if o is None:
+            continue
+        k = min(1.0, u * 1.6) if n.startswith("LO_Panel") else max(0.0, min(1.0, u * 1.6 - 0.6))
+        o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - k)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)

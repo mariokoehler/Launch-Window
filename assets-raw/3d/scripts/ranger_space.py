@@ -144,6 +144,12 @@ def ascent_shroud():
     return PAYLOAD["shroud_r"] if PAYLOAD and atlas.KIND == "centaur" else None
 
 
+def own_shroud():
+    """The payload's own shroud for the Agena's, if it brings one (PAYLOAD's `shroud`: Lunar Orbiter's model)."""
+    if PAYLOAD and PAYLOAD.get("shroud"):
+        PAYLOAD["shroud"]()
+
+
 def key_panels(n):
     """The Atlas-Centaur model's four insulation panels: each hinged out from its foot, then free, turning and falling
     behind (the stack's thrust), a little apart from the others."""
@@ -168,6 +174,7 @@ def build_ascent(variant, n, shot):
         launch_clip.VOLUME_RANGE = (25.0, 140.0)
         lc12.build(common.collection("lc12"))
         root = atlas.build(common.collection("atlas"), shroud_r=ascent_shroud())
+        own_shroud()
         style_tests.look_clean()
         o = bpy.data.objects.get("lox-vent")
         if o:
@@ -194,6 +201,7 @@ def build_ascent(variant, n, shot):
         return
     launch_clip.VOLUME_RANGE = (1.0, 300.0)
     root = atlas.build(common.collection("atlas"), shroud_r=ascent_shroud())
+    own_shroud()
     atlas.frost(0.0)
     space(8.0e4, (27.0, -70.0))
     cam = style_tests.camera(location=(-10.0, -52.0, 10.0), target=(6.0, 0, 3.0), lens=30)
@@ -283,6 +291,7 @@ R_ROLL = math.pi    # the model on its mount: its dish (on the yoke's side) swin
 def stack(with_ranger=True, boosters=False):
     """The Atlas's core (or none) with the Agena and shroud, along +X, the adapter's top near the origin."""
     root = atlas.build(common.collection("atlas"), shroud_r=PAYLOAD["shroud_r"] if PAYLOAD else None)
+    own_shroud()
     if with_ranger and PAYLOAD:
         PAYLOAD["build"](common.collection("ranger"), bpy.data.objects["atlas-payload"])
     elif with_ranger:
@@ -470,7 +479,8 @@ FORK = 2.9
 
 SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
 PAYLOAD = None   # another probe on the Agena (deployment, TPI): dict(build=(col, parent) -> root, folded; root=its name;
-                 # key_open=(f, u) unfolding it after it's let go; shroud_r=the shroud's radius, or None)
+                 # key_open=(f, u) unfolding it after it's let go; shroud_r=the shroud's radius, or None;
+                 # shroud=() -> None, optional: swaps in its own shroud as `atlas-shroud-model`)
 VIEW = 1.0       # the coast's, approach's and impact dive's camera distance, for a probe smaller or bigger than Ranger (3 m)
 
 

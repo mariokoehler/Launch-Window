@@ -22,3 +22,5 @@ sites (and nearly all of the Moon) on film, developed aboard and scanned for tra
 `lunar_orbiter.py`, `lunar_orbiter_space.py` (+ `lo_ascent`, `_deploy`, `_tpi`, `_coast`, `_approach`,
 `_orbit`); `ranger_space.py`'s `PAYLOAD` and `SHIP` hooks; `atlas.build(shroud_r=...)`. The drawn sidecars
 kept (the deployment's with its separation cues, as Ranger's).
+
+**With the user's Lunar Orbiter 4 model (2026-12-04):** it replaces ours in all six clips (`craft_models.lunar_orbiter`, `LW_LO_MODEL=` for ours), its adapter staying on the Agena; its own one-piece shroud flies in place of the Atlas-Agena's, in the ascent too (ranger_space's PAYLOAD `shroud` hook), thrown straight ahead as the Agena model's. In the TPI the panels unfold first, then the antenna booms. In lunar orbit it holds the procedural one's attitude (the engine up, the base toward the Moon): not checked against where the real camera looked.

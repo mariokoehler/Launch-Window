@@ -43,6 +43,9 @@ def _open(col):
 
 
 rs.PAYLOAD = dict(build=_folded, root="lo", key_open=lambda f, u: lunar_orbiter.key_open(f, u), shroud_r=0.98)
+if lunar_orbiter.MODEL:            # (the model's own one-piece shroud, in the ascent too)
+    import craft_models  # noqa: E402
+    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.lunar_orbiter_shroud)
 rs.SHIP = _open
 
 OR_FORK = 3.1

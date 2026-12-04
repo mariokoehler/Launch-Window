@@ -5,6 +5,8 @@ dish (0.92 m) on a boom one side and the low-gain antenna's long boom the other;
 engine on top under a heat shield (Wikipedia's Lunar Orbiter program; NASA's NSSDCA pages). Thermal
 blankets silver, the shell gold *(check the finishes)*.
 
+With `LW_LO_MODEL` on (craft_models.py) these are the user's model (2026-12-04): its root at the separation plane.
+
 `build(col, parent=None)` returns the root at the base's centre, +Z up through the engine. `set_open(u)`
 folds (0, for the shroud: the panels up the sides, the booms down) or opens (1) its panels and booms.
 """
@@ -14,12 +16,18 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 
+MODEL = craft_models.LO_ON
 BASE_R = 0.82
 H = 2.08
 
 
 def build(col, parent=None, name="lo"):
+    if MODEL:
+        root = craft_models.lunar_orbiter(col, parent, name)
+        set_open(1.0, name)
+        return root
     silver = common.material(f"{name}-silver", (0.75, 0.75, 0.73), roughness=0.35, metallic=0.9)
     gold = common.material(f"{name}-gold", (0.82, 0.62, 0.28), roughness=0.3, metallic=1.0)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.45)
@@ -68,6 +76,9 @@ def build(col, parent=None, name="lo"):
 
 def set_open(u, name="lo"):
     """Folded (0: the panels up the sides, the booms down along them) or open (1)."""
+    if MODEL:
+        craft_models.lunar_orbiter_set(u, name)
+        return
     for k in range(4):
         p = bpy.data.objects[f"{name}-panel{k}"]
         p.rotation_euler.y = -math.radians(90) * (1 - u)          # folded up against the frame
@@ -76,6 +87,9 @@ def set_open(u, name="lo"):
 
 
 def key_open(f, u, name="lo"):
+    if MODEL:
+        craft_models.lunar_orbiter_set(u, name, frame=f)
+        return
     set_open(u, name)
     for k in range(4):
         bpy.data.objects[f"{name}-panel{k}"].keyframe_insert("rotation_euler", frame=f)
