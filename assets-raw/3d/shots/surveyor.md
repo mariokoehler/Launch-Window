@@ -29,3 +29,5 @@ tumbled when a vernier failed; Surveyor 4 went silent during its descent.
 clips stay as rendered, with our rocket, until Surveyor's own model is in. The model's fairing is built for
 that model, so Surveyor will fly in it (`PAYLOAD`'s `shroud_r` to None). Until then the source builds the
 model's rocket with our halves, as the other Centaur programs do.
+
+**With the user's Surveyor 3 model (2026-12-04):** it replaces ours in all six flight clips (`craft_models.surveyor` through surveyor.build, `LW_SURVEYOR_MODEL=` for ours), flying in the Atlas-Centaur model's own fairing (`shroud_r` None), its two adapters staying on the Centaur. The fairing's halves open on their hinge pins and fly off in the deployment (ranger_space's `fairing_halves`). Stowed under the fairing (legs, booms and scoop folded), cruise after the TPI (the solar panel at its cruise angle); alone, turned so leg 1 is our leg 0 (+X), the leg that folds in the failure (its `collapse_deg`); the camera hood pans its `landed_turn_deg`; the flames hang from its vernier exits.

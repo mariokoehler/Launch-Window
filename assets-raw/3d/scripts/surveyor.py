@@ -9,6 +9,8 @@ proportions)*.
 `build(col, parent=None)` returns the root at the footpads' plane, +Z up; `set_open(u)` folds the legs up
 (0, under the fairing) or opens them (1); `retro()` the retro motor's object (to drop it); `mirror()` the
 camera's mirror hood (rotate about local Z to turn it); `verniers()` the three vernier chambers.
+With `LW_SURVEYOR_MODEL` on (craft_models.py) these are the user's Surveyor 3 (2026-12-04); `key_open`, `key_mirror`
+and `key_collapse` key its hinges (and ours).
 """
 import math
 
@@ -16,13 +18,19 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
 
+MODEL = craft_models.SURVEYOR_ON
 FRAME_Z = 0.85               # the frame's foot above the pads' plane (legs open)
-LEG_R = 2.15                 # the pads from the axis (legs open)
+LEG_R = craft_models.SV_LEG_R if MODEL else 2.15    # the pads from the axis (legs open)
 
 
 def build(col, parent=None, name="sv"):
+    if MODEL:
+        root = craft_models.surveyor(col, parent, name)
+        set_open(1.0, name)
+        return root
     alu = common.material(f"{name}-alu", (0.78, 0.78, 0.76), roughness=0.3, metallic=1.0)
     white = common.material(f"{name}-white", (0.88, 0.88, 0.86), roughness=0.45)
     cells = common.material(f"{name}-cells", (0.04, 0.06, 0.2), roughness=0.3, metallic=0.5)
@@ -85,8 +93,40 @@ def build(col, parent=None, name="sv"):
 
 def set_open(u, name="sv"):
     """The legs folded up along the frame (0) or open (1)."""
+    if MODEL:
+        craft_models.surveyor_open(u, name)
+        return
     for k in range(3):
         bpy.data.objects[f"{name}-leg{k}"].rotation_euler.y = -math.radians(125) * (1 - u)      # (folded up and in, inside the fairing)
+
+
+def key_open(f, u, name="sv"):
+    if MODEL:
+        craft_models.surveyor_open(u, name, frame=f)
+        return
+    set_open(u, name)
+    for k in range(3):
+        bpy.data.objects[f"{name}-leg{k}"].keyframe_insert("rotation_euler", frame=f)
+
+
+def key_mirror(f, u, name="sv"):
+    """The camera's mirror turned through its look about (0 to 1)."""
+    if MODEL:
+        craft_models.surveyor_mirror(u, name, frame=f)
+        return
+    mir = mirror(name)
+    mir.rotation_euler.z = math.radians(100) * u
+    mir.keyframe_insert("rotation_euler", frame=f)
+
+
+def key_collapse(f, u, name="sv"):
+    """A leg (the one on +X, alone) folding as it tips over (0 to 1)."""
+    if MODEL:
+        craft_models.surveyor_collapse(u, name, frame=f)
+        return
+    leg = bpy.data.objects[f"{name}-leg0"]
+    leg.rotation_euler.y = -math.radians(40) * u
+    leg.keyframe_insert("rotation_euler", frame=f)
 
 
 def retro(name="sv"):
@@ -98,7 +138,7 @@ def mirror(name="sv"):
 
 
 def verniers(name="sv"):
-    return [bpy.data.objects[f"{name}-vernier{k}"] for k in range(3)]
+    return [bpy.data.objects[f"{name}-vernier{k}"] for k in ((1, 2, 3) if MODEL else range(3))]
 
 
 if __name__ == "__main__":

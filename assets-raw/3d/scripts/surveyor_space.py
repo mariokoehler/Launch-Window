@@ -44,12 +44,11 @@ def _folded(col, parent):
 
 
 def _key_open(f, u):
-    surveyor.set_open(u)
-    for k in range(3):
-        bpy.data.objects[f"sv-leg{k}"].keyframe_insert("rotation_euler", frame=f)
+    surveyor.key_open(f, u)
 
 
-rs.PAYLOAD = dict(build=_folded, root="sv", key_open=_key_open, shroud_r=1.65)
+rs.PAYLOAD = dict(build=_folded, root="sv", key_open=_key_open,
+                  shroud_r=None if surveyor.MODEL else 1.65)    # (the model flies in the Atlas-Centaur model's fairing)
 rs.SHIP = lambda col: surveyor.build(col)
 
 TOUCH, CUT, BOUNCE_DOWN, TIP = 2.4, 2.2, 3.8, (2.4, 0.9)
@@ -113,9 +112,7 @@ def build_landing(variant, n):
             edge = spot + pivot_dir * (-surveyor.LEG_R * 0.5)
             axis = Vector((0, 0, 1)).cross(pivot_dir).normalized()
             m = Matrix.Translation(edge) @ Matrix.Rotation(-phi, 4, axis) @ Matrix.Translation(-edge) @ m
-            leg = bpy.data.objects["sv-leg0"]
-            leg.rotation_euler.y = -math.radians(40) * smooth((t - TIP[0]) / 0.3)
-            leg.keyframe_insert("rotation_euler", frame=f)
+            surveyor.key_collapse(f, smooth((t - TIP[0]) / 0.3))
         rs.keyed(lander, f, m)
         on = t < (CUT if variant != "glitch" else BOUNCE_DOWN - 0.25)
         for e in flames:
@@ -147,11 +144,9 @@ def build_landing(variant, n):
                        lambda age: min(1.0, age / 0.04) * max(0.0, 0.55 * (1 - age / 1.6)))
     # the camera's mirror turns to look about (the servo cue)
     mt = MIRROR[variant]
-    mir = surveyor.mirror()
     for f in range(n + 1):
         t = f / FPS
-        mir.rotation_euler.z = math.radians(100) * smooth((t - mt) / 1.0) if mt else 0.0
-        mir.keyframe_insert("rotation_euler", frame=f)
+        surveyor.key_mirror(f, smooth((t - mt) / 1.0) if mt else 0.0)
     cam = style_tests.camera(location=tuple(spot + Vector((14.0, -20.0, 3.5))), target=tuple(spot + Vector((0, 0, 8.0))), lens=35)
     cam.data.clip_start, cam.data.clip_end = 0.2, 1.0e5
     for f in range(n + 1):

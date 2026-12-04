@@ -64,6 +64,9 @@ README) in place of our procedural builds, behind switches:
   (`lunar_orbiter_shroud`, through ranger_space's PAYLOAD hook); its hinges by `lunar_orbiter_set`.
 - `LW_PIONEER2_MODEL` (default on): Pioneer 2, the Able probe (Pioneer-2/, 2026-12-04), as able_probe.build's `p2`
   (`pioneer2`): its root at the attach plane, as ours.
+- `LW_SURVEYOR_MODEL` (default on, with the Atlas-Centaur's): Surveyor 3 (Surveyor/, 2026-12-04) as surveyor.build's
+  `sv` (`surveyor`), its adapters on the Centaur, flying in the Atlas-Centaur model's fairing; its hinges by
+  `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -109,6 +112,7 @@ PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
+SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
 GEMINI_ON = bool(os.environ.get("LW_GEMINI_MODEL", "1"))
 LC19_ON = bool(os.environ.get("LW_LC19", "1"))
 R7_ON = bool(os.environ.get("LW_R7_MODEL", "1"))
@@ -126,6 +130,7 @@ PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
 JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
 LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
+SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
@@ -1445,3 +1450,91 @@ def pioneer2(col, parent=None, name="p2"):
     pr.name = f"{name}-model"
     p["P2_Verniers"].name = f"{name}-verniers-model"
     return root
+
+
+# --- Surveyor ----------------------------------------------------------------------------------------
+
+SV_SEP = 29.824          # the spacecraft's separation plane on the Atlas-Centaur model (its PAYLOAD_INTERFACE)
+SV_GROUND = 0.4618       # that plane above the pads' plane, the legs deployed and unstroked (the model's GROUND_Z)
+SV_LEG_R = 1.96          # the footpads from the axis, deployed (hinge r 0.97 + the 1.04 m leg at 18.7 degrees)
+SV_LEGS = (1, 2, 3)
+SV_STOWED = ["SV_OmniA_Boom", "SV_OmniB_Boom", "SV_Scoop_Azimuth", "SV_Scoop_Elevation"]
+SV_CRUISE = ["SV_ASPP_Roll", "SV_ASPP_Polar", "SV_PlanarArray", "SV_SolarPanel"]
+
+
+def surveyor(col, parent=None, name="sv"):
+    """surveyor.build with the model: `<name>` at the pads' plane (legs open), as ours, the spacecraft (`SV_Root`, at the
+    separation plane) under it. Alone (no `parent`): turned so leg 1 points along +X, as our leg 0. On the Centaur
+    (`parent`: atlas.build's `-payload`): turned with the Atlas-Centaur model (AC_YAW), its separation plane on the
+    model's, and its two adapters under `parent` there (they stay on the Centaur). Objects are `<name>-model-SV_...`;
+    `<name>-retro` is the retro with its AMR, `<name>-vernier1..3` the flames' anchors (-Z along the exhaust)."""
+    import common
+    with bpy.data.libraries.load(str(SURVEYOR), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    ad = objs["SV_Adapter"]
+    if parent is None:
+        for o in [ad] + list(ad.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+        objs = {k: o for k, o in objs.items() if k in bpy.data.objects and bpy.data.objects[k] == o}
+        root = common.empty(name, col, None)
+        root.rotation_euler = (0, 0, -math.pi / 2)
+    else:
+        face = SV_SEP + AC_Z - parent.location.z
+        root = common.empty(name, col, parent, (0, 0, face - SV_GROUND))
+        root.rotation_euler = (0, 0, AC_YAW)
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, face)
+        ad.rotation_euler = (0, 0, AC_YAW)
+    sv = objs["SV_Root"]
+    sv.parent = root
+    sv.matrix_parent_inverse.identity()
+    sv.location = (0, 0, SV_GROUND)
+    for k in SV_LEGS:                                    # the flames' anchors: the exits' +Z is the exhaust, the flames hang on -Z
+        a = common.empty(f"{name}-vernier{k}", col, objs[f"SV_VernierExit_{k}"])
+        a.rotation_euler = (math.pi, 0, 0)
+    for o in objs.values():
+        o.name = f"{name}-model-{o.name}"
+    bpy.data.objects[f"{name}-model-SV_Retro"].name = f"{name}-retro"
+    return root
+
+
+def _sv_set(o, deg, frame):
+    o.rotation_axis_angle[0] = math.radians(deg)
+    if frame is not None:
+        o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def surveyor_open(u, name="sv", frame=None):
+    """Stowed for launch (0: legs, booms and scoop folded, the A/SPP stowed) to cruise (1: unfolded, the solar panel at
+    its cruise angle); keyed at `frame`."""
+    ob = lambda n: bpy.data.objects[f"{name}-model-{n}"]
+    for k in SV_LEGS:
+        _sv_set(ob(f"SV_AFrame_{k}"), ob(f"SV_AFrame_{k}")["stow_deg"] * (1.0 - u), frame)
+    for n in SV_STOWED:
+        _sv_set(ob(n), ob(n).get("stow_deg", 0.0) * (1.0 - u), frame)
+    for n in SV_CRUISE:
+        _sv_set(ob(n), ob(n).get("cruise_deg", 0.0) * u, frame)
+
+
+def surveyor_collapse(u, name="sv", frame=None):
+    """Leg 1 folding past its stroke (0 to 1), its footpad kept level with the leg."""
+    leg = bpy.data.objects[f"{name}-model-SV_Leg_1"]
+    a = leg["collapse_deg"] * u
+    _sv_set(leg, a, frame)
+    _sv_set(bpy.data.objects[f"{name}-model-SV_Footpad_1"], -a, frame)
+
+
+def surveyor_mirror(u, name="sv", frame=None):
+    """The camera's hood turned through its survey pan (0 to 1: `landed_turn_deg`)."""
+    hood = bpy.data.objects[f"{name}-model-SV_CameraHood"]
+    _sv_set(hood, hood.get("landed_turn_deg", 120.0) * u, frame)
+
+
+def fairing_halves(name="atlas"):
+    """The Atlas-Centaur model's fairing halves, if it flies its own (else None)."""
+    a, b = (bpy.data.objects.get(f"{name}-shroud-{h}-model") for h in "ab")
+    return [a, b] if a and b else None

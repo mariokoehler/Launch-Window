@@ -325,6 +325,7 @@ def build_deploy(variant, n):
     ag = bpy.data.objects["atlas-agena"]
     a0 = unparent(ag)
     c0 = core.matrix_world.copy()
+    model_halves = craft_models.fairing_halves()           # (the Atlas-Centaur model's own, over Surveyor)
     halves = [bpy.data.objects["atlas-shroud-a"], bpy.data.objects["atlas-shroud-b"]]
     pcol = common.collection("puffs")
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
@@ -354,6 +355,22 @@ def build_deploy(variant, n):
                 @ Matrix.Rotation(side * math.radians(70) * min(1.0, u / 0.8) + side * math.radians(25) * u, 4, "Y") \
                 @ Matrix.Translation((0, 0, -atlas.SHROUD[0])) @ h0
             h.matrix_basis = lm
+            h.keyframe_insert("location", frame=f)
+            h.keyframe_insert("rotation_quaternion", frame=f)
+    for h in model_halves or []:                          # (hinged at their feet on +-X: open on the hinge, then away)
+        hold = h.parent.matrix_local                       # (the holder, on the Agena)
+        h0 = hold @ h.matrix_local
+        mid = sum((Vector(b) for b in h.bound_box), Vector()) / 8
+        side = 1 if (h0 @ mid).x > 0 else -1
+        pin = Vector((side * 1.559, 0, craft_models.AC_FAIRING + craft_models.AC_Z))
+        back = (hold @ h.matrix_parent_inverse).inverted()
+        h.rotation_mode = "QUATERNION"
+        for f in range(n + 1):
+            u = max(0.0, f / FPS - DP_SHROUD)
+            lm = Matrix.Translation((side * (0.8 * u + 0.6 * u * u), 0, 0.3 * u)) @ Matrix.Translation(pin) \
+                @ Matrix.Rotation(side * math.radians(35) * min(1.0, u / 0.8) + side * math.radians(25) * u, 4, "Y") \
+                @ Matrix.Translation(-pin) @ h0
+            h.matrix_basis = back @ lm
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
     sh = bpy.data.objects.get("atlas-shroud-model")
