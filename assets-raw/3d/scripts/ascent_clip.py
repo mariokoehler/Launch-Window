@@ -101,7 +101,7 @@ def build_ground(variant, n):
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
     exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.EXIT_Z))
-    exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=14.0)
+    exhaust.flame(exit_, col, nozzle_r=juno1.EXIT_R, length=14.0)
     exit_.scale = (1.4, 1.4, 1.0)       # the plume widens as the air thins
     for f in range(n + 1):
         t = f / FPS
@@ -224,6 +224,11 @@ def build_high(variant, n):
     excol = common.collection("exhaust")
     booster = bpy.data.objects["juno1-booster"]
     upper = bpy.data.objects["juno1-upper"]
+    shroud = bpy.data.objects.get("juno1-model-J2_Shroud")        # (the Juno II model's: off the booster before the cut)
+    if shroud is not None:
+        m = shroud.matrix_world.copy()
+        shroud.parent = None
+        shroud.matrix_world = m
     tank, instr = split(booster, root, col)
     bpy.context.view_layer.update()             # the pieces' new origins, before reading them
     parts = [booster] + [o for o in booster.children_recursive if o.name.startswith("juno1-")]
@@ -238,7 +243,7 @@ def build_high(variant, n):
     bpy.context.view_layer.update()
     exit_.parent = tank                                   # parented where it is
     exit_.matrix_parent_inverse = tank.matrix_world.inverted()
-    exhaust.flame(exit_, excol, nozzle_r=juno1.r(21), length=16.0, name="plume")
+    exhaust.flame(exit_, excol, nozzle_r=juno1.EXIT_R, length=16.0, name="plume")
     for f in range(n + 1):
         t = f / FPS
         k = 0.0 if t >= BURNOUT else (1.0 if t < BURNOUT - 0.12 else (BURNOUT - t) / 0.12)
@@ -301,10 +306,38 @@ def build_high(variant, n):
                    lambda age: 0.1 + 0.9 * math.sqrt(min(age, 0.5) / 0.5),
                    lambda age: min(1.0, age / 0.02) * max(0.0, 0.35 * (1 - age / 0.5)))
 
+    if shroud is not None:
+        throw_shroud(shroud, instr, n)
     fly_upper(variant, upper, instr, up_local, n, excol, pcol)
     camera_high(variant, cam, n, upper)
     sc.render.use_motion_blur = True
     return cam
+
+
+SHROUD_OFF = SEPARATE + 0.05     # the Juno II's shroud: its kick rocket fires once the compartment is free
+
+
+def throw_shroud(shroud, instr, n):
+    """The Juno II model's shroud: straight up off the compartment (it must rise 3.35 m before anything may move
+    sideways: Pioneer 4 stands tall inside it), then away to one side, turning, clear before the eleven fire."""
+    import craft_models
+    bpy.context.scene.frame_set(0)
+    local = instr.matrix_world.inverted() @ shroud.matrix_world
+    shroud.rotation_mode = "QUATERNION"
+    f0 = int(round(SHROUD_OFF * FPS))
+    lift = craft_models.J2_SHROUD_LIFT
+    for f in range(n + 1):
+        bpy.context.scene.frame_set(f)
+        u = max(0.0, (f - f0) / FPS)
+        up = 0.5 * 22.0 * u * u
+        t1 = math.sqrt(2 * lift / 22.0)                  # when it is clear of the probe's tip
+        w = max(0.0, u - t1)
+        side = 0.5 * 14.0 * w * w
+        turn = math.radians(70.0) * w * w
+        off = Matrix.Translation((0.0, -side, up)) @ Matrix.Rotation(-turn, 4, "X")
+        shroud.matrix_world = instr.matrix_world @ local @ off
+        shroud.keyframe_insert("location", frame=f)
+        shroud.keyframe_insert("rotation_quaternion", frame=f)
 
 
 def split(booster, root, col):

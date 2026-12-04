@@ -10,7 +10,8 @@ with its antenna; yo-yo weights despin it. The Moon is drawn nearer and smaller 
 same apparent size (depth precision: a 0.5 m probe and a Moon 380,000 km off can't share a frame).
 
 With `LW_PIONEER4_MODEL` (default on) the probe is the user's model (craft_models.pioneer4), with its own despin weights:
-our cone, antenna and yo-yo masses go (their empties stay).
+our cone, antenna and yo-yo masses go (their empties stay). With `LW_JUNO2_MODEL` (default on) the third and fourth
+stages are the Juno II model's (craft_models.juno2_stage4, juno2_stage3).
 """
 import json
 import math
@@ -68,6 +69,8 @@ def probe(col, name="p4"):
         for nm in (f"{name}-cone", f"{name}-antenna", f"{name}-yoyo0-mass", f"{name}-yoyo1-mass"):
             bpy.data.objects.remove(bpy.data.objects[nm], do_unlink=True)
         craft_models.pioneer4(cone, f"{name}-probe")
+    if craft_models.JUNO2_ON:
+        craft_models.juno2_stage4(stage, cone, name)
     stage.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
     bpy.context.view_layer.update()
     return stage, cone
@@ -118,6 +121,8 @@ def build_deploy(variant, n):
         o = common.mesh_object(f"p3-motor{k}", common.lathe([(0.0, 0.0), (0.075, 0.0), (0.075, 0.85), (0.0, 0.85)], 24),
                                common.collection("p4", clear=False), white, ring, smooth_angle=40)
         o.location = (0.2 * math.cos(a), 0.2 * math.sin(a), 0.0)
+    if craft_models.JUNO2_ON:
+        craft_models.juno2_stage3(ring, -0.95)
     r0 = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -0.95))
     s0 = stage.matrix_world.copy()
     spin_axis = Vector((1, 0, 0))
@@ -130,7 +135,8 @@ def build_deploy(variant, n):
         if variant == "failure" and t >= DEP_HIT:
             uh = t - DEP_HIT
             back = -0.6 * (DEP_HIT - start) + 0.9 * uh                      # it comes back into the stage
-            ring_m = Matrix.Translation((min(back, -0.05), 0, 0)) @ r0
+            stop = -0.5 if craft_models.JUNO2_ON else -0.05               # (the model's cone: it knocks at its mouth)
+            ring_m = Matrix.Translation((min(back, stop), 0, 0)) @ r0
             att = Quaternion(Vector((0.3, 1, 0.2)).normalized(), math.radians(120) * uh).to_matrix().to_4x4()
             keyed(stage, f, Matrix.Translation((0.2 * uh, 0.15 * uh, 0.2 * uh)) @ att @ s0 @ Matrix.Rotation(spin, 4, "Z"))
         else:
@@ -144,7 +150,11 @@ def build_deploy(variant, n):
         space_fx.gas(pcol, "knock", Vector((-0.1, 0, 0)), int(round(DEP_HIT * FPS)), n, count=6, reach=0.4, size=0.08, seed=7)
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, Vector((0.4, -2.6, 0.9)).lerp(Vector((0.0, -4.0, 1.6)), smooth((t - 2.0) / 3.0)), Vector((0.2, 0, -0.9)))
+        if craft_models.JUNO2_ON:                                  # (the model's third stage: longer, wider: further off)
+            cam_keys(cam, f, Vector((0.2, -4.4, 0.8)).lerp(Vector((-0.2, -5.8, 1.3)), smooth((t - 2.0) / 3.0)),
+                     Vector((0.0, 0, -0.3)))
+        else:
+            cam_keys(cam, f, Vector((0.4, -2.6, 0.9)).lerp(Vector((0.0, -4.0, 1.6)), smooth((t - 2.0) / 3.0)), Vector((0.2, 0, -0.9)))
     blur(0.15)
 
 

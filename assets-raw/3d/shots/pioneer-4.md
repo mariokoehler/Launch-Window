@@ -50,3 +50,14 @@ round the battery ring) replace our two yo-yo masses; the yo-yos' empties stay, 
   13 stripes 27.7 degrees apart: they seem to creep slowly backwards (a wagon wheel), which reads as a slow spin at the
   game's size; our plain cone showed no spin at all. A slower spin (under about 0.6 turns a second) would turn the right
   way.
+
+## The user's Juno II (2026-12-04)
+
+The user's Juno II (Launch-Window-3d `Juno-II/`, 02fcc59) replaces our Jupiter and tub in the pad clips and the ascent
+(`LW_JUNO2_MODEL=` for ours; craft_models.juno2), and its third and fourth stages replace ours in the deployment and the TPI
+(craft_models.juno2_stage4, juno2_stage3; the coast and the flyby show the probe alone). Its shroud covers the upper stages on
+the pad; in the ascent its kick rocket throws it once the compartment is free (`SHROUD_OFF`, 3.5 s): straight up the 3.35 m the
+model needs to clear Pioneer 4, then sideways, turning, gone before the eleven fire. The deployment's camera stands further off
+for the model's longer third stage, and in its failure the spent stage knocks the fourth at its cone's mouth.
+- *To review:* on the pad the shroud hides the tub, so the countdown's glitch (the tub's spin winding down and starting
+  again) no longer shows in the picture: its call-outs carry it. Our Juno II showed the tub bare, which the real one never did.

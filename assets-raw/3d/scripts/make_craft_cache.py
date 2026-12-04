@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -47,6 +47,7 @@ version the user called ready.
   (craft_models.surveyor_open reads them); the scoop's lazy tongs run on drivers, kept (as Luna 2's).
 - `pegasus`: Pegasus, folded for launch, with its payload adapter and forward restraint (Pegasus/), as it is: its wings
   run on drivers from each wing's `deploy` (and `steps`, each frame's `hinge_offset`), kept (as Luna 2's).
+- `juno2`: the Juno II (AM-14) without a payload (Juno-II/), as it is: saved in its launch pose, the shroud on.
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -101,9 +102,10 @@ SOURCE, CACHE, ROOT = {
     "pioneer2": (SRC / "Pioneer-2" / "blender" / "Pioneer-2.blend", OUT / "pioneer-2" / "pioneer2_cache.blend", "P2_Root"),
     "surveyor": (SRC / "Surveyor" / "blender" / "Surveyor.blend", OUT / "surveyor" / "surveyor_cache.blend", "SV_Root"),
     "pegasus": (SRC / "Pegasus" / "blender" / "Pegasus.blend", OUT / "pegasus" / "pegasus_cache.blend", "PG_Root"),
+    "juno2": (SRC / "Juno-II" / "blender" / "Juno-II.blend", OUT / "juno-2" / "juno2_cache.blend", "J2_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 

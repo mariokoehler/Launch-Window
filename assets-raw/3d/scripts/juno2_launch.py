@@ -15,5 +15,9 @@ sys.path.insert(0, str(HERE))
 import pad_fx  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import craft_models  # noqa: E402
+
 pad_fx.VENT_AT = Vector((-1.3, -0.3, 13.9))       # the Jupiter's oxygen vent, near its tank's top, on its wider body
+if craft_models.JUNO2_ON:                          # (the model's tank: its top at 10.24 m)
+    pad_fx.VENT_AT = Vector((-1.36, -0.3, 10.0))
 runpy.run_path(str(HERE / "launch_clip.py"), run_name="__main__")

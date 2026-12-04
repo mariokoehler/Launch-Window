@@ -169,7 +169,7 @@ def build(variant):
     col = common.collection("exhaust")
     nozzle = bpy.data.objects["juno1-nozzle"]
     exit_ = common.empty("juno1-nozzle-exit", col, nozzle.parent, (0, 0, juno1.EXIT_Z))
-    flame_outer, flame_core = exhaust.flame(exit_, col, nozzle_r=juno1.r(21), length=8.0)
+    flame_outer, flame_core = exhaust.flame(exit_, col, nozzle_r=juno1.EXIT_R, length=8.0)
     light = bpy.data.lights.new("flame-light", "POINT")
     light.color = (1.0, 0.45, 0.15)
     light.shadow_soft_size = 1.5

@@ -10,7 +10,8 @@ stage with the tail and fins), `juno1-upper` (the spinning tub with the upper st
 `juno1-explorer` (the satellite with its last stage).
 
 With `LW_JUNO1_MODEL` on (craft_models.py), the Juno I wears the user's model (2026-12-04): `MODEL`; its stations here
-(LOX_TANK, EXIT_Z, CUTS) are the model's.
+(LOX_TANK, EXIT_Z, CUTS) are the model's. With `LW_JUNO2_MODEL` on, the Juno II wears the user's model the same way
+(`MODEL2`, craft_models.juno2): the shroud over its upper stages, thrown off in the ascent (ascent_clip.py).
 """
 import math
 import os
@@ -40,11 +41,19 @@ BASE_Y = 1385      # the tail's bottom edge; the nozzle reaches to 1400
 NOZZLE_Y = 1400
 import craft_models  # noqa: E402
 MODEL = VARIANT == "juno1" and craft_models.JUNO1_ON
+MODEL2 = VARIANT == "juno2" and craft_models.JUNO2_ON
 if MODEL:
     LOX_TANK = craft_models.JE_LOX
+if MODEL2:
+    LOX_TANK = craft_models.J2_LOX
 EXIT_Z = craft_models.JE_EXIT if MODEL else z(NOZZLE_Y)      # the A-7's nozzle exit
+EXIT_R = r(21)                                                # its radius (the flames')
+if MODEL2:
+    EXIT_Z, EXIT_R = craft_models.J2_EXIT, craft_models.J2_EXIT_R
 # the break-ups' joints: tail | lower tank | upper tank | guidance (the model's: just off its seams)
 CUTS = [2.90, 9.10, craft_models.JE_SEP - 0.004] if MODEL else [z(1210), z(790), z(380)]
+if MODEL2:
+    CUTS = craft_models.J2_CUTS
 
 
 def _materials():
@@ -233,6 +242,8 @@ def build(col, name="juno1"):
         upper = common.empty(f"{name}-upper", col, root, (0, 0, z(236)))
         _tub(col, name, m, upper)
         _pioneer4(col, name, m, upper)
+        if MODEL2:
+            craft_models.juno2(name)
         return root
 
     # The booster: tail, the long tank section, the instrument cone. Paint is mapped from the

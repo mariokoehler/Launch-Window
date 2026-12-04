@@ -54,6 +54,9 @@ README) in place of our procedural builds, behind switches:
   D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
   tower for the Zond, its planetary fairing for the Veneras and the pad, our halves for the payloads wider than that
   (the Lunas, the Mars craft). proton.py takes the model's stations; the flames' anchors sit on its exits.
+- `LW_JUNO2_MODEL` (default on; empty for juno1.py's procedural Juno II): the Juno II (Juno-II/, 2026-12-04) as
+  juno1.py's `juno2` variant (`juno2`): the Jupiter's mesh as our `-booster`'s, the instrument compartment with the
+  shroud on it, the cluster under `-upper` (the tub on a holder, as Juno I's); Pioneer 4 on stage 4's skirt.
 - `LW_JUNO1_MODEL` (default on; empty for juno1.py's procedural Juno I): the Juno I with Explorer 1
   (Juno-I-Explorer-1/, 2026-12-04; not the Juno II, which keeps ours): the Redstone's mesh as our `-booster`'s, the
   guidance section on it, the tub unit under `-upper` (the tub on a holder: it stays on the guidance section when stage 2
@@ -112,6 +115,7 @@ LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
+JUNO2 = MODELS / "juno-2" / "juno2_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -131,6 +135,7 @@ ATLAS_ON = bool(os.environ.get("LW_ATLAS_MODEL", "1"))
 ATLAS_CENTAUR_ON = bool(os.environ.get("LW_ATLAS_CENTAUR_MODEL", "1"))
 PROTON_ON = bool(os.environ.get("LW_PROTON_MODEL", "1"))
 JUNO1_ON = bool(os.environ.get("LW_JUNO1_MODEL", "1"))
+JUNO2_ON = bool(os.environ.get("LW_JUNO2_MODEL", "1"))
 LO_ON = bool(os.environ.get("LW_LO_MODEL", "1")) and ATLAS_ON
 PIONEER2_ON = bool(os.environ.get("LW_PIONEER2_MODEL", "1"))
 SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_ON
@@ -1598,3 +1603,132 @@ def pegasus_unfold(u_of, frame=None, name="pegasus"):
         o["deploy"] = float(u_of(w))
         if frame is not None:
             o.keyframe_insert('["deploy"]', frame=frame)
+
+
+# --- Juno II ---------------------------------------------------------------------------------------
+
+J2_SEP = 13.36           # the booster / instrument compartment joint (the model's z: the tail skirt's bottom edge at 0)
+J2_SPINDLE = 15.634      # the cluster's pivot, the tub's base (the shroud's base too)
+J2_EXIT = -0.887         # the Jupiter's nozzle exit
+J2_EXIT_R = 0.5875       # its radius
+J2_LOX = (3.886, 10.239)   # the oxygen tank's frost band (J2_Booster's frost_z0, frost_z1)
+J2_PAYLOAD = 18.463      # stage 4's forward skirt: Pioneer 4's seat
+J2_CUTS = [2.1, 8.0, J2_SEP - 0.004]   # the break-ups' joints: tail | lower tank | upper tank | instrument compartment
+J2_SHROUD_LIFT = 3.35    # how far the shroud must rise along the axis before it may move sideways (the model's README)
+
+
+def juno2(name="juno1"):
+    """juno1.build's Juno II (the `juno2` variant) with the model's parts: the Jupiter's mesh as `-booster`'s own (its NASA
+    columns' switches baked on, so the clips' cut pieces keep them), the engine and turbine exhaust on it, the instrument
+    compartment on it with the shroud (`<name>-model-J2_Shroud`, on the compartment, not spinning); the cluster under
+    `-upper` (moved to the model's pivot), the tub on a holder of its own (`-tub-holder`, as Juno I's: the ascent leaves it
+    on the compartment); `-explorer` moved so Pioneer 4 (juno1._pioneer4's, 0.9 above it) sits on stage 4's skirt. Our
+    meshes hidden (Pioneer 4's kept), the eleven nozzles (the flames' anchors) moved onto the model's exits. The oxygen
+    tank's material grafted with the frost and named `juno1-paint`, as ours."""
+    import common
+    root = bpy.data.objects[name]
+    booster = bpy.data.objects[f"{name}-booster"]
+    upper = bpy.data.objects[f"{name}-upper"]
+    explorer = bpy.data.objects[f"{name}-explorer"]
+    col = booster.users_collection[0]
+    exits = [f"J2_Exit_S2_{k:02d}" for k in range(1, 12)]
+    names = ["J2_Booster", "J2_Engine", "J2_Exit_S1", "J2_TurbineExhaust", "J2_Exit_Turbine", "J2_Guidance",
+             "J2_Shroud", "J2_Shroud_Frustum", "J2_Shroud_Cylinder", "J2_Shroud_Cone", "J2_KickRocket", "J2_Cluster",
+             "J2_Tub", "J2_Stage2", "J2_Stage3", "J2_Cone4", "J2_Stage4", "J2_Exit_S4", *exits]
+    for o in root.children_recursive:
+        if o.type == "MESH" and "-pioneer" not in o.name:
+            o.hide_render = True
+    p = append(JUNO2, names, f"{name}-model-")
+    for o in p.values():
+        col.objects.link(o)
+    r = bpy.data.objects.get("J2_Root")
+    if r and not r.users_collection:
+        bpy.data.objects.remove(r)
+
+    def adopt(o, parent, loc):
+        o.parent = parent
+        o.matrix_parent_inverse.identity()
+        o.location = loc
+        o.rotation_mode = "XYZ"
+        o.rotation_euler = (0, 0, 0)
+
+    model = p["J2_Booster"]
+    booster.modifiers.clear()
+    booster.data = model.data
+    booster.hide_render = False
+    for n in ("J2_Engine", "J2_TurbineExhaust"):
+        o = p[n]
+        m = o.matrix_local.copy()
+        o.parent = booster
+        o.matrix_parent_inverse.identity()
+        o.matrix_basis = m
+    bpy.data.objects.remove(model, do_unlink=True)
+    # the NASA columns' switches (object properties the cut pieces wouldn't carry): baked to their values
+    for mat in booster.data.materials:
+        if not (mat and mat.use_nodes):
+            continue
+        nt = mat.node_tree
+        for at in [n for n in nt.nodes if n.type == "ATTRIBUTE" and n.attribute_name.startswith("nasa_phi")]:
+            v = nt.nodes.new("ShaderNodeValue")
+            v.outputs[0].default_value = 1.0
+            for link in list(at.outputs["Fac"].links):
+                nt.links.new(v.outputs[0], link.to_socket)
+            nt.nodes.remove(at)
+    adopt(p["J2_Guidance"], booster, (0, 0, J2_SEP))
+    adopt(p["J2_Shroud"], p["J2_Guidance"], (0, 0, J2_SPINDLE - J2_SEP))
+    ours = bpy.data.materials.get(f"{name}-paint")
+    if ours is not None:
+        ours.name = f"{name}-paint-ours"
+    lox = next(m for m in booster.data.materials if m and m.name == "J2_LOX_Tank")
+    frost(lox, J2_LOX)
+    lox.name = f"{name}-paint"
+    # the cluster at the pivot, the tub on its own holder there
+    upper.location.z = J2_SPINDLE
+    adopt(p["J2_Cluster"], upper, (0, 0, 0))
+    holder = common.empty(f"{name}-tub-holder", col, upper, (0, 0, 0))
+    adopt(p["J2_Tub"], holder, (0, 0, 0))
+    explorer.location = (0, 0, J2_PAYLOAD - 0.9 - J2_SPINDLE)
+    # the eleven flames' anchors (our hidden nozzles: the flames start 0.12 below them) on the model's exits
+    bpy.context.view_layer.update()
+    inv = upper.matrix_world.inverted()
+    for k, n in enumerate(exits):
+        nz = bpy.data.objects[f"{name}-s2-nozzle{k}"]
+        at = inv @ p[n].matrix_world.translation
+        nz.location = (at.x, at.y, at.z + 0.12)
+        nz.rotation_euler = (0, 0, 0)
+    return root
+
+
+J2_S4_SEAT = 17.559      # stage 4's origin, its seat in the support cone
+J2_S4_EXIT = 17.128      # its nozzle's exit
+J2_S3 = 15.667           # stage 3's origin (its motors' exits)
+
+
+def juno2_stage4(stage, cone, name="p4"):
+    """pioneer4_space.probe's fourth stage with the model's (`<name>-motor-model`: the coast and flyby remove it with ours):
+    its exit where our motor's was (0.12 under the stage's origin), Pioneer 4 (under `cone`) raised onto its skirt; our
+    motor hidden (its nozzle stays, the flame's anchor). Returns the stage's offset (model z to the stage's z)."""
+    col = stage.users_collection[0]
+    off = -0.12 - J2_S4_EXIT
+    p = append(JUNO2, ["J2_Stage4", "J2_Exit_S4"], f"{name}-motor-model-")
+    for o in [o for o in bpy.data.objects if o.name.startswith("J2_") and not o.users_collection]:
+        bpy.data.objects.remove(o)
+    place(p["J2_Stage4"], col, stage, (0, 0, J2_S4_SEAT + off))
+    col.objects.link(p["J2_Exit_S4"])
+    for n in (f"{name}-motor", f"{name}-motor-nozzle"):
+        bpy.data.objects[n].hide_render = True
+    cone.location = (0, 0, J2_PAYLOAD + off)
+    return off
+
+
+def juno2_stage3(ring, ring_z, name="p3"):
+    """pioneer4_space.build_deploy's third stage with the model's (stage 3's ring of motors with the support cone, under
+    `ring`, which sits `ring_z` along the stage's axis): fitted round stage 4 as in the stack; our three motors removed."""
+    col = ring.users_collection[0]
+    for o in [o for o in ring.children_recursive]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    p = append(JUNO2, ["J2_Stage3", "J2_Cone4"], f"{name}-model-")
+    for o in [o for o in bpy.data.objects if o.name.startswith("J2_") and not o.users_collection]:
+        bpy.data.objects.remove(o)
+    place(p["J2_Stage3"], col, ring, (0, 0, J2_S3 - 0.12 - J2_S4_EXIT - ring_z))
+    col.objects.link(p["J2_Cone4"])
