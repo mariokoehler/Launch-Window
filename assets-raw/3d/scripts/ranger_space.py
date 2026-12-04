@@ -216,6 +216,7 @@ def build_ascent(variant, n, shot):
     staged = variant != "failure"
     tumble = Vector((0.3, 1.0, 0.2)).normalized()
     clear = A_CLEAR if atlas.MODEL else 0.0
+    solids = [(s, side, s.matrix_basis.copy()) for s, side in craft_models.titan3e_solids()]   # (the Titan IIIE model's)
     for f in range(n + 1):
         t = f / FPS
         dead = variant == "failure" and t >= A_BREAK
@@ -231,6 +232,11 @@ def build_ascent(variant, n, shot):
         bst.matrix_basis = Matrix.Translation((0, 0, -0.5 * 9.0 * u * u)) @ Quaternion(tumble, math.radians(14) * w).to_matrix().to_4x4()
         bst.keyframe_insert("location", frame=f)
         bst.keyframe_insert("rotation_quaternion", frame=f)
+        for s, side, s0 in solids:                     # (its staging rockets: each solid out and aft, its nose tipping out)
+            s.matrix_basis = Matrix.Translation((0, side * (1.2 * u + 0.4 * u * u), 0)) @ s0 \
+                @ Matrix.Rotation(-side * math.radians(16) * u / (u + 1.0), 4, "X")
+            s.keyframe_insert("location", frame=f)
+            s.keyframe_insert("rotation_euler", frame=f)
         if variant == "glitch":
             ang = math.radians(7) * smooth((t - A_DRIFT) / 0.7) * (1 - smooth((t - 4.6) / 1.2))
             root.matrix_world = rest @ Matrix.Translation((0, 0, atlas.CG)) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((0, 0, -atlas.CG))
@@ -261,6 +267,7 @@ def build_ascent(variant, n, shot):
 
 DP_SHROUD = 1.0     # the shroud opens (the drawn clips' decoupler cue), in every variant
 DP_CLEAR = 2.5      # the model's Agena, its engine 2.6 m down in the adapter: the Atlas backs straight off until 3 m apart
+TC_OPEN = 1.1      # the Titan IIIE model's shroud halves: out to their release angle in this long
 DP_THROW, DP_FREE = 1.6, 4.0    # the model's one-piece shroud: thrown straight ahead (m/s), clear of the Ranger after (m)
 SEPARATE = {"success": 1.8, "glitch": 2.3, "failure": None}   # the stages part; the glitch late (its second
 # decoupler cue); the failure never (user, 2026-11-29: failures may be anti-climactic, and a collision clipped).
@@ -373,6 +380,17 @@ def build_deploy(variant, n):
             h.matrix_basis = back @ lm
             h.keyframe_insert("location", frame=f)
             h.keyframe_insert("rotation_quaternion", frame=f)
+    for h in craft_models.titan3e_halves() or []:        # (the Titan IIIE model's: out on its hinge line to its release
+        rel = math.radians(h["release_deg"])              # angle, then free, turning on, away from the axis)
+        loc0 = h.location.copy()
+        out = Vector((loc0.x, loc0.y, 0.0)).normalized()
+        for f in range(n + 1):
+            u = max(0.0, f / FPS - DP_SHROUD)
+            w = max(0.0, u - TC_OPEN)
+            h.rotation_axis_angle[0] = rel * min(1.0, u / TC_OPEN) ** 2 + math.radians(18) * w
+            h.location = loc0 + out * (1.0 * w + 0.5 * w * w)
+            h.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+            h.keyframe_insert("location", frame=f)
     sh = bpy.data.objects.get("atlas-shroud-model")
     if sh is not None:                                    # (the model's one piece: straight ahead, then drifting, turning)
         s0 = sh.matrix_basis.copy()

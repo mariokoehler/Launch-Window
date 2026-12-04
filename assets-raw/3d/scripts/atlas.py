@@ -118,7 +118,8 @@ if KIND == "titan" and TOP != "centaur":
     SHROUD = (29.3, 29.3)
     LOX = (60.0, 61.0)                       # (none: storable propellants)
     VENT = (R, 28.0)
-MODEL = (KIND == "agena" and craft_models.ATLAS_ON) or (KIND == "centaur" and craft_models.ATLAS_CENTAUR_ON)
+MODEL = (KIND == "agena" and craft_models.ATLAS_ON) or (KIND == "centaur" and craft_models.ATLAS_CENTAUR_ON) or \
+    (KIND == "titan" and TOP == "centaur" and craft_models.TITAN3E_ON)
 MODEL_FROST = []                             # the model's ice layer: its materials' `Frost` sockets (atlas.build fills it)
 if MODEL and KIND == "agena":                # the model's stations in our frame (craft_models.atlas_agena)
     _z = craft_models.AA_Z
@@ -138,6 +139,14 @@ if MODEL and KIND == "centaur":              # the Atlas-Centaur model's (craft_
     SHROUD = (craft_models.AC_FAIRING + _z, AGENA[1] + 6.9)   # (our halves, for a wider payload: its room as on ours)
     LOX = (craft_models.AC_LOX + _z, TAPER_TOP)
     VENT = (R + 0.04, craft_models.AC_FAIRING + _z - 0.3)     # (the Centaur's boil-off, at the panels' top)
+if MODEL and KIND == "titan":               # the Titan IIIE model's (craft_models.titan3e)
+    TANK = (TANK[0], craft_models.TC_INTERSTAGE)
+    TAPER_TOP = TANK[1]
+    ADAPTER = (TANK[1], craft_models.TC_SEP)          # the interstage
+    AGENA = (ADAPTER[1], craft_models.TC_PAYLOAD)     # the Centaur, to the payload plane
+    SHROUD = craft_models.TC_SHROUD
+    SHROUD_R = craft_models.TC_SHROUD_R
+    VENT = (SHROUD_R, 37.5)
 FROST_FULL = craft_models.AC_FROST if KIND == "centaur" else craft_models.AA_FROST
 
 
@@ -368,6 +377,8 @@ def _titan(col, name):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-shroud-{half}", bm, col, m["white"], ag, smooth_angle=35)
+    if MODEL:
+        craft_models.titan3e(name)
     return root
 
 def lox_levels():

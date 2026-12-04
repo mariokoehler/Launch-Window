@@ -38,3 +38,13 @@ the entry over Mars, `viking_space.py` (+ `vk_*.py`). The drawn sidecars kept.
 **Fixed 2026-12-03:** the flight clips had been building the Atlas-Centaur, not the Titan IIIE. `vk_*.py` set the
 "titan" kind, but `surveyor_space`, imported first, overrode it; it now only sets a default. Re-rendered on
 the Titan IIIE.
+
+**With the user's Titan IIIE-Centaur model (2026-12-04):** the model (TC-4, as it launched Viking 1) replaces our Titan
+IIIE in the pad clips, the ascent, the deployment and the TPI (`craft_models.titan3e`, through `atlas.py`'s "titan" kind
+with the Centaur on top; `LW_TITAN3E_MODEL=` for ours; the lunar Gemini stacks keep our Titan IIIC). It is turned so its
+front (the "4" on the shroud) faces the pads' cameras. At liftoff only the solids burn; at staging each solid goes out and
+aft, its nose tipping out. In the deployment the shroud's halves swing out on their own hinge lines to their release
+angle (60 degrees), then drift free; the Centaur backs out of the interstage (its RL10s 2.75 m inside) before the core
+turns away. The flames sit on the model's exits; the core's two LR87s share one flame between them *(to review)*. The
+stack is 1.8 m taller than ours, so it stands above LC-12's umbilical tower *(to review: LC-12 stands in for LC-41)*.
+Viking is still ours, seated on the model's payload plane, until its own model.

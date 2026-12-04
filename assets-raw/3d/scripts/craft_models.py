@@ -76,6 +76,11 @@ README) in place of our procedural builds, behind switches:
   `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
 - `LW_PEGASUS_MODEL` (default on, with the Saturn's): Pegasus (Pegasus/, 2026-12-04) as pegasus_sat.build's (`pegasus`),
   its wings by each one's `deploy` (`pegasus_unfold`), the service module's aft bulkhead cut for it (PG_CUT).
+- `LW_TITAN3E_MODEL` (default on; empty for atlas.py's procedural one): the Titan IIIE-Centaur (TC-4; 2026-12-04) for
+  atlas.py's "titan" kind with the Centaur on top (not the Titan IIIC under the lunar Gemini stacks), turned a quarter
+  (its solids on our +-Y, its front toward the pads' cameras): its two stages and the interstage under our `-core`, each
+  solid under its `-boosters-srb<k>`, the Centaur and the shroud's holder under `-agena`, the shroud's halves
+  (`-shroud-a-tc`/`-b-tc`, hinged on their own lines) under the holder; our chambers on its exits.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -123,6 +128,7 @@ JUNO2 = MODELS / "juno-2" / "juno2_cache.blend"
 MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
 MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
+TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -149,6 +155,7 @@ SURVEYOR_ON = bool(os.environ.get("LW_SURVEYOR_MODEL", "1")) and ATLAS_CENTAUR_O
 MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR_ON
 MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
+TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -1973,6 +1980,82 @@ def molniya_blockl(col, name="blockl"):
     root = common.empty(name, col)
     _mo_put(MO_BLOCKL_PARTS, _mo_holder(root, MO_TOP, 0.0, f"{name}-mo"), f"{name}-mo-")
     return root
+
+# --- the Titan IIIE-Centaur ---------------------------------------------------------------------------
+
+TC_YAW = math.radians(-90)  # its solids (its +-X) onto our +-Y, its front (-Y: the lettering, the "4") toward the pads' -X
+TC_INTERSTAGE = 29.353      # Stage II's top, the interstage's base (its z 0 at the core's exits, as ours)
+TC_SEP = 32.233             # the Centaur's origin: the separation plane in the interstage's top
+TC_PAYLOAD = 39.162         # the payload plane: the Viking transition adapter's top face
+TC_SHROUD = (31.425, 48.533)   # the shroud: its hinge plane, its tip
+TC_SHROUD_R = 2.162         # its outer radius
+TC_PARTS = {"TC_Stage1": ("core", "core-body-model"), "TC_Stage2": ("core", "core-stage2-model"),
+            "TC_Interstage": ("core", "adapter-model"), "TC_Centaur": ("agena", "agena-model"),
+            "TC_Shroud": ("agena", "shroud-holder-tc")}
+
+
+def titan3e(name="atlas"):
+    """atlas.build's Titan IIIE-Centaur with the model's parts (TITAN3E_ON's note); our meshes hidden, our chambers (the
+    flames' anchors) on the model's exits: the core's between its two LR87s, each solid's on its own (canted), the
+    Centaur's two on the RL10s."""
+    from mathutils import Matrix, Vector
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    with bpy.data.libraries.load(str(TITAN3E), link=False) as (src, dst):
+        names = [n for n in src.objects if n.startswith("TC_")]
+    p = append(TITAN3E, names, f"{name}-model-")
+    for n, o in p.items():
+        if n != "TC_Root":
+            col.objects.link(o)
+    place(p["TC_Root"], col, root, yaw=TC_YAW)
+    bpy.context.view_layer.update()
+    moves = []
+    for n, (holder, new) in TC_PARTS.items():
+        moves.append((p[n], bpy.data.objects[f"{name}-{holder}"], f"{name}-{new}"))
+    for k in (1, 2):
+        srm = p[f"TC_SRM_{k}"]
+        y = srm.matrix_world.translation.y
+        j = next(j for j in range(2) if (bpy.data.objects[f"{name}-boosters-srb{j}"].matrix_world.translation.y > 0) == (y > 0))
+        moves.append((srm, bpy.data.objects[f"{name}-boosters-srb{j}"], f"{name}-boosters-model{j}"))
+        bpy.data.objects[f"{name}-booster{j}"].matrix_world = p[f"TC_Exit_SRM_{k}"].matrix_world.copy()
+    worlds = [(o, parent, new, o.matrix_world.copy()) for o, parent, new in moves]
+    for o, parent, new, mw in worlds:
+        o.parent = parent
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = mw
+        o.name = new
+    for half in (p["TC_ShroudHalf_1"], p["TC_ShroudHalf_2"]):
+        mid = sum((half.matrix_world @ Vector(c) for c in half.bound_box), Vector()) / 8
+        half.name = f"{name}-shroud-{'a' if mid.x > 0 else 'b'}-tc"
+    e1, e2 = p["TC_Exit_S1_1"].matrix_world, p["TC_Exit_S1_2"].matrix_world
+    bpy.data.objects[f"{name}-sustainer"].matrix_world = Matrix.Translation((e1.translation + e2.translation) / 2) @ \
+        e1.to_quaternion().to_matrix().to_4x4()
+    for k, nm in enumerate(("", "2")):
+        bpy.data.objects[f"{name}-agena-chamber{nm}"].matrix_world = p[f"TC_Exit_Centaur_{k + 1}"].matrix_world.copy()
+    bpy.data.objects.remove(p["TC_Root"], do_unlink=True)
+    bpy.context.view_layer.update()
+    return root
+
+
+def titan3e_halves(name="atlas"):
+    """The Titan IIIE model's shroud halves (each hinged on its own line: AXIS_ANGLE, W only, its `release_deg`), or None."""
+    a, b = (bpy.data.objects.get(f"{name}-shroud-{h}-tc") for h in "ab")
+    return [a, b] if a and b else None
+
+
+def titan3e_solids(name="atlas"):
+    """[(the solid's empty, its side: +1 on our +Y, -1 on -Y)] when the Titan IIIE model flies, else []."""
+    if bpy.data.objects.get(f"{name}-boosters-model0") is None:
+        return []
+    out = []
+    for k in range(2):
+        s = bpy.data.objects[f"{name}-boosters-srb{k}"]
+        out.append((s, 1 if s.location.y > 0 else -1))
+    return out
+
 
 # --- Luna 15 (the Ye-8-5 sample-return lander, the user's model) -------------------------------------------
 
