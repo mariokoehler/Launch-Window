@@ -59,5 +59,7 @@ aeroshell with the lander folded inside. The descent shows the base cover under 
 about 30 m up, so the clip now opens wide on the whole canopy and moves in to the old framing before the lander drops
 (1.0 to 2.6 s) *(to review)*. The landing comes down with the legs out and the boom, the mast and the sampler still
 folded; the surface has them out, the sampler's shroud gone, the cameras turning about their posts and the boom reaching
-16 degrees down to the ground (2.9 m out), the dust where its head lands. The shared descent clips (Soyuz, Biosatellite)
-keep their parachutes for now; Mercury's will be the Mercury-Redstone model's own.
+16 degrees down to the ground (2.9 m out), the dust where its head lands. Since 713d3742 the model's canopy is the main
+in the shared descent and splashdown clips too (`recovery.viking_canopy`, the 3D README); Mercury's will be the
+Mercury-Redstone model's own. *(To review: the seat's yaw on the VTA, 37 degrees in the model's frame turned into ours,
+was taken from the model's gate, not checked in a close shot here.)*

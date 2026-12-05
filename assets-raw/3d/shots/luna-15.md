@@ -45,5 +45,6 @@ model's own planetary fairing (8.8 cm clear: `PLAIN = "model"` for Luna 15 only)
 and the drop tanks on; on the Moon the drop tanks are gone. The arm and the drill head swing down together (the sweep the
 model's gate proved), the bit spins and bores into the ground, the dust from its tip; at liftoff the arm stands swung out
 by its `clear_deg`. The flames sit on the model's exits (the main engine's and the return rocket's). The capsule's
-descent keeps its own sphere and cloth canopy (they carry the glitch's and failure's fills) *(to review)*; the Earth
+descent keeps its own sphere and canopy (they carry the glitch's and failure's fills; the canopy the user's Viking
+parachute's since 2026-12-05, `recovery.viking_canopy`) *(to review)*; the Earth
 approach is framed as before, the craft at the top left *(to review)*.

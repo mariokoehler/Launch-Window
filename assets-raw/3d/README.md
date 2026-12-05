@@ -342,6 +342,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   clip's radius and the skirt on the clip's own lines, the model's inflated shape the basis and its streaming shape
   the `closed` key, so `key_fill` and every call site work unchanged, in each clip's own colours. `LW_VIKING_CHUTE=`
   brings the cloth back; Mercury's splash keeps the cloth until the Mercury-Redstone model brings its own main.
+  Not changed (to review): every drogue (`recovery.parachute`'s rigid dome), Biosatellite's rigid main in
+  `biosat_return._chutes`, and `planets.py`'s canopies over the Venus and Mars descents (Mars 2's is Viking's
+  closest cousin).
   Apollo's three splay 46 degrees instead of 34 (the fuller canopy). *(To review: the canopy is taller than the
   cloth's, so Luna 15's opening crops its top, and the collapsed canopy after a soft landing stands as a tall
   streamer, as the cloth's gathered bag did.)*

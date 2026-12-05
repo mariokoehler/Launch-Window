@@ -28,7 +28,7 @@ shape against photographs)*.
   later missions' probes: worth building well.
 - **The capsule's return** (every capsule after this reuses it): a reentry's plasma sheath on a
   blunt heat shield (the orbit failures' glow, refined), parachutes (drogue, main: cloth simulation
-  or a well-made rig), the open ocean from the air, a recovery aircraft.
+  or a well-made rig; the main the user's Viking parachute's canopy since 2026-12-05, `recovery.viking_canopy`), the open ocean from the air, a recovery aircraft.
 
 ## 1-6. Pad to orbit
 
