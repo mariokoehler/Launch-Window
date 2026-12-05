@@ -27,7 +27,8 @@ def csm_lm_pair(col, name="pair"):
     root = apollo_moon.csm_lm(col)
     zc = saturn5.CM[0] - saturn5.SM[0]
     common.empty("soyuz-om", col, root, (0.0, -1.6 + 1.2, zc + 0.9 - 1.05))     # (lk_crew reads the hatch at (0, -1.2, 1.05) from it)
-    common.empty("lk-hatch", col, bpy.data.objects["gd-ascent"], (1.9, 0.0, 1.4))
+    common.empty("lk-hatch", col, bpy.data.objects["gd-ascent"],
+                 saturn5.craft_models.LM_HATCH if saturn5.craft_models.APOLLO_LM_ON else (1.9, 0.0, 1.4))
     return root
 
 

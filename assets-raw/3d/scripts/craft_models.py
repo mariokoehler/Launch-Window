@@ -52,6 +52,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
   fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
   "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_APOLLO_LM_MODEL` (default on, with the CSM's; empty for ours): the Apollo LM-5 (2026-12-05) in saturn5.lm
+  (`apollo_lm`: its descent and ascent stages under our holders, its legs by `apollo_lm_legs`), seated in the SLA by
+  the model's own fit (`apollo_lm_seat`); its stations (LM_ASC_AT, LM_TUNNEL_TOP, LM_DS_BOTTOM) for the clips.
 - `LW_APOLLO_CSM_MODEL` (default on, with the Saturn V's; empty for ours): the Apollo CSM (2026-12-05) in saturn5.build
   (`apollo_csm`: its service module, command module and tower under our holders), the free CSM's antenna out
   (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
@@ -164,6 +167,7 @@ MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
+APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -223,6 +227,7 @@ MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
+APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -3421,3 +3426,83 @@ def apollo_cm(col, parent, prefix="apcm", charred=1.0, bags=0.0):
             o.data.shape_keys.key_blocks["deploy"].value = bags
         o.name = f"{prefix}-model-{o.name}"
     return cm
+
+
+# --- the Apollo LM -----------------------------------------------------------------------------------------------------------
+
+LM_IN = 0.0254
+LM_DS_BOTTOM = (129.14 - 72.85) * LM_IN    # our LM's root (the descent stage's bottom) above the model's LM_Root (the pads' plane)
+LM_ASC_AT = (200.0 - 129.14) * LM_IN       # the ascent stage's base above our root (the interstage plane; ours 1.7)
+LM_TUNNEL_TOP = (312.5 - 129.14) * LM_IN   # the docking ring's top above our root (ours 4.9)
+LM_HATCH = (1.9, 0.0, (230.0 - 200.0) * LM_IN)   # the forward hatch's middle in the ascent stage's frame (ae_lm's `lk-hatch`)
+LM_YAW = math.pi / 2                       # the model's front (-Y: hatch, ladder) turned to our +X
+LM_LEGS = ("Fwd", "Aft", "Left", "Right")
+LM_HINGES = ("Primary", "Truss", "Secondary", "Probe")
+
+
+def apollo_lm(name="lm", folded=False):
+    """saturn5.lm's LM with the model: our meshes hidden, the model's descent stage (legs, engine, MESA, ladder) under our
+    `-descent`, its ascent stage (quads, hatches, drogue, antennas) under our `-ascent` (moved to the model's interstage
+    plane, LM_ASC_AT), each `<name>-model-LM_...`; the model turned so its front faces our +X (LM_YAW); the legs folded or
+    out (apollo_lm_legs); the engines (`-descent-engine`, `-ascent-engine`: the flames' anchors) on the model's exits."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    bpy.data.objects[f"{name}-ascent"].location.z = LM_ASC_AT
+    with bpy.data.libraries.load(str(APOLLO_LM), link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("LM_")]
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    lr = objs["LM_Root"]
+    root["lm_root_z"] = lr.location.z
+    lr.parent = root
+    lr.matrix_parent_inverse.identity()
+    lr.location = (0, 0, -LM_DS_BOTTOM)
+    lr.rotation_mode = "XYZ"
+    lr.rotation_euler = (0, 0, LM_YAW)
+    bpy.context.view_layer.update()
+    for n, holder in (("LM_Descent", "descent"), ("LM_Ascent", "ascent")):
+        o = objs[n]
+        mw = o.matrix_world.copy()
+        o.parent = bpy.data.objects[f"{name}-{holder}"]
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = mw
+    bpy.data.objects.remove(lr, do_unlink=True)
+    for n, o in objs.items():
+        if n != "LM_Root":
+            o.name = f"{name}-model-{n}"
+    apollo_lm_legs(name, 0.0 if folded else 1.0)
+    bpy.context.view_layer.update()
+    for eng, ex in (("descent-engine", "LM_Exit_DPS"), ("ascent-engine", "LM_Exit_APS")):
+        e = bpy.data.objects[f"{name}-{eng}"]
+        e.matrix_world = bpy.data.objects[f"{name}-model-{ex}"].matrix_world.copy()
+    bpy.context.view_layer.update()
+
+
+def apollo_lm_legs(name="lm", f=1.0, frame=None):
+    """The model's four legs from folded (0) to out (1) by their hinges' `deploy_table`s (the probes swing down with
+    them); keyed at `frame`."""
+    for leg in LM_LEGS:
+        for h in LM_HINGES:
+            o = bpy.data.objects.get(f"{name}-model-LM_Leg_{leg}_{h}")
+            if o is None or "deploy_table" not in o:
+                continue
+            tab = list(o["deploy_table"])
+            x = min(1.0, max(0.0, f)) * (len(tab) - 1)
+            k = min(int(x), len(tab) - 2)
+            o.rotation_axis_angle[0] = math.radians(tab[k] + (tab[k + 1] - tab[k]) * (x - k))
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def apollo_lm_seat(name="sat5"):
+    """saturn5.build's LM in the SLA where the model's own fit puts it (its LM_Root at its Saturn V station), turned with
+    the Saturn V model (S5_YAW) as the CSM is."""
+    lm = bpy.data.objects[f"{name}-lm"]
+    bpy.context.view_layer.update()
+    lm.matrix_world = (bpy.data.objects[name].matrix_world @ Matrix.Translation((0, 0, lm["lm_root_z"] + LM_DS_BOTTOM))
+                       @ Matrix.Rotation(S5_YAW - LM_YAW, 4, "Z"))
+    bpy.context.view_layer.update()

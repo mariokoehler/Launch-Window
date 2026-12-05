@@ -34,6 +34,10 @@ FPS = 30
 ASC_AT = 1.7                                              # the ascent stage's seat above the LM's root (saturn5.lm)
 TUNNEL_TOP = ASC_AT + 3.2
 PAD_BOTTOM = 2.75 - 1.3                                   # the pads' bottom below the LM's root, legs out
+if saturn5.craft_models.APOLLO_LM_ON:                     # (the user's LM: its interstage plane, ring top and pads)
+    ASC_AT = saturn5.craft_models.LM_ASC_AT
+    TUNNEL_TOP = saturn5.craft_models.LM_TUNNEL_TOP
+    PAD_BOTTOM = saturn5.craft_models.LM_DS_BOTTOM
 
 
 FOLDED = False                                            # the LM's legs folded (in the adapter, and docked on the way out)
@@ -62,6 +66,10 @@ def csm_lm(col):
     nose = saturn5.CM[1] - saturn5.SM[0]
     lmr.matrix_parent_inverse = Matrix()
     lmr.matrix_basis = Matrix.Translation((0, 0, nose + TUNNEL_TOP)) @ Matrix.Rotation(math.pi, 4, "X")
+    if saturn5.craft_models.APOLLO_LM_ON:                 # (the user's LM: clocked to the CSM model as after the transposition)
+        cm_ = saturn5.craft_models
+        lmr.matrix_basis = (Matrix.Translation((0, 0, nose + TUNNEL_TOP)) @ Matrix.Rotation(cm_.S5_YAW, 4, "Z")
+                            @ Matrix.Rotation(math.pi, 4, "X") @ Matrix.Rotation(-cm_.LM_YAW, 4, "Z"))
     return holder
 
 

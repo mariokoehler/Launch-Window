@@ -133,3 +133,19 @@ craters at 120 m, a flat mare plain as Apollo's sites were chosen; the other lan
   (`craft_models.apollo_cm`); its own uprighting bags fill in the recovery as ours did (their `deploy` key).
 - Not used yet: the drogues and mains (the recovery's risers still run out of the frame), the apex cover's jettison, the
   SPS's gimbal and the canards.
+
+**With the user's Apollo LM model (2026-12-05):** LM-5 replaces ours in every clip with an LM (`LW_APOLLO_LM_MODEL=` for
+ours; `craft_models.apollo_lm`), in the SLA, the extraction, docked, in lunar orbit, the landing, on the surface, the
+lift-off and Apollo 5's and 9's tests.
+- The descent stage (legs, ladder, porch, MESA, the descent engine) rides under our `lm-descent`, the ascent stage (the
+  quads, hatches, drogue, radar and S-band) under `lm-ascent`: the staging and the lift-off take them as they took ours.
+  Its front (the hatch, the ladder) faces our +X. The engines' flames sit on the model's exits.
+- The stations follow the model: the pads 1.43 m below the descent stage's bottom (ours 1.45), the ascent stage's base
+  1.80 above it (ours 1.70), the docking ring's top 4.66 (ours 4.90) (apollo_moon's PAD_BOTTOM, ASC_AT, TUNNEL_TOP).
+- The legs folded in the SLA and out everywhere else, by the model's own deploy tables (`craft_models.apollo_lm_legs`);
+  the probes hang under three pads, into the ground on the surface.
+- In the SLA the LM sits where its own fit with the Saturn V and CSM models puts it (`apollo_lm_seat`); docked, it is
+  clocked to the CSM model as after the transposition (apollo_moon.csm_lm).
+- The crossing to the LM's forward hatch (`apollo-eva-lm`) aims at the model's hatch (`LM_HATCH`).
+- Not used yet: the hatches, the MESA and the EVA antenna open on the surface, the radar and S-band pointing, the probes
+  bending at touchdown.

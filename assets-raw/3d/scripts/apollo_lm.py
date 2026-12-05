@@ -28,6 +28,8 @@ import saturn5  # noqa: E402
 
 FPS = 30
 ASC_AT = 1.7                                              # (saturn5.lm's ascent stage seat)
+if saturn5.craft_models.APOLLO_LM_ON:                     # (the user's LM: its interstage plane)
+    ASC_AT = saturn5.craft_models.LM_ASC_AT
 MODE = {"main": "descent", "ascent_only": False}
 
 

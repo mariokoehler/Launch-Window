@@ -301,7 +301,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
   The Titan IIIC with its Transtage (`LW_TITAN3C_MODEL=` for ours) is the "titan" kind under every lunar Gemini stack,
   and its Transtage is lunar_gemini.py's on the rocket, alone and on the Saturn IB (shots/lunar-gemini.md).
-  The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA under our LM (shots/apollo.md).
+  The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA (shots/apollo.md).
+  The Apollo LM-5 (`LW_APOLLO_LM_MODEL=` for ours; only with the CSM's model) is saturn5.py's LM in every clip that has one:
+  its descent and ascent stages under our `-descent` and `-ascent` (so the staging and the lift-off take them), its legs
+  folded in the SLA and out elsewhere, seated in the SLA by the model's own fit, docked to the CSM model as after the
+  transposition (shots/apollo.md).
   The Apollo CSM-107 (`LW_APOLLO_CSM_MODEL=` for ours; only with the Saturn V's model) is saturn5.py's CSM and tower: its
   service module, command module and escape tower under our `-sm`, `-cm` and `-les` (so every jettison and break-up takes
   them), the free CSM's antenna out, and the command module alone, charred, in the re-entry and the recovery

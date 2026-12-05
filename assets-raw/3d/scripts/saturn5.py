@@ -129,6 +129,8 @@ def build(col, name="sat5", with_lm=True):
     if with_lm:
         l = lm(col, sla, name=f"{name}-lm", folded=True)
         l.location = (0, 0, SLA[0] + 0.6)
+        if craft_models.APOLLO_LM_ON:                     # (the user's LM: where its own fit in the SLA puts it)
+            craft_models.apollo_lm_seat(name)
     csm = common.empty(f"{name}-csm", col, root)
     common.mesh_object(f"{name}-sm", common.lathe([(0.0, SM[0]), (RSM, SM[0]), (RSM, SM[1]), (0.0, SM[1])], 96), col, m["silver"], csm,
                        smooth_angle=30)
@@ -291,6 +293,8 @@ def lm(col, parent=None, name="lm", folded=False):
         q.location = (2.0 * math.cos(a), 2.0 * math.sin(a), 1.6)
     if not os.environ.get("LW_SAT5_SIMPLE"):
         _lm_detail(col, name, ds, asc, m, folded)
+    if craft_models.APOLLO_LM_ON:                         # (the user's LM)
+        craft_models.apollo_lm(name, folded)
     return root
 
 
