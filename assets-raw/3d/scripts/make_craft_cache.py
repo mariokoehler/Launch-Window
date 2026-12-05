@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -70,6 +70,7 @@ version the user called ready.
   chutes saved hidden; its drivers kept (the landing bag's shape key and the ablative shield follow the shield's drop).
 - `mercuryatlas`: the Atlas LV-3B (MA-6) and its capsule adapter (Mercury-Atlas/: `MA_Root`); the capsule is
   Mercury-Redstone's (`mercury`).
+- `titan3c`: the Titan IIIC with its Transtage (3C-9; Titan-IIIC-Transtage/: `T3_Root`), the docking cone saved hidden.
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -137,9 +138,11 @@ SOURCE, CACHE, ROOT = {
     "mercury": (SRC / "Mercury-Redstone" / "blender" / "Mercury-Redstone.blend", OUT / "mercury" / "mercury_cache.blend", "MR_Root"),
     "mercuryatlas": (SRC / "Mercury-Atlas" / "blender" / "Mercury-Atlas.blend", OUT / "mercury-atlas" / "mercury_atlas_cache.blend",
                      "MA_Root"),
+    "titan3c": (SRC / "Titan-IIIC-Transtage" / "blender" / "Titan-IIIC-Transtage.blend", OUT / "titan-3c" / "titan3c_cache.blend",
+                "T3_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 

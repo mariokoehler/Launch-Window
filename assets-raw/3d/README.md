@@ -283,6 +283,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   out and two tapes unroll after the TPI's let-go (3 s longer for it); the Block E lights in its truss before the stages
   part, its exhaust out between the struts and its own flame as long as the core leaves it room (shots/luna-2.md). Luna 3
   keeps ours (its E-2A doesn't fit the model's fairing), with its own pad clips (`r7-luna3-*`).
+  The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
+  on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
+  ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,
