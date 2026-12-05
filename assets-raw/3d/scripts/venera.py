@@ -8,7 +8,8 @@ about 1 m across at the top (Wikipedia's Venera 7, Venera 9, Venera 15; NASA's N
 proportions)*.
 
 `build(col, parent=None, name="vn", kind="4v2")` returns the root at the engine's end, +Z through the craft (to the
-lander or the radar). `set_open(u)`: the panels folded up along the craft (0) or out (1). The lander, for the
+lander or the radar). With the user's Venera 15 (craft_models.VENERA15_ON, `LW_VENERA15_MODEL=` for ours) the 4V-2's root
+is the model's separation plane and `set_open` unfolds it in the model's order. `set_open(u)`: the panels folded up along the craft (0) or out (1). The lander, for the
 clips that release it: `vn-lander` (an empty at its middle).
 """
 import math
@@ -21,6 +22,9 @@ import r7
 
 
 def build(col, parent=None, name="vn", kind="4v2"):
+    import craft_models
+    if kind == "4v2" and craft_models.VENERA15_ON:             # (the user's Venera 15)
+        return craft_models.venera15(col, parent, name)
     small = kind == "venera-7"
     s = 0.55 if small else 1.0
     green = common.material(f"{name}-green", (0.3, 0.36, 0.3), roughness=0.55)
@@ -129,11 +133,19 @@ def surface_lander(col, parent=None, name="vs"):
     return root
 
 def set_open(u, name="vn"):
+    if bpy.data.objects.get(f"{name}-model-V15_Bus") is not None:
+        import craft_models
+        craft_models.venera15_set(u, name)
+        return
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].rotation_euler.x = math.radians(90) * (1 - u)
 
 
 def key_open(f, u, name="vn"):
+    if bpy.data.objects.get(f"{name}-model-V15_Bus") is not None:
+        import craft_models
+        craft_models.venera15_set(u, name, f)
+        return
     set_open(u, name)
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].keyframe_insert("rotation_euler", frame=f)

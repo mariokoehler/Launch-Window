@@ -25,3 +25,14 @@ through the clouds until mid-1984.
 The radar's antenna is drawn 3.5 m long, not 6, to fit the fairing. The drawn sidecars kept.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Venera flies under its planetary fairing (0.36 m to spare).
+
+**With the user's Venera 15 model (2026-12-05):** the 4V-2 replaces ours in every Venera 15 clip that shows it
+(`LW_VENERA15_MODEL=` for ours; the ascent shows only the fairing): the bus with the radar's fixed centre, the reflector's
+wings, the high-gain dish, the low-gain booms and the two solar frames (`craft_models.venera15`), on its adapter on the
+Proton-K model's Block D, turned with the rocket (PK_YAW).
+- The root is the separation plane, 0.10 m over the Block D's spacecraft ring; the adapter stays on the Block D.
+- Stowed under the planetary fairing; in the earth departure it unfolds in the model's order: the panels, the reflector's
+  wings, the frames, the booms, the dish (`craft_models.venera15_set`). The orbit flies it deployed, its radar end (the
+  model beams along its +Z) tipped 35 deg down towards Venus, away from the camera, about its middle (venera_space.RADAR_DOWN; ours
+  kept the drawn antenna's attitude). From the departure's camera the lower wing hides behind the dish.
+- Not used yet: the dish's second latched position (January 1984), the attitude jets' and the engine's exits.

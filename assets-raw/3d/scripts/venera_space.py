@@ -71,6 +71,9 @@ def block_d(col):
 
 
 RADAR_DOWN = Matrix.Rotation(math.radians(-90), 4, "Y") @ Matrix.Rotation(math.radians(15), 4, "X")    # along -X, its open side down
+import craft_models  # noqa: E402
+if KIND == "4v2" and craft_models.VENERA15_ON:      # (the user's 4V-2 beams along its +Z: away from the camera, tipped 35 deg down towards Venus)
+    RADAR_DOWN = Matrix.Rotation(math.radians(-125), 4, "X") @ Matrix.Translation((0, 0, -3.2))    # (about its middle)
 
 ENTRY = dict(glow=(0.8, 1.8, 3.6, 4.467), osc=2.95, brk=3.433, damp=4.0)        # Venera 7's and 9's drawn entries
 

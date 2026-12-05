@@ -293,6 +293,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   The Pioneer Venus Orbiter (`LW_PVO_MODEL=` for ours) is pioneer_venus.build's orbiter with the user's model, its own D-1A
   fairing, base ring, equipment cone and attach fitting on the Atlas-Centaur (as Mariner 10's), its whips and boom
   unfolding in the earth departure (shots/pioneer-venus.md).
+  Venera 15 (`LW_VENERA15_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-2 with the user's model,
+  its adapter staying on the Block D, unfolding in the earth departure in the model's order (shots/venera-15.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
   on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
