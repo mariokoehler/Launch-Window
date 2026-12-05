@@ -52,6 +52,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
   fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
   "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_APOLLO_CSM_MODEL` (default on, with the Saturn V's; empty for ours): the Apollo CSM (2026-12-05) in saturn5.build
+  (`apollo_csm`: its service module, command module and tower under our holders), the free CSM's antenna out
+  (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
 - `LW_VENERA15_MODEL` (default on, with the Proton-K's; empty for ours): Venera 15 (2026-12-05) as venera.build's
   4V-2 (`venera15`), its adapter on the Block D; its panels, reflector wings, frames, booms and dish by `venera15_set`.
 - `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
@@ -160,6 +163,7 @@ PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
+APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -218,6 +222,7 @@ PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
+APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -3333,3 +3338,86 @@ def venera15_set(u, name="vn", frame=None):
             o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
             if frame is not None:
                 o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+# --- the Apollo CSM ----------------------------------------------------------------------------------------------------------
+
+AP_SEAT = 94.224            # the model's datum (the SM's aft face) in the Saturn V model's frame (its AP_Root)
+AP_CM_BASE = 98.27          # the command module's heat shield's lowest point (the SM's top, for the stations)
+AP_CM_ORIGIN = 98.339       # its origin
+AP_APEX = 101.437           # the docking ring's top (the CM's apex, the probe's foot)
+AP_LES_TOP = 110.638        # the escape motor's nose cone's tip
+AP_GROUPS = (("AP_SM", "sm"), ("AP_CM", "cm"), ("AP_LES", "les"))
+
+
+def _ap_objects():
+    with bpy.data.libraries.load(str(APOLLO_CSM), link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("AP_")]
+    return {o.name: o for o in dst.objects}
+
+
+def apollo_csm(name="sat5"):
+    """saturn5.build's CSM with the model: the service module (its quads, radiators, SPS and high-gain antenna) under our
+    `-sm`, the command module (hatch, apex cover, probe, the return hardware, saved hidden) under `-cm`, the escape tower
+    with its boost protective cover and canards under `-les`, each `<name>-<group>-model-AP_...`, so the clips' jettisons
+    and break-ups take them along. The model turned with the Saturn V's (S5_YAW), on its seat; our meshes hidden; the
+    SPS's anchor (`-sps`, the flame's) on the model's exit. The high-gain antenna stowed (apollo_hga for the free CSM)."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    csm = bpy.data.objects[f"{name}-csm"]
+    for o in [csm] + list(csm.children_recursive):
+        if o.type == "MESH":
+            o.hide_render = True
+    objs = _ap_objects()
+    ap = objs["AP_Root"]
+    seat = ap.location.z
+    for n, o in objs.items():
+        if n != "AP_Root":
+            col.objects.link(o)
+    place(ap, col, root, (0, 0, seat), yaw=S5_YAW)
+    bpy.context.view_layer.update()
+    exit_w = objs["AP_Exit_SPS"].matrix_world.copy()
+    worlds = [(objs[n], bpy.data.objects[f"{name}-{g}"], g, objs[n].matrix_world.copy()) for n, g in AP_GROUPS]
+    for o, holder, g, mw in worlds:
+        o.parent = holder
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = mw
+    for o, holder, g, mw in reversed(worlds):          # (the tower's first: it rode on the command module)
+        for m in [o] + list(o.children_recursive):
+            if m.name.startswith("AP_"):
+                m.name = f"{name}-{g}-model-{m.name}"
+    bpy.data.objects.remove(ap, do_unlink=True)
+    bpy.data.objects[f"{name}-sps"].matrix_world = exit_w
+    bpy.context.view_layer.update()
+
+
+def apollo_hga(name="sat5", deployed=True):
+    """The model's high-gain antenna's boom swung out (its full travel) or stowed in the SLA."""
+    o = bpy.data.objects.get(f"{name}-sm-model-AP_HGA_Boom")
+    if o is not None:
+        o.rotation_axis_angle[0] = math.radians(o["travel_deg"]) if deployed else 0.0
+
+
+def apollo_cm(col, parent, prefix="apcm", charred=1.0, bags=0.0):
+    """The model's command module alone under `parent`, its heat shield's lowest point at `parent`'s origin, +Z the apex
+    (the re-entry and the recovery): without the tower, its cover and the probe, `["charred"]` set, the uprighting bags'
+    `deploy` shape key at `bags`. Objects `<prefix>-model-AP_...`; returns the command module."""
+    objs = _ap_objects()
+    cm = objs["AP_CM"]
+    keep = {cm} | set(cm.children_recursive)
+    drop = {objs["AP_LES"]} | set(objs["AP_LES"].children_recursive) | {objs["AP_Probe"]} | set(objs["AP_Probe"].children_recursive)
+    for o in list(objs.values()):
+        if o not in keep or o in drop:
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in keep - drop:
+        col.objects.link(o)
+    cm.parent = parent
+    cm.matrix_parent_inverse.identity()
+    cm.location = (0, 0, AP_CM_ORIGIN - AP_CM_BASE)
+    cm.rotation_euler = (0, 0, 0)
+    cm["charred"] = charred
+    for o in keep - drop:
+        if o.name.startswith("AP_UprightBag_") and o.data.shape_keys is not None:
+            o.data.shape_keys.key_blocks["deploy"].value = bags
+        o.name = f"{prefix}-model-{o.name}"
+    return cm

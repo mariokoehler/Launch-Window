@@ -165,9 +165,10 @@ Manager's task timeout (10 minutes) counts silence, not a task's length: a rende
   (not "immediately", above), and wake it after; the other three render on.
 - **The rules:** the Manager, its variables and the other workers are shared and never changed from here (the user's
   setup notes, `X:\Flamenco\new-worker-prompt.md`); only the batch's own jobs are touched. `PAUSE` holds only the
-  batch's next build, never the farm or this PC's worker, so a local `batch.py` or `render_parallel.py` render and farm
-  jobs never run at once (two renders on this PC at once is how chains were stopped for low memory). The local scripts
-  stay for stills and a single quick clip.
+  batch's next build, never the farm or this PC's worker. Since 2026-12-05 stills and modelling renders may run beside
+  farm jobs (the user's experiment: low-memory reaping, the one problem seen, was on 32 GB; the PC has 64 GB now); a
+  local render chain (`batch.py`, `render_parallel.py`) still doesn't. The local scripts stay for stills and a single
+  quick clip.
 
 **A program's own clip where the game shares another's** (Pegasus's pad clips, which the game takes
 from Apollo's): `../clips/rules.json` holds rules in `replay-clips.json`'s form; `publish_clip.py`
@@ -300,7 +301,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
   The Titan IIIC with its Transtage (`LW_TITAN3C_MODEL=` for ours) is the "titan" kind under every lunar Gemini stack,
   and its Transtage is lunar_gemini.py's on the rocket, alone and on the Saturn IB (shots/lunar-gemini.md).
-  The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA under our CSM, LM and tower
+  The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA under our LM (shots/apollo.md).
+  The Apollo CSM-107 (`LW_APOLLO_CSM_MODEL=` for ours; only with the Saturn V's model) is saturn5.py's CSM and tower: its
+  service module, command module and escape tower under our `-sm`, `-cm` and `-les` (so every jettison and break-up takes
+  them), the free CSM's antenna out, and the command module alone, charred, in the re-entry and the recovery
   (shots/apollo.md).
   The Soyuz 7K-OK on its 11A511 (`LW_SOYUZ7K_MODEL=` for ours) is soyuz.py's "ok" kind in every 7K-OK clip, and r7.py's
   "soyuz" upper (its Block I, adapter, fairing and tower on the Molniya model's core) and lk_space.py's Block I in the

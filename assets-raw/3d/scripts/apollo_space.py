@@ -83,6 +83,7 @@ def csm(col, name="apcsm"):
         m = o.matrix_world.copy()
         o.parent = sm
         o.matrix_world = m
+    saturn5.craft_models.apollo_hga("sat5", deployed=True)     # (the user's CSM: its antenna out, the SLA gone)
     return holder
 
 
@@ -92,6 +93,11 @@ def cm_rv(col, rv):
     shield = common.material("apcm-shield", (0.35, 0.27, 0.2), roughness=0.75)
     h = saturn5.CM[1] - saturn5.CM[0]
     cm = common.empty("apcm", col, rv)
+    cm.location = (0, 0, 1.3)
+    cm.rotation_euler = (math.pi, 0, 0)
+    if saturn5.craft_models.APOLLO_CSM_ON:                     # (the user's command module, charred)
+        saturn5.craft_models.apollo_cm(col, cm)
+        return cm
     common.mesh_object("apcm-body", common.lathe([(0.0, 0.0), (saturn5.RSM, 0.0), (saturn5.RSM - 0.05, 0.3), (0.45, h), (0.0, h)], 96), col,
                        white, cm, smooth_angle=30)
     common.mesh_object("apcm-shield", common.lathe([(0.0, -0.18), (1.2, -0.12), (saturn5.RSM, 0.0), (0.0, 0.0)], 96), col, shield, cm,
@@ -491,6 +497,12 @@ def build_recovery(variant, n):
         bg = common.mesh_object(f"apcm-bag{k}", b, ccol, bag_mat, cap, smooth_angle=60)
         bg.location = apex + Vector((0.55 * math.cos(a), 0.55 * math.sin(a), 0.3))
         bags.append(bg)
+    mbags = []
+    if saturn5.craft_models.APOLLO_CSM_ON:                     # (the model's own bags fill as ours did: ours gone)
+        for bg in bags:
+            bpy.data.objects.remove(bg, do_unlink=True)
+        bags = []
+        mbags = [bpy.data.objects[f"apcm-model-AP_UprightBag_{k}"].data.shape_keys.key_blocks["deploy"] for k in (1, 2, 3)]
     heli = gemini_space.helicopter(common.collection("heli"))
     rb = bmesh.new()                                      # the risers up to the mains, out of the frame
     for k in range(3):
@@ -544,6 +556,9 @@ def build_recovery(variant, n):
             bg.keyframe_insert("scale", frame=f)
             bg.hide_render = fill < 0.03
             bg.keyframe_insert("hide_render", frame=f)
+        for kb in mbags:
+            kb.value = fill
+            kb.keyframe_insert("value", frame=f)
         down = 2.5 * launch_clip.smooth((t - RC_R["success"]) / 3.0) if variant == "success" else 0.0
         hover = Vector((-16.0, 16.0, 10.0 - down + 0.4 * math.sin(2 * math.pi * 0.25 * t)))
         keyed(heli, f, Matrix.Translation(hover) @ Matrix.Rotation(math.radians(6) * math.sin(2 * math.pi * 0.2 * t), 4, "X"))

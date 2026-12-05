@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -72,6 +72,7 @@ version the user called ready.
   Mercury-Redstone's (`mercury`).
 - `titan3c`: the Titan IIIC with its Transtage (3C-9; Titan-IIIC-Transtage/: `T3_Root`), the docking cone saved hidden.
 - `saturn5`: the Saturn V SA-506 to its SLA (Saturn-V/: `SV_Root`); the CSM, LM and tower stay ours.
+- `apollo_csm`: the Apollo CSM with its escape tower and return hardware (Apollo-CSM/: `AP_Root`, on the Saturn V's SLA).
 - `venera15`: Venera 15 (the 4V-2) with its adapter (Venera-15/: `V15_Root`, `V15_AdapterRoot`, on the Proton-K's Block D).
 - `pvo`: the Pioneer Venus Orbiter with its D-1A fairing, base ring, equipment cone and attach fitting (Pioneer-Venus-Orbiter/:
   `PVO_Root`, `PVO_Launch`, on the Atlas-Centaur's separation plane).
@@ -153,6 +154,7 @@ SOURCE, CACHE, ROOT = {
     "luna3": (SRC / "Luna-3" / "blender" / "Luna-3.blend", OUT / "luna-3" / "luna3_cache.blend", "L3_Root"),
     "pioneer6": (SRC / "Pioneer-6" / "blender" / "Pioneer-6.blend", OUT / "pioneer-6" / "pioneer6_cache.blend", "P6_Root"),
     "mariner5": (SRC / "Mariner-5" / "blender" / "Mariner-5.blend", OUT / "mariner-5" / "mariner5_cache.blend", "M5_Root"),
+    "apollo_csm": (SRC / "Apollo-CSM" / "blender" / "Apollo-CSM.blend", OUT / "apollo-csm" / "apollo_csm_cache.blend", "AP_Root"),
     "venera15": (SRC / "Venera-15" / "blender" / "Venera-15.blend", OUT / "venera-15" / "venera15_cache.blend", "V15_Root"),
     "pvo": (SRC / "Pioneer-Venus-Orbiter" / "blender" / "Pioneer-Venus-Orbiter.blend", OUT / "pioneer-venus-orbiter" / "pvo_cache.blend",
             "PVO_Root"),

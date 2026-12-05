@@ -36,6 +36,10 @@ if craft_models.SATURN5_ON:              # the model's (craft_models.saturn5): t
     IU = (craft_models.S5_IU, craft_models.S5_SLA)
     SLA = (craft_models.S5_SLA, craft_models.S5_SEAT)
     SM, CM, LES = ((a + _up, b + _up) for a, b in (SM, CM, LES))
+if craft_models.APOLLO_CSM_ON:           # the CSM model's: its heat shield's foot, the docking ring's top, the tower's tip
+    SM = (craft_models.S5_SEAT, craft_models.AP_CM_BASE)
+    CM = (craft_models.AP_CM_BASE, craft_models.AP_APEX)
+    LES = (craft_models.AP_APEX, craft_models.AP_LES_TOP)
 
 
 def _materials(name):
@@ -153,6 +157,8 @@ def build(col, name="sat5", with_lm=True):
     common.mesh_object(f"{name}-les-motor", motor, col, m["white"], les, smooth_angle=40)
     if craft_models.SATURN5_ON:
         craft_models.saturn5(name)
+    if craft_models.APOLLO_CSM_ON:
+        craft_models.apollo_csm(name)
     return root
 
 

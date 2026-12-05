@@ -118,3 +118,18 @@ craters at 120 m, a flat mare plain as Apollo's sites were chosen; the other lan
   moved.
 - *To review:* our LM inside the model's SLA (the real one had 8 mm to spare); the S-IC/S-II ring stays on the
   S-II (it dropped about 30 s after staging).
+
+**With the user's Apollo CSM model (2026-12-05):** CSM-107 with its escape tower replaces ours in every Apollo clip
+(`LW_APOLLO_CSM_MODEL=` for ours), turned with the Saturn V model (S5_YAW) on the SLA's top ring (`craft_models.apollo_csm`).
+- The service module (quads, radiators, the SPS on its gimbal, the high-gain antenna) rides under our `sat5-sm`, the
+  command module (hatch, apex cover, probe, the return hardware saved hidden) under `sat5-cm`, the tower with its boost
+  protective cover and canards under `sat5-les`: the tower jettison, the service module's jettison and the pad and
+  ascent break-ups take the model's parts as they took ours. The SPS's flame sits on the model's exit.
+- The stations follow the model (saturn5.SM, CM, LES): the heat shield's foot 98.27, the docking ring's top 101.44,
+  the tower's tip 110.64 (ours 98.12, 101.32, 111.42), so the docked LM and the cameras that read them moved a little.
+- The high-gain antenna stays stowed while the SLA is on and swings out for the free CSM (`apollo_space.csm`,
+  `craft_models.apollo_hga`).
+- The re-entry and the recovery fly the model's command module alone, charred, without the tower and the probe
+  (`craft_models.apollo_cm`); its own uprighting bags fill in the recovery as ours did (their `deploy` key).
+- Not used yet: the drogues and mains (the recovery's risers still run out of the frame), the apex cover's jettison, the
+  SPS's gimbal and the canards.
