@@ -55,3 +55,10 @@ the ablative shield) on the Mercury-Atlas pad clips and the clips only orbital f
 by the missions' step order). To review: Freedom 7's FREEDOM 7 lettering also flies the retro jettison, re-entry and
 splashdown of orbital flights (the model has no Friendship 7 texture); the main's ring-sail is a gathered bag while it
 streams (the model has no streaming shape).
+
+**With the user's Mercury-Atlas model (2026-12-05):** the Atlas LV-3B as MA-6 flew it, with its capsule adapter, replaces
+our Atlas in the Mercury-Atlas clips (the pad, countdown, launch, ascent and deployment; `LW_MERCURY_ATLAS_MODEL=` brings
+ours back; `craft_models.mercury_atlas` behind `atlas.py`'s "mercury" kind). Its parts hang flat under our empties, the
+booster section under `-boosters` so the staging drops it; our engines' anchors sit on the model's exits; its LOX frost
+is keyed as the Atlas-Agena's. The capsule sits on the model's clamp ring, turned -101 degrees as the model's spec says.
+The model's MA-6 serial (109D) and lettering show on every flight.

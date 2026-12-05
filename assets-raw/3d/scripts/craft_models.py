@@ -92,6 +92,8 @@ README) in place of our procedural builds, behind switches:
 - `LW_MERCURY_MODEL` (default on; empty for ours): the Mercury-Redstone MR-3 and the Mercury capsule (Mercury-Redstone/,
   2026-12-05): `mercury_capsule` behind mercury.build (Freedom 7, or the Atlas flights' variant), `mercury_redstone`
   behind atlas.py's "redstone" kind; the splash hangs the model's main (recovery.model_canopy).
+- `LW_MERCURY_ATLAS_MODEL` (default on; empty for ours): the Atlas LV-3B (MA-6) and its capsule adapter (Mercury-Atlas/,
+  2026-12-05): `mercury_atlas` behind atlas.py's "mercury" kind, the capsule on the model's seat.
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -143,6 +145,7 @@ TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"
 MERCURY = MODELS / "mercury" / "mercury_cache.blend"
+MERCURY_ATLAS = MODELS / "mercury-atlas" / "mercury_atlas_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -173,6 +176,7 @@ TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
 MERCURY_ON = bool(os.environ.get("LW_MERCURY_MODEL", "1"))
+MERCURY_ATLAS_ON = bool(os.environ.get("LW_MERCURY_ATLAS_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -2589,3 +2593,67 @@ def mercury_redstone(col, parent, name="atlas"):
         o.name = f"{name}-sustainer" if n == "MR_Exit_A7" else f"{name}-adapter-model" if n == "MR_Adapter" else f"{name}-core-body-{n}"
     bpy.context.view_layer.update()
     return mr
+
+
+# --- the Mercury-Atlas (the LV-3B as MA-6 flew it, with its capsule adapter) -----------------------------------------
+
+MA_TANK = 4.60                # the model's tank origin: the thrust ring (its booster section drops straight aft from it)
+MA_CLAMP = 21.5964            # the capsule's clamp / separation plane (the model's z)
+MA_CAPSULE = 21.616 - (MC_RIM - MC_SHIELD)   # our capsule's root (its heat shield's face) on the model's seat
+MA_CAPSULE_YAW = math.radians(-101)          # the capsule's clocking on the Atlas (its UNITED STATES at phi 124)
+MA_FROST = 1.0                # the materials' `Frost` at full (the model's own scale)
+MA_PARTS = {"MA_Tank": "core-body-model", "MA_Sustainer": "sustainer-model", "MA_Vernier_1": "vernier-model0",
+            "MA_Vernier_2": "vernier-model1", "MA_Adapter": "adapter-model", "MA_Booster": "boosters-model"}
+MA_ANCHORS = {"sustainer": "MA_Exit_Sustainer", "booster0": "MA_Exit_Booster_1", "booster1": "MA_Exit_Booster_2",
+              "vernier0": "MA_Exit_Vernier_1", "vernier1": "MA_Exit_Vernier_2"}
+
+
+def mercury_atlas(name="atlas"):
+    """atlas.build's "mercury" kind with the model's LV-3B: its parts flat under our empties (the booster section under
+    `-boosters`, so the staging drops it; the rest under `-core`), named for the break-ups' groups (`-core-body-model`,
+    `-sustainer-model`, `-vernier-model<k>`, `-adapter-model`, `-boosters-model`). Our meshes hidden (the capsule's
+    under `-payload` kept), our engines' chambers (the flames' anchors) moved onto the model's exits. Returns the
+    materials' `Frost` sockets, set full."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    pay = bpy.data.objects[f"{name}-payload"]
+    keep = set(pay.children_recursive)
+    for o in root.children_recursive:
+        if o.type == "MESH" and o not in keep:
+            o.hide_render = True
+    with bpy.data.libraries.load(str(MERCURY_ATLAS), link=False) as (src, dst):
+        names = [n for n in src.objects if n != "MA_Root"]
+        dst.objects = list(names)
+    objs = dict(zip(names, dst.objects))
+    for o in objs.values():
+        col.objects.link(o)
+    tank = objs["MA_Tank"]
+    tank.parent = None
+    tank.matrix_parent_inverse.identity()
+    tank.matrix_basis = root.matrix_world @ Matrix.Translation((0, 0, MA_TANK + AA_Z))
+    bpy.context.view_layer.update()
+    core = bpy.data.objects[f"{name}-core"]
+    boosters = bpy.data.objects[f"{name}-boosters"]
+    for n, suffix in MA_PARTS.items():                     # flat: each part straight under our empty, where it is
+        o = objs[n]
+        w = o.matrix_world.copy()
+        o.parent = boosters if n == "MA_Booster" else core
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = w
+        o.name = f"{name}-{suffix}"
+    bpy.context.view_layer.update()
+    for ours, theirs in MA_ANCHORS.items():                # the flames' anchors on the model's exits (exhaust along -Z)
+        a = bpy.data.objects[f"{name}-{ours}"]
+        a.rotation_mode = "XYZ"
+        a.matrix_world = objs[theirs].matrix_world.copy()
+    for n, o in objs.items():
+        if n.startswith("MA_Exit_"):
+            o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    out = []
+    for m in {s for o in objs.values() if o.type == "MESH" for s in o.data.materials if s}:
+        f = m.node_tree.nodes.get("Frost") if m.node_tree else None
+        if f is not None and f.type == "VALUE":
+            f.outputs[0].default_value = MA_FROST
+            out.append(f.outputs[0])
+    return out

@@ -147,7 +147,7 @@ if MODEL and KIND == "titan":               # the Titan IIIE model's (craft_mode
     SHROUD = craft_models.TC_SHROUD
     SHROUD_R = craft_models.TC_SHROUD_R
     VENT = (SHROUD_R, 37.5)
-FROST_FULL = craft_models.AC_FROST if KIND == "centaur" else craft_models.AA_FROST
+FROST_FULL = craft_models.AC_FROST if KIND == "centaur" else craft_models.MA_FROST if KIND == "mercury" else craft_models.AA_FROST
 
 
 def _materials():
@@ -251,12 +251,17 @@ def _mercury_top(col, name, m, root, core):
     common.mesh_object(f"{name}-agena-ring", common.lathe([(0.8, ADAPTER[1] - 0.6), (0.95, ADAPTER[1]), (0.0, ADAPTER[1])], 64), col, m["white"],
                        ag, smooth_angle=30)
     pay = bpy.data.objects.get(f"{name}-payload") or common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
-    mercury.build(col, pay, tower=True).location = (0, 0, 0.12)
+    cap = mercury.build(col, pay, tower=True)
+    cap.location = (0, 0, 0.12)
     for half in ("a", "b"):
         common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
     e = common.mesh_object(f"{name}-agena-chamber", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)   # (a posigrade)
     e.location = (0, 0, AGENA[0] - 0.05)
     e.hide_render = True
+    if craft_models.MERCURY_ATLAS_ON:                     # the user's LV-3B (craft_models.mercury_atlas), the capsule on its seat
+        cap.location = (0, 0, craft_models.MA_CAPSULE + craft_models.AA_Z - AGENA[1])
+        cap.rotation_euler = (0, 0, craft_models.MA_CAPSULE_YAW)
+        MODEL_FROST[:] = craft_models.mercury_atlas(name)
     return root
 
 
