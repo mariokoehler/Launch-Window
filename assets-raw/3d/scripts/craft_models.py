@@ -52,6 +52,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
   fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
   "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
+  pioneer_venus.build's orbiter (`pvo`), its own D-1A fairing, base ring, equipment cone and attach fitting on the
+  Centaur (`pvo_shroud`, as Mariner 10's), its whips and boom by `pvo_set`.
 - `LW_MARINER5_MODEL` (default on, with the Atlas-Agena's; empty for ours): Mariner 5 (2026-12-05) as mariner4.build's
   "mariner-5" kind (`mariner5`), its own one-piece shroud and adapter on the Agena (`mariner5_shroud`), its panels and
   sunshade by `mariner5_set`.
@@ -153,6 +156,7 @@ LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
+PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -209,6 +213,7 @@ LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
 LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
+PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -3198,3 +3203,78 @@ def mariner5_set(u, name="m4", frame=None):
     sh["fold"] = 1.0 - min(1.0, u / M5_SHADE_OUT)
     if frame is not None:
         sh.keyframe_insert('["fold"]', frame=frame)
+
+
+# --- Pioneer Venus Orbiter ---------------------------------------------------------------------------------------------------
+
+PVO_SEP = 29.6697           # the separation plane (the model's z 0) in the Atlas-Centaur model's frame (its PAYLOAD_INTERFACE)
+PVO_HINGE_Z = -1.571        # the D-1A halves' hinge plane below it (on the base ring's top; r 1.559 as Mariner 10's)
+PVO_LAUNCH_HW = ["PVO_BaseRing", "PVO_EquipmentCone", "PVO_AttachFitting", "PVO_FairingHalf_1", "PVO_FairingHalf_2"]
+PVO_SEQUENCE = [("PVO_Whip_1", 0.00, 0.08), ("PVO_Whip_2", 0.00, 0.08),     # the model's poses.SEQUENCE: the whips
+                ("PVO_Boom_2", 0.10, 0.40), ("PVO_Boom_3", 0.15, 0.45),     # spring out, the boom's outer hinges unfold,
+                ("PVO_Boom_1", 0.50, 1.00)]                                 # then it swings round its root
+
+
+def pvo(col, parent=None, name="pv"):
+    """pioneer_venus.build's orbiter with the model: `<name>` at the separation plane, the spacecraft (`PVO_Root`: the drum,
+    the despun mast and dish, the boom, the whips) under it, stowed (pvo_set(0)), objects `<name>-model-PVO_...`. On the
+    Centaur (`parent`: atlas.build's `-payload`) turned with the Atlas-Centaur model (AC_YAW), its separation plane on the
+    model's; the launch hardware comes with pvo_shroud."""
+    import common
+    with bpy.data.libraries.load(str(PVO), link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n not in PVO_LAUNCH_HW and n != "PVO_Launch"]
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    if parent is None:
+        root = common.empty(name, col, None)
+    else:
+        root = common.empty(name, col, parent, (0, 0, PVO_SEP + AC_Z - parent.location.z))
+        root.rotation_euler = (0, 0, AC_YAW)
+    r = objs["PVO_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    pvo_set(0.0, name)
+    return root
+
+
+def pvo_shroud(name="atlas"):
+    """ranger_space's PAYLOAD `shroud` for the Pioneer Venus Orbiter: the Atlas-Centaur model's fairing (Surveyor's) swapped
+    for the model's own launch hardware: the base ring on the Centaur's fairing seat, the equipment cone, the attach fitting
+    (all staying on the Centaur), the two D-1A halves (`<name>-shroud-a-model`/`-b-model`, hinged at their feet: `pin_z`,
+    in the Centaur's frame), under a holder at the separation plane, turned with the Centaur (AC_YAW)."""
+    import common
+    ag = bpy.data.objects[f"{name}-agena"]
+    col = ag.users_collection[0]
+    old = bpy.data.objects.get(f"{name}-shroud-holder-model")
+    if old is not None:
+        for o in [old] + list(old.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+    p = append(PVO, PVO_LAUNCH_HW, f"{name}-pvo-")
+    for o in [o for o in bpy.data.objects if o.name.startswith("PVO_") and not o.users_collection]:
+        bpy.data.objects.remove(o)
+    holder = common.empty(f"{name}-shroud-holder-model", col, ag, (0, 0, PVO_SEP + AC_Z))
+    holder.rotation_euler = (0, 0, AC_YAW)
+    for n in p:
+        o = p[n]
+        m = o.matrix_basis.copy()
+        col.objects.link(o)
+        o.parent = holder
+        o.matrix_parent_inverse.identity()
+        o.matrix_basis = m
+    for n, half in (("PVO_FairingHalf_1", "a"), ("PVO_FairingHalf_2", "b")):
+        p[n].name = f"{name}-shroud-{half}-model"
+        p[n]["pin_z"] = PVO_SEP + AC_Z + PVO_HINGE_Z
+
+
+def pvo_set(u, name="pv", frame=None):
+    """The whips and the boom from stowed (0) to deployed (1) in the model's order; keyed at `frame`."""
+    for n, t0, t1 in PVO_SEQUENCE:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)

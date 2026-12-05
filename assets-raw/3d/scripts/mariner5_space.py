@@ -34,6 +34,9 @@ def _open(col):
 
 
 rs.PAYLOAD = dict(build=_folded, root="m4", key_open=lambda f, u: mariner4.key_open(f, u), shroud_r=0.98)
+import craft_models  # noqa: E402
+if craft_models.MARINER5_ON:       # (the user's model brings its own one-piece shroud and adapter, in the ascent too)
+    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.mariner5_shroud)
 rs.SHIP = _open
 rs.VIEW = 1.0
 

@@ -287,6 +287,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Pioneer 6 (`LW_PIONEER6_MODEL=` for ours) is the user's model on delta.py's "delta-e" kind: its spin base and table on
   the Delta G's interface, its X-258 and fitting under our `-stage3`, its probe behind pioneer6_probe.build, the booms and
   the Stanford antenna swinging out after the TPI's let-go (shots/pioneer-6.md).
+  Mariner 5 (`LW_MARINER5_MODEL=` for ours) is mariner4.build's "mariner-5" kind with the user's model, its own one-piece
+  shroud and adapter on the Atlas-Agena (as Lunar Orbiter's), its panels and sunshade opening after the let-go
+  (shots/mariner-5.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
   on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).

@@ -19,3 +19,12 @@ spare reworked for Venus (its camera taken off, a sunshade fitted); past Venus o
 
 `mariner4.py` (Mariner 4 and 5: `kind`), `planets.py` (split from mariner10_space.py: Venus, Mercury, the flyby),
 `mariner5_space.py` (+ `m5_ascent`, `_deploy`, `_tpi`, `_evt`, `_approach`, `_flyby`). The drawn sidecars kept.
+
+**With the user's Mariner 5 model (2026-12-05):** the spacecraft, its one-piece shroud and its adapter with the V-band
+replace ours in every Mariner 5 clip (`LW_MARINER5_MODEL=` for ours), on the Atlas-Agena model, as Lunar Orbiter's do
+(`craft_models.mariner5`, `mariner5_shroud`).
+- The shroud is thrown straight forward in the deployment (the Atlas-Agena's one-piece throw); the adapter stays on the
+  Agena; the root is the separation plane.
+- The four panels lie folded up beside the mast until the TPI's let-go, then open on our timing; the sunshade is out by
+  three-quarters of their travel, as in the model's poses (`craft_models.mariner5_set`, keying its `fold`).
+- Not used yet: the HGA's one step at Venus, the attitude jets' and the mid-course motor's exits.
