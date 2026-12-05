@@ -89,6 +89,9 @@ README) in place of our procedural builds, behind switches:
   (`viking`, seated on the Titan IIIE model's VTA as the model's gate proved), its deployment (`viking_deploy`), the
   entry vehicle (`viking_entry`), the descent's base cover under the open parachute and the lander (`viking_descent`),
   the lander alone (`viking_lander`) and its sampler (`viking_arm`).
+- `LW_MERCURY_MODEL` (default on; empty for ours): the Mercury-Redstone MR-3 and the Mercury capsule (Mercury-Redstone/,
+  2026-12-05): `mercury_capsule` behind mercury.build (Freedom 7, or the Atlas flights' variant), `mercury_redstone`
+  behind atlas.py's "redstone" kind; the splash hangs the model's main (recovery.model_canopy).
 - `LW_ATLAS_CENTAUR_MODEL` (default on; empty for atlas.py's procedural Atlas-Centaur): the Atlas-Centaur (AC-10, with
   Surveyor's fairing; 2026-12-03) for atlas.py's "centaur" kind, turned a quarter (its boosters on our +-X): the Atlas (in
   two at the interstage's base) under our `-core`, its booster section under `-boosters`, the Centaur with its four
@@ -139,6 +142,7 @@ LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"
+MERCURY = MODELS / "mercury" / "mercury_cache.blend"
 LUNAR_ORBITER = MODELS / "lunar-orbiter" / "lunar_orbiter_cache.blend"
 PIONEER2_PROBE = MODELS / "pioneer-2" / "pioneer2_cache.blend"
 SURVEYOR = MODELS / "surveyor" / "surveyor_cache.blend"
@@ -168,6 +172,7 @@ LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
+MERCURY_ON = bool(os.environ.get("LW_MERCURY_MODEL", "1"))
 PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
@@ -2502,3 +2507,85 @@ def viking_arm(u, name="vl", key=None, down=0.0):
         boom.keyframe_insert('["extend"]', frame=key)
         el.keyframe_insert("rotation_axis_angle", frame=key)
         az.keyframe_insert("rotation_axis_angle", frame=key)
+
+
+# --- the Mercury-Redstone (MR-3) and the Mercury capsule (the user's model) ------------------------------------------
+
+MC_SHIELD = 17.988        # the heat shield's face in the model's frame: the procedural capsule's root (mercury.build's)
+MC_RIM = 18.0604          # MC_Root: the capsule's rim (McDonnell Z104.50)
+MC_TOP = 20.117 - MC_SHIELD   # the recovery cylinder's top above the shield's face (the main's attachment)
+MC_ALIAS = {"MC_Retropack": "retropack", "MC_Tower": "tower", "MC_HeatShield": "shield",
+            "MC_Exit_Retro_1": "retro0", "MC_Exit_Retro_2": "retro1", "MC_Exit_Retro_3": "retro2",
+            "MC_Exit_TowerJettison_1": "tower-nozzle0", "MC_Exit_TowerJettison_2": "tower-nozzle1",
+            "MC_Exit_TowerJettison_3": "tower-nozzle2"}     # (the clips' jettison is the normal one: its own motor)
+MC_ATLAS_SHOW = ("MC_Window_LB7", "MC_Hatch_LB7", "MC_HeatShield_Ablative")
+MC_ATLAS_HIDE = ("MC_PortholePanel_MR3", "MC_Hatch_MR3")
+
+
+def _mc_load(col):
+    """The Mercury cache's objects, by their saved names (a second copy in one file gets suffixed names)."""
+    with bpy.data.libraries.load(str(MERCURY), link=False) as (src, dst):
+        names = list(src.objects)
+        dst.objects = list(names)            # (a copy: Blender fills the list it is given with the objects)
+    objs = dict(zip(names, dst.objects))
+    for o in objs.values():
+        col.objects.link(o)
+    bpy.context.view_layer.update()
+    return objs
+
+
+def _mc_drop(objs, n):
+    o = objs.get(n)
+    if o is None:
+        return
+    gone = [o] + list(o.children_recursive)
+    for k in [k for k, v in objs.items() if v in gone]:
+        objs.pop(k)
+    for c in gone:
+        bpy.data.objects.remove(c, do_unlink=True)
+
+
+def mercury_capsule(col, parent=None, name="mc", tower=True, variant="mr3"):
+    """mercury.build's capsule with the model, its root `name` on the heat shield's face, +Z through the nose. Freedom 7
+    as flown (`variant` "mr3": the portholes, the bolted hatch, the beryllium shield) or the Atlas flights' ("atlas": the
+    window, the explosive hatch, the ablative shield). The parts the clips move keep mercury.build's names:
+    `<name>-retropack` (its exits `<name>-retro0..2`), `<name>-tower` (its escape motor's exits `<name>-tower-nozzle0..2`),
+    `<name>-shield` (its drop lets the landing bag out, by the model's driver); the rest `<name>-model-<model name>`. The
+    deployed chutes are left off (the splash hangs the main's canopy on its own rigging: recovery.model_canopy)."""
+    import common
+    objs = _mc_load(col)
+    _mc_drop(objs, "MR_Root")
+    for n in ("MC_Main", "MC_Drogue"):
+        _mc_drop(objs, n)
+    if not tower:
+        _mc_drop(objs, "MC_Tower")
+    root = common.empty(name, col, parent)
+    mc = objs["MC_Root"]
+    mc.parent = root
+    mc.matrix_parent_inverse.identity()
+    mc.matrix_basis = Matrix.Translation((0, 0, MC_RIM - MC_SHIELD))
+    if variant == "atlas":
+        for n in MC_ATLAS_HIDE:
+            objs[n].hide_render = True
+        for n in MC_ATLAS_SHOW:
+            objs[n].hide_render = False
+        objs["MC_HeatShield"].hide_render = True              # (it still drives the ablative one and the bag)
+    for n, o in objs.items():
+        o.name = f"{name}-" + MC_ALIAS[n] if n in MC_ALIAS else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def mercury_redstone(col, parent, name="atlas"):
+    """The model's Redstone (MR-3) on `parent` (atlas.py's core empty, at the fin base): its booster, aft section and
+    adapter as `<name>-core-model-<model name>`, the A-7's exit `<name>-sustainer` (atlas.engine_exits' flame there)."""
+    objs = _mc_load(col)
+    _mc_drop(objs, "MC_Root")
+    mr = objs["MR_Root"]
+    mr.parent = parent
+    mr.matrix_parent_inverse.identity()
+    mr.matrix_basis = Matrix()
+    for n, o in objs.items():                           # (named for atlas_fx.GROUPS' prefixes: the pad's break-up)
+        o.name = f"{name}-sustainer" if n == "MR_Exit_A7" else f"{name}-adapter-model" if n == "MR_Adapter" else f"{name}-core-body-{n}"
+    bpy.context.view_layer.update()
+    return mr

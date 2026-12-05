@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -65,6 +65,9 @@ version the user called ready.
   hinge W = 0: the orbiter in cruise, the lander landed), the launch angles in each hinge's `stow_deg`, the parachute
   saved hidden; its drivers kept (the legs' struts follow the legs, the parachute's `open` and the sampler's `extend`
   run its shape keys).
+- `mercury`: the Mercury-Redstone (MR-3) and the Mercury capsule (Freedom 7) on their two roots (Mercury-Redstone/:
+  `MR_Root`, `MC_Root`), as they are: the variants (Liberty Bell 7's window and hatch, the ablative shield) and the deployed
+  chutes saved hidden; its drivers kept (the landing bag's shape key and the ablative shield follow the shield's drop).
 - `atlascentaur`: the Atlas-Centaur (AC-10) with Surveyor's fairing, without a payload (Atlas-Centaur/), as it is, but for
   its frost: the source reads it off the Atlas's `frost` property (an Attribute node named `Frost` in each frosted
   material), which a clip can't share between the materials as one number; here each becomes a value node `Frost`
@@ -129,6 +132,7 @@ SOURCE, CACHE, ROOT = {
                 "TC_Root"),
     "luna17": (SRC / "Luna-17" / "blender" / "Luna-17.blend", OUT / "luna-17" / "luna17_cache.blend", "KT_Root"),
     "viking": (SRC / "Viking" / "blender" / "Viking.blend", OUT / "viking" / "viking_cache.blend", "VK_Root"),
+    "mercury": (SRC / "Mercury-Redstone" / "blender" / "Mercury-Redstone.blend", OUT / "mercury" / "mercury_cache.blend", "MR_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e")
@@ -151,12 +155,12 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking") and o.animation_data:   # (their rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

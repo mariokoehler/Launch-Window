@@ -341,7 +341,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   that in our descent and splashdown clips"): its canopy only (from `viking_cache.blend`), the disk's rim at the
   clip's radius and the skirt on the clip's own lines, the model's inflated shape the basis and its streaming shape
   the `closed` key, so `key_fill` and every call site work unchanged, in each clip's own colours. `LW_VIKING_CHUTE=`
-  brings the cloth back; Mercury's splash keeps the cloth until the Mercury-Redstone model brings its own main.
+  brings the cloth back. Mercury's splash hangs its own model's ring-sail main instead (`recovery.model_canopy`,
+  `CANOPY = "mercury"`: its gores in their orange and white, a gathered `closed` key made from it).
   Not changed (to review): every drogue (`recovery.parachute`'s rigid dome), Biosatellite's rigid main in
   `biosat_return._chutes`, and `planets.py`'s canopies over the Venus and Mars descents (Mars 2's is Viking's
   closest cousin).

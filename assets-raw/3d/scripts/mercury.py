@@ -14,13 +14,18 @@ import bmesh
 import bpy
 
 import common
+import craft_models
 import r7
+
+VARIANT = "atlas" if __import__("os").environ.get("LW_ATLAS") == "mercury" else "mr3"   # (the model's: mercury_space sets it per clip)
 
 H_CONE, H_REC, H_ANT = 1.1, 0.55, 0.45      # the cone, the recovery compartment and the antenna canister's heights
 R_BASE, R_TOP, R_REC, R_ANT = 0.945, 0.4, 0.4, 0.28
 
 
 def build(col, parent=None, name="mc", tower=True):
+    if craft_models.MERCURY_ON:                       # the user's model (craft_models.mercury_capsule), the same names
+        return craft_models.mercury_capsule(col, parent, name, tower, VARIANT)
     shingles = common.material(f"{name}-shingles", (0.07, 0.07, 0.075), roughness=0.45, metallic=0.5)
     shield = common.material(f"{name}-shield", (0.42, 0.33, 0.22), roughness=0.6)
     silver = common.material(f"{name}-silver", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
@@ -89,7 +94,7 @@ def build(col, parent=None, name="mc", tower=True):
     return root
 
 
-HEIGHT = H_CONE + H_REC + H_ANT
+HEIGHT = craft_models.MC_TOP if craft_models.MERCURY_ON else H_CONE + H_REC + H_ANT
 
 
 if __name__ == "__main__":

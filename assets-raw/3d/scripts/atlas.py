@@ -261,9 +261,22 @@ def _mercury_top(col, name, m, root, core):
 
 
 def _redstone(col, name):
-    """The Mercury-Redstone: the Redstone's body, its fins and engine, the capsule and tower on its adapter."""
+    """The Mercury-Redstone: the Redstone's body, its fins and engine, the capsule and tower on its adapter (with
+    `craft_models.MERCURY_ON` the user's MR-3: craft_models.mercury_redstone, the capsule on its own seat)."""
     import mercury
     m = _materials()
+    if craft_models.MERCURY_ON:
+        root = common.empty(name, col)
+        core = common.empty(f"{name}-core", col, root)
+        craft_models.mercury_redstone(col, core, name)
+        common.empty(f"{name}-boosters", col, root)
+        ag = common.empty(f"{name}-agena", col, root)
+        pay = common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1]))
+        mercury.build(col, pay, tower=True).location = (0, 0, craft_models.MC_SHIELD - AGENA[1])
+        for half in ("a", "b"):
+            common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
+        common.empty(f"{name}-agena-chamber", col, ag, (0, 0, AGENA[0] - 0.05))
+        return root
     root = common.empty(name, col)
     core = common.empty(f"{name}-core", col, root)
     common.mesh_object(f"{name}-core-body", common.lathe([(0.0, 0.8), (R - 0.05, 0.8), (R, 1.4), (R, TANK[1]), (0.0, TANK[1])], 64), col,

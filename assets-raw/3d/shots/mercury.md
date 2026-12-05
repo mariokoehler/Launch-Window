@@ -42,3 +42,15 @@ flew a rendezvous (the joint flight is the game's).
 `mercury.py`, `atlas.py`'s "mercury" and "redstone" kinds (and `engine_exits` for one engine), `atlas_pad.py`'s Redstone shots,
 `atlas_fx.py`'s break-up knowing the capsule, `mr_*.py`/`ma_*.py` (the pads), `mercury_space.py` (+ `mq_*.py`, `mqa_*.py`),
 the look's rules (`later: orbital-flight`). The drawn sidecars kept (the re-entry's and splashdown's their builders' own).
+
+**With the user's Mercury-Redstone model (2026-12-05):** the MR-3 and the Mercury capsule replace ours everywhere
+(`LW_MERCURY_MODEL=` brings ours back; `craft_models.mercury_capsule` behind `mercury.build`, `mercury_redstone` behind
+`atlas.py`'s "redstone" kind). The capsule keeps our part names, so every clip works unchanged: the tower jettisons on
+its own jettison motor's three nozzles, the retros fire from the retropack's exits and the pack drops away, the heat
+shield drops on landing and the model's driver lets the landing bag out under it. The main is the model's own ring-sail
+(`recovery.model_canopy`), the antenna canister and packed main leaving when it comes out. The capsule's variant:
+Freedom 7 (portholes, the beryllium shield) on the Redstone's clips, the suborbital flight and hop, and the shared
+re-entry and splashdown; the Atlas flights' (the window, the ablative shield) on the Mercury-Atlas pad clips and every
+orbital clip (`mercury_space.ATLAS_CLIPS`). To review: Freedom 7's FREEDOM 7 lettering also flies the re-entry and
+splashdown of orbital flights (the model has no Friendship 7 texture); the main's ring-sail is a gathered bag while it
+streams (the model has no streaming shape).

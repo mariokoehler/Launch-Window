@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import biosat_return  # noqa: E402
+import craft_models  # noqa: E402
 import common  # noqa: E402
 import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
@@ -365,13 +366,32 @@ def build_reentry(variant, n):
 def build_splash(variant, n, shot):
     import soyuz
     import soyuz_return
+    import recovery
     old_dm, old_h = soyuz_return.descent_module, soyuz.DM_H
+    old_canopy, old_vk = recovery.CANOPY, recovery.VIKING_CHUTE
     soyuz_return.descent_module = capsule_rv
     soyuz.DM_H = RV_TOP
+    if RV_CRAFT is rv_craft:                                       # Mercury's own (not Gemini's or Apollo's, which borrow it)
+        if craft_models.MERCURY_ON:
+            recovery.CANOPY = "mercury"                            # the model's ring-sail main
+        else:
+            recovery.VIKING_CHUTE = False                          # ours: the cloth, as before the model
     try:
         soyuz_return.build_splash(variant, n, shot)
     finally:
         soyuz_return.descent_module, soyuz.DM_H = old_dm, old_h
+        recovery.CANOPY, recovery.VIKING_CHUTE = old_canopy, old_vk
+    sh = bpy.data.objects.get("mc-shield")
+    if RV_CRAFT is rv_craft and craft_models.MERCURY_ON and sh is not None:   # the model's bag: the shield drops, the bag follows
+        for f in range(n + 1):
+            u = smooth((f / FPS - (soyuz_return.FILLED + 0.4)) / 0.6)
+            sh.location.z = sh["rest_z"] - sh["travel_m"] * u
+            sh.keyframe_insert("location", index=2, frame=f)
+        gone = [bpy.data.objects[k] for k in ("mc-model-MC_AntennaCanister", "mc-model-MC_Main_Packed") if k in bpy.data.objects]
+        for o in [c for g in gone for c in [g] + list(g.children_recursive)]:   # the main pulls the canister away
+            for f in (0, int(round(soyuz_return.MAIN * FPS))):
+                o.hide_render = f > 0
+                o.keyframe_insert("hide_render", frame=f)
     bag = bpy.data.objects.get("mc-bag")                           # the landing bag let down under the main (Mercury's)
     for f in range(n + 1 if bag is not None else 0):
         u = smooth((f / FPS - (soyuz_return.FILLED + 0.4)) / 0.6)
@@ -382,6 +402,8 @@ def build_splash(variant, n, shot):
             o.keyframe_insert("hide_render", frame=f)
 
 
+ATLAS_CLIPS = ("orbit", "duration", "rendezvous", "prep", "trim", "deorbit", "jettison", "retrofire")   # (the orbital
+#  flights' alone: the model's Atlas capsule there; Freedom 7 on the Redstone's and the shared re-entry and splash)
 CLIPS_OF = {"ascent": "mercury-ascent", "deploy": "mercury-deployment", "suborbital": "mercury-suborbital-flight",
             "hop": "mercury-retrofire-hop", "retrofire": "mercury-retrofire", "deorbit": "mercury-deorbit-burn",
             "trim": "mercury-reentry-trim", "prep": "mercury-reentry-preparations", "jettison": "mercury-retrofire-jettison",
@@ -419,6 +441,8 @@ def write_sidecars():
 def main(which):
     import soyuz_return
     clip = CLIPS_OF[which]
+    if which in ATLAS_CLIPS or os.environ.get("LW_ATLAS") == "mercury":
+        mercury.VARIANT = "atlas"
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene

@@ -141,6 +141,8 @@ CLOTH_AT = (0.0, 0.0, -60000.0)
 CLOSED = 0.12                # the gathered hem's radius, of the full one
 VIKING_CHUTE = bool(os.environ.get("LW_VIKING_CHUTE", "1"))   # the user's Viking parachute's canopy (empty: the cloth)
 VK_CANOPY = "lw-viking-canopy"
+MC_CANOPY = "lw-mercury-canopy"
+CANOPY = None                  # "mercury": the Mercury model's own main instead (mercury_space's splash sets it)
 
 
 def _viking_canopy_mesh():
@@ -193,6 +195,69 @@ def _viking_canopy_mesh():
     return me
 
 
+def _mercury_canopy_mesh():
+    """The user's Mercury model's ring-sail main (its canopy only, in its own orange and white), as _viking_canopy_mesh's:
+    unit radius, its skirt's plane at z 0, a key `closed` gathering it (the model has no streaming shape: the cloth's
+    gathered bag, narrowed to CLOSED and drawn out 2.5 times)."""
+    me = bpy.data.meshes.get(MC_CANOPY)
+    if me is not None:
+        return me
+    import craft_models
+    objs0, meshes0 = set(bpy.data.objects), set(bpy.data.meshes)
+    with bpy.data.libraries.load(str(craft_models.MERCURY), link=False) as (src, dst):
+        dst.objects = ["MC_Main"]
+    chute = dst.objects[0]
+    bm = bmesh.new()
+    bm.from_mesh(chute.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in (0, 1)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    low = min(v.co.z for v in bm.verts)
+    full_r = max(v.co.xy.length for v in bm.verts)
+    hem = [v for v in bm.verts if v.co.z < low + 0.02 * full_r]
+    skirt = sum(v.co.xy.length for v in hem) / len(hem) / full_r
+    for v in bm.verts:
+        v.co = (v.co - Vector((0.0, 0.0, low))) / full_r
+    gathered = [Vector((v.co.x * CLOSED, v.co.y * CLOSED, v.co.z * 2.5)) for v in bm.verts]
+    me = bpy.data.meshes.new(MC_CANOPY)
+    bm.to_mesh(me)
+    bm.free()
+    for m in chute.data.materials[:2]:
+        me.materials.append(m)
+    me["closed_hem"] = CLOSED
+    me["skirt"] = skirt
+    tmp = bpy.data.objects.new(MC_CANOPY, me)
+    tmp.shape_key_add(name="Basis")
+    k = tmp.shape_key_add(name="closed")
+    for i, c in enumerate(gathered):
+        k.data[i].co = c
+    bpy.data.objects.remove(tmp)
+    for o in set(bpy.data.objects) - objs0:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for m in set(bpy.data.meshes) - meshes0:
+        if m is not me and m.users == 0:
+            bpy.data.meshes.remove(m)
+    return me
+
+
+def model_canopy(col, name, radius, lines_down=None):
+    """cloth_canopy's drop-in with the Mercury model's own main, in its own colours (`CANOPY` "mercury")."""
+    lines_down = lines_down if lines_down is not None else 1.3 * radius
+    root = common.empty(name, col)
+    canopy = common.empty(f"{name}-canopy", col, root, (0, 0, lines_down))
+    me = _mercury_canopy_mesh().copy()
+    dome = bpy.data.objects.new(f"{name}-dome", me)
+    col.objects.link(dome)
+    dome.parent = canopy
+    dome.scale = (radius,) * 3
+    lines = bmesh.new()
+    r = radius * me["skirt"] * 0.99
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        common.beam((0, 0, 0), (r * math.cos(a), r * math.sin(a), lines_down + 0.02), 0.01 * radius ** 0.5, lines)
+    common.mesh_object(f"{name}-lines", lines, col, common.material("chute-line", (0.85, 0.85, 0.8), roughness=0.7), root)
+    return root, canopy, dome
+
+
 def viking_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.92, 0.92, 0.88))):
     """cloth_canopy's drop-in with the user's Viking parachute's canopy (user, 2026-12-04: "the parachute looks awesome,
     we should use that in our descent and splashdown clips"), in the clip's own colours, on the clip's own rigging.
@@ -222,6 +287,8 @@ def cloth_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), 
     it like `parachute`'s), `canopy` the shown canopy's empty (`lines_down` above the root; tilt or squash
     it as before), `sim` the simulated copy (key its opening with `key_fill`). With `VIKING_CHUTE`, the Viking
     model's canopy instead (`viking_canopy`)."""
+    if CANOPY == "mercury":
+        return model_canopy(col, name, radius, lines_down)
     if VIKING_CHUTE:
         return viking_canopy(col, name, radius, lines_down, colors)
     lines_down = lines_down if lines_down is not None else 1.3 * radius
