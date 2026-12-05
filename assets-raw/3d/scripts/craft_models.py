@@ -76,6 +76,8 @@ README) in place of our procedural builds, behind switches:
   `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
 - `LW_PEGASUS_MODEL` (default on, with the Saturn's): Pegasus (Pegasus/, 2026-12-04) as pegasus_sat.build's (`pegasus`),
   its wings by each one's `deploy` (`pegasus_unfold`), the service module's aft bulkhead cut for it (PG_CUT).
+- `LW_SATURN5_MODEL` (default on; empty for ours): the Saturn V SA-506 to its SLA (2026-12-05): `saturn5` behind
+  saturn5.build, our CSM, tower and LM on it (saturn5.py's stations from the SLA up moved onto the model's seat).
 - `LW_TITAN3C_MODEL` (default on; empty for ours): the Titan IIIC with its Transtage (3C-9; 2026-12-05): `titan3c` under
   atlas.py's "titan" kind with a lunar Gemini stack, `transtage` for lunar_gemini.transtage (on the rocket and alone).
 - `LW_TITAN3E_MODEL` (default on; empty for atlas.py's procedural one): the Titan IIIE-Centaur (TC-4; 2026-12-04) for
@@ -145,6 +147,7 @@ MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 TITAN3C = MODELS / "titan-3c" / "titan3c_cache.blend"
+SATURN5 = MODELS / "saturn-5" / "saturn5_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"
 MERCURY = MODELS / "mercury" / "mercury_cache.blend"
@@ -177,6 +180,7 @@ MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 TITAN3C_ON = bool(os.environ.get("LW_TITAN3C_MODEL", "1"))
+SATURN5_ON = bool(os.environ.get("LW_SATURN5_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
 MERCURY_ON = bool(os.environ.get("LW_MERCURY_MODEL", "1"))
@@ -2747,5 +2751,77 @@ def transtage(col, parent=None, name="tt", cone=False):
     p["T3_DockingCone"].hide_render = not cone
     _t3_drop(p, {"T3_Transtage", "T3_TT_Gimbal_1", "T3_TT_Gimbal_2", "T3_TT_Engine_1", "T3_TT_Engine_2", "T3_TT_Control",
                  "T3_DockingCone", "T3_Exit_TT_1", "T3_Exit_TT_2"} | {n for n in p if n.startswith("T3_Exit_ACS")})
+    bpy.context.view_layer.update()
+    return root
+
+
+# --- the Saturn V (SA-506, Apollo 11's, to its SLA) -------------------------------------------------------------------
+
+S5_YAW = math.radians(90)     # its position II (the tower's side, +Y) onto LC-39's tower (our -X)
+S5_SEAT = 94.222              # the SLA panels' top ring: the service module's aft face (station 3594.6)
+S5_SLA = 85.690               # the SLA's fixed ring's base, on the IU
+S5_IU = 84.776                # the IU's base, on the S-IVB
+S5_PARTS = {"SV_SIC": ("s1", "s1-body"), "SV_Interstage": ("s2", "s2-aft"), "SV_SII": ("s2", "s2-body"),
+            "SV_SIVB": ("s4", "s4-body"), "SV_IU": ("s4", "iu"), "SV_SLA": ("sla", "sla")}
+
+
+def saturn5(name="sat5"):
+    """saturn5.build's stages with the model's: the S-IC under our `-s1`, the S-II (with the S-IVB's aft cone, which stays
+    on it) and the S-IC/S-II ring under `-s2`, the S-IVB and the IU under `-s4`, the SLA's fixed ring under `-sla` and each
+    panel under our `-sla-panel<k>` (moved onto the panel's hinge line, its azimuth in the property `az`). Every mesh named
+    `<name>-<group>-model-...` for the break-ups' groups. Our meshes hidden but the CSM's, the tower's and the LM's; our
+    chambers (the flames' anchors) on the model's exits, each on the nearest."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    keep = set()
+    for k in ("csm", "les", "lm"):
+        o = bpy.data.objects.get(f"{name}-{k}")
+        if o:
+            keep |= {o} | set(o.children_recursive)
+    for o in root.children_recursive:
+        if o.type == "MESH" and o not in keep:
+            o.hide_render = True
+    with bpy.data.libraries.load(str(SATURN5), link=False) as (src, dst):
+        names = [n for n in src.objects if n.startswith("SV_")]
+    p = append(SATURN5, names, f"{name}-model-")
+    for n, o in p.items():
+        if n != "SV_Root":
+            col.objects.link(o)
+    place(p["SV_Root"], col, root, yaw=S5_YAW)
+    bpy.context.view_layer.update()
+    exits = {n: o.matrix_world.copy() for n, o in p.items() if n.startswith("SV_Exit_")}
+
+    def nearest(ours, prefix):
+        o = bpy.data.objects[ours]
+        w = o.matrix_world.translation
+        best = min((n for n in exits if n.startswith(prefix)), key=lambda n: (exits[n].translation - w).xy.length)
+        o.matrix_world = exits[best]
+    for k in range(5):
+        nearest(f"{name}-f1-{k}", "SV_Exit_F1_")
+        nearest(f"{name}-j2-{k}", "SV_Exit_SII_J2_")
+    nearest(f"{name}-s4-j2", "SV_Exit_SIVB_J2")
+    moves = []
+    for n, (holder, group) in S5_PARTS.items():
+        moves.append((p[n], bpy.data.objects[f"{name}-{holder}"], group))
+    for n, o in p.items():
+        if n.startswith("SV_SLA_Panel_"):
+            c = o.matrix_world.translation.copy()
+            az = math.atan2(c.y, c.x)
+            k = min(range(4), key=lambda j: abs(math.remainder(az - (j * math.pi / 2 + math.pi / 4), 2 * math.pi)))
+            pnl = bpy.data.objects[f"{name}-sla-panel{k}"]
+            pnl.matrix_world = Matrix.Translation(c)
+            pnl["az"] = az
+            moves.append((o, pnl, "sla"))
+    bpy.context.view_layer.update()
+    worlds = [(o, parent, group, o.matrix_world.copy()) for o, parent, group in moves]
+    for o, parent, group, mw in worlds:
+        o.parent = parent
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = mw
+    for o, parent, group, mw in worlds:
+        for m in [o] + list(o.children_recursive):
+            if m.type == "MESH" and m.name.startswith(f"{name}-model-"):
+                m.name = f"{name}-{group}-model-{m.name[len(name) + 7:]}"
+    bpy.data.objects.remove(p["SV_Root"], do_unlink=True)
     bpy.context.view_layer.update()
     return root

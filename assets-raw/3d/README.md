@@ -288,6 +288,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
   The Titan IIIC with its Transtage (`LW_TITAN3C_MODEL=` for ours) is the "titan" kind under every lunar Gemini stack,
   and its Transtage is lunar_gemini.py's on the rocket, alone and on the Saturn IB (shots/lunar-gemini.md).
+  The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA under our CSM, LM and tower
+  (shots/apollo.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,

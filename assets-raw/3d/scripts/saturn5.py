@@ -18,6 +18,7 @@ from mathutils import Vector
 import bpy
 
 import common
+import craft_models
 import r7
 
 R1, R2, R4, RSM = 5.05, 5.05, 3.3, 1.955
@@ -30,6 +31,11 @@ SLA = (85.5, 94.0)
 SM = (94.0, 97.9)
 CM = (97.9, 101.1)
 LES = (101.1, 111.2)
+if craft_models.SATURN5_ON:              # the model's (craft_models.saturn5): the IU, the SLA, and the CSM on its seat
+    _up = craft_models.S5_SEAT - SM[0]
+    IU = (craft_models.S5_IU, craft_models.S5_SLA)
+    SLA = (craft_models.S5_SLA, craft_models.S5_SEAT)
+    SM, CM, LES = ((a + _up, b + _up) for a, b in (SM, CM, LES))
 
 
 def _materials(name):
@@ -145,6 +151,8 @@ def build(col, name="sat5", with_lm=True):
     common.mesh_object(f"{name}-les-tower", tower, col, m["red"], les)
     motor = common.lathe([(0.0, CM[1] + 3.0), (0.33, CM[1] + 3.0), (0.33, LES[1] - 1.8), (0.2, LES[1] - 0.8), (0.06, LES[1] - 0.1), (0.0, LES[1])], 32)
     common.mesh_object(f"{name}-les-motor", motor, col, m["white"], les, smooth_angle=40)
+    if craft_models.SATURN5_ON:
+        craft_models.saturn5(name)
     return root
 
 

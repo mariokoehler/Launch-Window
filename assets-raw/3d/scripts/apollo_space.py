@@ -204,7 +204,7 @@ def open_panels(n, t0, t1, gone=False):
     away outward and aft, turning slowly. `gone`: thrown off before the clip (the docking, the extraction)."""
     for k in range(4):
         pnl = bpy.data.objects[f"sat5-sla-panel{k}"]
-        a = k * math.pi / 2 + math.pi / 4
+        a = pnl.get("az", k * math.pi / 2 + math.pi / 4)  # (the model's panels: on their own azimuths)
         axis = Vector((-math.sin(a), math.cos(a), 0.0))
         out = Vector((math.cos(a), math.sin(a), 0.0))
         pnl.rotation_mode = "QUATERNION"
@@ -234,7 +234,7 @@ def build_deploy_csm(variant, n):
         o.hide_render = True
     for k in range(4):                                    # (hinged open, and left there)
         pnl = bpy.data.objects[f"sat5-sla-panel{k}"]
-        a = k * math.pi / 2 + math.pi / 4
+        a = pnl.get("az", k * math.pi / 2 + math.pi / 4)
         pnl.rotation_mode = "QUATERNION"
         for f in range(n + 1):
             u = launch_clip.smooth((f / FPS - 1.0) / 1.0)

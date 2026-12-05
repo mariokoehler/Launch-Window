@@ -98,3 +98,23 @@ lunar_ground.py's regolith has texture at three scales (undulation, lumpy soil, 
 grains; craters go down to 1 m; stones (8 to 60 cm) and a few boulders lie round the centre, clear of the landing spot and of
 a corridor along +X where the rovers drive. The Apollo-style sites (da_moon.py's: the LM's, the LK's, Langley's) cap their
 craters at 120 m, a flat mare plain as Apollo's sites were chosen; the other landers keep their own sites.
+
+## With the user's Saturn V model (2026-12-05)
+
+- **What it replaces:** the Saturn V SA-506 (Apollo 11's, to its SLA) stands in for our stages in every Apollo clip
+  that shows them: the pad, the ascent, the S-II's let-go, the TLI, the transposition, the docking, the extraction,
+  the deployments and insertions. `LW_SATURN5_MODEL=` brings ours back; `craft_models.saturn5` sits behind
+  saturn5.build.
+- **Orientation:** it is turned a quarter so its position II (the tower's side) faces LC-39's tower.
+- **How the parts follow our stages:**
+  - The S-IC hangs under our `-s1`.
+  - The S-II, the S-IC/S-II ring and the S-IVB's aft cone hang under `-s2`. The cone now leaves with the S-II, as it
+    did in flight, so the S-IVB flies on without it.
+  - The S-IVB and the IU hang under `-s4`, and the SLA's fixed ring under `-sla`.
+  - Each panel sits under our `-sla-panel<k>`, moved onto the model's hinge line, with its azimuth in the panel's
+    `az`. The panel clips read that azimuth.
+- **The CSM, LM and tower stay ours.** saturn5.py's stations from the IU up (IU, SLA, SM, CM, LES) move onto the
+  model's (the SM's aft face at 94.222, 0.22 m up). Clips with the CSM alone look as before: only its origins
+  moved.
+- *To review:* our LM inside the model's SLA (the real one had 8 mm to spare); the S-IC/S-II ring stays on the
+  S-II (it dropped about 30 s after staging).
