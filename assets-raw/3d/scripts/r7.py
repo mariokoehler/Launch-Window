@@ -78,6 +78,7 @@ CORE_VENT_R = 1.5           # the core's vents, under its upper ring
 PACKET_YAW = 0.0            # the packet's turn about its axis (on the Baikonur pad, baikonur.YAW)
 MODEL = craft_models.R7_ON
 LUNA2 = craft_models.LUNA2_ON and os.environ.get("LW_LUNA_PROBE") != "e2a"     # (the "luna" upper: the user's Luna 2)
+LUNA3 = craft_models.LUNA3_ON and os.environ.get("LW_LUNA_PROBE") == "e2a"     # (or the user's Luna 3 on Luna 2's Block E)
 MOLNIYA = craft_models.MOLNIYA_ON  # (the "molniya" and "molniya-l" uppers: the user's R-7 Molniya)
 SOYUZ7K = MODEL and MOLNIYA and craft_models.SOYUZ7K_ON   # (the "soyuz" upper: the user's 11A511 and 7K-OK)
 MODEL_FROST = []            # (the model's frost sockets and bands, set by `build`)
@@ -326,7 +327,7 @@ def build(col, name="r7", upper=None):
                               (STRAP_R - 0.25, STRAP_BASE - 0.15)], 48)
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
-                                  luna2=upper == "luna" and LUNA2,
+                                  luna2=upper == "luna" and (LUNA2 or LUNA3),
                                   molniya=(upper in ("molniya", "molniya-l") and MOLNIYA) or (upper == "soyuz" and SOYUZ7K)) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)

@@ -282,7 +282,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   blocks: its Block E, its one-piece fairing (thrown straight off in the deployment) and its sphere, whose whips swing
   out and two tapes unroll after the TPI's let-go (3 s longer for it); the Block E lights in its truss before the stages
   part, its exhaust out between the struts and its own flame as long as the core leaves it room (shots/luna-2.md). Luna 3
-  keeps ours (its E-2A doesn't fit the model's fairing), with its own pad clips (`r7-luna3-*`).
+  (`LW_LUNA3_MODEL=` for ours) is the same upper with the user's Luna 3: Luna 2's Block E with its sphere basket cut out,
+  Luna 3's adapter, E-2A and own fairing, in its pad clips (`r7-luna3-*`), ascent and space clips (shots/luna-3.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
   on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).

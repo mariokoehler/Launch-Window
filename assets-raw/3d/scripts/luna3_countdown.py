@@ -10,5 +10,7 @@ from pathlib import Path
 
 os.environ["LW_R7_UPPER"] = "luna"
 os.environ["LW_LUNA2_MODEL"] = ""
+if os.environ.get("LW_LUNA3_MODEL", "1"):            # the user's Luna 3 (its own fairing, on Luna 2's Block E)
+    os.environ["LW_LUNA_PROBE"] = "e2a"
 os.environ["LW_CLIP"] = "r7-luna3-countdown"
 runpy.run_path(str(Path(__file__).resolve().parent / "sputnik_countdown.py"), run_name="__main__")

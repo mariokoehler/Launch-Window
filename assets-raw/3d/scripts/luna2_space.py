@@ -362,10 +362,11 @@ def build_tpi(variant, n):
                 m = Matrix.Translation(((v_stack + 1.0) * (t - (fl - 1) / FPS), 0, 0)) @ let_m @ Matrix.Rotation(math.radians(20) * turn, 4, "Z")
             keyed(lp, f, m)
         if model:
+            e2a = bpy.data.objects.get("r7-luna-model-L3_Probe") is not None    # (the user's Luna 3: the same unfolding)
             for f in range(n + 1):
                 t = f / FPS
-                craft_models.luna2_set("r7-luna-model-", smooth((t - L2_WHIPS[0]) / L2_WHIPS[1]),
-                                       smooth((t - L2_TAPES[0]) / L2_TAPES[1]), frame=f)
+                (craft_models.luna3_set if e2a else craft_models.luna2_set)(
+                    "r7-luna-model-", smooth((t - L2_WHIPS[0]) / L2_WHIPS[1]), smooth((t - L2_TAPES[0]) / L2_TAPES[1]), frame=f)
         for w in (luna_probe.whips("r7-luna") if WHIPS and not model else []):
             for f in range(n + 1):
                 u = smooth((f / FPS - TP_OPEN) / 1.0)

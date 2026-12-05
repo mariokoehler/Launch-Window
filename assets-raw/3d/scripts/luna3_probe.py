@@ -3,7 +3,9 @@ about 1.3 m long and 1.2 m across at its widest, solar cells round its middle, f
 end and two at the other, the camera's port in the end that faced the Moon (Wikipedia's Luna 3; NASA's
 NSSDCA page) *(check the proportions)*.
 
-`build(col, parent=None, name="luna3")` returns the root at its middle, +Z towards the camera's end.
+`build(col, parent=None, name="luna3")` returns the root at its middle, +Z towards the camera's end. With the user's
+Luna 3 (craft_models.LUNA3_ON, `LW_LUNA3_MODEL=` for ours) the root holds the model's E-2A (`<name>-model-L3_*`) instead,
+as flown: whips out, tapes paid out, the porthole's leaves shut (craft_models.luna3_set).
 """
 import math
 
@@ -19,6 +21,10 @@ def build(col, parent=None, name="luna3"):
     rod = common.material(f"{name}-rod", (0.7, 0.7, 0.68), roughness=0.3, metallic=1.0)
     dark = common.material(f"{name}-dark", (0.04, 0.04, 0.05), roughness=0.2)
     root = common.empty(name, col, parent)
+    import craft_models
+    if craft_models.LUNA3_ON:
+        craft_models.luna3_probe(col, root, f"{name}-model-")
+        return root
     prof = [(0.0, -0.65), (0.3, -0.62), (0.5, -0.5), (0.6, -0.25), (0.6, 0.25), (0.5, 0.5), (0.3, 0.62), (0.0, 0.65)]
     common.mesh_object(f"{name}-body", common.lathe(prof, 48), col, shell, root, smooth_angle=40)
     common.mesh_object(f"{name}-cells", common.lathe([(0.605, -0.22), (0.605, 0.22)], 48), col, cells, root, smooth_angle=40)

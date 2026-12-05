@@ -49,6 +49,12 @@ README) in place of our procedural builds, behind switches:
   "luna" upper: the R-7 Vostok's core (its truss) and blocks, the model's Block E under our `-blocke`, its one-piece
   fairing under a new holder `-lfairing` there, its sphere (the whips and ribbon rigs on it) under our `-luna`, moved onto
   the sphere's centre (`luna2_upper`); `luna2_sphere` builds the sphere alone (the coast), `luna2_set` folds and unfolds it.
+- `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
+  fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
+  "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_PIONEER6_MODEL` (default on; empty for ours): Pioneer 6 with the Delta E's X-258, spin table and fitting
+  (2026-12-05): `pioneer6_stack` for delta.py's "delta-e" kind on the Delta G model, `pioneer6_probe` behind
+  pioneer6_probe.build, `pioneer6_set` for its booms and antenna.
 - `LW_PROTON_MODEL` (default on; empty for proton.py's procedural Proton): the Proton-K with the Block D (Proton-K/,
   2026-12-04), turned a quarter (its fairings' split on our +-X, where the clips open ours): its stages under our `-s1`, `-s2`, `-s3` (the Block
   D's adapter staying on stage 3), the Block D under `-blockd`, and the head by payload: the L1 fairing and escape
@@ -141,6 +147,8 @@ ATLAS_AGENA = MODELS / "atlas-agena" / "atlas_agena_cache.blend"
 RANGER3 = MODELS / "ranger-3" / "ranger3_cache.blend"
 THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
+LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
+PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -194,6 +202,8 @@ PEGASUS_ON = bool(os.environ.get("LW_PEGASUS_MODEL", "1")) and SATURN_ON
 RANGER_ON = bool(os.environ.get("LW_RANGER_MODEL", "1"))
 THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
+LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
+PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -481,7 +491,7 @@ def r7(name, yaw, sputnik, vostok=False, luna2=False, molniya=False):
         place(p["VK_Fairing"], col, blocke, (0, 0, VK_TOP_Z - z0), yaw=yaw)
         p["VK_Fairing"].name = f"{name}-vfairing-model"
     if luna2:
-        luna2_upper(name, yaw)
+        luna2_upper(name, yaw, os.environ.get("LW_LUNA_PROBE") == "e2a")
     core_frost = frost(_material(p[cn], cn), R7_CORE_LOX)
     block_frost = frost(_material(p[blocks[0]], "MO_Booster" if molniya else "VK_Booster" if vk else "R7_Booster"),
                         R7_BLOCK_LOX)
@@ -589,27 +599,39 @@ def luna2_set(prefix, whips=None, ribbons=None, frame=None):
                 rig.keyframe_insert('["deploy"]', frame=frame)
 
 
-def luna2_upper(name, yaw):
+def luna2_upper(name, yaw, e2a=False):
     """r7.py's "luna" upper with the model's parts (r7(..., luna2=True)): our Block E's, adapter's, probe's and cone's
     meshes hidden; the model's Block E under our `-blocke` (`-blocke-model`; our chamber, the flame's exit, moved onto
     its engine's), its one-piece fairing under a new holder `-lfairing` on it (`-lfairing-model`; it lifts straight
     off), the sphere under our `-luna`, which moves onto the sphere's centre (its parts `<name>-luna-model-L2_*`). The
-    Block E's ten lugs sit on the truss's ten nodes at the core's turn, `yaw`."""
+    Block E's ten lugs sit on the truss's ten nodes at the core's turn, `yaw`. `e2a`: Luna 3 (the Luna 3 model's): the
+    Block E's sphere basket cut out, its adapter (`-luna3-adapter-model`) on the Block E, its own fairing in Luna 2's place,
+    the E-2A already under our `-luna` (luna3_probe.build's) moved onto its seat, its whips gathered and tapes coiled."""
     import common
     blocke = bpy.data.objects[f"{name}-blocke"]
     col = blocke.users_collection[0]
     z0 = blocke.location.z                          # (r7.FAIRING_BASE: the Block E's empty on the core's top)
     for o in blocke.children_recursive:             # our Block E's truss, body, band and chamber, the adapter, the E-1, the cone
-        if o.type == "MESH":
+        if o.type == "MESH" and not o.name.startswith(f"{name}-luna-model-"):
             o.hide_render = True
     bpy.data.objects[f"{name}-blocke-chamber"].location = (0, 0, VK_BLOCKE_EXIT - z0)
-    p = append(LUNA2, ["L2_BlockE", "L2_Fairing"], f"{name}-model-")
+    p = append(LUNA2, ["L2_BlockE"] + ([] if e2a else ["L2_Fairing"]), f"{name}-model-")
     place(p["L2_BlockE"], col, blocke, (0, 0, VK_BLOCKE_Z - z0), yaw=yaw)
     p["L2_BlockE"].name = f"{name}-blocke-model"
     holder = common.empty(f"{name}-lfairing", col, blocke, (0, 0, VK_BLOCKE_Z + L2_FAIR_Z - z0))
+    if e2a:
+        _l3_cut_basket(p["L2_BlockE"])
+        p.update(append(LUNA3, ["L3_Adapter", "L3_Fairing"], f"{name}-model-"))
+        place(p["L3_Adapter"], col, blocke, (0, 0, VK_BLOCKE_Z + 2.05 - z0), yaw=yaw)
+        p["L3_Adapter"].name = f"{name}-luna3-adapter-model"
+        p["L2_Fairing"] = p["L3_Fairing"]
     place(p["L2_Fairing"], col, holder, yaw=yaw)
     p["L2_Fairing"].name = f"{name}-lfairing-model"
     probe = bpy.data.objects[f"{name}-luna"]
+    if e2a:
+        probe.location = (0, 0, VK_BLOCKE_Z + L3_MID - z0)
+        luna3_set(f"{name}-luna-model-", 0.0, 0.0, 0.0)
+        return
     probe.location = (0, 0, VK_BLOCKE_Z + L2_SPH_ZC - z0)
     luna2_sphere(col, probe, f"{name}-luna-model-", yaw=yaw)
 
@@ -2948,3 +2970,146 @@ def soyuz_blocki(root):
     z = SZ_SHIP - 0.3
     _mo_put(SZ_BLOCKI, _mo_holder(root, z, 0.0, "blocki-sz"), "blocki-sz-", SOYUZ7K)
     bpy.data.objects["blocki-chamber"].location = (0, 0, MO_BLOCKI_EXIT - z)
+
+
+# --- Luna 3 (the E-2A) on Luna 2's Block E -------------------------------------------------------------------------------
+
+L3_SEAT = 2.705             # the probe's origin, its joint ring on the adapter, above the Block E's base (Luna 2's frame)
+L3_MID = 2.93               # its body's middle (2.163 to 3.70): our E-2A's root, where the clips hold it
+L3_WHIPS = [f"L3_Whip_{k}" for k in range(1, 5)]
+L3_LEAVES = ["L3_Leaf_1", "L3_Leaf_2"]
+L3_RIBBONS = ["L3_RibbonRig_1", "L3_RibbonRig_2"]
+L3_PROBE = (["L3_Probe", "L3_Louvres", *L3_WHIPS, *L3_LEAVES, *L3_RIBBONS, "L3_Ribbon_1", "L3_Ribbon_2"]
+            + [f"L3_Jet_{k}" for k in range(1, 9)])
+
+
+def luna3_probe(col, parent, prefix):
+    """The model's E-2A under `parent` (its origin the body's middle, +Z the camera's end), as flown: the whips out, the
+    tapes paid out, the porthole's leaves shut (`luna3_set`)."""
+    p = append(LUNA3, L3_PROBE, prefix)
+    place(p["L3_Probe"], col, parent, (0, 0, L3_SEAT - L3_MID))
+    for n in L3_PROBE[1:]:
+        col.objects.link(p[n])
+    luna3_set(prefix, 1.0, 1.0, 0.0)
+    return p
+
+
+def luna3_set(prefix, whips=None, ribbons=None, leaves=None, frame=None):
+    """The E-2A's whips out by `whips` (0 gathered over the top, under the fairing; 1 out), its tapes by `ribbons` (0 coiled,
+    1 paid out) and its porthole's leaves by `leaves` (0 shut, 1 open), keyed at `frame` if given; None leaves them."""
+    for names, u in ((L3_WHIPS, whips), (L3_LEAVES, leaves)):
+        if u is None:
+            continue
+        for n in names:
+            o = bpy.data.objects[f"{prefix}{n}"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - u)
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    if ribbons is not None:
+        for n in L3_RIBBONS:
+            rig = bpy.data.objects[f"{prefix}{n}"]
+            rig["deploy"] = ribbons
+            if frame is not None:
+                rig.keyframe_insert('["deploy"]', frame=frame)
+
+
+def _l3_cut_basket(o):
+    """Luna 2's sphere basket out of the Block E (Luna-3's PAYLOAD_INTERFACE `basket_cut`, its 3600 faces, nothing else):
+    a cylinder, eight spokes and the well's rim, in the Block E's own frame (Luna 2's)."""
+    import bmesh
+    from mathutils.geometry import intersect_point_line
+
+    def inside(c):
+        r = c.xy.length
+        if r <= 0.48 and 1.705 <= c.z <= 2.54:
+            return True
+        if abs(r - 0.625) ** 2 + (c.z - 2.062) ** 2 <= 0.022 ** 2:
+            return True
+        for k in range(8):
+            a = math.radians(22.5 + 45 * k)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            p0, p1 = d * 0.45 + Vector((0, 0, 2.50)), d * 0.61 + Vector((0, 0, 2.074))
+            q, u = intersect_point_line(c, p0, p1)
+            q = p0 if u < 0 else (p1 if u > 1 else q)
+            if (c - q).length <= 0.022:
+                return True
+        return False
+    o.data = o.data.copy()
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    gone = [f for f in bm.faces if inside(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+    return len(gone)
+
+
+# --- Pioneer 6 on the Delta E's third stage --------------------------------------------------------------------------------
+
+P6_Z = 23.23                # the model's root: the Delta G's payload interface (DE_Z_TOP), in delta.py's stage 2 frame
+P6_STAGE = 0.70             # the X-258's origin above it (it lifts off the table along Z)
+P6_SEP = 1.737              # the probe's origin, its separation plane on the attach fitting, above the root
+P6_BOOMS = ["P6_Boom_Mag", "P6_Boom_Damper", "P6_Boom_Nozzle"]
+P6_ANTENNA = ["P6_Stanford", "P6_StanfordUpper"]
+P6_LET_GO = 40.0            # the Stanford antenna lets go after this much of the booms' travel (degrees; the model's poses)
+P6_PROBE = ["P6_Probe", *P6_BOOMS, *P6_ANTENNA, "P6_OrientationNozzleExit"]
+P6_TABLE = ["P6_SpinBase", "P6_SpinTable", *[f"P6_Petal_{k}" for k in range(1, 5)], "P6_VBand_1", "P6_VBand_2",
+            *[f"P6_SpinRocketExit_{k}" for k in range(1, 9)]]
+
+
+def pioneer6_stack(name="delta"):
+    """delta.build's "delta-e" kind with the model's third stage: our X-258, its table and chamber hidden; the spin base and
+    table (petals, V-band halves, spin rockets) under a holder `-stage2-p6` on stage 2 (named `<name>-stage2-p6-P6_...`,
+    so they go with stage 2), the X-258 with its fitting under our `-stage3`, which moves onto its origin
+    (`<name>-stage3-p6-P6_ThirdStage`); the chamber (the flame's parent) on its exit, the payload empty on the probe's
+    separation plane."""
+    import common
+    s2 = bpy.data.objects[f"{name}-stage2"]
+    s3 = bpy.data.objects[f"{name}-stage3"]
+    col = s2.users_collection[0]
+    for n in ("stage3-body", "stage3-chamber", "stage2-table"):
+        bpy.data.objects[f"{name}-{n}"].hide_render = True
+    holder = common.empty(f"{name}-stage2-p6", col, s2, (0, 0, P6_Z))
+    p = append(PIONEER6, P6_TABLE + ["P6_ThirdStage", "P6_X258_Exit"], f"{name}-stage2-p6-")
+    orphans = {p[k].parent for k in ("P6_SpinBase", "P6_SpinTable", "P6_ThirdStage") if p[k].parent is not None}
+    for k in ("P6_SpinBase", "P6_SpinTable"):
+        m = p[k].matrix_basis.copy()
+        col.objects.link(p[k])
+        p[k].parent = holder
+        p[k].matrix_parent_inverse.identity()
+        p[k].matrix_basis = m
+    for k, o in p.items():
+        if k not in ("P6_SpinBase", "P6_SpinTable", "P6_ThirdStage"):
+            col.objects.link(o)
+    s3.location = (0, 0, P6_Z + P6_STAGE)
+    place(p["P6_ThirdStage"], col, s3)
+    p["P6_ThirdStage"].name = f"{name}-stage3-p6-P6_ThirdStage"
+    for r in orphans:
+        if not r.users_collection:
+            bpy.data.objects.remove(r)
+    bpy.context.view_layer.update()
+    bpy.data.objects[f"{name}-stage3-chamber"].matrix_world = p["P6_X258_Exit"].matrix_world.copy()
+    bpy.data.objects[f"{name}-payload"].location = (0, 0, P6_SEP - P6_STAGE)
+
+
+def pioneer6_probe(col, parent, prefix):
+    """The model's probe under `parent` (its origin the separation plane, +Z the spin axis), booms and antenna stowed."""
+    p = append(PIONEER6, P6_PROBE, prefix)
+    place(p["P6_Probe"], col, parent)
+    for n in P6_PROBE[1:]:
+        col.objects.link(p[n])
+    pioneer6_set(prefix, 0.0)
+    return p
+
+
+def pioneer6_set(prefix, u, frame=None):
+    """The booms out by `u` (0 stowed along the drum, 1 out), the Stanford antenna letting go once they have swung
+    P6_LET_GO degrees; keyed at `frame` if given."""
+    travel = bpy.data.objects[f"{prefix}{P6_BOOMS[0]}"]["stow_deg"]
+    ua = max(0.0, min(1.0, (u * travel - P6_LET_GO) / (travel - P6_LET_GO)))
+    for names, v in ((P6_BOOMS, u), (P6_ANTENNA, ua)):
+        for n in names:
+            o = bpy.data.objects[f"{prefix}{n}"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - v)
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)

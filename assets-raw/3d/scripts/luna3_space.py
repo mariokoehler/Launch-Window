@@ -52,6 +52,10 @@ def build_flyby(variant, n):
     bpy.context.view_layer.update()
     base = m.matrix_world.copy()
     p = luna3_probe.build(common.collection("luna3"))
+    if bpy.data.objects.get("luna3-model-L3_Probe") is not None:    # the user's Luna 3: the porthole's leaves open as it turns
+        import craft_models
+        for f in range(n + 1):
+            craft_models.luna3_set("luna3-model-", leaves=smooth((f / FPS - FB_TURN[0]) / (FB_TURN[1] - FB_TURN[0])), frame=f)
     toward = Vector((1, 0.25, 0)).normalized()
     pcol = common.collection("puffs")
     for f in range(n + 1):
