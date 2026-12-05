@@ -625,12 +625,13 @@ def clouds_world(colour=(0.78, 0.6, 0.32), strength=1.2, name="venus-clouds"):
     return world
 
 
-def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, world="venus", fork=None):
+def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, world="venus", fork=None, draw_chute=True, look=None):
     """Down through Venus's clouds with the probe (`probe(col)`, its top +Z), under a canopy (`chute`: its radius, or
     None for a probe that falls free), cloud wisps streaming up past it. Glitch: it swings hard (2.85 s) and the
     signal drops for a moment. Failure: it sinks away from the camera into the darker murk below (data lost). `flip`:
     the probe built nose (heat shield) up is hung the other way, its shield down. `world` "mars": Mars's thin,
-    butterscotch sky, a little dust drifting past; `fork` where the variants part (DS_FORK if None)."""
+    butterscotch sky, a little dust drifting past; `fork` where the variants part (DS_FORK if None). `draw_chute` False:
+    the probe brings its own canopy (`chute` then only frames it); `look`: the camera's (start, target) instead."""
     fork = DS_FORK if fork is None else fork
     rs.fresh()
     sc = bpy.context.scene
@@ -651,7 +652,7 @@ def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, worl
         p.rotation_euler = (math.pi, 0, 0)
         p.location = (0, 0, 0.8 * size)
     canopy_col = common.collection("chute")
-    if chute:
+    if chute and draw_chute:
         white = common.material("chute-cloth", (0.88, 0.86, 0.82), roughness=0.8)
         dome = common.lathe([(0.0, 0.0), (chute * 0.6, -0.12 * chute), (chute, -0.45 * chute)], 32)
         c = common.mesh_object("chute", dome, canopy_col, white, root, smooth_angle=60)
@@ -689,6 +690,8 @@ def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, worl
     reach = 1.0 if chute else 0.45                                   # the camera nearer a probe without a canopy
     c0 = Vector((7.0, -11.0, 3.2)) * size * reach
     a0 = Vector((0, 0, 2.4 if chute else 0.5)) * size
+    if look is not None:
+        c0, a0 = Vector(look[0]), Vector(look[1])
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=35)
     cam.data.clip_start, cam.data.clip_end = 0.05, 2000.0
     for f in range(n + 1):

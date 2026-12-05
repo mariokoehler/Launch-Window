@@ -7,7 +7,8 @@ NSSDCA pages) *(check the proportions)*.
 
 `build(col, parent=None, name="pv", kind="orbiter")` returns the root at the drum's bottom, +Z the spin axis.
 `set_open(u)`: the Orbiter's boom in its stub (0) or out (1). With the user's Orbiter (craft_models.PVO_ON,
-`LW_PVO_MODEL=` for ours) the orbiter's root is the model's separation plane and `set_open` unfolds its whips and boom.
+`LW_PVO_MODEL=` for ours) the orbiter's root is the model's separation plane and `set_open` unfolds its whips and boom;
+with the user's Multiprobe (craft_models.PVM_ON, `LW_PVM_MODEL=` for ours) the multiprobe's root is too.
 """
 import math
 
@@ -25,6 +26,8 @@ def build(col, parent=None, name="pv", kind="orbiter"):
     import craft_models
     if kind == "orbiter" and craft_models.PVO_ON:              # (the user's Pioneer Venus Orbiter)
         return craft_models.pvo(col, parent, name)
+    if kind == "multiprobe" and craft_models.PVM_ON:           # (the user's Pioneer Venus Multiprobe)
+        return craft_models.pvm(col, parent, name)
     cells = common.material(f"{name}-cells", (0.05, 0.06, 0.15), roughness=0.25, metallic=0.6)
     frame = common.material(f"{name}-frame", (0.72, 0.72, 0.7), roughness=0.35, metallic=1.0)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)

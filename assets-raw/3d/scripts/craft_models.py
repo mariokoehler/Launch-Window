@@ -60,6 +60,9 @@ README) in place of our procedural builds, behind switches:
   (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
 - `LW_VENERA15_MODEL` (default on, with the Proton-K's; empty for ours): Venera 15 (2026-12-05) as venera.build's
   4V-2 (`venera15`), its adapter on the Block D; its panels, reflector wings, frames, booms and dish by `venera15_set`.
+- `LW_PVM_MODEL` (default on, with the Orbiter's; empty for ours): the Pioneer Venus Multiprobe (2026-12-05) as
+  pioneer_venus.build's multiprobe (`pvm`: the bus and its four probes, under the Orbiter's launch hardware), its
+  clamps (`rest_loc`) swinging out in pvm_space, each probe alone for the entries and descents (`pvm_probe`, `pvm_char`).
 - `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
   pioneer_venus.build's orbiter (`pvo`), its own D-1A fairing, base ring, equipment cone and attach fitting on the
   Centaur (`pvo_shroud`, as Mariner 10's), its whips and boom by `pvo_set`.
@@ -165,6 +168,7 @@ LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
+PVM = MODELS / "pioneer-venus-multiprobe" / "pvm_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
@@ -225,6 +229,7 @@ LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
+PVM_ON = bool(os.environ.get("LW_PVM_MODEL", "1")) and PVO_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
@@ -3506,3 +3511,89 @@ def apollo_lm_seat(name="sat5"):
     lm.matrix_world = (bpy.data.objects[name].matrix_world @ Matrix.Translation((0, 0, lm["lm_root_z"] + LM_DS_BOTTOM))
                        @ Matrix.Rotation(S5_YAW - LM_YAW, 4, "Z"))
     bpy.context.view_layer.update()
+
+
+# --- Pioneer Venus Multiprobe ------------------------------------------------------------------------------------------------
+
+PVM_LP_NOSE = 0.704         # the large probe's nose ahead of its holder (PVM_LargeProbe, on the cone's top ring)
+PVM_LP_R = 0.71             # its aeroshell's radius
+PVM_SP_NOSE = 0.311         # a small probe's nose ahead of its origin
+PVM_SP_R = 0.39
+
+
+def _pvm_load(col):
+    with bpy.data.libraries.load(str(PVM), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    return objs
+
+
+def pvm(col, parent=None, name="mp"):
+    """pioneer_venus.build's Multiprobe with the model: `<name>` at the separation plane (the Orbiter's frame, so
+    pvo_shroud's launch hardware fits), the bus with its four probes (`PVM_Root`) under it, objects `<name>-model-PVM_...`;
+    the large probe's holder is `<name>-large`, the small probes `<name>-small0..2` (PC-403's 1..3), as pvm_space's
+    release clips name ours. On the Centaur (`parent`: atlas.build's `-payload`) turned with the Atlas-Centaur model."""
+    import common
+    objs = _pvm_load(col)
+    if parent is None:
+        root = common.empty(name, col, None)
+    else:
+        root = common.empty(name, col, parent, (0, 0, PVO_SEP + AC_Z - parent.location.z))
+        root.rotation_euler = (0, 0, AC_YAW)
+    r = objs["PVM_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        if n == "PVM_LargeProbe":
+            o.name = f"{name}-large"
+        elif n.startswith("PVM_SmallProbe_"):
+            o.name = f"{name}-small{int(n[-1]) - 1}"
+        else:
+            o.name = f"{name}-model-{n}"
+        if n.startswith("PVM_Clamp_"):
+            o["rest_loc"] = list(o.location)
+    return root
+
+
+def pvm_probe(col, name="lp", which="large", pose="entry"):
+    """One of the model's probes alone, its root `name` (+Z its nose, the heat shield; planets.build_venus_entry's and
+    build_cloud_descent's probe). Large, "entry": the whole probe (aeroshell, aft cover, the vessel inside), its holder at
+    the root, the nose PVM_LP_NOSE ahead. Large, "descent": the vessel alone under its main chute, open (the chute along
+    -Z), its centre at the root. Small (PC-403's probe 1): the yo-yos gone (they despun it before entry), the doors shut
+    ("entry") or open ("descent")."""
+    import common
+    objs = _pvm_load(col)
+    if which == "large":
+        top = objs["PVM_LargeProbe" if pose == "entry" else "PVM_LP_Vessel"]
+    else:
+        top = objs["PVM_SmallProbe_1"]
+    keep = {top.name} | {c.name for c in top.children_recursive}
+    if which == "small":
+        keep -= {"PVM_SP1_YoYo_1", "PVM_SP1_YoYo_2"}
+    root = common.empty(name, col)
+    top.parent = root
+    top.matrix_parent_inverse.identity()
+    top.location = (0, 0, 0)
+    for n in [n for n in objs if n not in keep]:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    if which == "large" and pose == "descent":
+        objs["PVM_LP_MainChute"].data.shape_keys.eval_time = 20.0
+    if which == "small" and pose == "descent":
+        for n in ("PVM_SP1_Door_A", "PVM_SP1_Door_B", "PVM_SP1_NephDoor"):
+            objs[n].rotation_axis_angle[0] = math.radians(objs[n]["travel_deg"])
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def pvm_char(root, v, frame=None):
+    """The heat shields under `root` charred (0 as launched, 1 after entry: the model's `char`); keyed at `frame`."""
+    for o in [root] + list(root.children_recursive):
+        if "char" in o:
+            o["char"] = float(v)
+            if frame is not None:
+                o.keyframe_insert('["char"]', frame=frame)

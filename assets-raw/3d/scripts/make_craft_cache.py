@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -77,6 +77,8 @@ version the user called ready.
 - `venera15`: Venera 15 (the 4V-2) with its adapter (Venera-15/: `V15_Root`, `V15_AdapterRoot`, on the Proton-K's Block D).
 - `pvo`: the Pioneer Venus Orbiter with its D-1A fairing, base ring, equipment cone and attach fitting (Pioneer-Venus-Orbiter/:
   `PVO_Root`, `PVO_Launch`, on the Atlas-Centaur's separation plane).
+- `pvm`: the Pioneer Venus Multiprobe, the bus and its four probes (Pioneer-Venus-Multiprobe/: `PVM_Root`; its launch
+  hardware is the Orbiter's, `pvo`).
 - `mariner5`: Mariner 5 with its own shroud and adapter (Mariner-5/: `M5_Root`, on the Atlas-Agena's payload plane).
 - `pioneer6`: Pioneer 6 with the Delta E's X-258, spin table and fitting (Pioneer-6/: `P6_Root`, on the Delta G's interface).
 - `luna3`: Luna 3's E-2A with its adapter and fairing (Luna-3/: `L3_Root`, in Luna 2's frame).
@@ -160,6 +162,8 @@ SOURCE, CACHE, ROOT = {
     "venera15": (SRC / "Venera-15" / "blender" / "Venera-15.blend", OUT / "venera-15" / "venera15_cache.blend", "V15_Root"),
     "pvo": (SRC / "Pioneer-Venus-Orbiter" / "blender" / "Pioneer-Venus-Orbiter.blend", OUT / "pioneer-venus-orbiter" / "pvo_cache.blend",
             "PVO_Root"),
+    "pvm": (SRC / "Pioneer-Venus-Multiprobe" / "blender" / "Pioneer-Venus-Multiprobe.blend",
+            OUT / "pioneer-venus-multiprobe" / "pvm_cache.blend", "PVM_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")

@@ -36,3 +36,19 @@ The drawn sidecars kept.
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**With the user's Multiprobe model (2026-12-05):** the bus and its four probes replace ours in every clip
+(`LW_PVM_MODEL=` for ours; `craft_models.pvm`, `pvm_probe`).
+- On the Centaur under the Orbiter model's D-1A fairing, base ring, equipment cone and attach fitting (`pvo_shroud`:
+  the Multiprobe project shares the Orbiter's frame and launch hardware).
+- The releases keep their timing: the large probe's holder is `mp-large`, the small probes `mp-small0..2` (PC-403's
+  1..3). Each small probe's flyaway clamp swings open with the bus over 0.25 s, then leaves it on a straight line,
+  tumbling slowly (no longer turning with the bus: the user's note, 2026-12-05); the probe that never parts keeps its
+  clamp shut.
+- Entries: the probe alone (the large one whole, the small one with its yo-yos gone), its heat shield charring through
+  the glow (the model's `char`, 0 at the glow's start to 1 at its peak's end).
+- The large descent: the vessel alone under the model's main chute, open; its canopy hangs 9.3 m up its lines, so the
+  camera stands back (planets.build_cloud_descent's `draw_chute=False` and `look`). The small descent: the probe charred,
+  its doors and the nephelometer door open.
+- Not used: the yo-yos unwinding, the large probe's pilot chute and aft cover coming off (`poses.lp_descent`), the
+  probes' spin.

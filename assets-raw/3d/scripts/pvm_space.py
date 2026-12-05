@@ -8,6 +8,9 @@ as frames, timed to the drawn sidecars. (shots/pioneer-venus-multiprobe.md)
   until 2.3 s. Failure: one never parts.
 - entries: planets.py's, the probe plunging heat shield first. Descents: planets.py's, down through the clouds, the
   large probe under its parachute, the small ones falling free.
+With the user's Multiprobe (craft_models.PVM_ON): the Orbiter's launch hardware, the small probes' clamps swinging out
+as they go, the probes alone (craft_models.pvm_probe): the heat shields charring through the entries, the large
+probe's vessel under its own main chute, the small ones' doors open in the descents.
 
     blender -b --python assets-raw/3d/scripts/pvm_<which>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/pvm_space.py -- --sidecars
@@ -44,20 +47,49 @@ def bus(col, parent=None):
 
 
 rs.PAYLOAD = dict(build=bus, root="mp", key_open=lambda f, u: None, shroud_r=1.65)
+import craft_models  # noqa: E402
+if craft_models.PVM_ON:            # (the Orbiter model's D-1A fairing, base ring, equipment cone and attach fitting)
+    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.pvo_shroud)
 rs.SHIP = lambda col: bus(col)
 rs.VIEW = 1.3
 
 
-def large_probe(col):
+def _charring(root):
+    g = planets.EN_GLOW                                            # (the heat shield chars through the glow)
+    craft_models.pvm_char(root, 0.0, int(round(g[0] * FPS)))
+    craft_models.pvm_char(root, 1.0, int(round(g[2] * FPS)))
+
+
+def large_probe(col, pose="entry"):
+    if craft_models.PVM_ON:
+        root = craft_models.pvm_probe(col, "lp", "large", pose)
+        if pose == "entry":
+            _charring(root)
+        return root
     root = common.empty("lp", col)
     pioneer_venus.probe(col, root, "lp", 0.75)
     return root
 
 
-def small_probe(col):
+def small_probe(col, pose="entry"):
+    if craft_models.PVM_ON:
+        root = craft_models.pvm_probe(col, "sp", "small", pose)
+        if pose == "entry":
+            _charring(root)
+        else:
+            craft_models.pvm_char(root, 1.0)
+        return root
     root = common.empty("sp", col)
     pioneer_venus.probe(col, root, "sp", 0.4)
     return root
+
+
+LP_ENTRY = (craft_models.PVM_LP_R, craft_models.PVM_LP_NOSE) if craft_models.PVM_ON else (0.75, 0.71)
+SP_ENTRY = (craft_models.PVM_SP_R, craft_models.PVM_SP_NOSE) if craft_models.PVM_ON else (0.4, 0.38)
+LP_DESCENT = dict(chute=1.6, size=1.0)
+if craft_models.PVM_ON:            # (its own main chute, 9.3 m up its lines: the camera back to see it all)
+    LP_DESCENT.update(draw_chute=False, look=((9.5, -15.0, 3.6), (0.0, 0.0, 4.6)))
+CLAMP_OPEN = 0.25                  # s: a small probe's clamp swings out as it leaves (the model's first 0.35 of its path)
 
 
 RL_PUSH = {"large": 0.8, "small": 1.6}
@@ -82,6 +114,15 @@ def build_release(variant, n, which):
     else:
         names = ["mp-large"]
     rel = {nm: (along.inverted() @ unparent(bpy.data.objects[nm])) for nm in names}
+    clamps = {}
+    if which == "small" and craft_models.PVM_ON:                  # (the clamps, swung in the bus's frame, then let go)
+        bpy.context.view_layer.update()
+        bus_m = along.inverted() @ bpy.data.objects["mp-model-PVM_Bus"].matrix_world
+        for k in range(3):
+            c = bpy.data.objects[f"mp-model-PVM_Clamp_{k + 1}"]
+            hinge = (Vector(c["rest_loc"]), Vector(tuple(c.rotation_axis_angle)[1:]), math.radians(c["travel_deg"]))
+            unparent(c)
+            clamps[k] = (c, hinge)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
@@ -94,6 +135,20 @@ def build_release(variant, n, which):
                 when = RL_LATE[which]
             stuck = variant == "failure" and first
             o = bpy.data.objects[nm]
+            if k in clamps:                                         # (its clamp: open with the bus, then free of it)
+                c, (rest, axis, travel) = clamps[k]
+                w_ = -1.0 if stuck or t < when else t - when
+                u = min(1.0, max(0.0, w_ / CLAMP_OPEN))
+                swung = bus_m @ Matrix.Translation(rest) @ Matrix.Rotation(travel * u, 4, axis)
+                if w_ <= CLAMP_OPEN:
+                    keyed(c, f, along @ spin @ swung)
+                else:
+                    tg, w2 = when + CLAMP_OPEN, w_ - CLAMP_OPEN
+                    let = along @ Matrix.Rotation(2 * math.pi * SPIN * tg, 4, "Z") @ swung
+                    out = let.translation - Vector((let.translation.x, 0, 0))
+                    out = out.normalized() if out.length > 1e-6 else Vector((0, 1, 0))
+                    keyed(c, f, Matrix.Translation(out * (0.45 * w2) + Vector((0.1 * w2, 0, 0))) @ let
+                          @ Matrix.Rotation(0.8 * w2, 4, "X"))                   # (straight on, tumbling slowly)
             if stuck or t < when:
                 keyed(o, f, along @ spin @ rel[nm])
                 continue
@@ -135,10 +190,10 @@ surveyor_space.BUILD.update({
     "approach": planets.build_venus_approach,
     "large_release": lambda v, n: build_release(v, n, "large"),
     "small_release": lambda v, n: build_release(v, n, "small"),
-    "large_entry": lambda v, n: planets.build_venus_entry(v, n, large_probe, 0.75, 0.71, view=1.4),
-    "small_entry": lambda v, n: planets.build_venus_entry(v, n, small_probe, 0.4, 0.38, view=0.9),
-    "large_descent": lambda v, n: planets.build_cloud_descent(v, n, large_probe, chute=1.6, size=1.0),
-    "small_descent": lambda v, n: planets.build_cloud_descent(v, n, small_probe, chute=None, size=0.6)})
+    "large_entry": lambda v, n: planets.build_venus_entry(v, n, large_probe, *LP_ENTRY, view=1.4),
+    "small_entry": lambda v, n: planets.build_venus_entry(v, n, small_probe, *SP_ENTRY, view=0.9),
+    "large_descent": lambda v, n: planets.build_cloud_descent(v, n, lambda c: large_probe(c, "descent"), **LP_DESCENT),
+    "small_descent": lambda v, n: planets.build_cloud_descent(v, n, lambda c: small_probe(c, "descent"), chute=None, size=0.6)})
 
 
 def write_sidecars():
