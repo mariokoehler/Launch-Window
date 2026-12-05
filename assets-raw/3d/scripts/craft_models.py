@@ -52,6 +52,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
   fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
   "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_MARINER5_MODEL` (default on, with the Atlas-Agena's; empty for ours): Mariner 5 (2026-12-05) as mariner4.build's
+  "mariner-5" kind (`mariner5`), its own one-piece shroud and adapter on the Agena (`mariner5_shroud`), its panels and
+  sunshade by `mariner5_set`.
 - `LW_PIONEER6_MODEL` (default on; empty for ours): Pioneer 6 with the Delta E's X-258, spin table and fitting
   (2026-12-05): `pioneer6_stack` for delta.py's "delta-e" kind on the Delta G model, `pioneer6_probe` behind
   pioneer6_probe.build, `pioneer6_set` for its booms and antenna.
@@ -149,6 +152,7 @@ THORABLE = MODELS / "thor-able" / "thor_able_cache.blend"
 LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
+MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -204,6 +208,7 @@ THORABLE_ON = bool(os.environ.get("LW_THORABLE_MODEL", "1"))
 LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
 LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
+MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -3113,3 +3118,83 @@ def pioneer6_set(prefix, u, frame=None):
             o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - v)
             if frame is not None:
                 o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+# --- Mariner 5 ---------------------------------------------------------------------------------------------------------------
+
+M5_SEP = 0.2134             # the spacecraft's separation plane above the Agena's forward face (the model's M5_Root)
+M5_SHROUD = 0.1206          # its shroud's origin (its joint) above that face
+M5_PANELS = ["M5_Panel_I", "M5_Panel_III", "M5_Panel_V", "M5_Panel_VII"]
+M5_SHADE_OUT = 0.75         # the sunshade fully out at this much of the panels' travel (the model's poses)
+M5_JETS = [f"M5_Jet_{b}_{k}" for b in ("I", "V") for k in ("ZN", "ZP", "TN", "TP")] + \
+          [f"M5_Jet_{b}_{k}" for b in ("III", "VII") for k in ("ZN", "ZP")]
+
+
+def mariner5(col, parent=None, name="m4"):
+    """mariner4.build's "mariner-5" kind with the model: `<name>` the spacecraft at its separation plane (its parts under
+    it, `<name>-model-M5_...`); on the Agena (`parent`: atlas.build's `-payload`) its adapter with the V-band too, on the
+    Agena's forward face, staying there. Folded (mariner5_set)."""
+    import common
+    parts = ["M5_Bus", "M5_Exit_Midcourse", "M5_HGA", "M5_Sunshade", *M5_PANELS, *M5_JETS]
+    adapter = parent is not None and bpy.data.objects.get(f"{name}-model-M5_Adapter") is None
+    names = parts + (["M5_Adapter", "M5_VBand_A", "M5_VBand_B"] if adapter else [])
+    p = append(MARINER5, names, f"{name}-model-")
+    for o in p.values():
+        col.objects.link(o)
+    for n in ("M5_Spacecraft", "M5_Root"):          # (dragged in as parents, unlinked)
+        o = bpy.data.objects.get(n)
+        if o is not None and not o.users_collection:
+            bpy.data.objects.remove(o)
+    face = 0.0 if parent is None else AA_PAYLOAD + AA_Z - parent.location.z
+    root = common.empty(name, col, parent, (0, 0, face + (M5_SEP if parent is not None else 0.0)))
+    for n in parts:
+        o = p[n]
+        if o.parent is None:
+            o.parent = root
+            o.matrix_parent_inverse.identity()
+    if adapter:
+        ad = p["M5_Adapter"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, face)
+    mariner5_set(0.0, name)
+    return root
+
+
+def mariner5_shroud(name="atlas", prefix="m4"):
+    """The Atlas-Agena's shroud swapped for Mariner 5's own (one piece, thrown forward): the Agena model's removed, our
+    halves hidden, Mariner 5's as `<name>-shroud-model` on the Agena, with the adapter under it on the Agena's forward face
+    (`<prefix>-model-M5_Adapter`: the ascent has no payload)."""
+    o = bpy.data.objects.get(f"{name}-shroud-model")
+    if o is not None:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for half in ("a", "b"):
+        h = bpy.data.objects.get(f"{name}-shroud-{half}")
+        if h is not None:
+            h.hide_render = True
+    ag = bpy.data.objects[f"{name}-agena"]
+    adapter = bpy.data.objects.get(f"{prefix}-model-M5_Adapter") is None
+    p = append(MARINER5, ["M5_Shroud"] + (["M5_Adapter", "M5_VBand_A", "M5_VBand_B"] if adapter else []), f"{prefix}-model-")
+    r = bpy.data.objects.get("M5_Root")
+    if r is not None and not r.users_collection:
+        bpy.data.objects.remove(r)
+    place(p["M5_Shroud"], ag.users_collection[0], ag, (0, 0, AA_PAYLOAD + AA_Z + M5_SHROUD))
+    if adapter:
+        for n in ("M5_VBand_A", "M5_VBand_B"):
+            ag.users_collection[0].objects.link(p[n])
+        place(p["M5_Adapter"], ag.users_collection[0], ag, (0, 0, AA_PAYLOAD + AA_Z))
+    p["M5_Shroud"].name = f"{name}-shroud-model"
+
+
+def mariner5_set(u, name="m4", frame=None):
+    """The panels from folded (0) to out (1), the sunshade out by three-quarters of their travel (its `fold`, which drives
+    its shape keys); keyed at `frame`."""
+    for n in M5_PANELS:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - u)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    sh = bpy.data.objects[f"{name}-model-M5_Sunshade"]
+    sh["fold"] = 1.0 - min(1.0, u / M5_SHADE_OUT)
+    if frame is not None:
+        sh.keyframe_insert('["fold"]', frame=frame)

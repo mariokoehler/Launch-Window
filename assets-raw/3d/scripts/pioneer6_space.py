@@ -77,8 +77,7 @@ def build_tpi(variant, n):
     let = p2s.TP_LET + 0.3
     for f in range(n + 1):
         pioneer6_probe.set_booms(smooth((f / FPS - let) / 1.2))
-        for h in pioneer6_probe.booms():
-            h.keyframe_insert("rotation_euler", frame=f)
+        pioneer6_probe.key_booms(f)
 
 
 p2s.BUILD["tpi"] = build_tpi

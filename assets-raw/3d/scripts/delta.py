@@ -178,6 +178,8 @@ def build(col, name="delta", kind=None):
         common.mesh_object(f"{name}-fairing-{half}", bm, col, m["white"], s2, smooth_angle=35)
     if MODEL:
         _model_frost[:] = craft_models.delta_g(name)
+        if kind == "delta-e" and craft_models.PIONEER6_ON:     # (the user's Pioneer 6: its X-258, spin table and fitting)
+            craft_models.pioneer6_stack(name)
     return root
 
 

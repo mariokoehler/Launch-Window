@@ -284,6 +284,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   part, its exhaust out between the struts and its own flame as long as the core leaves it room (shots/luna-2.md). Luna 3
   (`LW_LUNA3_MODEL=` for ours) is the same upper with the user's Luna 3: Luna 2's Block E with its sphere basket cut out,
   Luna 3's adapter, E-2A and own fairing, in its pad clips (`r7-luna3-*`), ascent and space clips (shots/luna-3.md).
+  Pioneer 6 (`LW_PIONEER6_MODEL=` for ours) is the user's model on delta.py's "delta-e" kind: its spin base and table on
+  the Delta G's interface, its X-258 and fitting under our `-stage3`, its probe behind pioneer6_probe.build, the booms and
+  the Stanford antenna swinging out after the TPI's let-go (shots/pioneer-6.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
   on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).
