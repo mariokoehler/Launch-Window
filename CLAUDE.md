@@ -220,7 +220,8 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   `assets-raw/3d/README.md`; renders stay on `X:` (the multimedia drive, O: until 2026-12-03) until every clip exists in 3D (user); the replayer shows them
   (`start_replayer.cmd`, L switches looks). Batches of clips go to the user's Flamenco render farm (four PCs, since
   2026-12-03) with `assets-raw/3d/scripts/farm_batch.py` (the 3D README): never change its Manager, variables or other
-  workers, and never run a local render beside farm jobs.
+  workers. Stills and modelling renders may run beside farm jobs (the user's experiment since 2026-12-05, on 64 GB);
+  a local render chain may not. Report a reap, a failed farm variant or an out-of-memory error.
 - **The 3D builder workflow** (user, 2026-12-03): "go work on the 3d builder workflow" means running the pipeline that
   turns the clips' procedural rockets and payloads into the user's models in the private `R:\LaunchWindowd-models`.
   This session orchestrates: it creates the projects, runs the research and builder subagents, commits their work
