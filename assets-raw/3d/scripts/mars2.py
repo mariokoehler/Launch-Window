@@ -12,7 +12,9 @@ check it)*.
 
 `orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71")`, `capsule(col, parent=None, name="m2c")`, `station(col,
 parent=None, name="m2s")`: each returns its root (the orbiter's at its engine's end, +Z up to the capsule; the capsule's
-at its middle; the station's at its base, +Z up). `set_petals(u)`, `set_antennas(u)`, `rover()`.
+at its middle; the station's at its base, +Z up). `set_petals(u)`, `set_antennas(u)`, `rover()`. With the user's Mars 2 (craft_models.MARS2_ON, `LW_MARS2_MODEL=` for
+ours) the M-71's orbiter, capsule and station are the model's (the orbiter's root its separation plane, the capsule
+`<name>-cap`); mars2_space.py moves the station's parts through craft_models.mars2_surface.
 """
 import math
 
@@ -36,6 +38,9 @@ def _m(name):
 
 
 def orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71"):
+    import craft_models
+    if kind == "m71" and craft_models.MARS2_ON:                # (the user's Mars 2)
+        return craft_models.mars2(col, parent, name, with_capsule)
     m = _m(name)
     root = common.empty(name, col, parent)
     if kind == "m69":
@@ -64,6 +69,9 @@ def orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71"):
 
 
 def capsule(col, parent=None, name="m2c"):
+    import craft_models
+    if parent is None and craft_models.MARS2_ON:              # (the user's: under its own main chute)
+        return craft_models.mars2_dm(col, name)
     m = _m(name)
     root = common.empty(name, col, parent)
     common.mesh_object(f"{name}-aeroshell", common.lathe([(0.0, 0.45), (0.4, 0.42), (1.45, 0.0), (1.45, -0.06), (0.0, -0.06)], 64), col,
@@ -74,6 +82,9 @@ def capsule(col, parent=None, name="m2c"):
 
 
 def station(col, parent=None, name="m2s"):
+    import craft_models
+    if parent is None and craft_models.MARS2_ON:              # (the user's)
+        return craft_models.mars2_station(col, name)
     m = _m(name)
     root = common.empty(name, col, parent)
     b = bmesh.new()
@@ -127,11 +138,19 @@ def rover(name="m2s"):
 
 
 def set_open(u, name="m2"):
+    if bpy.data.objects.get(f"{name}-model-M2_Bus") is not None:
+        import craft_models
+        craft_models.mars2_set(u, name)
+        return
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].rotation_euler.x = math.radians(90) * (1 - u)
 
 
 def key_open(f, u, name="m2"):
+    if bpy.data.objects.get(f"{name}-model-M2_Bus") is not None:
+        import craft_models
+        craft_models.mars2_set(u, name, f)
+        return
     set_open(u, name)
     for k in range(2):
         bpy.data.objects[f"{name}-panel{k}"].keyframe_insert("rotation_euler", frame=f)

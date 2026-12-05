@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -81,6 +81,8 @@ version the user called ready.
   hardware is the Orbiter's, `pvo`).
 - `venera7`: Venera 7 (the V-70) with its adapter (Venera-7/: `V7_Root`, `V7_AdapterRoot`, on the R7-Molniya's Block L).
 - `venera9`: Venera 9 (the 4V-1) with its adapter (Venera-9/: `V9_Root`, `V9_AdapterRoot`, on the Proton-K's Block D).
+- `mars2`: Mars 2 (the M-71) with its adapter (Mars-2/: `M2_Root`, `M2_AdapterRoot`, on the Proton-K's Block D; the
+  tray's leveling driver kept).
 - `mariner9`: Mariner 9 with its forward and aft adapters (Mariner-9/: `M9_Root`, `M9_Launch`, on the Atlas-Centaur, turned 180 deg).
 - `mariner6`: Mariner 6 with its forward and aft adapters (Mariner-6/: `M6_Root`, `M6_Launch`, on the Atlas-Centaur, turned 180 deg).
 - `mariner5`: Mariner 5 with its own shroud and adapter (Mariner-5/: `M5_Root`, on the Atlas-Agena's payload plane).
@@ -171,6 +173,7 @@ SOURCE, CACHE, ROOT = {
     "venera7": (SRC / "Venera-7" / "blender" / "Venera-7.blend", OUT / "venera-7" / "venera7_cache.blend", "V7_Root"),
     "mariner6": (SRC / "Mariner-6" / "blender" / "Mariner-6.blend", OUT / "mariner-6" / "mariner6_cache.blend", "M6_Root"),
     "mariner9": (SRC / "Mariner-9" / "blender" / "Mariner-9.blend", OUT / "mariner-9" / "mariner9_cache.blend", "M9_Root"),
+    "mars2": (SRC / "Mars-2" / "blender" / "Mars-2.blend", OUT / "mars-2" / "mars2_cache.blend", "M2_Root"),
     "venera9": (SRC / "Venera-9" / "blender" / "Venera-9.blend", OUT / "venera-9" / "venera9_cache.blend", "V9_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
@@ -194,12 +197,12 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury") and o.animation_data:   # (their rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury", "mars2") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

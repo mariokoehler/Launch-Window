@@ -58,6 +58,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_APOLLO_CSM_MODEL` (default on, with the Saturn V's; empty for ours): the Apollo CSM (2026-12-05) in saturn5.build
   (`apollo_csm`: its service module, command module and tower under our holders), the free CSM's antenna out
   (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
+- `LW_MARS2_MODEL` (default on, with the Proton-K's; empty for ours): Mars 2 (2026-12-05) as mars2.orbiter's M-71
+  (`mars2`, its wings by `mars2_set`), its descent module under its own main chute (`mars2_dm`), its station
+  (`mars2_station`: the cover thrown off, the petals, the antennas, the arm and PrOP-M's walk by `mars2_surface`).
 - `LW_VENERA9_MODEL` (default on, with the Proton-K's; empty for ours): Venera 9 (2026-12-05) as venera.build's 4V-1
   (`venera9`, its wings by `venera9_set`, its straps by `venera9_straps`), its descent vehicle for the entry
   (`venera9_dv`) and its lander for the descent and the landing (`venera9_lander`, `venera9_unpack`).
@@ -187,6 +190,7 @@ PVM = MODELS / "pioneer-venus-multiprobe" / "pvm_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 VENERA7 = MODELS / "venera-7" / "venera7_cache.blend"
 VENERA9 = MODELS / "venera-9" / "venera9_cache.blend"
+MARS2 = MODELS / "mars-2" / "mars2_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
@@ -252,6 +256,7 @@ PVM_ON = bool(os.environ.get("LW_PVM_MODEL", "1")) and PVO_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 VENERA7_ON = bool(os.environ.get("LW_VENERA7_MODEL", "1")) and MOLNIYA_ON
 VENERA9_ON = bool(os.environ.get("LW_VENERA9_MODEL", "1")) and PROTON_ON
+MARS2_ON = bool(os.environ.get("LW_MARS2_MODEL", "1")) and PROTON_ON
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
 
@@ -4016,3 +4021,191 @@ def mariner9_orbit(name="m4"):
     hga.rotation_axis_angle[0] = math.radians(hga["second_deg"])
     for n, d in zip(M9_SCAN, M9_ORBIT_SCAN):
         bpy.data.objects[f"{name}-model-{n}"].rotation_axis_angle[0] = math.radians(d)
+
+
+# --- Mars 2 (the M-71) -------------------------------------------------------------------------------------------------------
+
+M2_SEP_UP = 0.30            # the separation plane (the model's z 0) above the Block D's spacecraft ring (its adapter's height)
+M2_PHASES = [(["M2_Panel_R", "M2_Panel_L"], 0.00, 0.45), (["M2_Radiator_R", "M2_Radiator_L"], 0.50, 1.00)]   # poses.PHASES
+M2_PETALS = tuple(f"M2_Petal_{k}" for k in range(1, 5))
+M2_ANTS = tuple(f"M2_Antenna_{k}" for k in range(1, 5))
+M2_CRANKS = ("M2_Crank_L1", "M2_Crank_L2", "M2_Crank_R1", "M2_Crank_R2")
+M2_SKIS = ("M2_Ski_L", "M2_Ski_R")
+M2_ARM_PHI = math.radians(49.0)     # the arm and PrOP-M's azimuth on the station
+M2_COVER_PHI = math.radians(150.0)  # where the cover is thrown
+M2_COVER_Z0 = 0.43                  # (the model's spec)
+M2_CRANK_R = 0.050
+M2_CLEAR = 0.010 + 0.006            # the rover body's bottom over its skis' at rest (SKI thickness + 6 mm)
+
+
+def _m2_load(col):
+    with bpy.data.libraries.load(str(MARS2), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    return objs
+
+
+def mars2(col, parent=None, name="m2", with_capsule=True):
+    """mars2.orbiter's M-71 with the model: `<name>` at the separation plane, the spacecraft (`M2_Root`) under it, its
+    wings stowed (mars2_set(0)), objects `<name>-model-M2_...`, the descent module `<name>-cap` (its rim plane, the
+    aeroshell's apex along +Z; planets.build_separation's), or none (`with_capsule` False). On the Block D (`parent`)
+    turned with the Proton-K model (PK_YAW), the adapter (`M2_AdapterRoot`) under `parent`, staying there."""
+    import common
+    objs = _m2_load(col)
+    if parent is None:
+        _v7_remove(objs, "M2_AdapterRoot")
+    if not with_capsule:
+        _v7_remove(objs, "M2_DM_Root")
+    root = common.empty(name, col, parent, (0, 0, M2_SEP_UP if parent is not None else 0.0))
+    if parent is not None:
+        root.rotation_euler = (0, 0, PK_YAW)
+        ad = objs["M2_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+        ad.rotation_euler = (0, 0, PK_YAW)
+    r = objs["M2_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        o.name = f"{name}-cap" if n == "M2_DM_Root" else f"{name}-model-{n}"
+    mars2_set(0.0, name)
+    return root
+
+
+def mars2_set(u, name="m2", frame=None):
+    """From stowed (0) to deployed (1) in the model's order: the panels unfold off the radiators, then the radiators swing
+    out round their posts; keyed at `frame`."""
+    for names, t0, t1 in M2_PHASES:
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        for n in names:
+            o = bpy.data.objects[f"{name}-model-{n}"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def mars2_dm(col, name="m2c"):
+    """The model's descent module alone under its main chute (the model's "main" stage: the drogue gone, the joint frame
+    left on the orbiter): `name` at its rim plane, the aeroshell's apex along +Z (mars2.capsule's), the chute opening
+    along -Z."""
+    import common
+    objs = _m2_load(col)
+    root = common.empty(name, col)
+    _v9_only(objs, "M2_DM_Root", root)
+    for n in ("M2_DM_Frame", "M2_Chute_Drogue"):
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    objs["M2_Chute_Main"]["open"] = 1.0
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def mars2_station(col, name="m2s"):
+    """The model's station alone (mars2.station's): `name` at the absorber's bottom (the ground), +Z up, the cover on, the
+    petals closed, the antennas and the arm stowed, PrOP-M on its tray, the tether hidden (mars2_surface moves them)."""
+    import common
+    objs = _m2_load(col)
+    root = common.empty(name, col)
+    _v9_only(objs, "M2_Station", root)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def _m2_gait(turns, n=720):
+    """The model's poses.gait: PrOP-M's body x and z after `turns` crank turns (both skis in phase), and the crank angle."""
+    th_end = 2 * math.pi * turns
+    xb = xs = th = 0.0
+    steps = max(1, int(n * max(turns, 0.01)))
+    for i in range(1, steps + 1):
+        th = th_end * i / steps
+        dx1 = -M2_CRANK_R * math.sin(th)
+        if M2_CRANK_R * (1.0 - math.cos(th)) < M2_CLEAR:
+            xb = xs - dx1
+        else:
+            xs = xb + dx1
+    return xb, -min(M2_CRANK_R * (1.0 - math.cos(th)), M2_CLEAR), th
+
+
+def mars2_surface(name="m2s", shell=0.0, petals=0.0, antennas=0.0, arm=0.0, walk_d=0.0, turns=None, frame=None):
+    """The model's poses.surface on mars2_station's station, each step 0..1, keyed at `frame`: the cover thrown off (over
+    the side, landing rim up beside it), the petals open, the antennas up, the arm down with PrOP-M, PrOP-M walked
+    `walk_d` metres out (its cranks at `turns` if given: they turn on while it stays put)."""
+    def sm(x):
+        x = min(1.0, max(0.0, x))
+        return x * x * (3 - 2 * x)
+
+    ob = lambda n: bpy.data.objects[f"{name}-model-{n}"]
+    keys = []
+    sh = ob("M2_Shell")
+    u = sm(shell)
+    out = Vector((math.cos(M2_COVER_PHI), math.sin(M2_COVER_PHI), 0.0))
+    p = out * (1.9 * u) + Vector((0, 0, 0.35 * math.sin(math.pi * u) - (M2_COVER_Z0 + 0.08) * u))
+    sh.location = Vector(sh["rest_loc"]) + p + Vector((0, 0, sh.get("lw_settle", 0.0) * u))
+    sh.rotation_euler = (math.radians(-150) * u * out.y, math.radians(150) * u * out.x, 0.0)
+    keys += [(sh, "location"), (sh, "rotation_euler")]
+    for n in M2_PETALS:
+        o = ob(n)
+        o.rotation_axis_angle[0] = math.radians(o["max_deg"]) * sm(petals)
+        keys.append((o, "rotation_axis_angle"))
+    for n in M2_ANTS:
+        o = ob(n)
+        o.rotation_axis_angle[0] = math.radians(o["max_deg"]) * sm(antennas)
+        keys.append((o, "rotation_axis_angle"))
+    a = ob("M2_Arm")
+    a.rotation_axis_angle[0] = math.radians(a["max_deg"]) * sm(arm)
+    keys.append((a, "rotation_axis_angle"))
+    # PrOP-M (poses.walk): off the tray and down to the ground, on along its azimuth
+    pm = ob("M2_PropM")
+    step = _m2_gait(1.0)[0]
+    xb, z, th = _m2_gait(walk_d / max(step, 1e-4))
+    if turns is not None:
+        th = 2 * math.pi * turns
+        z = -min(M2_CRANK_R * (1.0 - math.cos(th)), M2_CLEAR)
+    ex = Vector((math.cos(M2_ARM_PHI), math.sin(M2_ARM_PHI), 0.0))
+    base = Vector(pm["rest_loc"])
+    pm.location = base
+    bpy.context.view_layer.update()
+    st = bpy.data.objects[name]
+    bottom = pm.matrix_world.translation.z - st.matrix_world.translation.z
+    off_tray = min(1.0, max(0.0, (walk_d - 0.10) / 0.12))
+    pm.location = base + ex * xb + Vector((0, 0, -bottom * off_tray + z))
+    keys.append((pm, "location"))
+    for n in M2_CRANKS:
+        o = ob(n)
+        o.rotation_axis_angle[0] = th
+        keys.append((o, "rotation_axis_angle"))
+    R = Matrix((ex, Vector((-math.sin(M2_ARM_PHI), math.cos(M2_ARM_PHI), 0.0)), Vector((0, 0, 1)))).transposed()
+    dx = -M2_CRANK_R * math.sin(th)
+    for n in M2_SKIS:
+        o = ob(n)
+        o.location = Vector(o["rest_loc"]) + R @ Vector((dx, 0.0, M2_CRANK_R * (1.0 - math.cos(th))))
+        keys.append((o, "location"))
+    te = ob("M2_Tether")
+    te.hide_render = te.hide_viewport = walk_d <= 0.05
+    keys += [(te, "hide_render"), (te, "hide_viewport")]
+    if frame is not None:
+        for o, path in keys:
+            if path == "rotation_axis_angle":
+                o.keyframe_insert(path, index=0, frame=frame)
+            else:
+                o.keyframe_insert(path, frame=frame)
+
+
+def mars2_cover_settle(name="m2s"):
+    """Once, before keying: how far the thrown cover's lowest point would be off the ground, stored (`lw_settle`) so it
+    lands on it (the model's poses.surface)."""
+    sh = bpy.data.objects[f"{name}-model-M2_Shell"]
+    sh["lw_settle"] = 0.0
+    mars2_surface(name, shell=1.0)
+    bpy.context.view_layer.update()
+    st = bpy.data.objects[name]
+    low = min((sh.matrix_world @ v.co).z for v in sh.data.vertices) - st.matrix_world.translation.z
+    sh["lw_settle"] = -low
+    mars2_surface(name)

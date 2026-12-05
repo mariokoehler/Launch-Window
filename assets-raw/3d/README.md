@@ -308,6 +308,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Venera 7 (`LW_VENERA7_MODEL=` for ours; only with the R7-Molniya's model) is venera.build's "venera-7" with the user's
   model: on its adapter on the Block L, lander down; free, its lander leading; the lander alone through the entry (charring)
   and the landing under its own canopy (shots/venera-7.md).
+  Mars 2 (`LW_MARS2_MODEL=` for ours; only with the Proton-K's model) is mars2.orbiter's M-71 with the user's model, in
+  the Proton-K model's planetary fairing, its adapter staying on the Block D; its descent module under its own main chute;
+  its station landing in its cover, throwing it off, opening its petals and antennas, the arm setting PrOP-M down to walk
+  off on its tether (shots/mars-2.md). The M-69 stays ours until its own model is approved.
   Venera 9 (`LW_VENERA9_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-1 with the user's model:
   its adapter staying on the Block D, its wings unfolding in the model's order; its straps open at the probe release; the
   descent vehicle alone through the entry, the lander alone through the descent and the landing, its camera cover off

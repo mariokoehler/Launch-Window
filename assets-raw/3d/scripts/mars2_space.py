@@ -55,7 +55,11 @@ def bare(col):
     return r
 
 
+import craft_models  # noqa: E402
+M2_MODEL = craft_models.MARS2_ON
 zond5_flight.PAYLOAD_BUILD = folded
+if M2_MODEL:                # (the user's Mars 2 fits the Proton-K model's planetary fairing: 5.7 cm)
+    zond5_flight.proton.PLAIN = "model"
 l15.SHIP_ROOT = "m2"
 rs.SHIP = opened
 rs.VIEW = 1.6
@@ -89,7 +93,12 @@ def ground_scene():
     planets.mars_ground(common.collection("ground"))
 
 
+SF_COVER = (0.0, 0.45)      # the model's cover thrown off, before the petals (alike in every variant)
+
+
 def build_surface(variant, n):
+    if M2_MODEL:
+        return build_surface_model(variant, n)
     ground_scene()
     s = station(common.collection("m2s"))
     keyed(s, 0, Matrix())
@@ -112,10 +121,66 @@ def build_surface(variant, n):
     rs.blur(0.2)
 
 
+def build_surface_model(variant, n):
+    """build_surface with the model: the cover thrown off first, then the petals, the antennas (as ours)."""
+    ground_scene()
+    s = station(common.collection("m2s"))
+    keyed(s, 0, Matrix())
+    craft_models.mars2_cover_settle()
+    for f in range(n + 1):
+        t = f / FPS
+        pet = (t - SF_PETALS[0]) / (SF_PETALS[1] - SF_PETALS[0])
+        if variant == "failure":
+            ant = 0.0
+        elif variant == "glitch":
+            ant = 0.5 * smooth((t - SF_ANT) / (SF_JAM - SF_ANT))
+        else:
+            ant = (t - SF_ANT) / 0.8
+        craft_models.mars2_surface(shell=(t - SF_COVER[0]) / (SF_COVER[1] - SF_COVER[0]), petals=pet, antennas=ant, frame=f)
+    c0, a0 = Vector((3.6, -4.8, 1.3)), Vector((0.2, 0, 0.7))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
+    cam.data.clip_start, cam.data.clip_end = 0.05, 3000.0
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, c0 + Vector((-0.05, 0.04, 0.0)) * t, a0)
+    rs.blur(0.2)
+
+
 RV_SET, RV_WALK, RV_FORK = (0.3, 1.6), 1.9, 2.9
+RV_SPEED = 0.15             # the model's PrOP-M, metres a second (sped up a lot, as ours)
+
+
+def build_rover_model(variant, n):
+    """build_rover with the model: the station turned so its arm faces +X (the camera's side), open, its cover beside
+    it; the arm sets PrOP-M down, it walks off on its skis, its tether paying out. Glitch: its cranks turn but it sits
+    stuck. Failure: it stops."""
+    ground_scene()
+    s = station(common.collection("m2s"))
+    keyed(s, 0, Matrix.Rotation(-craft_models.M2_ARM_PHI, 4, "Z"))
+    craft_models.mars2_cover_settle()
+    step = craft_models._m2_gait(1.0)[0]
+    for f in range(n + 1):
+        t = f / FPS
+        arm = (t - RV_SET[0]) / (RV_SET[1] - RV_SET[0])
+        d = RV_SPEED * max(0.0, t - RV_WALK)
+        turns = None
+        if variant != "success" and t > RV_FORK:
+            d = RV_SPEED * (RV_FORK - RV_WALK)
+            if variant == "glitch":
+                turns = RV_SPEED * (t - RV_WALK) / step       # (the cranks turn on, in place)
+        craft_models.mars2_surface(shell=1.0, petals=1.0, antennas=1.0, arm=arm, walk_d=d, turns=turns, frame=f)
+    c0, a0 = Vector((2.6, -3.6, 1.0)), Vector((1.1, 0, 0.3))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=35)
+    cam.data.clip_start, cam.data.clip_end = 0.02, 3000.0
+    for f in range(n + 1):
+        t = f / FPS
+        cam_keys(cam, f, c0 + Vector((0.02, 0.03, 0.0)) * t, a0 + Vector((0.03, 0, 0)) * t)
+    rs.blur(0.2)
 
 
 def build_rover(variant, n):
+    if M2_MODEL:
+        return build_rover_model(variant, n)
     ground_scene()
     s = station(common.collection("m2s"))
     keyed(s, 0, Matrix())
@@ -162,6 +227,7 @@ def build_rover(variant, n):
     rs.blur(0.2)
 
 
+DS_LOOK = ((14.0, -23.0, -1.5), (0.0, 0.0, 7.5))     # the model's descent: from below, the module and its big main chute
 LANDING = dict(down={"success": 3.2, "glitch": 2.8, "failure": 3.3}, lets={"success": 2.667, "glitch": 2.667, "failure": 2.667}, fork=2.3)
 
 l15.CLIPS_OF.clear()
@@ -173,8 +239,10 @@ l15.BUILD.update({
     "departure": lambda v, n: planets.build_departure(v, n, folded, mars2.key_open, stage=block_d, spin=0.0, view=1.4),
     "transit": rs.build_coast, "approach": planets.build_mars_approach,
     "detach": lambda v, n: planets.build_separation(v, n, opened, "m2-cap", view=1.2),
-    "descent": lambda v, n: planets.build_cloud_descent(v, n, capsule_down, chute=2.4, size=1.2, flip=True, world="mars", fork=2.7),
-    "landing": lambda v, n: planets.build_venus_landing(v, n, station, chute=1.6, size=0.8, rest=0.0, world="mars", **LANDING),
+    "descent": lambda v, n: planets.build_cloud_descent(v, n, capsule_down, chute=2.4, size=1.2, flip=True, world="mars", fork=2.7,
+                                                       draw_chute=not M2_MODEL, look=DS_LOOK if M2_MODEL else None),
+    "landing": lambda v, n: planets.build_venus_landing(v, n, station, chute=None if M2_MODEL else 1.6, size=0.8, rest=0.0, world="mars",
+                                                        **LANDING),
     "surface": build_surface, "rover": build_rover,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, bare, spin=0.0, planet="mars")})
 

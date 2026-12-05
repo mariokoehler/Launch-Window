@@ -31,3 +31,18 @@ at the end of a 15 m tether) was ever used. Both orbiters worked for months.
 the descent's `world` and `fork`, `mars2_space.py` (+ `mt2_*.py`). The drawn sidecars kept.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The craft keeps our fairing's halves, on the model's adapter: it is wider than the model's fairing, and its panels poke through ours as before (for its own model project). Stage 3 no longer tumbles until the Block D is out of the adapter.
+
+**With the user's Mars 2 model (2026-12-05):** the M-71 replaces ours in every clip (`LW_MARS2_MODEL=` for ours; only with
+the Proton-K's model): `craft_models.mars2`, its descent module `m2-cap`.
+- On the Block D in the Proton-K model's planetary fairing (5.7 cm to spare), its adapter staying on the ring; the
+  departure unfolds it in the model's order (the panels off the radiators, then the radiators out).
+- The lander detachment: the descent module with its joint frame and transfer motor.
+- The descent: the module alone, apex (the aeroshell) down, under its own 13 m main chute (the drogue gone), seen from
+  below so the canopy fits (`DS_LOOK`).
+- The landing: the station alone in its red СССР cover, without our canopy (it fell free of the container).
+- The surface: the cover thrown off over the side first (0-0.45 s, every variant), then the petals and the antennas as
+  before.
+- The rover: the station turned so its arm faces the camera, open, its cover beside it; the arm lowers PrOP-M (0.3-1.6 s),
+  it walks off on its cranks and skis (0.15 m/s from 1.9 s), its tether paying out. Glitch: the cranks turn on but it
+  stays put. Failure: it stops.
+- Not used: the drogue, the aeroshell shed and the soft-landing motor (the model's `poses.STAGES`), the dish's ±10 deg.
