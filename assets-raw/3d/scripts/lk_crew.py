@@ -92,6 +92,9 @@ def crossing_scene(n):
     bpy.context.view_layer.update()
     om = bpy.data.objects["soyuz-om"]
     lok_hatch = (om.matrix_world @ Vector((0.0, -1.2, 1.05))).to_3d()
+    hp = bpy.data.objects.get("soyuz-om-hatchpt")                     # (the 7K-OK's model: its hatch's opening)
+    if hp is not None:
+        lok_hatch = hp.matrix_world.translation.copy()
     lk_hatch = bpy.data.objects["lk-hatch"].matrix_world.translation.copy()
     return cap, lok_hatch, lk_hatch
 

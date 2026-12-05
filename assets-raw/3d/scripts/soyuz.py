@@ -12,6 +12,8 @@ panels' pivots (rotate about their local Y to unfold them).
 
 The 7K-L1 is the user's Zond 5 model (craft_models.zond5, `LW_ZOND5_MODEL=` for ours): our empties stay (`dm` lower, at
 the model's heat shield, 2.38 m), our meshes go, the model's parts hang from them; its pose craft_models.Z5_POSE.
+The 7K-OK is the user's Soyuz 7K-OK model the same way (craft_models.soyuz7k, `LW_SOYUZ7K_MODEL=` for ours): `dm` 2.24 m
+over the root, `om` 2.17 m over `dm`; the wings follow our panels' pivots, `<name>-om-hatchpt` marks the side hatch.
 """
 import math
 
@@ -32,6 +34,10 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         import craft_models
         if craft_models.ZOND5_ON:
             craft_models.zond5(out[0], out[1], out[2], name)
+    if kind == "ok":
+        import craft_models
+        if craft_models.SOYUZ7K_ON:
+            craft_models.soyuz7k(*out, name)
     return out
 
 

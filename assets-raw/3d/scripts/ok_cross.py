@@ -31,8 +31,19 @@ def soyuz_pair(col, name="pair"):
     nose = max((o.matrix_world @ Vector(c)).z for o in a.children_recursive if o.type == "MESH" and not o.hide_render
                for c in o.bound_box) - a.matrix_world.translation.z
     b = soyuz.build(col, "ok", root, name="sb")[0]
-    b.matrix_basis = Matrix.Translation((0, 0, 2 * nose)) @ Matrix.Rotation(math.pi, 4, "X")
-    common.empty("lk-hatch", col, bpy.data.objects["sb-om"], (0.0, 1.2, 1.05))      # (the far side flipped: same side as ours)
+    hp = bpy.data.objects.get("sb-om-hatchpt")
+    if hp is None:
+        b.matrix_basis = Matrix.Translation((0, 0, 2 * nose)) @ Matrix.Rotation(math.pi, 4, "X")
+        common.empty("lk-hatch", col, bpy.data.objects["sb-om"], (0.0, 1.2, 1.05))      # (the far side flipped: same side as ours)
+        return root
+    import craft_models                                   # the 7K-OK's model: the probe 0.25 m into the passive ship's drogue,
+    bpy.context.view_layer.update()                       # both hatches open, the far one where its model's is
+    nb = max((o.matrix_world @ Vector(c)).z for o in b.children_recursive if o.type == "MESH" and not o.hide_render
+             for c in o.bound_box) - b.matrix_world.translation.z
+    b.matrix_basis = Matrix.Translation((0, 0, nose + nb - 0.25)) @ Matrix.Rotation(math.pi, 4, "X")
+    common.empty("lk-hatch", col, bpy.data.objects["sb-om"], tuple(hp.location))
+    for nm in ("soyuz", "sb"):
+        craft_models.soyuz7k_hatch(nm, 1.0)
     return root
 
 

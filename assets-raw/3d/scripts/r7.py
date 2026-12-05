@@ -79,6 +79,7 @@ PACKET_YAW = 0.0            # the packet's turn about its axis (on the Baikonur 
 MODEL = craft_models.R7_ON
 LUNA2 = craft_models.LUNA2_ON and os.environ.get("LW_LUNA_PROBE") != "e2a"     # (the "luna" upper: the user's Luna 2)
 MOLNIYA = craft_models.MOLNIYA_ON  # (the "molniya" and "molniya-l" uppers: the user's R-7 Molniya)
+SOYUZ7K = MODEL and MOLNIYA and craft_models.SOYUZ7K_ON   # (the "soyuz" upper: the user's 11A511 and 7K-OK)
 MODEL_FROST = []            # (the model's frost sockets and bands, set by `build`)
 UPPER = os.environ.get("LW_R7_UPPER", "sputnik")   # a clip script for the Vostok sets it
 BLOCKE = (28.2, 31.0)       # the Block E's tank section (on its truss from the core's top)
@@ -255,8 +256,12 @@ def build(col, name="r7", upper=None):
     if upper == "soyuz":                                # the Soyuz (11A511): the Block I, the 7K-OK under its fairing, the escape tower
         import soyuz
         blocke = _blocki(col, name, m, core)
-        soyuz.build(col, "ok", blocke, name="soyuz")[0].location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
+        ship = soyuz.build(col, "ok", blocke, name="soyuz")[0]
+        ship.location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
         for pv in soyuz.panels("soyuz"):                  # (folded inside the fairing, unseen: they'd poke through ours)
+            if SOYUZ7K:                                   # (the model's wings stowed: they follow the pivots)
+                pv.rotation_euler.y = math.pi / 2
+                continue
             for o in [pv] + list(pv.children_recursive):
                 o.hide_render = True
         _fairing_halves(col, name, m, blocke, SFAIRING)
@@ -266,6 +271,8 @@ def build(col, name="r7", upper=None):
         common.mesh_object(f"{name}-sas-rod", tb, col, m["paint"], sas)
         common.mesh_object(f"{name}-sas-motor", common.lathe([(0.0, 2.6), (0.45, 2.6), (0.45, 5.6), (0.25, 6.4), (0.0, 6.6)], 32), col,
                            m["paint"], sas, smooth_angle=35)
+        if SOYUZ7K:                                       # (the model's Block I, adapter, fairing and tower; the ship on its seat)
+            ship.location.z = craft_models.soyuz_upper(name, PACKET_YAW)
     if upper == "lk":                                   # the Soyuz-L: the Block I, the LK under the Molniya's fairing
         import lk
         blocke = _blocki(col, name, m, core)
@@ -320,7 +327,7 @@ def build(col, name="r7", upper=None):
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
                                   luna2=upper == "luna" and LUNA2,
-                                  molniya=upper in ("molniya", "molniya-l") and MOLNIYA) if MODEL else []
+                                  molniya=(upper in ("molniya", "molniya-l") and MOLNIYA) or (upper == "soyuz" and SOYUZ7K)) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root

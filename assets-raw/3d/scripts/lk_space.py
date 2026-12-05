@@ -18,6 +18,7 @@
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -65,6 +66,9 @@ def blocki(col):
                        smooth_angle=30)
     ch = common.mesh_object("blocki-chamber", r7._chamber(0.42, 0.9), col, nz, root, smooth_angle=50)
     ch.location = (0, 0, -6.7)
+    import craft_models
+    if os.environ.get("LW_SOYUZ") == "ok" and craft_models.SOYUZ7K_ON:     # (the 7K-OK's clips: the user's 11A511's Block I)
+        craft_models.soyuz_blocki(root)
     return root
 
 

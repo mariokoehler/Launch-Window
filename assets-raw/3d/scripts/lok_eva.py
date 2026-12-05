@@ -77,6 +77,12 @@ def scene(n):
     mw = om.matrix_world
     centre = (mw @ Vector((0, 0, 1.05))).to_3d()
     mouth = (mw @ Vector((-0.2, -1.1, 0.75))).to_3d()
+    hp = bpy.data.objects.get("soyuz-om-hatchpt")
+    if hp is not None:                                       # the 7K-OK's model: its hatch open, out through its opening
+        import craft_models
+        craft_models.soyuz7k_hatch("soyuz", 1.0)
+        mouth = hp.matrix_world.translation.copy()
+        centre = (mw @ Vector((0, 0, hp.location.z))).to_3d()
     axis = (mouth - centre).normalized()
     side = Vector((1, 0, 0)).cross(axis).normalized()
     RAIL["path"] = [(mw @ Vector((1.25 * math.cos(th), 0.0, 1.05 + 1.25 * math.sin(th)))).to_3d()

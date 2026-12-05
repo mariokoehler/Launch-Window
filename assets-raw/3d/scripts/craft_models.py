@@ -76,6 +76,9 @@ README) in place of our procedural builds, behind switches:
   `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
 - `LW_PEGASUS_MODEL` (default on, with the Saturn's): Pegasus (Pegasus/, 2026-12-04) as pegasus_sat.build's (`pegasus`),
   its wings by each one's `deploy` (`pegasus_unfold`), the service module's aft bulkhead cut for it (PG_CUT).
+- `LW_SOYUZ7K_MODEL` (default on; empty for ours): the Soyuz 7K-OK on its 11A511 (Soyuz 4 and 5; 2026-12-05):
+  `soyuz7k` behind soyuz.build's "ok" kind (never the L1 or LOK), `soyuz_upper` for r7.py's "soyuz" upper on the
+  Molniya model's core (the model's launcher is the R7-Molniya's); the family's shared landings keep our capsule.
 - `LW_SATURN5_MODEL` (default on; empty for ours): the Saturn V SA-506 to its SLA (2026-12-05): `saturn5` behind
   saturn5.build, our CSM, tower and LM on it (saturn5.py's stations from the SLA up moved onto the model's seat).
 - `LW_TITAN3C_MODEL` (default on; empty for ours): the Titan IIIC with its Transtage (3C-9; 2026-12-05): `titan3c` under
@@ -148,6 +151,7 @@ LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 TITAN3C = MODELS / "titan-3c" / "titan3c_cache.blend"
 SATURN5 = MODELS / "saturn-5" / "saturn5_cache.blend"
+SOYUZ7K = MODELS / "soyuz-7k" / "soyuz7k_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"
 MERCURY = MODELS / "mercury" / "mercury_cache.blend"
@@ -181,6 +185,7 @@ LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
 TITAN3C_ON = bool(os.environ.get("LW_TITAN3C_MODEL", "1"))
 SATURN5_ON = bool(os.environ.get("LW_SATURN5_MODEL", "1"))
+SOYUZ7K_ON = bool(os.environ.get("LW_SOYUZ7K_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
 MERCURY_ON = bool(os.environ.get("LW_MERCURY_MODEL", "1"))
@@ -1921,10 +1926,11 @@ def _mo_holder(parent, zref, yaw, nm):
     return h
 
 
-def _mo_put(parts, holder, prefix):
-    """The model's `parts` (appended, parents among them kept) under `holder`, each at its own place in the model's frame."""
+def _mo_put(parts, holder, prefix, path=None):
+    """The model's `parts` (appended, parents among them kept) under `holder`, each at its own place in the model's frame
+    (`path`: another cache in the same frame, the Soyuz's)."""
     col = holder.users_collection[0]
-    p = append(MOLNIYA, parts, prefix)
+    p = append(path or MOLNIYA, parts, prefix)
     roots = set()
     for n, o in p.items():
         col.objects.link(o)
@@ -2825,3 +2831,120 @@ def saturn5(name="sat5"):
     bpy.data.objects.remove(p["SV_Root"], do_unlink=True)
     bpy.context.view_layer.update()
     return root
+
+
+# --- the Soyuz 7K-OK and its 11A511 (Soyuz 4 and 5, January 1969) ------------------------------------------------------
+
+SZ_SHIP = 36.39               # the ship's datum in the model's frame: the service module's aft frame on the adapter
+SZ_DM = 2.24                  # the descent module's origin (its heat shield's centre, 38.63) above the ship's datum
+SZ_OM = 2.17                  # the orbital module's base (40.80) above the descent module's origin
+SZ_NOSE = 2.84                # the docking face (the probe's base, the drogue's rim: 43.64) above the orbital module's base
+SZ_YAW = math.radians(-45)    # the orbital module's side hatch (the model's azimuth -45) onto our -Y, where the clips put it
+SZ_YAW_SB = math.radians(135) # the second ship ("sb"): its hatch on +Y, on the first's side once turned nose to nose
+SZ_SM_PARTS = (["SZ_SM", "SZ_SM_Igla", "SZ_Exit_SM_Main"] + [f"SZ_Wing_{s}{k}" for s in "RL" for k in range(1, 5)])
+SZ_DM_PARTS = ["SZ_DM", "SZ_DM_HeatShield", "SZ_DM_ChuteLid", "SZ_DM_ChutePack"]
+SZ_OM_PARTS = ["SZ_OM", "SZ_OM_Hatch", "SZ_OM_IglaMast", "SZ_OM_DockAntenna", "SZ_OM_Probe", "SZ_OM_ProbeRod", "SZ_OM_Drogue"]
+SZ_ANTENNAS = ["SZ_SM_Igla", "SZ_OM_IglaMast", "SZ_OM_DockAntenna"]
+SZ_BLOCKI = (["SZ_BlockI", "SZ_Adapter"] + [f"SZ_BlockI_Vernier_{k}" for k in range(1, 5)]
+             + [f"SZ_BlockI_Tail_{k}" for k in range(1, 4)])
+SZ_HALVES = {"a": ["SZ_Fairing_1", "SZ_GridFin_2", "SZ_GridFin_3"], "b": ["SZ_Fairing_2", "SZ_GridFin_1", "SZ_GridFin_4"]}
+
+
+def _sz_follow(o, pivot):
+    """`o`'s hinge (axis-angle W, `travel_deg` its open angle) as open as `pivot` (our panel's: its Y 90 deg folded, 0 open)."""
+    d = o.driver_add("rotation_axis_angle", 0).driver
+    d.type = "SCRIPTED"
+    v = d.variables.new()
+    v.name = "r"
+    v.type = "SINGLE_PROP"
+    v.targets[0].id = pivot
+    v.targets[0].data_path = "rotation_euler[1]"
+    d.expression = f"{math.radians(o['travel_deg']):.6f}*max(0.0,min(1.0,1.0-abs(r)/1.5707963))"
+
+
+def soyuz7k(root, dm, sm, om, name="soyuz"):
+    """soyuz.build's 7K-OK (`root`, `dm`, `sm`, `om` its empties) with the model's parts (`<name>-sz-SZ_...`): our meshes
+    removed (the `-engine` object kept, empty, on the model's main engine's exit, where the retro clips' flame starts), `dm`
+    and `om` moved onto the model's modules, each module under ours, turned SZ_YAW (SZ_YAW_SB for "sb"). The wings and the
+    antennas open as our panels' pivots (`-panel1`, `-panel-1`) unfold, through drivers; "sb", the passive ship as in
+    soyuz_hq, shows the drogue, not the probe (the model's drogue seated on the nose: its own file leaves it at the origin).
+    `<name>-om-hatchpt`: the side hatch's opening, under `om` (soyuz7k_hatch opens the hatch)."""
+    import common
+    col = root.users_collection[0]
+    engine = bpy.data.objects[f"{name}-engine"]
+    for o in list(root.children_recursive):
+        if o.type == "MESH" and o is not engine:
+            bpy.data.objects.remove(o, do_unlink=True)
+    engine.data = bpy.data.meshes.new(f"{name}-engine-none")
+    dm.location = (0, 0, SZ_DM)
+    om.location = (0, 0, SZ_OM)
+    yaw = SZ_YAW_SB if name == "sb" else SZ_YAW
+    p = append(SOYUZ7K, SZ_SM_PARTS + SZ_DM_PARTS + SZ_OM_PARTS, f"{name}-sz-")
+    tops = {"SZ_SM": sm, "SZ_DM": dm, "SZ_OM": om}
+    orphans = {p[k].parent for k in tops if p[k].parent is not None}
+    for k, o in p.items():
+        if k in tops:
+            place(o, col, tops[k], yaw=yaw)
+        else:
+            col.objects.link(o)
+    for r in orphans:                                    # (the model's ship root, in no scene)
+        if not r.users_collection:
+            bpy.data.objects.remove(r)
+    dr = p["SZ_OM_Drogue"]
+    dr.matrix_parent_inverse.identity()
+    dr.matrix_basis = Matrix.Translation((0, 0, SZ_NOSE))
+    passive = name == "sb"
+    dr.hide_render = not passive
+    p["SZ_OM_Probe"].hide_render = p["SZ_OM_ProbeRod"].hide_render = passive
+    for side, s in ((1, "R"), (-1, "L")):
+        for k in range(1, 5):
+            _sz_follow(p[f"SZ_Wing_{s}{k}"], bpy.data.objects[f"{name}-panel{side}"])
+    for n in SZ_ANTENNAS:
+        _sz_follow(p[n], bpy.data.objects[f"{name}-panel1"])
+    bpy.context.view_layer.update()
+    engine.matrix_world = p["SZ_Exit_SM_Main"].matrix_world.copy()
+    h = p["SZ_OM_Hatch"]
+    c = sum((h.matrix_world @ Vector(b) for b in h.bound_box), Vector()) / 8
+    common.empty(f"{name}-om-hatchpt", col, om, tuple(om.matrix_world.inverted() @ c))
+
+
+def soyuz7k_hatch(name="soyuz", u=1.0):
+    """The model's orbital-module side hatch `u` open (0 shut, 1 its full 100 degrees outward); nothing on ours."""
+    o = bpy.data.objects.get(f"{name}-sz-SZ_OM_Hatch")
+    if o is not None:
+        o.rotation_axis_angle[0] = math.radians(o["travel_deg"]) * u
+
+
+def soyuz_upper(name, yaw):
+    """r7.py's "soyuz" upper with the model's (on the Molniya model's core, the same launcher): our Block I (`-blocke`), fairing
+    halves (`-lfairing-a/-b`) and tower (`-sas`) hidden, the model's under them (`<name>-sz-SZ_...`): the Block I with its
+    verniers, aft segments and adapter under `-blocke`, each fairing half with its grid fins under ours, the escape tower under
+    `-sas`. The Block I's chamber (the flames' parent) on its exits, as molniya_upper's. Returns the ship's height over
+    `-blocke`."""
+    be = bpy.data.objects[f"{name}-blocke"]
+    z0 = be.location.z
+    pre = f"{name}-sz-"
+    _mo_hide(be)
+    ch = bpy.data.objects[f"{name}-blocke-chamber"]
+    ch.location = (0, 0, MO_BLOCKI_EXIT - z0)
+    ch["lw_exits"] = [(MO_BLOCKI_XY * dx, MO_BLOCKI_XY * dy) for dx, dy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    ch["lw_nozzle_r"] = MO_BLOCKI_NOZZLE_R
+    _mo_put(SZ_BLOCKI, _mo_holder(be, z0, yaw, f"{name}-blocke-sz"), pre, SOYUZ7K)
+    for half, parts in SZ_HALVES.items():
+        h = bpy.data.objects[f"{name}-lfairing-{half}"]
+        h.hide_render = True
+        _mo_put(parts, _mo_holder(h, z0 + h.location.z, yaw, f"{name}-lfairing-{half}-sz"), pre, SOYUZ7K)
+    sas = bpy.data.objects[f"{name}-sas"]
+    _mo_hide(sas)
+    _mo_put(["SZ_Tower"], _mo_holder(sas, z0 + sas.location.z, yaw, f"{name}-sas-sz"), pre, SOYUZ7K)
+    return SZ_SHIP - z0
+
+
+def soyuz_blocki(root):
+    """lk_space.blocki's Block I (`root`: its top at the origin, the craft 0.3 m above) with the model's: ours hidden, the
+    model's Block I with its verniers, aft segments and adapter under it (the adapter's top, SZ_SHIP, 0.3 m above the
+    origin), `blocki-chamber` (the flame's parent) on the four chambers' exit plane."""
+    _mo_hide(root)
+    z = SZ_SHIP - 0.3
+    _mo_put(SZ_BLOCKI, _mo_holder(root, z, 0.0, "blocki-sz"), "blocki-sz-", SOYUZ7K)
+    bpy.data.objects["blocki-chamber"].location = (0, 0, MO_BLOCKI_EXIT - z)

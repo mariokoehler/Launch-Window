@@ -103,3 +103,19 @@ The 7K-L1's clips here show the user's Zond 5, unfolded, without its support con
 for ours). `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The LOK's and the LK-700's clips on the Block D use its Block D and stage 3.
+
+**With the user's Soyuz 7K-OK model (2026-12-05):** the ship replaces ours in every 7K-OK clip (`craft_models.soyuz7k`
+behind soyuz.py's "ok" kind; `LW_SOYUZ7K_MODEL=` for ours), and its launcher's parts replace ours above the core: on the
+pad the Block I with its verniers and aft segments, the adapter, the fairing halves with their grid fins and the escape
+tower, on the Molniya model's core and strap-ons (the model's launcher is the Molniya's, checked by its `reuse_check`);
+in the deployment and the insertion the same Block I under the ship (lk_space.blocki, the 7K-OK's clips only).
+- The ship turns 45 degrees so its orbital module's side hatch faces -Y, where the clips put the hatch; the second ship
+  ("sb") turns the other way, so the two hatches face the same side when the ships meet nose to nose.
+- The wings and the antennas follow our panels' pivots (drivers), so the clips' keys still fold and unfold them: stowed on
+  the pad, open in orbit, unfolding after the deployment.
+- `<name>-om-hatchpt` marks the hatch's opening: the spacewalks (lok_eva.py) and the crossings (lk_crew.py, ok_cross.py)
+  go out and in there, with the model's hatch open. In the crossing the active ship's probe sits 0.25 m into the passive
+  ship's drogue.
+- The passive ship ("sb", as before) shows the drogue, not the probe. The model's file leaves the drogue at the origin;
+  the loader seats it on the nose *(for the user's review: a fix in the model?)*.
+- `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule: the whole family's landings share them.

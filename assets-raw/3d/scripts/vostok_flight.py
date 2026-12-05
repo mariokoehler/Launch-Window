@@ -54,10 +54,12 @@ def lander():
         import craft_models
         import soyuz
         on, craft_models.ZOND5_ON = craft_models.ZOND5_ON, False    # (our capsule: the Soyuz family's landings follow
-        try:                                                        # the shared re-entry's, which is ours)
+        ok, craft_models.SOYUZ7K_ON = craft_models.SOYUZ7K_ON, False    # the shared re-entry's, which is ours)
+        try:
             root, dm, sm, om = soyuz.build(common.collection("soyuz"), SOYUZ)
         finally:
             craft_models.ZOND5_ON = on
+            craft_models.SOYUZ7K_ON = ok
         for o in [sm] + list(sm.children_recursive) + ([om] + list(om.children_recursive) if om else []):
             if o.name in bpy.data.objects:
                 bpy.data.objects.remove(o, do_unlink=True)

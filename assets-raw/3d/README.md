@@ -290,6 +290,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   and its Transtage is lunar_gemini.py's on the rocket, alone and on the Saturn IB (shots/lunar-gemini.md).
   The Saturn V SA-506 (`LW_SATURN5_MODEL=` for ours) is saturn5.py's stages, IU and SLA under our CSM, LM and tower
   (shots/apollo.md).
+  The Soyuz 7K-OK on its 11A511 (`LW_SOYUZ7K_MODEL=` for ours) is soyuz.py's "ok" kind in every 7K-OK clip, and r7.py's
+  "soyuz" upper (its Block I, adapter, fairing and tower on the Molniya model's core) and lk_space.py's Block I in the
+  7K-OK's clips (shots/soyuz.md).
 - **Spacecraft:** `able_probe.py`, `luna_probe.py`, `luna3_probe.py`, `ranger.py`, `lunar_orbiter.py`, `surveyor.py`,
   `ye8.py`, `lunokhod.py`, `pioneer6_probe.py`, `mariner4.py`, `mariner10.py`, `pioneer_venus.py`, `venera.py`, `viking.py`,
   `mars2.py`, `pioneer10.py`, `mercury.py`, `gemini.py`, `vostok_ship.py`, `soyuz.py` (the 7K-L1, 7K-OK and 7K-LOK), `lk.py`,

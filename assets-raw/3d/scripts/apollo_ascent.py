@@ -27,6 +27,8 @@ def _build(col):
     j2 = bpy.data.objects["sat1-j2-0"]
     j2.name = "sat1-s4-chamber0"
     j2.hide_render = False
+    if saturn5.craft_models.SATURN5_ON:                   # (the model's own J-2: ours only the flame's anchor)
+        j2.data = bpy.data.meshes.new("sat1-s4-chamber0-none")
     return root
 
 
