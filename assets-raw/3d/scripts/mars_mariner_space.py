@@ -38,6 +38,17 @@ rs.PAYLOAD = dict(build=folded, root="m4", key_open=lambda f, u: mariner4.key_op
 import craft_models  # noqa: E402
 if KIND == "mariner-6" and craft_models.MARINER6_ON:      # (the model flies in the Atlas-Centaur model's own fairing)
     rs.PAYLOAD["shroud_r"] = None
+M9_MODEL = KIND == "mariner-9" and craft_models.MARINER9_ON
+if M9_MODEL:                                             # (as Mariner 6's)
+    rs.PAYLOAD["shroud_r"] = None
+
+
+def orbiting(col):
+    """In Mars orbit: with the model its dish in the second position, the platform turned to Mars."""
+    r = opened(col)
+    if M9_MODEL:
+        craft_models.mariner9_orbit()
+    return r
 rs.SHIP = opened
 rs.VIEW = 1.2
 
@@ -53,7 +64,7 @@ surveyor_space.BUILD.update({
     "transit": rs.build_coast, "approach": planets.build_mars_approach,
     "flyby": lambda v, n: planets.build_flyby(v, n, "mars", opened, view=1.3),
     "moi": lambda v, n: planets.build_orbit_insertion(v, n, opened, "m4-engine", nozzle_r=0.12, planet="mars", view=1.0),
-    "orbit": lambda v, n: planets.build_venus_orbit(v, n, opened, spin=0.0, planet="mars")})
+    "orbit": lambda v, n: planets.build_venus_orbit(v, n, orbiting, spin=0.0, planet="mars")})
 
 
 def write_sidecars():

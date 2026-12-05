@@ -58,6 +58,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_APOLLO_CSM_MODEL` (default on, with the Saturn V's; empty for ours): the Apollo CSM (2026-12-05) in saturn5.build
   (`apollo_csm`: its service module, command module and tower under our holders), the free CSM's antenna out
   (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
+- `LW_VENERA9_MODEL` (default on, with the Proton-K's; empty for ours): Venera 9 (2026-12-05) as venera.build's 4V-1
+  (`venera9`, its wings by `venera9_set`, its straps by `venera9_straps`), its descent vehicle for the entry
+  (`venera9_dv`) and its lander for the descent and the landing (`venera9_lander`, `venera9_unpack`).
 - `LW_VENERA7_MODEL` (default on, with the R7-Molniya's; empty for ours): Venera 7 (2026-12-05) as venera.build's
   "venera-7" (`venera7`: on its adapter on the Block L, or free with its lander leading), its panels (`venera7_set`)
   and straps (`venera7_straps`), the lander alone for the entry and the landing (`venera7_lander`, `venera7_canopy`,
@@ -70,6 +73,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
   pioneer_venus.build's orbiter (`pvo`), its own D-1A fairing, base ring, equipment cone and attach fitting on the
   Centaur (`pvo_shroud`, as Mariner 10's), its whips and boom by `pvo_set`.
+- `LW_MARINER9_MODEL` (default on, with the Atlas-Centaur's; empty for ours): Mariner 9 (2026-12-05) as mariner4.build's
+  "mariner-9" (`mariner9`: seated and turned as Mariner 6, in the Atlas-Centaur model's own fairing, its adapters
+  staying on the Centaur), opening by `mariner9_set`, in Mars orbit by `mariner9_orbit`.
 - `LW_MARINER6_MODEL` (default on, with the Atlas-Centaur's; empty for ours): Mariner 6 (2026-12-05) as mariner4.build's
   "mariner-6" (`mariner6`: turned 180 deg on the Centaur, in the Atlas-Centaur model's own fairing, its adapters staying
   on the Centaur), its panels and scan platform by `mariner6_set`.
@@ -175,10 +181,12 @@ LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 MARINER6 = MODELS / "mariner-6" / "mariner6_cache.blend"
+MARINER9 = MODELS / "mariner-9" / "mariner9_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 PVM = MODELS / "pioneer-venus-multiprobe" / "pvm_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 VENERA7 = MODELS / "venera-7" / "venera7_cache.blend"
+VENERA9 = MODELS / "venera-9" / "venera9_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
@@ -238,10 +246,12 @@ LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 MARINER6_ON = bool(os.environ.get("LW_MARINER6_MODEL", "1")) and ATLAS_CENTAUR_ON
+MARINER9_ON = bool(os.environ.get("LW_MARINER9_MODEL", "1")) and ATLAS_CENTAUR_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 PVM_ON = bool(os.environ.get("LW_PVM_MODEL", "1")) and PVO_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 VENERA7_ON = bool(os.environ.get("LW_VENERA7_MODEL", "1")) and MOLNIYA_ON
+VENERA9_ON = bool(os.environ.get("LW_VENERA9_MODEL", "1")) and PROTON_ON
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
 
@@ -3789,3 +3799,220 @@ def mariner6_set(u, name="m4", frame=None, scan=False):
     for n in M6_SCAN:
         o = bpy.data.objects[f"{name}-model-{n}"]
         o.rotation_axis_angle[0] = 0.0 if scan and u >= 1.0 else math.radians(o["stow_deg"])
+
+
+# --- Venera 9 (the 4V-1) -----------------------------------------------------------------------------------------------------
+
+V9_SEP_UP = 0.10            # the separation plane (the model's z 0) above the Block D's spacecraft ring (its adapter's height)
+V9_PHASES = [(["V9_Panel_R", "V9_Panel_L"], 0.00, 0.42), (["V9_Frame_R", "V9_Frame_L"], 0.45, 0.88),   # the model's
+             (["V9_MagBoom"], 0.88, 1.00)]                                                             # poses.PHASES
+V9_STRAPS = ("V9_Strap_1", "V9_Strap_2", "V9_Strap_3", "V9_Strap_4")
+V9_COVER = "V9_Cover_2"     # the camera cover that pops off on the ground (the -Y one, the clips' camera side)
+
+
+def _v9_load(col):
+    with bpy.data.libraries.load(str(VENERA9), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    return objs
+
+
+def _v9_only(objs, top, root):
+    """Keep `top`'s tree under `root` (identity), remove every other object."""
+    t = objs[top]
+    keep = {t.name} | {c.name for c in t.children_recursive}
+    t.parent = root
+    t.matrix_parent_inverse.identity()
+    t.matrix_basis = Matrix()
+    for n in [n for n in objs if n not in keep]:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+
+
+def venera9(col, parent=None, name="vn"):
+    """venera.build's 4V-1 with the model: `<name>` at the separation plane, the spacecraft (`V9_Root`) under it, its
+    wings stowed (venera9_set(0)), objects `<name>-model-V9_...`, the descent vehicle `<name>-lander` (its middle;
+    planets.build_probe_release's). On the Block D (`parent`: proton.build's `-payload`, its spacecraft ring) turned with
+    the Proton-K model (PK_YAW), the adapter (`V9_AdapterRoot`) under `parent`, staying there."""
+    import common
+    objs = _v9_load(col)
+    if parent is None:
+        _v7_remove(objs, "V9_AdapterRoot")
+    root = common.empty(name, col, parent, (0, 0, V9_SEP_UP if parent is not None else 0.0))
+    if parent is not None:
+        root.rotation_euler = (0, 0, PK_YAW)
+        ad = objs["V9_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+        ad.rotation_euler = (0, 0, PK_YAW)
+    r = objs["V9_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        o.name = f"{name}-lander" if n == "V9_DV_Root" else f"{name}-model-{n}"
+    venera9_set(0.0, name)
+    return root
+
+
+def venera9_set(u, name="vn", frame=None):
+    """From stowed (0) to deployed (1) in the model's order: the panels unfold off the frames, the frames swing out round
+    their posts, the magnetometer boom; keyed at `frame`."""
+    for names, t0, t1 in V9_PHASES:
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        for n in names:
+            o = bpy.data.objects[f"{name}-model-{n}"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def venera9_straps(u, name="vn", frame=None):
+    """The four straps over the descent vehicle latched (0) or swung open (1); keyed at `frame`."""
+    for n in V9_STRAPS:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(o["open_deg"]) * min(1.0, max(0.0, u))
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def venera9_dv(col, name="vl"):
+    """The model's descent vehicle alone (venera.lander's 4V-1 for planets.build_venus_entry): `name` at its middle, the
+    lower half (the heat shield) leading along +Z, closed, its chutes packed; no cooling line."""
+    import common
+    objs = _v9_load(col)
+    root = common.empty(name, col)
+    _v9_only(objs, "V9_DV_Root", root)
+    objs["V9_DV_Root"].matrix_basis = Matrix.Rotation(math.pi, 4, "X")
+    bpy.data.objects.remove(objs.pop("V9_CoolPipe"), do_unlink=True)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def venera9_lander(col, name="vs"):
+    """The model's lander alone on its disc brake (venera.surface_lander's): `name` at the landing ring's bottom, +Z up,
+    the lid gone with the mains, the covers on, the densitometer stowed (venera9_unpack deploys them)."""
+    import common
+    objs = _v9_load(col)
+    root = common.empty(name, col)
+    _v9_only(objs, "V9_Lander", root)
+    for n in ["V9_Lander_Lid"] + [n for n in objs if n.startswith("V9_Chute_")]:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def venera9_unpack(t0, name="vs", fps=30):
+    """On the ground: the camera cover (V9_COVER) pops off from `t0` s and lands beside the lander, the densitometer
+    swings down to the ground from 0.3 s later (the model's poses.surface, keyed)."""
+    c = bpy.data.objects[f"{name}-model-{V9_COVER}"]
+    p0, r0 = c.location.copy(), c.rotation_euler.copy()
+    out = Vector((p0.x, p0.y, 0)).normalized()
+    a = math.atan2(out.y, out.x)
+    p1 = Vector((p0.x, p0.y, 0.03)) + out * 0.75
+    r1 = Vector((math.radians(20), math.radians(70), a))
+    f0, f1 = int(round(t0 * fps)), int(round((t0 + 0.55) * fps))
+    for f in range(f0, f1 + 1):
+        s = (f - f0) / (f1 - f0)
+        c.location = p0.lerp(p1, s) + Vector((0, 0, 0.3 * math.sin(math.pi * s)))
+        c.rotation_euler = Vector(r0).lerp(r1, s)
+        c.keyframe_insert("location", frame=f)
+        c.keyframe_insert("rotation_euler", frame=f)
+    d = bpy.data.objects[f"{name}-model-V9_Densitometer"]
+    g0, g1 = int(round((t0 + 0.3) * fps)), int(round((t0 + 1.3) * fps))
+    for f, w in ((g0, 0.0), (g1, math.radians(d["deploy_deg"]))):
+        d.rotation_axis_angle[0] = w
+        d.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+
+
+# --- Mariner 9 ----------------------------------------------------------------------------------------------------------------
+
+M9_PANELS = {"M9_Panel_I": 0.0, "M9_Panel_III": 0.05, "M9_Panel_V": 0.11, "M9_Panel_VII": 0.03}   # their delays (spec.DEPLOY_DELAY)
+M9_SCAN = ("M9_Scan_Clock", "M9_Scan_Cone")
+M9_ORBIT_SCAN = (10.0, 10.0)    # in Mars orbit the platform turned to the planet: clock 250, cone 140 (from rest's 240, 130)
+
+
+def mariner9(col, parent=None, name="m4"):
+    """mariner4.build's "mariner-9" kind with the model: `<name>` the spacecraft at its separation plane (`M9_Root`, its
+    parts `<name>-model-M9_...`, the engine's exit `<name>-engine`: planets.build_orbit_insertion's), stowed
+    (mariner9_set). On the Centaur (`parent`: atlas.build's `-payload`) turned as Mariner 6 is, its adapters and V-band
+    (`M9_Launch`) under `parent`, staying there. Its blanket on, the seal hidden (the model's defaults)."""
+    import common
+    with bpy.data.libraries.load(str(MARINER9), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    if parent is None:
+        la = objs["M9_Launch"]
+        for o in [la] + list(la.children_recursive):
+            objs.pop(o.name)
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in objs.values():
+        col.objects.link(o)
+    if parent is None:
+        root = common.empty(name, col, None)
+    else:
+        root = common.empty(name, col, parent, (0, 0, M6_SEP + AC_Z - parent.location.z))
+        root.rotation_euler = (0, 0, AC_YAW + M6_CLOCK)
+        la = objs["M9_Launch"]
+        la.parent = parent
+        la.matrix_parent_inverse.identity()
+        la.location = root.location.copy()
+        la.rotation_euler = root.rotation_euler.copy()
+    r = objs["M9_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix()
+    for n, o in objs.items():
+        o.name = f"{name}-engine" if n == "M9_Exit_Engine" else f"{name}-model-{n}"
+    mariner9_set(0.0, name)
+    return root
+
+
+def mariner9_set(u, name="m4", frame=None, scan=False):
+    """From stowed (0) to open (1) in the model's order (its poses.deploy): the IRIS shade opens first, the medium-gain
+    horn's plug is pulled out as the panels start, the four panels open a little apart, the high-gain dish swings to
+    its cruise tilt last; keyed at `frame`. `scan`: the platform let go of its latch to its cruise pose once open (u 1)."""
+    def sm(x):
+        x = min(1.0, max(0.0, x))
+        return x * x * (3 - 2 * x)
+
+    def w(n, deg):
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(deg)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+        return o
+
+    sh = bpy.data.objects[f"{name}-model-M9_IRIS_Shade"]
+    w("M9_IRIS_Shade", sh["stow_deg"] * (1.0 - sm(u / 0.1)))
+    hga = bpy.data.objects[f"{name}-model-M9_HGA"]
+    w("M9_HGA", hga["stow_deg"] * (1.0 - sm((u - 0.80) / 0.2)))
+    for n, delay in M9_PANELS.items():
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        w(n, o["stow_deg"] * (1.0 - sm((u - 0.12 - delay) / 0.75)))
+    for n in M9_SCAN:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = 0.0 if scan and u >= 1.0 else math.radians(o["stow_deg"])
+    p = bpy.data.objects[f"{name}-model-M9_MGA_Plug"]
+    f = 1.3 * sm((u - 0.10) / 0.25) if u > 0.10 else 0.0
+    p.location = Vector(p["rest_loc"]) + Vector(p["release_dir"]) * (min(f, 1.0) * p["release_m"])
+    p.hide_render = f > 1.0
+    if frame is not None:
+        p.keyframe_insert("location", frame=frame)
+        p.keyframe_insert("hide_render", frame=frame)
+
+
+def mariner9_orbit(name="m4"):
+    """Open, in Mars orbit (the model's poses.mars_orbit): the high-gain dish in its second position, the scan platform
+    turned to the planet."""
+    mariner9_set(1.0, name, scan=True)
+    hga = bpy.data.objects[f"{name}-model-M9_HGA"]
+    hga.rotation_axis_angle[0] = math.radians(hga["second_deg"])
+    for n, d in zip(M9_SCAN, M9_ORBIT_SCAN):
+        bpy.data.objects[f"{name}-model-{n}"].rotation_axis_angle[0] = math.radians(d)

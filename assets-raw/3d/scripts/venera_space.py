@@ -43,6 +43,8 @@ def opened(col):
 def bus_only(col):
     """The bus with its lander gone (the flyby, the orbit)."""
     r = opened(col)
+    if V9_MODEL:
+        craft_models.venera9_straps(1.0, "vn")              # (they let the descent vehicle go)
     for nm in ("vn-lander", "vn-truss"):
         o = bpy.data.objects.get(nm)
         if o is not None:
@@ -57,6 +59,24 @@ def shell(col):
 
 def surface(col):
     return venera.surface_lander(col)
+
+
+V9_MODEL = KIND == "4v1" and __import__("craft_models").VENERA9_ON
+REL_STRAPS = (0.4, 0.65)    # the model's straps swing open, alike in every variant (before the release's fork, 0.7 s)
+LD_UNPACK = {"success": 3.4, "glitch": 4.3}     # on the ground: the model's camera cover off, the densitometer down
+
+
+def release(v, n):
+    planets.build_probe_release(v, n, opened, "vn-lander", view=1.6)
+    if V9_MODEL:
+        for t, u in ((0.0, 0.0), (REL_STRAPS[0], 0.0), (REL_STRAPS[1], 1.0)):
+            craft_models.venera9_straps(u, "vn", int(round(t * planets.FPS)))
+
+
+def landing(v, n):
+    planets.build_venus_landing(v, n, surface, chute=None, size=1.0, rest=0.0)
+    if V9_MODEL and v in LD_UNPACK:
+        craft_models.venera9_unpack(LD_UNPACK[v], "vs", planets.FPS)
 
 
 zond5_flight.PAYLOAD_BUILD = folded
@@ -89,12 +109,12 @@ l15.BUILD.update({
     "evt": rs.build_coast,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, opened if KIND == "4v2" else bus_only, spin=0.0,
                                                     attitude=RADAR_DOWN if KIND == "4v2" else None),
-    "release": lambda v, n: planets.build_probe_release(v, n, opened, "vn-lander", view=1.6),
+    "release": release,
     "flyby": lambda v, n: planets.build_flyby(v, n, "venus", bus_only, view=1.8),
     "approach": planets.build_venus_approach,
     "entry": lambda v, n: planets.build_venus_entry(v, n, shell, 1.2, 1.2, view=1.8, **ENTRY),
     "descent": lambda v, n: planets.build_cloud_descent(v, n, surface, chute=None, size=1.0, flip=False),
-    "landing": lambda v, n: planets.build_venus_landing(v, n, surface, chute=None, size=1.0, rest=0.0)})
+    "landing": landing})
 
 
 if __name__ == "__main__":

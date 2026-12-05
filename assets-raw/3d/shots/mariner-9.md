@@ -27,3 +27,13 @@ sidecars kept.
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**With the user's Mariner 9 model (2026-12-05):** MM71 replaces ours in every clip (`LW_MARINER9_MODEL=` for ours; only
+with the Atlas-Centaur's model): `craft_models.mariner9`.
+- On the Centaur as Mariner 6 (turned 180 deg, in the Atlas-Centaur model's own fairing), its adapters and V-band
+  staying there.
+- Opening (the deployment's): the IRIS shade first, the medium-gain horn's plug pulled out and gone, the four panels
+  a little apart (the model's delays), the high-gain dish to its cruise tilt last; the scan platform let go once open.
+- The orbit insertion: the flame on the model's own engine exit (`m4-engine`), under the blanket.
+- The Mars orbit: the dish in its second position, the platform turned to Mars (clock 250, cone 140).
+- Not used: the engine's gimbal, the seal (hidden, as the model's default).

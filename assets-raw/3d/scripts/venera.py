@@ -12,7 +12,9 @@ lander or the radar). With the user's Venera 15 (craft_models.VENERA15_ON, `LW_V
 is the model's separation plane and `set_open` unfolds it in the model's order. With the user's Venera 7
 (craft_models.VENERA7_ON, `LW_VENERA7_MODEL=` for ours) the "venera-7" stands on its adapter on the Block L (or with
 `flip` False), its lander down; free, its root is the engine's end with the lander leading along +Z. `set_open(u)`: the panels folded up along the craft (0) or out (1). The lander, for the
-clips that release it: `vn-lander` (an empty at its middle).
+clips that release it: `vn-lander` (an empty at its middle). With the user's Venera 9 (craft_models.VENERA9_ON,
+`LW_VENERA9_MODEL=` for ours) the 4V-1 is the model, its root the separation plane, `vn-lander` its descent vehicle;
+`lander` and `surface_lander` give the model's descent vehicle and lander.
 """
 import math
 
@@ -29,6 +31,8 @@ def build(col, parent=None, name="vn", kind="4v2", flip=None):
         return craft_models.venera15(col, parent, name)
     if kind == "venera-7" and craft_models.VENERA7_ON:         # (the user's Venera 7)
         return craft_models.venera7(col, parent, name, flip=flip, yaw=r7.PACKET_YAW if parent is not None else 0.0)
+    if kind == "4v1" and craft_models.VENERA9_ON:              # (the user's Venera 9)
+        return craft_models.venera9(col, parent, name)
     small = kind == "venera-7"
     s = 0.55 if small else 1.0
     green = common.material(f"{name}-green", (0.3, 0.36, 0.3), roughness=0.55)
@@ -100,7 +104,10 @@ def lander_r(kind):
 
 def lander(col, parent=None, name="vl", kind="venera-7"):
     """The lander inside its heat shield: a sphere (Venera 7's about 1 m across, the 4V-1's 2.4 m), a band round it;
-    the root at its middle."""
+    the root at its middle. With the user's Venera 9 the 4V-1's is the model's descent vehicle (craft_models.venera9_dv)."""
+    import craft_models
+    if kind == "4v1" and parent is None and craft_models.VENERA9_ON:
+        return craft_models.venera9_dv(col, name)
     rr = lander_r(kind)
     shield = common.material(f"{name}-shield", (0.42, 0.36, 0.3), roughness=0.6)
     alu = common.material(f"{name}-alu", (0.75, 0.75, 0.73), roughness=0.3, metallic=1.0)
@@ -115,7 +122,11 @@ def lander(col, parent=None, name="vl", kind="venera-7"):
 def surface_lander(col, parent=None, name="vs"):
     """The 4V-1's lander out of its shell (Venera 9-14): a pressure sphere about 0.8 m across, a disc-shaped drag brake
     (about 2.1 m) on a short neck above it, a crushable ring below to land on, the camera ports on the sphere's side
-    *(check the proportions)*. The root at the ring's bottom, +Z up."""
+    *(check the proportions)*. The root at the ring's bottom, +Z up. With the user's Venera 9 the model's lander
+    (craft_models.venera9_lander)."""
+    import craft_models
+    if craft_models.VENERA9_ON:
+        return craft_models.venera9_lander(col, name)
     shell = common.material(f"{name}-shell", (0.78, 0.78, 0.75), roughness=0.35, metallic=0.8)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.4)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
@@ -141,6 +152,10 @@ def set_open(u, name="vn"):
         import craft_models
         craft_models.venera15_set(u, name)
         return
+    if bpy.data.objects.get(f"{name}-model-V9_Bus") is not None:
+        import craft_models
+        craft_models.venera9_set(u, name)
+        return
     if bpy.data.objects.get(f"{name}-model-V7_Bus") is not None:
         import craft_models
         craft_models.venera7_set(u, name)
@@ -153,6 +168,10 @@ def key_open(f, u, name="vn"):
     if bpy.data.objects.get(f"{name}-model-V15_Bus") is not None:
         import craft_models
         craft_models.venera15_set(u, name, f)
+        return
+    if bpy.data.objects.get(f"{name}-model-V9_Bus") is not None:
+        import craft_models
+        craft_models.venera9_set(u, name, f)
         return
     if bpy.data.objects.get(f"{name}-model-V7_Bus") is not None:
         import craft_models

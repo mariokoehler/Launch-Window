@@ -8,8 +8,8 @@ platform under the bus with the TV cameras and the spectrometers; Mariner 9 the 
 *(check the proportions)*.
 
 `build(col, parent=None, name="m4", kind="mariner-5")` returns the root at the bus's bottom, +Z through the bus.
-`set_open(u)`: the panels folded up along +Z for the shroud (0) or out flat (1). With the user's Mariner 5 or 6
-(craft_models.MARINER5_ON, MARINER6_ON) the root is the model's separation plane.
+`set_open(u)`: the panels folded up along +Z for the shroud (0) or out flat (1). With the user's Mariner 5, 6 or 9
+(craft_models.MARINER5_ON, MARINER6_ON, MARINER9_ON) the root is the model's separation plane.
 """
 import math
 
@@ -28,6 +28,8 @@ def build(col, parent=None, name="m4", kind="mariner-5"):
         return craft_models.mariner5(col, parent, name)
     if kind == "mariner-6" and craft_models.MARINER6_ON:      # (the user's Mariner 6: root at its separation plane)
         return craft_models.mariner6(col, parent, name)
+    if kind == "mariner-9" and craft_models.MARINER9_ON:      # (the user's Mariner 9: root at its separation plane)
+        return craft_models.mariner9(col, parent, name)
     big = kind in ("mariner-6", "mariner-9")
     pw, pl = (0.9, 2.15) if big else (0.9, 1.8)
     bus_m = common.material(f"{name}-bus", (0.6, 0.6, 0.58), roughness=0.35, metallic=0.9)
@@ -93,6 +95,10 @@ def set_open(u, name="m4"):
         import craft_models
         craft_models.mariner6_set(u, name, scan=True)
         return
+    if bpy.data.objects.get(f"{name}-model-M9_Bus") is not None:
+        import craft_models
+        craft_models.mariner9_set(u, name, scan=True)
+        return
     for k in range(4):
         bpy.data.objects[f"{name}-panel{k}"].rotation_euler.y = math.radians(-90) * (1 - u)     # folded up (0), out flat (1)
 
@@ -105,6 +111,10 @@ def key_open(f, u, name="m4"):
     if bpy.data.objects.get(f"{name}-model-M6_Bus") is not None:
         import craft_models
         craft_models.mariner6_set(u, name, f)
+        return
+    if bpy.data.objects.get(f"{name}-model-M9_Bus") is not None:
+        import craft_models
+        craft_models.mariner9_set(u, name, f)
         return
     set_open(u, name)
     for k in range(4):

@@ -288,6 +288,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Pioneer 6 (`LW_PIONEER6_MODEL=` for ours) is the user's model on delta.py's "delta-e" kind: its spin base and table on
   the Delta G's interface, its X-258 and fitting under our `-stage3`, its probe behind pioneer6_probe.build, the booms and
   the Stanford antenna swinging out after the TPI's let-go (shots/pioneer-6.md).
+  Mariner 9 (`LW_MARINER9_MODEL=` for ours; only with the Atlas-Centaur's model) is mariner4.build's "mariner-9" with the
+  user's model, seated and turned as Mariner 6 in the Atlas-Centaur model's own fairing; it opens in the model's order
+  (the IRIS shade, the horn's plug, the panels a little apart, the dish), fires its own engine into Mars orbit and
+  orbits with its dish in the second position and its platform turned to Mars (shots/mariner-9.md).
   Mariner 6 (`LW_MARINER6_MODEL=` for ours; only with the Atlas-Centaur's model) is mariner4.build's "mariner-6" with the
   user's model, turned 180 deg on the Centaur in the Atlas-Centaur model's own fairing, its adapters staying on the Centaur
   (shots/mariner-6.md).
@@ -304,6 +308,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Venera 7 (`LW_VENERA7_MODEL=` for ours; only with the R7-Molniya's model) is venera.build's "venera-7" with the user's
   model: on its adapter on the Block L, lander down; free, its lander leading; the lander alone through the entry (charring)
   and the landing under its own canopy (shots/venera-7.md).
+  Venera 9 (`LW_VENERA9_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-1 with the user's model:
+  its adapter staying on the Block D, its wings unfolding in the model's order; its straps open at the probe release; the
+  descent vehicle alone through the entry, the lander alone through the descent and the landing, its camera cover off
+  and its densitometer down once on the ground (shots/venera-9.md).
   Venera 15 (`LW_VENERA15_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-2 with the user's model,
   its adapter staying on the Block D, unfolding in the earth departure in the model's order (shots/venera-15.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3

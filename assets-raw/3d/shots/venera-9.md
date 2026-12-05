@@ -28,3 +28,17 @@ pictures from another planet's surface for 53 minutes.
 a canopy and the flyby's `view`. The drawn sidecars kept.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Venera flies under its planetary fairing (0.36 m to spare).
+
+**With the user's Venera 9 model (2026-12-05):** the 4V-1 replaces ours in every clip (`LW_VENERA9_MODEL=` for ours;
+only with the Proton-K's model): `craft_models.venera9`, its descent vehicle `vn-lander`.
+- On the Block D: turned with the Proton-K model, its adapter staying on the ring; in the planetary fairing, the wings
+  folded twice (the panels onto their frames, the frames round the bus), the magnetometer boom on the left panel.
+- The deployment and the earth departure: the panels unfold first, then the frames swing out, then the boom.
+- The probe release: the four straps swing open (0.4-0.65 s, alike in every variant), then the descent vehicle leaves
+  as before; in the failure it stays put with the straps open. The flyby and the orbit: the bus alone, the straps open.
+- The entry: the descent vehicle alone, the lower half (the heat shield) leading, its cooling line gone.
+- The descent: the lander alone on its disc brake (the lid gone with the mains, the chutes cut), its covers on.
+- The landing: the same lander. Success and glitch: the -Y camera's cover pops off and lands beside it, and the
+  densitometer swings down to the ground (3.4 s, the glitch's 4.3 s, after its rocking). Failure: it rolls over, nothing.
+- Not used: the parachute sequence (pilot, two braking chutes, three mains, the shell's halves parting: the model has
+  them all, `poses.STAGES`), the dish's ±15 deg, the tilt on the slope.
