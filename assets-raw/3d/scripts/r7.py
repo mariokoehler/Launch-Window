@@ -259,7 +259,7 @@ def build(col, name="r7", upper=None):
         ship = soyuz.build(col, "ok", blocke, name="soyuz")[0]
         ship.location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
         for pv in soyuz.panels("soyuz"):                  # (folded inside the fairing, unseen: they'd poke through ours)
-            if SOYUZ7K:                                   # (the model's wings stowed: they follow the pivots)
+            if craft_models.SOYUZ7K_ON:                   # (the model's wings stowed: they follow the pivots)
                 pv.rotation_euler.y = math.pi / 2
                 continue
             for o in [pv] + list(pv.children_recursive):

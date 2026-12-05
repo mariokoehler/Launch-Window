@@ -63,7 +63,7 @@ docking probe), the same builders as the L1's and the LOK's. Its pad clips and a
 and the escape tower; its panels hidden under the fairing (ours is the ship's own width: the real one was wider, the panels
 folded inside). Its docking set (`ok_target`, `ok_docking`, `ok_undocking`,
 `ok_rv_approach`): gemini_space.py's approach, docking and rendezvous approach and lunar_gemini_space.py's undocking with two
-7K-OKs (the same drawn timings); the nose measured from the model *(the target carries a probe too, not a drogue)*.
+7K-OKs (the same drawn timings); the nose measured from the model; the target ("sb") carries the drogue.
 Soyuz 4 and 5's crossing (`ok_cross.py`) is lk_crew.py's
 crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked nose to nose, hatch to hatch on the same side;
 the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. The stand-up, the exit onto the hull, the standing

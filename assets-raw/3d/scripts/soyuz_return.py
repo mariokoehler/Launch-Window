@@ -34,8 +34,13 @@ smooth = launch_clip.smooth
 
 def descent_module(col):
     """The descent module alone, wrapped as biosat_return's `rv`: heat shield toward the empty's +Z
-    (its leading face about 1.4 m out), the body behind."""
-    root, dm, sm, om = soyuz.build(col, "ok")
+    (its leading face about 1.4 m out), the body behind. Ours, never the 7K-OK's model: every Soyuz shares these clips."""
+    import craft_models
+    on, craft_models.SOYUZ7K_ON = craft_models.SOYUZ7K_ON, False
+    try:
+        root, dm, sm, om = soyuz.build(col, "ok")
+    finally:
+        craft_models.SOYUZ7K_ON = on
     for o in [sm] + list(sm.children_recursive) + ([om] + list(om.children_recursive) if om else []):
         bpy.data.objects.remove(o, do_unlink=True)
     rv = common.empty("soyuz-rv", col)
