@@ -35,6 +35,7 @@ import lunar_gemini_space as lgs  # noqa: E402
 import lunar_trip as lt  # noqa: E402
 import mercury_space as ms  # noqa: E402
 import ranger_space as rs  # noqa: E402
+import recovery  # noqa: E402
 import saturn5  # noqa: E402
 import space_fx  # noqa: E402
 import zond5_flight as zf  # noqa: E402
@@ -408,7 +409,7 @@ MAIN_COLLAPSE = 2.9                                       # the glitch: one of t
 
 def _three_mains(variant, n):
     """soyuz_return's one main made Apollo's cluster of three: the canopy and its lines copied twice, the three splayed 34 deg
-    about the riser's foot. Glitch: the third streams from MAIN_COLLAPSE (the other two bring it down, faster)."""
+    about the riser's foot (46 with the Viking canopy). Glitch: the third streams from MAIN_COLLAPSE (the other two bring it down, faster)."""
     root = bpy.data.objects["main"]
     kids = list(root.children)
     col = root.users_collection[0]
@@ -423,7 +424,8 @@ def _three_mains(variant, n):
 
     for k in range(3):
         piv = common.empty(f"main-pivot{k}", col, root)
-        piv.rotation_euler = (math.radians(34), 0, math.radians(120 * k + 30))
+        splay = 46 if recovery.VIKING_CHUTE else 34        # (the Viking canopy is fuller than the cloth: kept apart)
+        piv.rotation_euler = (math.radians(splay), 0, math.radians(120 * k + 30))
         if k == 0:
             for c in kids:
                 c.parent = piv

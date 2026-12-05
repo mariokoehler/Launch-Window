@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("LW_ATLAS", "redstone")
+os.environ.setdefault("LW_VIKING_CHUTE", "")    # Mercury keeps the cloth main until the Mercury-Redstone model brings its own
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mercury_space  # noqa: E402
 

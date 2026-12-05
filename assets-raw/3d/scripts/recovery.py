@@ -8,6 +8,7 @@ details)*). No markings.
 canopy at the root's +Z; `aircraft(col)` returns its root (nose along +X).
 """
 import math
+import os
 
 import bmesh
 import bpy
@@ -138,12 +139,91 @@ def parachute(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.
 
 CLOTH_AT = (0.0, 0.0, -60000.0)
 CLOSED = 0.12                # the gathered hem's radius, of the full one
+VIKING_CHUTE = bool(os.environ.get("LW_VIKING_CHUTE", "1"))   # the user's Viking parachute's canopy (empty: the cloth)
+VK_CANOPY = "lw-viking-canopy"
+
+
+def _viking_canopy_mesh():
+    """The user's Viking model's parachute canopy (its lines and riser left off: each clip rigs its own), once per file:
+    a mesh of unit radius (its disk's rim), its skirt's plane at z 0 (`skirt` its radius), its basis the canopy full and a key `closed` its streaming shape
+    (the model's own `inflate` and `stream`); the gathered hem's share of the full radius in its `closed_hem`."""
+    me = bpy.data.meshes.get(VK_CANOPY)
+    if me is not None:
+        return me
+    import craft_models
+    objs0, meshes0 = set(bpy.data.objects), set(bpy.data.meshes)
+    with bpy.data.libraries.load(str(craft_models.VIKING), link=False) as (src, dst):
+        dst.objects = ["VK_Parachute"]
+    chute = bpy.data.objects["VK_Parachute"]
+    src_me = chute.data
+    bm = bmesh.new()
+    bm.from_mesh(src_me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != 0], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    li, ls = bm.verts.layers.shape["inflate"], bm.verts.layers.shape["stream"]
+    low = min(v[li].z for v in bm.verts)                    # the band's skirt, where the lines meet it (a disk-gap-band:
+    hem = [v for v in bm.verts if v[li].z < low + 0.02]      # its disk's rim is wider and higher)
+    hz = sum(v[li].z for v in hem) / len(hem)
+    full_r = max(v[li].xy.length for v in bm.verts)          # (the disk's rim: the canopy's radius, as the cloth's)
+    skirt = sum(v[li].xy.length for v in hem) / len(hem) / full_r
+    off = Vector((0.0, 0.0, hz))
+    inflated = [(v[li] - off) / full_r for v in bm.verts]
+    streaming = [(v[ls] - off) / full_r for v in bm.verts]
+    closed_hem = sum(((v[ls] - off) / full_r).xy.length for v in hem) / len(hem)
+    for lay in list(bm.verts.layers.shape):
+        bm.verts.layers.shape.remove(lay)
+    for v, c in zip(bm.verts, inflated):
+        v.co = c
+    me = bpy.data.meshes.new(VK_CANOPY)
+    bm.to_mesh(me)
+    bm.free()
+    me["closed_hem"] = closed_hem / skirt                    # (of the skirt's full radius, where the lines meet it)
+    me["skirt"] = skirt
+    tmp = bpy.data.objects.new(VK_CANOPY, me)
+    tmp.shape_key_add(name="Basis")
+    k = tmp.shape_key_add(name="closed")
+    for i, c in enumerate(streaming):
+        k.data[i].co = c
+    bpy.data.objects.remove(tmp)
+    for o in set(bpy.data.objects) - objs0:                 # (the chute and the parents it brought along)
+        bpy.data.objects.remove(o, do_unlink=True)
+    for m in set(bpy.data.meshes) - meshes0:
+        if m is not me and m.users == 0:
+            bpy.data.meshes.remove(m)
+    return me
+
+
+def viking_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.92, 0.92, 0.88))):
+    """cloth_canopy's drop-in with the user's Viking parachute's canopy (user, 2026-12-04: "the parachute looks awesome,
+    we should use that in our descent and splashdown clips"), in the clip's own colours, on the clip's own rigging.
+    Returns (root, canopy, dome): key the dome's opening with `key_fill`, as the cloth's sim."""
+    lines_down = lines_down if lines_down is not None else 1.3 * radius
+    mat = _canopy_material(f"{name}-cloth", colors)
+    root = common.empty(name, col)
+    canopy = common.empty(f"{name}-canopy", col, root, (0, 0, lines_down))
+    me = _viking_canopy_mesh().copy()                       # (its own keys)
+    me.materials.clear()
+    me.materials.append(mat)
+    dome = bpy.data.objects.new(f"{name}-dome", me)
+    col.objects.link(dome)
+    dome.parent = canopy
+    dome.scale = (radius,) * 3
+    lines = bmesh.new()
+    r = radius * me["skirt"] * 0.99                          # (to the skirt)
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        common.beam((0, 0, 0), (r * math.cos(a), r * math.sin(a), lines_down + 0.02), 0.01 * radius ** 0.5, lines)
+    common.mesh_object(f"{name}-lines", lines, col, common.material("chute-line", (0.85, 0.85, 0.8), roughness=0.7), root)
+    return root, canopy, dome
 
 
 def cloth_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), (0.92, 0.92, 0.88)), gores=24, rings=14):
     """A parachute whose canopy is cloth. Returns (root, canopy, sim): `root` at the rigging's foot (place
     it like `parachute`'s), `canopy` the shown canopy's empty (`lines_down` above the root; tilt or squash
-    it as before), `sim` the simulated copy (key its opening with `key_fill`)."""
+    it as before), `sim` the simulated copy (key its opening with `key_fill`). With `VIKING_CHUTE`, the Viking
+    model's canopy instead (`viking_canopy`)."""
+    if VIKING_CHUTE:
+        return viking_canopy(col, name, radius, lines_down, colors)
     lines_down = lines_down if lines_down is not None else 1.3 * radius
     mat = _canopy_material(f"{name}-cloth", colors)
     bm = bmesh.new()
@@ -229,7 +309,8 @@ def key_fill(sim, f, fill):
     k = sim.data.shape_keys.key_blocks["closed"]
     k.value = max(0.0, min(1.0, 1.0 - fill))
     k.keyframe_insert("value", frame=f)
-    return CLOSED + (1.0 - CLOSED) * (1.0 - k.value)
+    closed = sim.data.get("closed_hem", CLOSED)
+    return closed + (1.0 - closed) * (1.0 - k.value)
 
 
 def preroll(n):

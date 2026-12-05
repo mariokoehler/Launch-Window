@@ -337,6 +337,14 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Cloth simulates in world space, so it runs on a still copy 60 km below and the canopy seen takes its
   shape through geometry nodes (Object Info, original space). `recovery.preroll(n)` steps every frame
   once the keys are set: each render process starts part way through the clip.
+  **Since 2026-12-05 the mains wear the user's Viking parachute** (`recovery.viking_canopy`, the user: "we should use
+  that in our descent and splashdown clips"): its canopy only (from `viking_cache.blend`), the disk's rim at the
+  clip's radius and the skirt on the clip's own lines, the model's inflated shape the basis and its streaming shape
+  the `closed` key, so `key_fill` and every call site work unchanged, in each clip's own colours. `LW_VIKING_CHUTE=`
+  brings the cloth back; Mercury's splash keeps the cloth until the Mercury-Redstone model brings its own main.
+  Apollo's three splay 46 degrees instead of 34 (the fuller canopy). *(To review: the canopy is taller than the
+  cloth's, so Luna 15's opening crops its top, and the collapsed canopy after a soft landing stands as a tall
+  streamer, as the cloth's gathered bag did.)*
 - **The far Earth** (above `earth.FAR`, 2,000 km): EEVEE's depth buffer can't resolve a globe
   tens of thousands of km off; its screen-space passes drew the sphere's facets as hexagons, then a
   seam with the far hemisphere's city lights showing through. `earth.build` draws it a thousandth
