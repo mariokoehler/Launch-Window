@@ -288,6 +288,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Pioneer 6 (`LW_PIONEER6_MODEL=` for ours) is the user's model on delta.py's "delta-e" kind: its spin base and table on
   the Delta G's interface, its X-258 and fitting under our `-stage3`, its probe behind pioneer6_probe.build, the booms and
   the Stanford antenna swinging out after the TPI's let-go (shots/pioneer-6.md).
+  Mariner 6 (`LW_MARINER6_MODEL=` for ours; only with the Atlas-Centaur's model) is mariner4.build's "mariner-6" with the
+  user's model, turned 180 deg on the Centaur in the Atlas-Centaur model's own fairing, its adapters staying on the Centaur
+  (shots/mariner-6.md).
   Mariner 5 (`LW_MARINER5_MODEL=` for ours) is mariner4.build's "mariner-5" kind with the user's model, its own one-piece
   shroud and adapter on the Atlas-Agena (as Lunar Orbiter's), its panels and sunshade opening after the let-go
   (shots/mariner-5.md).

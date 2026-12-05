@@ -25,3 +25,14 @@ with a planet, `mars_mariner_space.py` (`LW_PREFIX`; + `m6_*.py`). The drawn sid
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**With the user's Mariner 6 model (2026-12-05):** it replaces ours in every clip (`LW_MARINER6_MODEL=` for ours;
+`craft_models.mariner6`).
+- On the Centaur at its separation plane (station 135.00, the model's z 0), turned 180 deg about its axis as the model's
+  `ac_clock_deg` says (bay I to the Atlas-Centaur model's -X), inside the Atlas-Centaur model's own fairing (Surveyor's,
+  which Mariner 6 really flew in: our wider halves are gone). The forward and aft adapters and the V-band stay on the
+  Centaur.
+- The panels fold forward at launch and swing out in the deployment (`mariner6_set`); the scan platform stays latched
+  until the craft flies free, then takes its cruise pose.
+- Not used: the V-band's halves springing apart, the scan platform slewing in the flyby, the eagle (hidden, as the
+  model saves it).

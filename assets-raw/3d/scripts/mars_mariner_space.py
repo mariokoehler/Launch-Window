@@ -35,6 +35,9 @@ def opened(col):
 
 
 rs.PAYLOAD = dict(build=folded, root="m4", key_open=lambda f, u: mariner4.key_open(f, u), shroud_r=1.65)
+import craft_models  # noqa: E402
+if KIND == "mariner-6" and craft_models.MARINER6_ON:      # (the model flies in the Atlas-Centaur model's own fairing)
+    rs.PAYLOAD["shroud_r"] = None
 rs.SHIP = opened
 rs.VIEW = 1.2
 

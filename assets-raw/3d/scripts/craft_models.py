@@ -70,6 +70,9 @@ README) in place of our procedural builds, behind switches:
 - `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
   pioneer_venus.build's orbiter (`pvo`), its own D-1A fairing, base ring, equipment cone and attach fitting on the
   Centaur (`pvo_shroud`, as Mariner 10's), its whips and boom by `pvo_set`.
+- `LW_MARINER6_MODEL` (default on, with the Atlas-Centaur's; empty for ours): Mariner 6 (2026-12-05) as mariner4.build's
+  "mariner-6" (`mariner6`: turned 180 deg on the Centaur, in the Atlas-Centaur model's own fairing, its adapters staying
+  on the Centaur), its panels and scan platform by `mariner6_set`.
 - `LW_MARINER5_MODEL` (default on, with the Atlas-Agena's; empty for ours): Mariner 5 (2026-12-05) as mariner4.build's
   "mariner-5" kind (`mariner5`), its own one-piece shroud and adapter on the Agena (`mariner5_shroud`), its panels and
   sunshade by `mariner5_set`.
@@ -171,6 +174,7 @@ LUNA2 = MODELS / "luna-2" / "luna2_cache.blend"
 LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
+MARINER6 = MODELS / "mariner-6" / "mariner6_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 PVM = MODELS / "pioneer-venus-multiprobe" / "pvm_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
@@ -233,6 +237,7 @@ LUNA2_ON = bool(os.environ.get("LW_LUNA2_MODEL", "1")) and R7_ON
 LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
+MARINER6_ON = bool(os.environ.get("LW_MARINER6_MODEL", "1")) and ATLAS_CENTAUR_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 PVM_ON = bool(os.environ.get("LW_PVM_MODEL", "1")) and PVO_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
@@ -3727,3 +3732,60 @@ def venera7_char(root, v, frame=None, key="char"):
             o[key] = float(v)
             if frame is not None:
                 o.keyframe_insert(f'["{key}"]', frame=frame)
+
+
+# --- Mariner 6 ----------------------------------------------------------------------------------------------------------------
+
+M6_SEP = 29.591             # the separation plane (Centaur station 135.00) in the Atlas-Centaur model's frame (PAYLOAD_INTERFACE)
+M6_CLOCK = math.pi          # the spacecraft turned 180 deg about Z on the Centaur (its `ac_clock_deg`: bay I to the model's -X)
+M6_PANELS = ("M6_Panel_I", "M6_Panel_III", "M6_Panel_V", "M6_Panel_VII")
+M6_SCAN = ("M6_Scan_Clock", "M6_Scan_Cone")
+
+
+def mariner6(col, parent=None, name="m4"):
+    """mariner4.build's "mariner-6" kind with the model: `<name>` the spacecraft at its separation plane (`M6_Root`, its
+    parts `<name>-model-M6_...`), its panels folded forward and the scan platform latched (mariner6_set). On the Centaur
+    (`parent`: atlas.build's `-payload`) turned with the Atlas-Centaur model and its own 180 deg, its adapters and V-band
+    (`M6_Launch`) under `parent`, staying there."""
+    import common
+    with bpy.data.libraries.load(str(MARINER6), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    if parent is None:
+        la = objs["M6_Launch"]
+        for o in [la] + list(la.children_recursive):
+            objs.pop(o.name)
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in objs.values():
+        col.objects.link(o)
+    if parent is None:
+        root = common.empty(name, col, None)
+    else:
+        root = common.empty(name, col, parent, (0, 0, M6_SEP + AC_Z - parent.location.z))
+        root.rotation_euler = (0, 0, AC_YAW + M6_CLOCK)
+        la = objs["M6_Launch"]
+        la.parent = parent
+        la.matrix_parent_inverse.identity()
+        la.location = root.location.copy()
+        la.rotation_euler = root.rotation_euler.copy()
+    r = objs["M6_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix()
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    mariner6_set(0.0, name)
+    return root
+
+
+def mariner6_set(u, name="m4", frame=None, scan=False):
+    """The four panels from folded forward (0) to out (1), keyed at `frame`; `scan`: the scan platform let go of its
+    launch latch into its cruise pose once they're out (u 1), else latched."""
+    for n in M6_PANELS:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - min(1.0, max(0.0, u)))
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    for n in M6_SCAN:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = 0.0 if scan and u >= 1.0 else math.radians(o["stow_deg"])
