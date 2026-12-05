@@ -214,8 +214,9 @@ def _build(col, name):
     adapter = common.mesh_object(f"{name}-adapter", common.lathe(prof, 96), col, m["white"], stage4, smooth_angle=30)
     if KIND in CENTAUR_KINDS:                                      # the stack on the adapter (the Transtage under the shroud)
         import lunar_gemini
-        lunar_gemini.stack("lpm-centaur" if KIND == "1b-lpm" else "transtage", col,
-                           common.empty(f"{name}-payload", col, stage4, (0, 0, ADAPTER[1])))
+        sink = craft_models.T3_CORE_TOP - craft_models.T3_TT_EXIT if KIND == "1b-transtage" and craft_models.TITAN3C_ON else 0.0
+        lunar_gemini.stack("lpm-centaur" if KIND == "1b-lpm" else "transtage", col,     # (the model's Transtage: its ring on the
+                           common.empty(f"{name}-payload", col, stage4, (0, 0, ADAPTER[1] - sink)))   # cone's, its engines inside)
         if SHROUD:
             _shroud(col, m, stage4, name)
         csm = common.empty(f"{name}-csm", col, stage4)

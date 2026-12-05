@@ -76,6 +76,8 @@ README) in place of our procedural builds, behind switches:
   `surveyor_open`, `surveyor_collapse` and `surveyor_mirror`.
 - `LW_PEGASUS_MODEL` (default on, with the Saturn's): Pegasus (Pegasus/, 2026-12-04) as pegasus_sat.build's (`pegasus`),
   its wings by each one's `deploy` (`pegasus_unfold`), the service module's aft bulkhead cut for it (PG_CUT).
+- `LW_TITAN3C_MODEL` (default on; empty for ours): the Titan IIIC with its Transtage (3C-9; 2026-12-05): `titan3c` under
+  atlas.py's "titan" kind with a lunar Gemini stack, `transtage` for lunar_gemini.transtage (on the rocket and alone).
 - `LW_TITAN3E_MODEL` (default on; empty for atlas.py's procedural one): the Titan IIIE-Centaur (TC-4; 2026-12-04) for
   atlas.py's "titan" kind with the Centaur on top (not the Titan IIIC under the lunar Gemini stacks), turned a quarter
   (its solids on our +-Y, its front toward the pads' cameras): its two stages and the interstage under our `-core`, each
@@ -142,6 +144,7 @@ MARINER10 = MODELS / "mariner-10" / "mariner10_cache.blend"
 MOLNIYA = MODELS / "r7-molniya" / "r7_molniya_cache.blend"
 LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
+TITAN3C = MODELS / "titan-3c" / "titan3c_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"
 MERCURY = MODELS / "mercury" / "mercury_cache.blend"
@@ -173,6 +176,7 @@ MARINER10_ON = bool(os.environ.get("LW_MARINER10_MODEL", "1")) and ATLAS_CENTAUR
 MOLNIYA_ON = bool(os.environ.get("LW_MOLNIYA_MODEL", "1")) and R7_ON
 LUNA15_ON = bool(os.environ.get("LW_LUNA15_MODEL", "1"))
 TITAN3E_ON = bool(os.environ.get("LW_TITAN3E_MODEL", "1"))
+TITAN3C_ON = bool(os.environ.get("LW_TITAN3C_MODEL", "1"))
 LUNA17_ON = bool(os.environ.get("LW_LUNA17_MODEL", "1"))
 VIKING_ON = bool(os.environ.get("LW_VIKING_MODEL", "1"))
 MERCURY_ON = bool(os.environ.get("LW_MERCURY_MODEL", "1"))
@@ -2657,3 +2661,91 @@ def mercury_atlas(name="atlas"):
             f.outputs[0].default_value = MA_FROST
             out.append(f.outputs[0])
     return out
+
+
+# --- the Titan IIIC and its Transtage (3C-9) ---------------------------------------------------------------------------
+
+T3_YAW = TC_YAW               # its solids (its +-X) onto our +-Y, its front (-Y: the star-and-bar) toward the pads' -X
+T3_CORE_TOP = 31.095          # Stage II's forward skirt's ring: the Transtage's separation plane (the stacks without it sit there)
+T3_SKIRT = 29.354             # Stage II's tank top, the skirt's base
+T3_TT_EXIT = 28.57            # the Transtage's engines' exits, 2.5 m down in the skirt: our Transtage's root (its tail)
+T3_TT_TOP = 32.994            # its control module's Sta 77 ring: Gemini's adapter seats on it
+T3_CONE = 0.92                # the docking cone over that ring
+T3_CORE = {"T3_Stage1": ("core", "core-body-model"), "T3_Stage2": ("core", "core-body2-model")}
+
+
+def _t3_load(col, parent, prefix, frame):
+    """Every object of the Titan IIIC appended (`<prefix>T3_...`) and linked, its root under `parent` at `frame`."""
+    with bpy.data.libraries.load(str(TITAN3C), link=False) as (src, dst):
+        names = [n for n in src.objects if n.startswith("T3_")]
+    p = append(TITAN3C, names, prefix)
+    for n, o in p.items():
+        if n != "T3_Root":
+            col.objects.link(o)
+    place(p["T3_Root"], col, parent)
+    p["T3_Root"].matrix_basis = frame
+    bpy.context.view_layer.update()
+    return p
+
+
+def _t3_drop(p, keep):
+    for n, o in p.items():
+        if n not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+def titan3c(name="atlas"):
+    """atlas.build's Titan IIIC (the "titan" kind under a lunar Gemini stack) with the model's core and solids: Stage I and
+    Stage II (with the skirt the Transtage nests in) under our `-core`, each solid under its `-boosters-srb<k>` (named as the
+    Titan IIIE's, so titan3e_solids and the break-ups find them). Our meshes hidden but the stack's under `-payload` (its
+    Transtage is the model's too: `transtage`); our chambers (the flames' anchors) on the model's exits."""
+    root = bpy.data.objects[name]
+    col = root.users_collection[0]
+    keep = set(bpy.data.objects[f"{name}-payload"].children_recursive)
+    for o in root.children_recursive:
+        if o.type == "MESH" and o not in keep:
+            o.hide_render = True
+    p = _t3_load(col, root, f"{name}-model-", Matrix.Rotation(T3_YAW, 4, "Z"))
+    moves = [(p[n], bpy.data.objects[f"{name}-{holder}"], f"{name}-{new}") for n, (holder, new) in T3_CORE.items()]
+    for k in (1, 2):
+        y = p[f"T3_SRM_{k}"].matrix_world.translation.y
+        j = next(j for j in range(2) if (bpy.data.objects[f"{name}-boosters-srb{j}"].matrix_world.translation.y > 0) == (y > 0))
+        moves.append((p[f"T3_SRM_{k}"], bpy.data.objects[f"{name}-boosters-srb{j}"], f"{name}-boosters-model{j}"))
+        bpy.data.objects[f"{name}-booster{j}"].matrix_world = p[f"T3_Exit_SRM_{k}"].matrix_world.copy()
+    e1, e2 = p["T3_Exit_S1_1"].matrix_world, p["T3_Exit_S1_2"].matrix_world
+    bpy.data.objects[f"{name}-sustainer"].matrix_world = Matrix.Translation((e1.translation + e2.translation) / 2) @ \
+        e1.to_quaternion().to_matrix().to_4x4()
+    worlds = [(o, parent, new, o.matrix_world.copy()) for o, parent, new in moves]
+    for o, parent, new, mw in worlds:
+        o.parent = parent
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = mw
+        o.name = new
+    _t3_drop(p, {"T3_Stage1", "T3_Stage2", "T3_SRM_1", "T3_SRM_2"})
+    bpy.context.view_layer.update()
+    return root
+
+
+def transtage(col, parent=None, name="tt", cone=False):
+    """lunar_gemini.transtage with the model's Transtage: its root (`<name>`) at its engines' exits, the stage up to its
+    Sta 77 ring T3_TT_TOP - T3_TT_EXIT above (Gemini's seat); `-engine0/1` its exits (the flames' anchors, burning along
+    -Z), the docking cone (`-cone`) shown with `cone`. Its gimbals keep their own hierarchy."""
+    root = bpy.data.objects.new(name, None)
+    col.objects.link(root)
+    root.parent = parent
+    bpy.context.view_layer.update()
+    p = _t3_load(col, root, f"{name}-model-", Matrix.Rotation(T3_YAW, 4, "Z") @ Matrix.Translation((0, 0, -T3_TT_EXIT)))
+    tt = p["T3_Transtage"]
+    mw = tt.matrix_world.copy()
+    tt.parent = root
+    tt.matrix_parent_inverse.identity()
+    tt.matrix_world = mw
+    for k in (1, 2):                                       # (engine 0 on our +X once turned, as ours)
+        e = p[f"T3_Exit_TT_{k}"]
+        e.name = f"{name}-engine{0 if e.matrix_world.translation.x > 0 else 1}"
+    p["T3_DockingCone"].name = f"{name}-cone"
+    p["T3_DockingCone"].hide_render = not cone
+    _t3_drop(p, {"T3_Transtage", "T3_TT_Gimbal_1", "T3_TT_Gimbal_2", "T3_TT_Engine_1", "T3_TT_Engine_2", "T3_TT_Control",
+                 "T3_DockingCone", "T3_Exit_TT_1", "T3_Exit_TT_2"} | {n for n in p if n.startswith("T3_Exit_ACS")})
+    bpy.context.view_layer.update()
+    return root

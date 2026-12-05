@@ -104,3 +104,17 @@ IIIC: their clips are shared with these programs' where they show no rocket. Its
 - *To review:* the S-IVB's tumble and push at the deployment (Ranger's numbers); the shroud's halves' swing; the Centaur
   burning in the TLI clip's framing (the camera pulls back for the 17.4 m stack); whether the Earth-orbit tests should
   fly the Saturn too (the game lets them).
+
+## With the user's Titan IIIC model (2026-12-05)
+
+- The Titan IIIC as 3C-9 flew it (`LW_TITAN3C_MODEL=` brings ours back) carries every lunar Gemini stack:
+  `craft_models.titan3c` behind atlas.py's "titan" kind when the top isn't the Centaur. Its two stages sit under our
+  `-core`, each solid under its `-boosters-srb<k>`, named as the Titan IIIE's, so the solids' jettison and the
+  break-ups work unchanged. It is turned a quarter, as the IIIE is, its star-and-bar toward the pads' cameras.
+- Its Transtage is lunar_gemini.transtage's, on the rocket and alone (`craft_models.transtage`). Its root is at the
+  engines' exits, and the stage reaches 4.42 m up to the Sta 77 ring Gemini seats on. On the Titan it nests 2.5 m down
+  in Stage II's skirt, where the deployment lifts it straight out (atlas.MODEL's back-off, as the Agena's). On the
+  Saturn IB its ring sits on the adapter cone's, its engines inside. Alone it wears the model's docking cone.
+- The stacks without a Transtage (lpm, da, eor) sit on Stage II's skirt ring, 1.8 m higher than on ours.
+- *To review:* the core's top is the model's skirt, an open cup once the stack is gone; the lpm, da and eor
+  stacks on a Titan IIIC without its Transtage (what the proposals flew is unsettled).

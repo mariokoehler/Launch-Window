@@ -180,7 +180,7 @@ def transtage_pair(target="agena"):
     tgt = lg.transtage(common.collection("tt"), cone=True)
     tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
     bpy.context.view_layer.update()
-    return cap, tgt, -(lg.TT_L + 1.1)
+    return cap, tgt, -(lg.TT_L + lg.TT_CONE)
 
 
 def build_docked_hoi(variant, n):

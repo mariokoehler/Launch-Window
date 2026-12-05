@@ -119,7 +119,7 @@ if KIND == "titan" and TOP != "centaur":
     LOX = (60.0, 61.0)                       # (none: storable propellants)
     VENT = (R, 28.0)
 MODEL = (KIND == "agena" and craft_models.ATLAS_ON) or (KIND == "centaur" and craft_models.ATLAS_CENTAUR_ON) or \
-    (KIND == "titan" and TOP == "centaur" and craft_models.TITAN3E_ON)
+    (KIND == "titan" and TOP == "centaur" and craft_models.TITAN3E_ON) or (KIND == "titan" and TOP != "centaur" and craft_models.TITAN3C_ON)
 MODEL_FROST = []                             # the model's ice layer: its materials' `Frost` sockets (atlas.build fills it)
 if MODEL and KIND == "agena":                # the model's stations in our frame (craft_models.atlas_agena)
     _z = craft_models.AA_Z
@@ -139,7 +139,13 @@ if MODEL and KIND == "centaur":              # the Atlas-Centaur model's (craft_
     SHROUD = (craft_models.AC_FAIRING + _z, AGENA[1] + 6.9)   # (our halves, for a wider payload: its room as on ours)
     LOX = (craft_models.AC_LOX + _z, TAPER_TOP)
     VENT = (R + 0.04, craft_models.AC_FAIRING + _z - 0.3)     # (the Centaur's boil-off, at the panels' top)
-if MODEL and KIND == "titan":               # the Titan IIIE model's (craft_models.titan3e)
+if MODEL and KIND == "titan" and TOP != "centaur":     # the Titan IIIC model's (craft_models.titan3c)
+    TANK = (TANK[0], craft_models.T3_CORE_TOP)
+    TAPER_TOP = TANK[1]
+    ADAPTER = (craft_models.T3_SKIRT, TANK[1])        # Stage II's forward skirt
+    AGENA = (TANK[1], TANK[1])
+    SHROUD = (TANK[1], TANK[1])
+if MODEL and KIND == "titan" and TOP == "centaur":     # the Titan IIIE model's (craft_models.titan3e)
     TANK = (TANK[0], craft_models.TC_INTERSTAGE)
     TAPER_TOP = TANK[1]
     ADAPTER = (TANK[1], craft_models.TC_SEP)          # the interstage
@@ -373,13 +379,16 @@ def _titan(col, name):
         common.mesh_object(f"{name}-boosters-strut{k}", strut, col, m["metal"], srb)
     ag = common.empty(f"{name}-agena", col, root)
     if TOP != "centaur":                                 # a lunar Gemini stack on the core (the Titan IIIC's Transtage its own)
-        lunar_gemini.stack(TOP, col, common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1] + (0.7 if "transtage" in TOP else 0.0))))
+        seat = (craft_models.T3_TT_EXIT - AGENA[1] if MODEL else 0.7) if "transtage" in TOP else 0.0   # (the model's nests in Stage II)
+        lunar_gemini.stack(TOP, col, common.empty(f"{name}-payload", col, ag, (0, 0, AGENA[1] + seat)))
         for half in ("a", "b"):
             common.empty(f"{name}-shroud-{half}", col, ag, (0, 0, SHROUD[0]))
         for nm in ("", "2"):
             e = common.mesh_object(f"{name}-agena-chamber{nm}", r7._chamber(0.05, 0.1), col, m["nozzle"], ag, smooth_angle=50)
             e.location = (0, 0, AGENA[0] - 0.05)
             e.hide_render = True
+        if MODEL:
+            craft_models.titan3c(name)
         return root
     common.mesh_object(f"{name}-agena-body", common.lathe([(0.0, AGENA[0]), (AGENA_R, AGENA[0]), (AGENA_R, AGENA[1]), (0.0, AGENA[1])], 64),
                        col, m["white"], ag, smooth_angle=30)

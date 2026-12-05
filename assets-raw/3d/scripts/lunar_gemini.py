@@ -26,6 +26,9 @@ import r7
 from mathutils import Matrix
 
 TT_R, TT_L = 1.525, 4.57
+TT_CONE = 1.1                            # the docking cone over its nose
+if craft_models.TITAN3C_ON:              # the model's (craft_models.transtage): from its engines' exits to its Sta 77 ring
+    TT_L, TT_CONE = craft_models.T3_TT_TOP - craft_models.T3_TT_EXIT, craft_models.T3_CONE
 LPM_H, LPM_R = 2.6, 2.3                  # the propulsion module's height and its open end's radius
 ASC_H, LAND_H, DA_R = 2.2, 2.6, 2.1       # the direct-ascent craft's ascent and landing modules
 
@@ -36,12 +39,14 @@ EOR_SKIRT, EOR_BAY, EOR_SM = (0.0, 2.2), (2.2, 4.2), (4.2, 5.6)     # Gemini EOR
 ENGINES = {"gemini-transtage": ["tt-engine0", "tt-engine1"], "transtage": ["tt-engine0", "tt-engine1"], "lpm": ["lpm-engine"],
            "da": ["gd-engine"], "eor": ["eor-engine"], "da-stack": ["hs-engine0", "hs-engine1"], "da-asc": ["gd-asc-engine"],
            "da-legs": ["gd-engine"], "lpm-centaur": ["ce-engine0", "ce-engine1"]}
-LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + 1.1, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
+LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + TT_CONE, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
           "eor": EOR_SM[1] + 5.7 - 1.5, "da-stack": 9.7 + LAND_H + ASC_H + 3.4, "da-asc": ASC_H + 3.4, "da-legs": LAND_H + ASC_H + 3.4,
           "lpm-centaur": CE_L + LPM_H + 5.7}
 
 
 def transtage(col, parent=None, name="tt", cone=False):
+    if craft_models.TITAN3C_ON:
+        return craft_models.transtage(col, parent, name, cone)
     grey = common.material(f"{name}-grey", (0.55, 0.56, 0.57), roughness=0.35, metallic=0.9)
     dark = common.material(f"{name}-dark", (0.12, 0.12, 0.13), roughness=0.5)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
