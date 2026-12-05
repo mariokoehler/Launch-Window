@@ -806,12 +806,14 @@ LD_LETS = {"success": 2.8, "glitch": 2.8, "failure": None}
 LD_FORK = 2.1                  # 0.5 s before the first reveal (2.6 s): every variant falls alike until then
 
 
-def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=None, lets=None, fork=LD_FORK, world="venus"):
+def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=None, lets=None, fork=LD_FORK, world="venus",
+                        canopy=None):
     """Down onto Venus's rocky plain in the orange murk (or Mars's, `world`), the lander (`lander(col)`) under a small
     canopy, every variant on the same path until `fork`. Success: it settles (`down`, 2.6 s), the canopy let go
     (`lets`, 2.8 s). Glitch: a hard landing (3.2 s), it rocks. Failure: it hits (3.2 s), rolls over, and nothing more
     comes (the probe lost). `chute` None: no canopy (the 4V-1's landers came down under their disc brakes); `rest`: the
-    lander's origin above the ground once down; `lets[variant]` None: the canopy goes at the landing."""
+    lander's origin above the ground once down; `lets[variant]` None: the canopy goes at the landing. `canopy(col)`: the
+    lander's own canopy instead of ours, (the object, its place in the lander's frame)."""
     down_v = (down or LD_DOWN)[variant]
     down_s = (down or LD_DOWN)["success"]
     let_v = (lets or LD_LETS)[variant]
@@ -834,8 +836,10 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
     root = common.empty("lander-root", common.collection("descender"))
     p = lander(common.collection("lander"))
     p.parent = root
-    c = None
-    if chute:
+    c = c_off = None
+    if canopy is not None:
+        c, c_off = canopy(common.collection("chute"))
+    elif chute:
         canopy_col = common.collection("chute")
         white = common.material("chute-cloth", (0.88, 0.86, 0.82), roughness=0.8)
         c = common.mesh_object("chute", common.lathe([(0.0, 0.0), (chute * 0.6, -0.12 * chute), (chute, -0.45 * chute)], 32), canopy_col,
@@ -878,7 +882,15 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
         # the canopy: over the lander until let go (or the landing), then drifting off and settling
         if c is None:
             continue
-        if t < free:
+        if c_off is not None:                                       # (the lander's own canopy, on its riser)
+            if t < free:
+                cm = Matrix.Translation((0, 0, z)) @ att @ c_off
+            else:
+                w = t - free
+                o_ = c_off.translation
+                cm = Matrix.Translation((o_.x + 1.2 * w, o_.y + 0.4 * w, max(g0 + 0.2, height(free) + o_.z - 1.2 * w * w))) \
+                    @ Matrix.Rotation(math.radians(50) * smooth(w / 1.5), 4, "Y")
+        elif t < free:
             cm = Matrix.Translation((0, 0, z + 3.0 * chute)) @ att
         else:
             w = t - free

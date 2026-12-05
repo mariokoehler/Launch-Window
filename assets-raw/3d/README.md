@@ -298,6 +298,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   multiprobe with the user's model under the Orbiter model's launch hardware; its probes leave the bus with their clamps
   swinging out and drifting off, then fly alone through the entries (charring) and descents (the large one under its own
   main chute) (shots/pioneer-venus-multiprobe.md).
+  Venera 7 (`LW_VENERA7_MODEL=` for ours; only with the R7-Molniya's model) is venera.build's "venera-7" with the user's
+  model: on its adapter on the Block L, lander down; free, its lander leading; the lander alone through the entry (charring)
+  and the landing under its own canopy (shots/venera-7.md).
   Venera 15 (`LW_VENERA15_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-2 with the user's model,
   its adapter staying on the Block D, unfolding in the earth departure in the model's order (shots/venera-15.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3

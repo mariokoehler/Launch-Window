@@ -3,7 +3,9 @@
 clips, luna2_space.py, with the Molniya: the Block I off the core, then the Block L's burn out of parking orbit),
 `-earth-departure`, `-earth-venus-transit`, `-venus-approach`, `-probe-release`, `-venus-entry`, `-bus-entry`,
 `-probe-landing` (planets.py's); three variants each, as frames, timed to the drawn sidecars (the ascent its own).
-(shots/venera-7.md)
+(shots/venera-7.md) With the user's Venera 7 (craft_models.VENERA7_ON): its adapter stays on the Block L in the
+departure, the straps swing open before the lander goes, the lander chars through the entry, and lands under its own
+canopy (torn where the variants part, as the real one's was), its damper crushing and the dust settling on it.
 
     blender -b --python assets-raw/3d/scripts/v7_<which>.py -- <variant> [first last] [--still t]
     blender -b --python assets-raw/3d/scripts/venera7_space.py -- --sidecars
@@ -30,7 +32,14 @@ KIND = "venera-7"
 
 
 def folded(col, parent=None):
-    return venera.build(col, parent, kind=KIND)
+    r = venera.build(col, parent, kind=KIND, flip=False)
+    ad = bpy.data.objects.get("vn-model-V7_AdapterRoot")
+    st = bpy.data.objects.get("blockl")
+    if parent is None and ad is not None and st is not None:      # (the departure: the adapter stays on the Block L)
+        ad.parent = st
+        ad.matrix_parent_inverse.identity()
+        ad.matrix_basis = craft_models.Matrix()
+    return r
 
 
 def opened(col):
@@ -40,12 +49,29 @@ def opened(col):
 
 
 def lander(col):
+    if craft_models.VENERA7_ON:
+        r = craft_models.venera7_lander(col, "vl", "entry")
+        g = V7_ENTRY["glow"]                                       # (the ablator chars through the glow)
+        craft_models.venera7_char(r, 0.0, int(round(g[0] * planets.FPS)))
+        craft_models.venera7_char(r, 1.0, int(round(g[2] * planets.FPS)))
+        return r
+    return venera.lander(col, kind=KIND)
+
+
+def landed(col):
+    if craft_models.VENERA7_ON:
+        return craft_models.venera7_lander(col, "vl", "landing")
     return venera.lander(col, kind=KIND)
 
 
 def bus_only(col):
     """The bus without its lander, its lander end (+Z) leading into the air."""
     r = opened(col)
+    if craft_models.VENERA7_ON:
+        la = bpy.data.objects["vn-lander"]
+        for o in [la] + list(la.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+        return r
     for o in [bpy.data.objects["vn-lander"]] + list(bpy.data.objects["vn-lander"].children_recursive) + [bpy.data.objects["vn-truss"]]:
         o.hide_render = True
     return r
@@ -75,6 +101,42 @@ def _tpi(v, n):
 
 V7_ENTRY = dict(glow=(0.8, 1.8, 3.6, 4.467), osc=2.95, brk=3.433, damp=4.0)
 V7_BUS = dict(glow=(1.367, 2.2, 3.6, 4.433), osc=1.65, brk=3.933, damp=3.3, breaks=("success", "glitch", "failure"))
+BUS_FRONT = craft_models.V7_BUS_FRONT if craft_models.VENERA7_ON else 3.4
+PUSH, LATE = 0.6, 1.8                                              # (planets.build_probe_release's)
+
+
+def _release(v, n):
+    planets.build_probe_release(v, n, opened, "vn-lander", push=PUSH, late=LATE)
+    if craft_models.VENERA7_ON and v != "failure":                # (the straps swing open as the bang comes)
+        f0 = int(round((PUSH - 0.3) * planets.FPS))
+        craft_models.venera7_straps(0.0, "vn", f0)
+        craft_models.venera7_straps(1.0, "vn", f0 + 9)
+
+
+def _landing(v, n):
+    model = craft_models.VENERA7_ON
+    planets.build_venus_landing(v, n, landed, chute=1.0, size=0.6, rest=0.5,
+                                canopy=(lambda col: craft_models.venera7_canopy("vl")) if model else None)
+    if not model:
+        return
+    fps = planets.FPS
+    if v != "success":                                             # (the canopy tears where the variants part)
+        kb = bpy.data.objects["vl-model-V7_Chute"].data.shape_keys.key_blocks["Torn"]
+        f0 = int(round(planets.LD_FORK * fps))
+        kb.value = 0.0
+        kb.keyframe_insert("value", frame=f0)
+        kb.value = 1.0
+        kb.keyframe_insert("value", frame=f0 + 12)
+    fd = int(round(planets.LD_DOWN[v] * fps))
+    la = bpy.data.objects["vl-model-V7_Lander"]
+    kb = la.data.shape_keys.key_blocks["DamperCrushed"]
+    kb.value = 0.0
+    kb.keyframe_insert("value", frame=fd - 1)
+    kb.value = 1.0 if v != "success" else 0.6
+    kb.keyframe_insert("value", frame=fd + 3)
+    root = bpy.data.objects["vl"]
+    craft_models.venera7_char(root, 0.0, fd, key="dust")
+    craft_models.venera7_char(root, 0.7, fd + int(1.5 * fps), key="dust")
 
 CLIPS_OF = {"deploy": f"{PREFIX}-deployment", "tpi": f"{PREFIX}-tpi", "departure": f"{PREFIX}-earth-departure",
             "evt": f"{PREFIX}-earth-venus-transit", "approach": f"{PREFIX}-venus-approach", "release": f"{PREFIX}-probe-release",
@@ -86,10 +148,10 @@ luna2_space.BUILD.update({
     "departure": lambda v, n: planets.build_departure(v, n, folded, venera.key_open, stage=block_l, spin=0.0),
     "evt": rs.build_coast,
     "approach": planets.build_venus_approach,
-    "release": lambda v, n: planets.build_probe_release(v, n, opened, "vn-lander"),
+    "release": _release,
     "entry": lambda v, n: planets.build_venus_entry(v, n, lander, 0.5, 0.5, view=0.8, **V7_ENTRY),
-    "bus_entry": lambda v, n: planets.build_venus_entry(v, n, bus_only, 0.7, 3.4, view=1.4, **V7_BUS),
-    "landing": lambda v, n: planets.build_venus_landing(v, n, lander, chute=1.0, size=0.6, rest=0.5)})
+    "bus_entry": lambda v, n: planets.build_venus_entry(v, n, bus_only, 0.7, BUS_FRONT, view=1.4, **V7_BUS),
+    "landing": _landing})
 
 
 def write_sidecars():

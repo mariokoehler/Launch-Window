@@ -43,3 +43,15 @@ and three aft segments, the adapter, the Block L with its BOZ truss, and its fai
 (pushed out, then tipping away), and the fairing halves swing on their own hinges. The TPI and the departure have the
 Block L alone. The deployment's framing is the drawn one, as before: the fairing opens mostly off the frame's right
 edge *(to review)*. The Baikonur gantry is shorter than this stack; the user looked at it on the pad and keeps it as it is (2026-12-04).
+
+**With the user's Venera 7 model (2026-12-05):** the V-70 replaces ours in every clip (`LW_VENERA7_MODEL=` for ours;
+`craft_models.venera7`, `venera7_lander`).
+- On the Block L as the model's own fit puts it: on its conical adapter on the payload plane, the lander down inside the
+  adapter's cone, the panels stowed along the compartment. In the earth departure the adapter stays on the Block L.
+- Free (the coasts, the release, the bus's entry) the craft flies lander first: its root at the engine's end, the
+  lander along +Z. The release's straps swing open as the bang comes (not in the failure).
+- The entry: the lander alone, its underside (the heat shield) leading, charring through the glow (`char`).
+- The landing: the lander charred, the lid gone, under the model's own canopy on its riser. Where the variants part
+  (LD_FORK) the canopy tears in the glitch and the failure (its `Torn` key: the record's torn canopy and hard landing);
+  at touchdown the damper crushes and the dust settles on it. The riser stays on the lander when the canopy goes.
+- Not used: the lid thrown off, the streamer and reefed stages, the lander tipping as it rests (the record's).

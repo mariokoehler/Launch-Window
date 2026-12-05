@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -79,6 +79,7 @@ version the user called ready.
   `PVO_Root`, `PVO_Launch`, on the Atlas-Centaur's separation plane).
 - `pvm`: the Pioneer Venus Multiprobe, the bus and its four probes (Pioneer-Venus-Multiprobe/: `PVM_Root`; its launch
   hardware is the Orbiter's, `pvo`).
+- `venera7`: Venera 7 (the V-70) with its adapter (Venera-7/: `V7_Root`, `V7_AdapterRoot`, on the R7-Molniya's Block L).
 - `mariner5`: Mariner 5 with its own shroud and adapter (Mariner-5/: `M5_Root`, on the Atlas-Agena's payload plane).
 - `pioneer6`: Pioneer 6 with the Delta E's X-258, spin table and fitting (Pioneer-6/: `P6_Root`, on the Delta G's interface).
 - `luna3`: Luna 3's E-2A with its adapter and fairing (Luna-3/: `L3_Root`, in Luna 2's frame).
@@ -164,6 +165,7 @@ SOURCE, CACHE, ROOT = {
             "PVO_Root"),
     "pvm": (SRC / "Pioneer-Venus-Multiprobe" / "blender" / "Pioneer-Venus-Multiprobe.blend",
             OUT / "pioneer-venus-multiprobe" / "pvm_cache.blend", "PVM_Root"),
+    "venera7": (SRC / "Venera-7" / "blender" / "Venera-7.blend", OUT / "venera-7" / "venera7_cache.blend", "V7_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")
@@ -186,7 +188,7 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)

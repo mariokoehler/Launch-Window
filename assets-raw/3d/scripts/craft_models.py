@@ -58,6 +58,10 @@ README) in place of our procedural builds, behind switches:
 - `LW_APOLLO_CSM_MODEL` (default on, with the Saturn V's; empty for ours): the Apollo CSM (2026-12-05) in saturn5.build
   (`apollo_csm`: its service module, command module and tower under our holders), the free CSM's antenna out
   (`apollo_hga`), the command module alone for the re-entry and the recovery (`apollo_cm`, charred).
+- `LW_VENERA7_MODEL` (default on, with the R7-Molniya's; empty for ours): Venera 7 (2026-12-05) as venera.build's
+  "venera-7" (`venera7`: on its adapter on the Block L, or free with its lander leading), its panels (`venera7_set`)
+  and straps (`venera7_straps`), the lander alone for the entry and the landing (`venera7_lander`, `venera7_canopy`,
+  `venera7_char`).
 - `LW_VENERA15_MODEL` (default on, with the Proton-K's; empty for ours): Venera 15 (2026-12-05) as venera.build's
   4V-2 (`venera15`), its adapter on the Block D; its panels, reflector wings, frames, booms and dish by `venera15_set`.
 - `LW_PVM_MODEL` (default on, with the Orbiter's; empty for ours): the Pioneer Venus Multiprobe (2026-12-05) as
@@ -170,6 +174,7 @@ MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
 PVM = MODELS / "pioneer-venus-multiprobe" / "pvm_cache.blend"
 VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
+VENERA7 = MODELS / "venera-7" / "venera7_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
@@ -231,6 +236,7 @@ MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
 PVM_ON = bool(os.environ.get("LW_PVM_MODEL", "1")) and PVO_ON
 VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
+VENERA7_ON = bool(os.environ.get("LW_VENERA7_MODEL", "1")) and MOLNIYA_ON
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
 
@@ -3597,3 +3603,127 @@ def pvm_char(root, v, frame=None):
             o["char"] = float(v)
             if frame is not None:
                 o.keyframe_insert('["char"]', frame=frame)
+
+
+# --- Venera 7 (the V-70) ------------------------------------------------------------------------------------------------------
+
+V7_SEP_UP = 1.03            # the separation plane above the Block L's payload plane (the adapter's height; MOLNIYA_SEAT_Z - 37.70)
+V7_ENGINE = 2.559           # the engine cage's top above the separation plane (venera.build's root, free: its engine end)
+V7_LANDER_MID = 0.5         # the lander's middle above its origin (its lowest point; the sphere 1 m across)
+V7_BUS_FRONT = 3.25         # free, without its lander: the bus's lander end ahead of the root
+V7_STRAPS = ("V7_Strap_1", "V7_Strap_2", "V7_Strap_3", "V7_Strap_4")
+
+
+def _v7_load(col):
+    with bpy.data.libraries.load(str(VENERA7), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    return objs
+
+
+def _v7_remove(objs, top):
+    for o in [objs[top]] + list(objs[top].children_recursive):
+        objs.pop(o.name, None)
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+def venera7(col, parent=None, name="vn", flip=None, yaw=0.0):
+    """venera.build's Venera 7 with the model, its panels stowed (venera7_set), objects `<name>-model-V7_...`, the lander
+    `<name>-lander` (planets.build_probe_release's). As on the Block L (`parent`, or `flip` False): the root on the payload
+    plane, the craft upright on its adapter (the lander down, inside the adapter's cone), turned `yaw` with the packet.
+    Free (`flip`, the default without a parent): the root at the engine's end, the lander leading along +Z, no adapter."""
+    import common
+    objs = _v7_load(col)
+    flip = parent is None if flip is None else flip
+    root = common.empty(name, col, parent)
+    root.rotation_euler = (0, 0, yaw)
+    r = objs["V7_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    if flip:
+        r.matrix_basis = Matrix.Rotation(math.pi, 4, "X") @ Matrix.Translation((0, 0, -V7_ENGINE))
+        _v7_remove(objs, "V7_AdapterRoot")
+    else:
+        r.matrix_basis = Matrix.Translation((0, 0, V7_SEP_UP))
+        ad = objs["V7_AdapterRoot"]
+        ad.parent = root
+        ad.matrix_parent_inverse.identity()
+        ad.matrix_basis = Matrix()
+    for n, o in objs.items():
+        o.name = f"{name}-lander" if n == "V7_Lander" else f"{name}-model-{n}"
+    venera7_set(0.0, name)
+    return root
+
+
+def venera7_set(u, name="vn", frame=None):
+    """The two panels from stowed along the compartment (0) to open (1); keyed at `frame`."""
+    x = min(1.0, max(0.0, u))
+    for n in ("V7_Panel_R", "V7_Panel_L"):
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def venera7_straps(u, name="vn", frame=None):
+    """The four straps holding the lander latched (0) or swung open (1); keyed at `frame`."""
+    for n in V7_STRAPS:
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(o["open_deg"]) * min(1.0, max(0.0, u))
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def venera7_lander(col, name="vl", pose="entry"):
+    """The model's lander alone, its root `name` at its middle. "entry": the heat shield (its underside) leading along
+    +Z, the lid on, the canopy packed (planets.build_venus_entry's probe). "landing": upright (+Z up), charred, the lid
+    gone, the riser out, the canopy open over it (venera7_canopy takes it off for the clip)."""
+    import common
+    objs = _v7_load(col)
+    la = objs["V7_Lander"]
+    keep = {la.name} | {c.name for c in la.children_recursive}
+    root = common.empty(name, col)
+    la.parent = root
+    la.matrix_parent_inverse.identity()
+    up = Matrix.Translation((0, 0, -V7_LANDER_MID))
+    la.matrix_basis = Matrix.Rotation(math.pi, 4, "X") @ up if pose == "entry" else up
+    for n in [n for n in objs if n not in keep]:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    if pose == "entry":
+        for n in ("V7_Chute", "V7_Chute_Riser"):
+            bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    else:
+        bpy.data.objects.remove(objs.pop("V7_Lander_Lid"), do_unlink=True)
+        objs["V7_Chute_Pack"].hide_render = True
+        for n in ("V7_Chute", "V7_Chute_Riser"):
+            objs[n].hide_render = False
+            objs[n].hide_viewport = False
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    venera7_char(root, 1.0 if pose != "entry" else 0.0)
+    bpy.context.view_layer.update()
+    return root
+
+
+def venera7_canopy(name="vl"):
+    """venera7_lander("landing")'s canopy and lines, let go of the riser (planets.build_venus_landing's `canopy`): the
+    object and its place in the lander root's frame."""
+    root = bpy.data.objects[name]
+    c = bpy.data.objects[f"{name}-model-V7_Chute"]
+    bpy.context.view_layer.update()
+    off = root.matrix_world.inverted() @ c.matrix_world
+    m = c.matrix_world.copy()
+    c.parent = None
+    c.matrix_world = m
+    return c, off
+
+
+def venera7_char(root, v, frame=None, key="char"):
+    """Under `root`: the lander's ablator charred (`key` "char") or dusty ("dust"), 0 to 1; keyed at `frame`."""
+    for o in [root] + list(root.children_recursive):
+        if key in o:
+            o[key] = float(v)
+            if frame is not None:
+                o.keyframe_insert(f'["{key}"]', frame=frame)
