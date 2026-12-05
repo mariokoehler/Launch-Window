@@ -290,6 +290,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Mariner 5 (`LW_MARINER5_MODEL=` for ours) is mariner4.build's "mariner-5" kind with the user's model, its own one-piece
   shroud and adapter on the Atlas-Agena (as Lunar Orbiter's), its panels and sunshade opening after the let-go
   (shots/mariner-5.md).
+  The Pioneer Venus Orbiter (`LW_PVO_MODEL=` for ours) is pioneer_venus.build's orbiter with the user's model, its own D-1A
+  fairing, base ring, equipment cone and attach fitting on the Atlas-Centaur (as Mariner 10's), its whips and boom
+  unfolding in the earth departure (shots/pioneer-venus.md).
   The Mercury-Redstone (`LW_MERCURY_MODEL=` for ours) is atlas.py's "redstone" kind and every Mercury capsule (the MR-3
   on suborbital and shared clips, the Atlas flights' on orbital ones); the Mercury-Atlas (`LW_MERCURY_ATLAS_MODEL=` for
   ours) is its "mercury" kind, the LV-3B as MA-6 flew it, the capsule on its clamp ring (shots/mercury.md).

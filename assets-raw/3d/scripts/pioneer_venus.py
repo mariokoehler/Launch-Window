@@ -6,7 +6,8 @@ with three small probes (0.8 m) round it (Wikipedia's Pioneer Venus Orbiter and 
 NSSDCA pages) *(check the proportions)*.
 
 `build(col, parent=None, name="pv", kind="orbiter")` returns the root at the drum's bottom, +Z the spin axis.
-`set_open(u)`: the Orbiter's boom in its stub (0) or out (1).
+`set_open(u)`: the Orbiter's boom in its stub (0) or out (1). With the user's Orbiter (craft_models.PVO_ON,
+`LW_PVO_MODEL=` for ours) the orbiter's root is the model's separation plane and `set_open` unfolds its whips and boom.
 """
 import math
 
@@ -21,6 +22,9 @@ H = 1.22
 
 
 def build(col, parent=None, name="pv", kind="orbiter"):
+    import craft_models
+    if kind == "orbiter" and craft_models.PVO_ON:              # (the user's Pioneer Venus Orbiter)
+        return craft_models.pvo(col, parent, name)
     cells = common.material(f"{name}-cells", (0.05, 0.06, 0.15), roughness=0.25, metallic=0.6)
     frame = common.material(f"{name}-frame", (0.72, 0.72, 0.7), roughness=0.35, metallic=1.0)
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
@@ -73,12 +77,20 @@ def probe(col, parent, name, r):
 
 
 def set_open(u, name="pv"):
+    if bpy.data.objects.get(f"{name}-model-PVO_Drum") is not None:
+        import craft_models
+        craft_models.pvo_set(u, name)
+        return
     k = 0.04 + 0.96 * u
     bpy.data.objects[f"{name}-boom-rod"].scale = (1, 1, k)
     bpy.data.objects[f"{name}-mag"].location = (0, 0, -4.7 * k)
 
 
 def key_open(f, u, name="pv"):
+    if bpy.data.objects.get(f"{name}-model-PVO_Drum") is not None:
+        import craft_models
+        craft_models.pvo_set(u, name, f)
+        return
     set_open(u, name)
     bpy.data.objects[f"{name}-boom-rod"].keyframe_insert("scale", frame=f)
     bpy.data.objects[f"{name}-mag"].keyframe_insert("location", frame=f)

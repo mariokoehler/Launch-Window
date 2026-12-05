@@ -32,3 +32,13 @@ sidecars kept.
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**With the user's Pioneer Venus Orbiter model (2026-12-05):** the Orbiter and its launch hardware replace ours in every
+Orbiter clip (`LW_PVO_MODEL=` for ours; the Multiprobe keeps ours until its model): the drum, despun mast and dish, the
+magnetometer boom and the two whips (`craft_models.pvo`), and on the Atlas-Centaur model the base ring on its fairing
+seat, the equipment cone, the attach fitting and the D-1A halves hinged at their feet (`pvo_shroud`, as Mariner 10's).
+- The root is the separation plane, turned with the Centaur model as Mariner 10's (the dish's boresight down range).
+- The whips spring out first, then the boom's outer hinges unfold and it swings round its root, in the model's order,
+  over the earth departure's opening (`craft_models.pvo_set`).
+- Not used yet: the despun mast held still while the drum spins (the whole craft spins), the dish's tilt, the thrusters'
+  and the orbit-insertion motor's exits.

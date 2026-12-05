@@ -34,6 +34,9 @@ def _open(col):
 
 
 rs.PAYLOAD = dict(build=_folded, root="pv", key_open=lambda f, u: None, shroud_r=1.65)      # it opens after the departure
+import craft_models  # noqa: E402
+if craft_models.PVO_ON:            # (the model brings its own D-1A fairing, base ring, equipment cone and attach fitting)
+    rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.pvo_shroud)
 rs.SHIP = _open
 rs.VIEW = 1.3
 

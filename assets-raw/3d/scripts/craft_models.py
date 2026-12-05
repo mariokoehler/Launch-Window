@@ -52,6 +52,8 @@ README) in place of our procedural builds, behind switches:
 - `LW_LUNA3_MODEL` (default on, and only with the R-7's model; empty for ours): Luna 3's E-2A with its adapter and
   fairing (2026-12-05), on Luna 2's Block E with its sphere basket cut out: `luna2_upper`'s "e2a" branch for r7.py's
   "luna" upper with `LW_LUNA_PROBE=e2a`, `luna3_probe` behind luna3_probe.build (the clips' E-2A), `luna3_set`.
+- `LW_VENERA15_MODEL` (default on, with the Proton-K's; empty for ours): Venera 15 (2026-12-05) as venera.build's
+  4V-2 (`venera15`), its adapter on the Block D; its panels, reflector wings, frames, booms and dish by `venera15_set`.
 - `LW_PVO_MODEL` (default on, with the Atlas-Centaur's; empty for ours): the Pioneer Venus Orbiter (2026-12-05) as
   pioneer_venus.build's orbiter (`pvo`), its own D-1A fairing, base ring, equipment cone and attach fitting on the
   Centaur (`pvo_shroud`, as Mariner 10's), its whips and boom by `pvo_set`.
@@ -157,6 +159,7 @@ LUNA3 = MODELS / "luna-3" / "luna3_cache.blend"
 PIONEER6 = MODELS / "pioneer-6" / "pioneer6_cache.blend"
 MARINER5 = MODELS / "mariner-5" / "mariner5_cache.blend"
 PVO = MODELS / "pioneer-venus-orbiter" / "pvo_cache.blend"
+VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
 PROTON_K = MODELS / "proton-k" / "proton_k_cache.blend"
 JUNO1 = MODELS / "juno-1" / "juno1_cache.blend"
@@ -214,6 +217,7 @@ LUNA3_ON = bool(os.environ.get("LW_LUNA3_MODEL", "1")) and R7_ON
 PIONEER6_ON = bool(os.environ.get("LW_PIONEER6_MODEL", "1"))
 MARINER5_ON = bool(os.environ.get("LW_MARINER5_MODEL", "1")) and ATLAS_ON
 PVO_ON = bool(os.environ.get("LW_PVO_MODEL", "1")) and ATLAS_CENTAUR_ON
+VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 
 SM_Z, CAP_Z, S2_Z = 27.10, 29.39, 20.80     # (the model's stations: the adapter's base, the heat shield, the staging plane)
 S1_ENGINE_X, S1_EXIT_R = 0.74, 0.64         # (the LR87s on +-X, their exits at z 0)
@@ -3278,3 +3282,54 @@ def pvo_set(u, name="pv", frame=None):
         o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
         if frame is not None:
             o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+# --- Venera 15 (the 4V-2) ----------------------------------------------------------------------------------------------------
+
+V15_SEP_UP = 0.10           # the separation plane (the model's z 0) above the Block D's spacecraft ring (its adapter's height)
+V15_PHASES = [(["V15_Panel_R1", "V15_Panel_L1"], 0.00, 0.20), (["V15_Panel_R2", "V15_Panel_L2"], 0.16, 0.36),   # the model's
+              (["V15_Reflector_R", "V15_Reflector_L"], 0.36, 0.60), (["V15_Arm_R", "V15_Arm_L"], 0.60, 0.82),     # poses.PHASES
+              (["V15_LGA_1", "V15_LGA_2"], 0.80, 0.90), (["V15_HGA"], 0.86, 1.00)]
+
+
+def venera15(col, parent=None, name="vn"):
+    """venera.build's 4V-2 with the model: `<name>` at the separation plane, the spacecraft (`V15_Root`) under it, stowed
+    (venera15_set(0)), objects `<name>-model-V15_...`. On the Block D (`parent`: proton.build's `-payload`, its spacecraft
+    ring) turned with the Proton-K model (PK_YAW), the adapter (`V15_AdapterRoot`) under `parent`, staying there."""
+    import common
+    with bpy.data.libraries.load(str(VENERA15), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    if parent is None:
+        for n in ("V15_AdapterRoot", "V15_Adapter"):
+            bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+    for o in objs.values():
+        col.objects.link(o)
+    root = common.empty(name, col, parent, (0, 0, V15_SEP_UP if parent is not None else 0.0))
+    if parent is not None:
+        root.rotation_euler = (0, 0, PK_YAW)
+        ad = objs["V15_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+        ad.rotation_euler = (0, 0, PK_YAW)
+    r = objs["V15_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    venera15_set(0.0, name)
+    return root
+
+
+def venera15_set(u, name="vn", frame=None):
+    """From stowed (0) to deployed (1) in the model's order: the panels unfold, the reflector's wings rise, the frames
+    swing out, the low-gain booms rise, the dish swings out to its working position; keyed at `frame`."""
+    for names, t0, t1 in V15_PHASES:
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        for n in names:
+            o = bpy.data.objects[f"{name}-model-{n}"]
+            o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
+            if frame is not None:
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
