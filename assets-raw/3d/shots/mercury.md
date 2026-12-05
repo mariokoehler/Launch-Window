@@ -49,8 +49,9 @@ the look's rules (`later: orbital-flight`). The drawn sidecars kept (the re-entr
 its own jettison motor's three nozzles, the retros fire from the retropack's exits and the pack drops away, the heat
 shield drops on landing and the model's driver lets the landing bag out under it. The main is the model's own ring-sail
 (`recovery.model_canopy`), the antenna canister and packed main leaving when it comes out. The capsule's variant:
-Freedom 7 (portholes, the beryllium shield) on the Redstone's clips, the suborbital flight and hop, and the shared
-re-entry and splashdown; the Atlas flights' (the window, the ablative shield) on the Mercury-Atlas pad clips and every
-orbital clip (`mercury_space.ATLAS_CLIPS`). To review: Freedom 7's FREEDOM 7 lettering also flies the re-entry and
+Freedom 7 (portholes, the beryllium shield) on the Redstone's clips and those only suborbital flights reach (the
+flight, the hop, the trim), and on the shared retro jettison, re-entry and splashdown; the Atlas flights' (the window,
+the ablative shield) on the Mercury-Atlas pad clips and the clips only orbital flights reach (`mercury_space.ATLAS_CLIPS`,
+by the missions' step order). To review: Freedom 7's FREEDOM 7 lettering also flies the retro jettison, re-entry and
 splashdown of orbital flights (the model has no Friendship 7 texture); the main's ring-sail is a gathered bag while it
 streams (the model has no streaming shape).

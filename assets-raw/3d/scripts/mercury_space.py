@@ -402,8 +402,8 @@ def build_splash(variant, n, shot):
             o.keyframe_insert("hide_render", frame=f)
 
 
-ATLAS_CLIPS = ("orbit", "duration", "rendezvous", "prep", "trim", "deorbit", "jettison", "retrofire")   # (the orbital
-#  flights' alone: the model's Atlas capsule there; Freedom 7 on the Redstone's and the shared re-entry and splash)
+ATLAS_CLIPS = ("orbit", "duration", "rendezvous", "prep", "deorbit", "retrofire")   # (the clips only orbital flights reach:
+#  the model's Atlas capsule there; Freedom 7 on the suborbital ones (the hop, the trim) and the shared jettison, re-entry, splash)
 CLIPS_OF = {"ascent": "mercury-ascent", "deploy": "mercury-deployment", "suborbital": "mercury-suborbital-flight",
             "hop": "mercury-retrofire-hop", "retrofire": "mercury-retrofire", "deorbit": "mercury-deorbit-burn",
             "trim": "mercury-reentry-trim", "prep": "mercury-reentry-preparations", "jettison": "mercury-retrofire-jettison",
