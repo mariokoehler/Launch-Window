@@ -43,3 +43,19 @@ The N1 flight's LOK and LK (#148): the deployment and Earth orbit (`n1_*.py`) ar
 as on the N1) under the "-n1" names; the coast, braking burn and lunar orbit (`st_n1_*.py`, soyuz_trip.py's "lok-n1") fly
 lk_crew.py's pair, the LOK's engine leading in the braking (it rides upside down at the pair's far end) *(the N1's Blok G and
 D, which did the injection and the braking, not drawn)*. Not yet: the injection itself (`-tli-n1`).
+
+**With the user's L3 model (2026-12-06):** `craft_models.lk_model`, `.lok_model`, `.lk_upper` and `.lk_blocki` replace ours
+(`LW_L3_MODEL=` for ours; it needs the R7-Molniya model on).
+- The LK: the landing unit under `lk-lpu`, the Block E and the cabin under `lk-asc` (`lk.H_LPU` the model's separation
+  plane, 0.78 m), turned 70 deg so its hatch is where ours was; the T2K hides the legs, braces, dishes and ladder, the
+  lunar LK shows them at their deployed angles (`lw_deploy_deg`, recorded by the cache from the model's own poses). Our
+  nozzles (the flames) on the model's main and backup exits, `lk-hatch` on its hatch. On the Moon the foot is found from
+  the meshes (lander_moon's `_foot`): the pads 1.05 m below the landing unit.
+- The LOK: the power and propulsion module (with the EVA boom and the antenna out) under `-sm`, the descent and orbital
+  modules under `-dm`, `-om` (moved onto the model's), the probe extended, the SKG3 out; `-engine` on the main exits;
+  `-om-hatchpt` the side hatch's opening (the spacewalks and crossings leave from it; the hatch opens as the 7K-OK's).
+- Docked (lk_crew's pair): the Kontakt plate's top 4.15 m above the LK's base, the probe's tip 6 cm into it.
+- The Soyuz-L: R7-Molniya's core, blocks and Block I, the Soyuz-L's adapter and fairing; the LK on the adapter. Its own
+  deployment (lk_space's Block I) keeps the Block I and the adapter, the aft segments long gone.
+- Not used: the RCS and turbine exits; the LK's fairing never opens in a clip. *(The spacewalk's handrail path is still
+  ours, round the orbital module's middle.)*

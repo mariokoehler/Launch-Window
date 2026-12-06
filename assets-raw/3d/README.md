@@ -324,6 +324,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  The L3 (`LW_L3_MODEL=` for ours; it needs the R7-Molniya model on) is the user's LK, LOK and Soyuz-L: lk.build's LK
+  (the T2K without legs, the lunar LK with its legs, braces, dishes and ladder out), soyuz.build's "lok", the Soyuz-L's
+  adapter and fairing on R7-Molniya's Block I (r7.py's "lk" upper, lk_space's Block I) (shots/lk.md, shots/soyuz.md).
   The Voskhod (`LW_VOSKHOD_MODEL=` for ours) is the user's model, on R7-Molniya's core, blocks and Block I with the
   Voskhod's own adapter and fairing (Voskhod 1's for the voskhod clips, Voskhod 2's with the blister on the spacewalk's),
   and as the ship in every voskhod clip (shots/voskhod.md).

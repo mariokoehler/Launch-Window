@@ -277,8 +277,11 @@ def build(col, name="r7", upper=None):
     if upper == "lk":                                   # the Soyuz-L: the Block I, the LK under the Molniya's fairing
         import lk
         blocke = _blocki(col, name, m, core)
-        lk.build(col, blocke, name="lk").location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
+        lkr = lk.build(col, blocke, name="lk")
+        lkr.location = (0, 0, BLOCKI[1] - FAIRING_BASE + 0.3)
         _fairing_halves(col, name, m, blocke)
+        if MODEL and craft_models.L3LK_ON:               # (the user's Block I and the Soyuz-L's adapter and fairing; the LK on it)
+            lkr.location.z = craft_models.lk_upper(name, PACKET_YAW)
     # the fairing and the satellite under it (the Sputnik's)
     fair = [(1.06, FAIRING_BASE), (1.04, FAIRING_BASE + 0.25), (0.62, HEIGHT - 0.55),
             (0.3, HEIGHT - 0.12), (0.0, HEIGHT)]
@@ -329,7 +332,8 @@ def build(col, name="r7", upper=None):
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
                                   luna2=upper == "luna" and (LUNA2 or LUNA3),
                                   molniya=(upper in ("molniya", "molniya-l") and MOLNIYA) or (upper == "soyuz" and SOYUZ7K)
-                                  or (upper == "voskhod" and craft_models.VOSKHOD_ON)) if MODEL else []
+                                  or (upper == "voskhod" and craft_models.VOSKHOD_ON)
+                                  or (upper == "lk" and craft_models.L3LK_ON)) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root

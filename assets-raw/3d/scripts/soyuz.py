@@ -38,6 +38,10 @@ def build(col, kind="l1", parent=None, name="soyuz"):
         import craft_models
         if craft_models.SOYUZ7K_ON:
             craft_models.soyuz7k(*out, name)
+    if kind == "lok":
+        import craft_models
+        if craft_models.L3LK_ON:                         # (the user's LOK: craft_models.lok_model)
+            craft_models.lok_model(*out, name)
     return out
 
 

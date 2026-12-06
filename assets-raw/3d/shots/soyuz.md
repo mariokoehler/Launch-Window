@@ -119,3 +119,5 @@ in the deployment and the insertion the same Block I under the ship (lk_space.bl
 - The passive ship ("sb", as before) shows the drogue, not the probe. The model's file leaves the drogue at the origin;
   the loader seats it on the nose *(for the user's review: a fix in the model?)*.
 - `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule: the whole family's landings share them.
+
+**The LOK with the user's L3 model (2026-12-06):** see shots/lk.md (`craft_models.lok_model`).

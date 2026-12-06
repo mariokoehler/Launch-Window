@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -87,6 +87,10 @@ version the user called ready.
 - `voskhod`: Voskhod 2 with Volga, and Voskhod 1 (Voskhod/: `VH_Root`; its adapter and fairing onto R7-Molniya's Block I).
   Every object shown in the viewport before saving, so the variant's hidden parts carry their places; the char and
   Volga's drivers kept.
+- `l3`: the L3: the LK, its Soyuz-L adapter and fairing, the LOK (Soyuz-7K-L3-LK/: `LK_Root`, `LK_FairingRoot`,
+  `LOK_Root`; saved as the T2K under its fairing). Each hinge's deployed angle is recorded in its `lw_deploy_deg` (the
+  LK's legs, braces and dishes from the model's `poses.lunar`, the LOK's booms from `poses.lok_orbit`), the probe's
+  extended place in `lw_out_loc`; every object shown in the viewport before saving, as the Voskhod's.
 - `glp`: the Gemini lunar proposals (Gemini-Lunar-Proposals/: `LPM_Root`, `DA_Root`, `EOR_Root`, `TUG_Root`).
 - `gatv`: the Gemini Agena Target vehicle (Gemini-Agena-Target/: `GT_Root`, saved in the pad pose).
 - `e154`: the E-154 and its Tu-95K carrier (MiG-E-154/: `E154_Root`, `TU95_Root`).
@@ -183,6 +187,7 @@ SOURCE, CACHE, ROOT = {
     "mariner9": (SRC / "Mariner-9" / "blender" / "Mariner-9.blend", OUT / "mariner-9" / "mariner9_cache.blend", "M9_Root"),
     "mars2": (SRC / "Mars-2" / "blender" / "Mars-2.blend", OUT / "mars-2" / "mars2_cache.blend", "M2_Root"),
     "voskhod": (SRC / "Voskhod" / "blender" / "Voskhod.blend", OUT / "voskhod" / "voskhod_cache.blend", "VH_Root"),
+    "l3": (SRC / "Soyuz-7K-L3-LK" / "blender" / "Soyuz-7K-L3-LK.blend", OUT / "l3" / "l3_cache.blend", "LK_Root"),
     "glp": (SRC / "Gemini-Lunar-Proposals" / "blender" / "Gemini-Lunar-Proposals.blend", OUT / "gemini-lunar" / "glp_cache.blend", "LPM_Root"),
     "gatv": (SRC / "Gemini-Agena-Target" / "blender" / "Gemini-Agena-Target.blend", OUT / "gemini-agena-target" / "gatv_cache.blend", "GT_Root"),
     "e154": (SRC / "MiG-E-154" / "blender" / "MiG-E-154.blend", OUT / "mig-e-154" / "e154_cache.blend", "E154_Root"),
@@ -211,9 +216,22 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
-if WHICH == "voskhod":                              # (the 3KV parts and the soft-landing pack are saved hidden: shown here
+if WHICH == "l3":                                   # (the deployed angles, from the model's own poses; then its rest)
+    sys.path[:0] = [str(SOURCE.parent.parent / "scripts"), str(SOURCE.parent.parent / "scripts" / "lib")]
+    import poses as _poses
+    _poses.lunar(1.0)
+    for o in keep:
+        if o.name.startswith("LK_") and o.rotation_mode == "AXIS_ANGLE":
+            o["lw_deploy_deg"] = math.degrees(o.rotation_axis_angle[0])
+    _poses.lok_orbit(1.0)
+    for o in keep:
+        if o.name.startswith("LOK_") and o.rotation_mode == "AXIS_ANGLE":
+            o["lw_deploy_deg"] = math.degrees(o.rotation_axis_angle[0])
+    bpy.data.objects["LOK_Probe"]["lw_out_loc"] = list(bpy.data.objects["LOK_Probe"].location)
+    _poses.rest()
+if WHICH in ("voskhod", "l3"):                       # (the 3KV parts and the soft-landing pack are saved hidden: shown here
     for o in keep:                                   # in the viewport, so their places evaluate; hide_render stays)
         o.hide_viewport = False
         o.hide_set(False)

@@ -69,6 +69,8 @@ def blocki(col):
     import craft_models
     if os.environ.get("LW_SOYUZ") == "ok" and craft_models.SOYUZ7K_ON:     # (the 7K-OK's clips: the user's 11A511's Block I)
         craft_models.soyuz_blocki(root)
+    elif not os.environ.get("LW_SOYUZ") and craft_models.L3LK_ON:        # (the LK's clips: R7-Molniya's Block I, the Soyuz-L's adapter)
+        craft_models.lk_blocki(root)
     return root
 
 

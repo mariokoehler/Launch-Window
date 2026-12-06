@@ -19,6 +19,9 @@ import common
 import r7
 
 H_LPU = 1.4
+import craft_models  # noqa: E402
+if craft_models.L3LK_ON:     # (the user's LK: craft_models.lk_model; its Block E's base, the separation plane)
+    H_LPU = craft_models.LKM_SEP
 H_E = 1.0                # the Blok E
 CAB_R = 1.15
 
@@ -98,6 +101,8 @@ def build(col, parent=None, name="lk", legs=False):
         common.mesh_object(f"{name}-boom{k}", boom, col, grey, cab)
         pod = common.mesh_object(f"{name}-pod{k}", common.box((0.18, 0.18, 0.22), (0, 0, 0)), col, grey, cab)
         pod.location = (1.25 * math.cos(a), 1.25 * math.sin(a), -0.4)       # (inside the fairing)
+    if craft_models.L3LK_ON:
+        craft_models.lk_model(root, name, legs)
     return root
 
 

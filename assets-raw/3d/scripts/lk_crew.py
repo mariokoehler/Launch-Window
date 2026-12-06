@@ -47,6 +47,9 @@ smooth = launch_clip.smooth
 keyed = rs.keyed
 PLATE = lk.H_LPU + lk.H_E + lk.CAB_R * 0.85 + lk.CAB_R * 0.88 + 0.05      # the Kontakt plate's top above the LK's base
 PROBE = soyuz.SM + 0.05 + soyuz.DM_H + 0.05 + 3.2                       # the LOK's probe tip ahead of its root
+if lk.craft_models.L3LK_ON:                                               # (the user's LK and LOK: the probe 6 cm into the plate)
+    PLATE = lk.craft_models.LKM_PLATE
+    PROBE = lk.craft_models.LOKM_TIP - lk.craft_models.LOKM_AT - 0.06
 STATE = {"lpu": True}
 
 

@@ -3000,6 +3000,9 @@ def soyuz7k_hatch(name="soyuz", u=1.0):
     o = bpy.data.objects.get(f"{name}-sz-SZ_OM_Hatch")
     if o is not None:
         o.rotation_axis_angle[0] = math.radians(o["travel_deg"]) * u
+    o = bpy.data.objects.get(f"{name}-lok-LOK_OM_Hatch")         # (the user's LOK: its own side hatch)
+    if o is not None:
+        o.rotation_axis_angle[0] = math.radians(o.get("travel_deg", o.get("open_deg", 90.0))) * u
 
 
 def soyuz_upper(name, yaw):
@@ -4853,11 +4856,11 @@ VH_SA = ["VH_SA", "VH_Antennas", "VH_HatchFrame", "VH_Hatch", "VH_Hatch_3KV", "V
 VH_ONLY_3KD = ["VH_Volga_Base", "VH_Volga", "VH_Volga_Top", "VH_Volga_Lid", "VH_Volga_Camera", "VH_HatchFrame", "VH_Hatch"]
 
 
-def _vh_put(names, holder, prefix):
-    """The Voskhod model's `names` (appended, parents among them kept) under `holder` (the model's frame), each where it
-    is in the model; returns {name: object}."""
+def _vh_put(names, holder, prefix, path=None):
+    """The Voskhod model's (or `path`'s) `names` (appended, parents among them kept) under `holder` (the model's frame),
+    each where it is in the model; returns {name: object}."""
     col = holder.users_collection[0]
-    p = append(VOSKHOD, names, prefix)
+    p = append(path or VOSKHOD, names, prefix)
     for o in p.values():
         col.objects.link(o)
     def model_frame(o):                                 # (an appended object's matrix_world leaves its parents out)
@@ -4975,3 +4978,120 @@ def voskhod_upper(name, yaw, kd):
     halves = ["VH_Fairing_F" if kd else "VH_Fairing_F_3KV", "VH_Fairing_B"]
     for o in _vh_put(halves, _mo_holder(be, z0, yaw, f"{name}-vfairing-mo"), f"{name}-vfairing-model-").values():
         o.hide_render = False
+
+
+# --- the L3: the LK (lunar, and the T2K), the Soyuz-L's adapter and fairing, the LOK ------------------------------------
+
+L3LK = MODELS / "l3" / "l3_cache.blend"
+L3LK_ON = bool(os.environ.get("LW_L3_MODEL", "1")) and MOLNIYA_ON
+LKM_AD = 0.82               # LK_Root's height in the cache (on its adapter, over the Block I's top)
+LKM_SEP = 0.78              # the Block E's base (the separation plane) above LK_Root (the landing unit's bottom ring)
+LKM_PLATE = 4.15            # the Kontakt plate's top above LK_Root
+LKM_YAW = math.radians(70.0)    # the model's hatch (+X) turned to our LK's hatch
+LKM_BI_TOP = 35.19          # the Block I's top in R7-Molniya's frame (LK_FairingRoot's origin)
+LKM_LUNAR = [f"LK_Leg_{k}" for k in range(1, 5)] + [f"LK_Brace_{k}_{p}" for k in range(1, 5) for p in ("Cyl", "Rod")] \
+    + ["LK_Dish_1", "LK_Dish_2", "LK_Ladder"]
+LKM_LPU = ["LK_LPU"] + LKM_LUNAR
+LKM_ASC = ["LK_BlockE", "LK_Cabin", "LK_Cabin_Hatch"]
+LKM_MAIN = -0.42            # the Block E's main exit below LK_Root; the backups' 0.14 higher, 0.47 out on +-Y
+LKM_BACKUP = (0.47, -0.28)
+LOKM_REST_Y = 5.0           # the LOK beside the LK in the cache
+LOKM_AT = 1.58              # our LOK root (the service module's aft end) above LOK_Root (the engine unit's aft rim)
+LOKM_DM, LOKM_OM = 4.33, 6.33   # the descent and orbital modules' bases above LOK_Root
+LOKM_EXIT = 0.06            # the main engine's exits above LOK_Root
+LOKM_TIP = 10.06            # the probe's tip, extended, above LOK_Root
+LOKM_PAO = ["LOK_PAO", "LOK_EVABoom", "LOK_PAO_Antenna"]
+LOKM_OM_PARTS = ["LOK_OM", "LOK_OM_Hatch", "LOK_Probe", "LOK_SKG3"]
+
+
+def lk_model(root, name, legs):
+    """lk.build's LK with the model's (`<name>-lk-LK_...`): our meshes hidden; the landing unit (with the legs, braces,
+    dishes and ladder for `legs`, out at their deployed angles, else hidden: the T2K) under our `-lpu`, the Block E and the
+    cabin under our `-asc` (lk.H_LPU the model's separation plane), turned so the hatch is where ours is; our nozzles
+    (the flames' parents) on the model's exits, our `-hatch` on the model's."""
+    import common
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    lpu, asc = bpy.data.objects[f"{name}-lpu"], bpy.data.objects[f"{name}-asc"]
+    asc.location = (0, 0, LKM_SEP)
+    hl = common.empty(f"{name}-lpu-lk", col, lpu, (0, 0, -LKM_AD))
+    ha = common.empty(f"{name}-asc-lk", col, asc, (0, 0, -LKM_AD - LKM_SEP))
+    hl.rotation_euler = ha.rotation_euler = (0, 0, LKM_YAW)
+    p = _vh_put(LKM_LPU, hl, f"{name}-lk-", L3LK)
+    q = _vh_put(LKM_ASC, ha, f"{name}-lk-", L3LK)
+    for n in LKM_LUNAR:
+        o = p[n]
+        o.hide_render = not legs
+        if legs and o.rotation_mode == "AXIS_ANGLE":
+            o.rotation_axis_angle[0] = math.radians(o.get("lw_deploy_deg", 0.0))
+    turn = Matrix.Rotation(LKM_YAW, 3, "Z")
+    bpy.data.objects[f"{name}-main"].location = (0, 0, LKM_MAIN - LKM_SEP)
+    for k, s in enumerate((1, -1)):
+        bpy.data.objects[f"{name}-backup{k}"].location = turn @ Vector((0, s * LKM_BACKUP[0], LKM_BACKUP[1] - LKM_SEP))
+    bpy.context.view_layer.update()
+    h, mh = bpy.data.objects[f"{name}-hatch"], q["LK_Cabin_Hatch"]
+    c = sum((mh.matrix_world @ v.co for v in mh.data.vertices), Vector()) / len(mh.data.vertices)
+    h.matrix_world = Matrix.Translation(c) @ h.matrix_world.to_3x3().normalized().to_4x4()
+    bpy.context.view_layer.update()
+
+
+def lk_upper(name, yaw):
+    """r7.py's "lk" upper (the Soyuz-L) with the model's: our Block I and fairing halves hidden, R7-Molniya's Block I with
+    its verniers and aft segments under `-blocke`, the Soyuz-L's adapter and fairing (`<name>-lfairing-model-...`) on it.
+    The Block I's chamber on its exits, as molniya_upper's. Returns the LK's root's height over `-blocke`."""
+    be = bpy.data.objects[f"{name}-blocke"]
+    z0 = be.location.z
+    _mo_hide(be)
+    _mo_put(MO_BLOCKI_PARTS[:-1] + MO_TAILS, _mo_holder(be, z0, yaw, f"{name}-blocke-mo"), f"{name}-mo-")
+    ch = bpy.data.objects[f"{name}-blocke-chamber"]
+    ch.location = (0, 0, MO_BLOCKI_EXIT - z0)
+    ch["lw_exits"] = [(MO_BLOCKI_XY * dx, MO_BLOCKI_XY * dy) for dx, dy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    ch["lw_nozzle_r"] = MO_BLOCKI_NOZZLE_R
+    _vh_put(["LK_Adapter", "LK_Fairing_1", "LK_Fairing_2"], _mo_holder(be, z0 - LKM_BI_TOP, yaw, f"{name}-lfairing-mo"),
+            f"{name}-lfairing-model-", L3LK)
+    return LKM_BI_TOP + LKM_AD - z0
+
+
+def lk_blocki(root):
+    """lk_space.blocki's Block I (`root`: its top at the origin, the LK 0.3 m above) with the model's: ours hidden,
+    R7-Molniya's Block I with its verniers (its aft segments long gone) and the Soyuz-L's adapter, the LK's seat 0.3 m
+    above the origin; `blocki-chamber` on the exits."""
+    _mo_hide(root)
+    z = LKM_BI_TOP + LKM_AD - 0.3
+    _mo_put(MO_BLOCKI_PARTS[:-1], _mo_holder(root, z, 0.0, "blocki-mo"), "blocki-mo-")
+    _vh_put(["LK_Adapter"], _mo_holder(root, z - LKM_BI_TOP, 0.0, "blocki-lk"), "blocki-lk-", L3LK)
+    bpy.data.objects["blocki-chamber"].location = (0, 0, MO_BLOCKI_EXIT - z)
+
+
+def lok_model(root, dm, sm, om, name):
+    """soyuz.build's LOK with the model's (`<name>-lok-LOK_...`): our meshes hidden (the `-engine` kept, unscaled, on the
+    model's main exits); the power and propulsion module with its EVA boom and antenna under `sm`, the descent module
+    under `dm`, the orbital module with its hatch, probe and SKG3 under `om` (`dm`, `om` moved onto the model's), the
+    booms out and the probe extended; `<name>-om-hatchpt` the side hatch's opening (soyuz7k_hatch opens it)."""
+    import common
+    col = root.users_collection[0]
+    engine = bpy.data.objects[f"{name}-engine"]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    engine.location = (0, 0, LOKM_EXIT - LOKM_AT)
+    engine.scale = (1, 1, 1)
+    dm.location = (0, 0, LOKM_DM - LOKM_AT)
+    om.location = (0, 0, LOKM_OM - LOKM_DM)
+    p = {}
+    for parts, holder, z in ((LOKM_PAO, sm, LOKM_AT), (["LOK_DM"], dm, LOKM_DM), (LOKM_OM_PARTS, om, LOKM_OM)):
+        h = common.empty(f"{holder.name}-lok", col, holder, (0, -LOKM_REST_Y, -z))
+        p.update(_vh_put(parts, h, f"{name}-lok-", L3LK))
+    for n in ("LOK_EVABoom", "LOK_PAO_Antenna", "LOK_SKG3"):
+        p[n].rotation_axis_angle[0] = math.radians(p[n].get("lw_deploy_deg", 0.0))
+    pr = p["LOK_Probe"]
+    if "lw_out_loc" in pr:
+        pr.location = Vector(pr["lw_out_loc"])
+    bpy.context.view_layer.update()
+    mh = p["LOK_OM_Hatch"]
+    c = sum((mh.matrix_world @ v.co for v in mh.data.vertices), Vector()) / len(mh.data.vertices)
+    hp = common.empty(f"{name}-om-hatchpt", col, om)
+    hp.location = om.matrix_world.inverted() @ c
+    bpy.context.view_layer.update()
