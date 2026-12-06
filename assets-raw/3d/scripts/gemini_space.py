@@ -86,8 +86,9 @@ def build_reentry_prep(variant, n):
 
 # --- the recovery ------------------------------------------------------------------------------------
 
-def helicopter(col, name="heli"):
-    """A Sea King-like recovery helicopter: a boat hull, the rotor drawn as a translucent disc, the tail and its rotor."""
+def helicopter(col, name="heli", kind="seaking", era=0):
+    """A Sea King-like recovery helicopter: a boat hull, the rotor drawn as a translucent disc, the tail and its rotor.
+    With the user's models (craft_models.heli_model): `kind` "seaking" (`era` 0 Apollo, 1 Gemini) or "mi4"."""
     grey = common.material(f"{name}-grey", (0.42, 0.44, 0.46), roughness=0.5, metallic=0.3)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.5)
     disc = common.material(f"{name}-disc", (0.15, 0.15, 0.15), roughness=0.5)
@@ -112,6 +113,9 @@ def helicopter(col, name="heli"):
     t.location = (-10.0, 0.3, 1.0)
     t.rotation_euler = (math.radians(90), 0, 0)
     common.mesh_object(f"{name}-fin", common.prism([(-8.5, 0.3), (-10.2, 0.3), (-10.4, 2.0), (-9.6, 2.0)], 0.15), col, grey, root)
+    import craft_models
+    if craft_models.HELI_ON and kind:
+        craft_models.heli_model(root, name, kind, era)
     return root
 
 
@@ -131,7 +135,7 @@ def build_recovery(variant, n):
     cap = gemini.capsule_only(gcol)
     common.mesh_object("collar", common.lathe([(1.2, 2.2), (1.45, 2.3), (1.5, 2.6), (1.2, 2.7)], 48), gcol,
                        common.material("collar", (0.95, 0.5, 0.1), roughness=0.6), cap)
-    heli = helicopter(common.collection("heli"))
+    heli = helicopter(common.collection("heli"), era=1)
     for f in range(n + 1):
         t = f / FPS
         bob = 0.15 * math.sin(2 * math.pi * 0.35 * t)

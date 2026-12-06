@@ -194,6 +194,10 @@ SOURCE, CACHE, ROOT = {
     "x15": (SRC / "X-15" / "blender" / "X-15.blend", OUT / "x-15" / "x15_cache.blend", "X15_Root"),
     "mars69": (SRC / "Mars-M69" / "blender" / "Mars-M69.blend", OUT / "mars-m69" / "mars69_cache.blend", "M69_Root"),
     "venera9": (SRC / "Venera-9" / "blender" / "Venera-9.blend", OUT / "venera-9" / "venera9_cache.blend", "V9_Root"),
+    "lk700": (SRC / "LK-700" / "blender" / "LK-700.blend", OUT / "lk-700" / "lk700_cache.blend", "LK7_Root"),
+    "seaking": (SRC / "Sikorsky-SH-3-Sea-King" / "blender" / "Sikorsky-SH-3-Sea-King.blend", OUT / "sea-king" / "seaking_cache.blend",
+                "SH3_Root"),
+    "mi4": (SRC / "Mil-Mi-4" / "blender" / "Mil-Mi-4.blend", OUT / "mi-4" / "mi4_cache.blend", "MI4_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")
@@ -239,7 +243,7 @@ if WHICH in ("voskhod", "l3"):                       # (the 3KV parts and the so
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury", "mars2", "voskhod") and o.animation_data:   # (their rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury", "mars2", "voskhod", "seaking", "mi4") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

@@ -49,6 +49,8 @@ def lander():
             for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
                 bpy.data.objects.remove(o, do_unlink=True)
         cap.parent = None
+        if lk700.craft_models.LK700_ON:
+            lk700.craft_models.lk700_fold("lk7")
         return cap, 0.1, lk700.CAP_H
     if SOYUZ:
         import craft_models
@@ -691,6 +693,7 @@ SOFT_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}
 SOFT_FALL, SOFT_DOWN = 7.0, 1.1                              # metres a second under the main; the touch (the drawn reveal 1.2)
 SOFT_FIRE = {"success": 1.0, "glitch": 0.8, "failure": None}  # the braking rocket in the lines; the glitch's fires high
 SOFT_GUST, SOFT_TEAR, SOFT_HELI = 0.75, 0.8, 2.433
+SOFT_HELI_FROM, SOFT_HELI_AT = (-160.0, -20.0, 45.0), (-22.0, 16.0, 10.0)   # the helicopter's way in, in the camera's view
 SOFT_TOUCH = {"success": SOFT_DOWN, "glitch": SOFT_DOWN,
               "failure": SOFT_TEAR + (-SOFT_FALL + math.sqrt(SOFT_FALL ** 2 + 4 * 4.9 * SOFT_FALL * (SOFT_DOWN - SOFT_TEAR))) / 9.8}
 
@@ -789,12 +792,14 @@ def build_soft(variant, n, shot):
                    lambda age, d=d: Vector((0, 0, 0.4)) + d * (3.5 * big * (1 - math.exp(-age / 0.3))) + Vector((0.5, 0.2, 0.5)) * age,
                    lambda age: big * (0.5 + 1.5 * math.sqrt(min(age, 2.0) / 2.0)),
                    lambda age: min(1.0, age / 0.04) * max(0.0, 0.8 * (1 - age / 2.5)))
-    heli = helicopter(common.collection("heli"))
+    heli = helicopter(common.collection("heli"), kind="mi4")
     for f in range(n + 1):
         t = f / FPS
         u = smooth((t - SOFT_HELI) / 2.4)
-        keyed(heli, f, Matrix.Translation(Vector((120.0, 60.0, 40.0)).lerp(Vector((18.0, 14.0, 22.0)), u)
-                                          + Vector((0, 0, 0.4 * math.sin(t * 1.7)))) @ Matrix.Rotation(math.radians(200), 4, "Z"))
+        du = smooth((t - SOFT_HELI + 0.1) / 2.4) - u                   # (in from the frame's left, behind the capsule; it
+        keyed(heli, f, Matrix.Translation(Vector(SOFT_HELI_FROM).lerp(Vector(SOFT_HELI_AT), u)   # slows, turns to face it,
+                                          + Vector((0, 0, 0.4 * math.sin(t * 1.7))))          # its nose down while it flies)
+              @ Matrix.Rotation(math.radians(15.0 - 51.0 * u), 4, "Z") @ Matrix.Rotation(min(0.14, 1.2 * du), 4, "Y"))
         heli.hide_render = t < SOFT_HELI - 0.05
         heli.keyframe_insert("hide_render", frame=f)
         for c in heli.children_recursive:

@@ -18,8 +18,12 @@ LAND, TRUSS, RET = (0.0, 3.8), (3.8, 4.8), (4.8, 8.0)
 CAPSULE_AT = 8.0
 CAP_H, CAP_R = 2.5, 1.4
 
+import craft_models  # noqa: E402
+if craft_models.LK700_ON:                                 # (the user's model: its capsule's seat and size)
+    CAPSULE_AT, CAP_H, CAP_R = craft_models.LK7M_CAP_AT, craft_models.LK7M_CAP_H, craft_models.LK7M_CAP_R
 
-def build(col, parent=None, name="lk7"):
+
+def build(col, parent=None, name="lk7", lunar=False):
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.12), roughness=0.5, metallic=0.3)
     shield = common.material(f"{name}-shield", (0.35, 0.27, 0.2), roughness=0.75)
@@ -79,6 +83,8 @@ def build(col, parent=None, name="lk7"):
     dish = common.mesh_object(f"{name}-dish", common.lathe([(0.0, 0.0), (0.3, 0.06), (0.32, 0.08), (0.0, 0.02)], 24), col, white, cap,
                               smooth_angle=40)
     dish.location = (0, 0, CAP_H + 0.6)
+    if craft_models.LK700_ON:                             # (the user's model: craft_models.lk700_model; `lunar` its legs out)
+        craft_models.lk700_model(root, name, parent, lunar)
     return root
 
 

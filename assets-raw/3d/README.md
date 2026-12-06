@@ -324,6 +324,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  The LK-700 (`LW_LK700_MODEL=` for ours) is the user's: lk700.build's landing stage, return stage and capsule
+  (craft_models.lk700_model; shots/soyuz.md). The recovery helicopters (`LW_HELI_MODEL=` for ours) are the user's Sea
+  King (Gemini's and Apollo's, in each one's livery) and Mi-4 (the Soviet landings): gemini_space.helicopter's `kind`.
   The L3 (`LW_L3_MODEL=` for ours; it needs the R7-Molniya model on) is the user's LK, LOK and Soyuz-L: lk.build's LK
   (the T2K without legs, the lunar LK with its legs, braces, dishes and ladder out), soyuz.build's "lok", the Soyuz-L's
   adapter and fairing on R7-Molniya's Block I (r7.py's "lk" upper, lk_space's Block I) (shots/lk.md, shots/soyuz.md).

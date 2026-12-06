@@ -121,3 +121,15 @@ in the deployment and the insertion the same Block I under the ship (lk_space.bl
 - `soyuz-descent` and `soyuz-landing-and-recovery` keep our capsule: the whole family's landings share them.
 
 **The LOK with the user's L3 model (2026-12-06):** see shots/lk.md (`craft_models.lok_model`).
+
+**The LK-700 with the user's model (2026-12-06):** `craft_models.lk700_model` replaces ours (`LW_LK700_MODEL=` for ours).
+- Our root stays the landing stage's base; the model's landing stage (legs, skis, interstage, ladder) under `lk7-landing`, its
+  return stage under `lk7-return`, its capsule under `lk7-capsule`, turned so its service hatch faces our spacewalk's side
+  (-Y). The model is shorter than ours: `lk700.CAPSULE_AT`, `CAP_H` and `CAP_R` are the model's (4.60, 2.30, 1.35).
+- On the Block D (zond5_flight's payload hook, `-payload`) our root sits 0.35 m up on the model's adapter, which stays on
+  the stage; the dish is stowed there and out everywhere else, folded again for the capsule's re-entry and landing.
+- Both engines' flames from the return stage's bell in the dome's opening (the model's landing on that engine; its three
+  retro chambers aren't used).
+- On the Moon (lander_moon, `lunar=True`): the legs, skis and the ladder's foot out; the foot found from the shown meshes.
+- The spacewalk leaves from the service hatch (`lk7-hatchpt`, opened 95 deg), the rail up the return stage and the cone
+  *(an approximation of the model's handrails)*.

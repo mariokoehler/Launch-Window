@@ -49,7 +49,7 @@ def lander_named(col, ascent_only=False):
         common.empty("gd-asc-engine", col, main)          # (the Blok E lands and lifts off)
     else:
         import lk700
-        root = lk700.build(col, name="lk7")
+        root = lk700.build(col, name="lk7", lunar=True)
         bpy.context.view_layer.update()
         asc = common.empty("gd-ascent", col, root)
         for nm in ("lk7-return", "lk7-capsule"):
@@ -70,7 +70,8 @@ def _foot():
     r = lander_named(col)
     bpy.context.view_layer.update()
     land = bpy.data.objects["gd-landing"]
-    low = min((o.matrix_world @ Vector(c)).z for o in [land] + list(land.children_recursive) if o.type == "MESH" for c in o.bound_box)
+    low = min((o.matrix_world @ Vector(c)).z for o in [land] + list(land.children_recursive) if o.type == "MESH"
+              and (KIND != "lk700" or not o.hide_render) for c in o.bound_box)
     hi = bpy.data.objects["gd-ascent"].matrix_world.translation.z
     for o in [r] + list(r.children_recursive):
         bpy.data.objects.remove(o, do_unlink=True)

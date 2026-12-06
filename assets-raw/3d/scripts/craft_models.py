@@ -5095,3 +5095,134 @@ def lok_model(root, dm, sm, om, name):
     hp = common.empty(f"{name}-om-hatchpt", col, om)
     hp.location = om.matrix_world.inverted() @ c
     bpy.context.view_layer.update()
+
+
+LK700 = MODELS / "lk-700" / "lk700_cache.blend"
+LK700_ON = bool(os.environ.get("LW_LK700_MODEL", "1"))
+LK7M_LS = 0.35              # the landing stage's base (our root) above LK7_Root (the adapter's base, the Block D's plane)
+LK7M_CAP_AT = 4.95 - LK7M_LS    # the capsule's seat (its heat shield) above our root
+LK7M_CAP_H = 7.25 - 4.95    # the cone's top above the seat
+LK7M_CAP_R = 1.35
+LK7M_EXIT = 0.16 - LK7M_LS  # the return stage's bell's exit in the dome's opening (both engines' flames)
+LK7M_YAW = math.pi          # the model's service hatch (+Y) to our spacewalk's side (-Y); its ladders and cone hatch to +Y
+LK7M_MOON_YAW = math.pi     # on the Moon
+LK7M_LEGS = [f"LK7_Leg_{k}" for k in range(1, 7)] + [f"LK7_Ski_{k}" for k in range(1, 7)]
+LK7M_LANDING = ["LK7_Landing", "LK7_Interstage", "LK7_LadderLow"] + LK7M_LEGS
+LK7M_RETURN = ["LK7_Return", "LK7_Return_Hatch"]
+LK7M_CAPSULE = ["LK7_Capsule", "LK7_Capsule_Hatch", "LK7_ChuteLid", "LK7_HeatShield", "LK7_Mast", "LK7_Dish"]
+
+
+def _lk7_set(name, part, u):
+    o = bpy.data.objects.get(f"{name}-lk7-{part}")
+    if o is not None and "travel_deg" in o:
+        o.rotation_axis_angle[0] = math.radians(o["travel_deg"] * u)
+    return o
+
+
+def lk700_model(root, name, parent=None, lunar=False):
+    """lk700.build's LK-700 with the model's (`<name>-lk7-LK7_...`): our meshes hidden; the landing stage with its legs,
+    skis, interstage and ladder under our `-landing`, the return stage under `-return`, the capsule under `-capsule` (lk700's
+    CAPSULE_AT, CAP_H and CAP_R the model's), turned LK7M_YAW. On the Proton's Block D (`parent` its `-payload`): our root
+    0.35 m up, the model's adapter under `parent` (it stays there), the dish stowed; else the dish out. `lunar`: the legs,
+    skis and the ladder's foot out. Both engines on the bell's exit; `<name>-hatchpt` (under `-return`) the service hatch's
+    opening (lk700_hatch opens it)."""
+    import common
+    col = root.users_collection[0]
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    land, ret, cap = (bpy.data.objects[f"{name}-{k}"] for k in ("landing", "return", "capsule"))
+    cap.location = (0, 0, LK7M_CAP_AT)
+    yaw = LK7M_MOON_YAW if lunar else LK7M_YAW
+
+    def holder(par, z, tag):
+        h = common.empty(f"{name}-{tag}-lk7", col, par, (0, 0, z))
+        h.rotation_euler = (0, 0, yaw)
+        return h
+
+    _vh_put(LK7M_LANDING, holder(land, -LK7M_LS, "landing"), f"{name}-lk7-", LK700)
+    q = _vh_put(LK7M_RETURN, holder(ret, -LK7M_LS, "return"), f"{name}-lk7-", LK700)
+    _vh_put(LK7M_CAPSULE, holder(cap, -4.95, "capsule"), f"{name}-lk7-", LK700)
+    on_bd = parent is not None and parent.name.endswith("-payload")
+    if on_bd:
+        root.location.z += LK7M_LS
+        _vh_put(["LK7_Adapter"], holder(parent, 0.0, "adapter"), f"{name}-lk7-", LK700)
+    for part in ("LK7_Mast", "LK7_Dish"):
+        _lk7_set(name, part, 0.0 if on_bd else 1.0)
+    if lunar:
+        for part in LK7M_LEGS + ["LK7_LadderLow"]:
+            _lk7_set(name, part, 1.0)
+    for e in ("engine", "return-engine"):
+        bpy.data.objects[f"{name}-{e}"].location = (0, 0, LK7M_EXIT)
+    bpy.context.view_layer.update()
+    mh = q["LK7_Return_Hatch"]
+    c = sum((mh.matrix_world @ v.co for v in mh.data.vertices), Vector()) / len(mh.data.vertices)
+    hp = common.empty(f"{name}-hatchpt", col, ret)
+    hp.matrix_world = Matrix.Translation(c)
+    bpy.context.view_layer.update()
+
+
+def lk700_hatch(name, u):
+    """The LK-700 model's service hatch open by `u` (0 shut, 1 out 95 deg)."""
+    _lk7_set(name, "LK7_Return_Hatch", u)
+
+
+def lk700_fold(name):
+    """The LK-700 model's dish folded down the cone (the capsule alone, for the re-entry and the landing)."""
+    for part in ("LK7_Mast", "LK7_Dish"):
+        _lk7_set(name, part, 0.0)
+
+
+def lk700_cone_r(zm):
+    """The LK-700 model's capsule's radius at model height `zm` (the cylinder to 5.2, the cone to 0.45 at 7.25) *(approx.)*."""
+    return LK7M_CAP_R if zm <= 5.2 else LK7M_CAP_R + (0.45 - LK7M_CAP_R) * min(1.0, (zm - 5.2) / 2.05)
+
+
+SEAKING = MODELS / "sea-king" / "seaking_cache.blend"
+MI4 = MODELS / "mi-4" / "mi4_cache.blend"
+HELI_ON = bool(os.environ.get("LW_HELI_MODEL", "1"))
+HELI = {          # kind: (cache, prefix, the rotor hub's height over the model's root, main and tail rotor rpm)
+    "seaking": (SEAKING, "SH3", 4.45, 203.0, 1244.0),
+    "mi4": (MI4, "MI4", 4.42, 120.0, 1000.0),
+}
+HELI_HUB = (0.5, 0.0, 2.3)  # our rotor disc's centre on gemini_space.helicopter's root
+FPS_CLIPS = 30
+
+
+def heli_model(root, name, kind, era=0):
+    """gemini_space.helicopter's craft with the model's (`<name>-model-<PREFIX>_...`): our meshes removed, the model's
+    whole rig under `<name>-model` on our root, its rotor hub on our disc's centre; the rotors spin on drivers at their
+    rpm (the clips' motion blur smears them); the Sea King's `era` (0 Apollo, 1 Gemini), its basket and collar hidden,
+    the gear up."""
+    import common
+    path, pre, hub, rpm, trpm = HELI[kind]
+    col = root.users_collection[0]
+    for o in list(root.children_recursive):
+        bpy.data.objects.remove(o, do_unlink=True)
+    h = common.empty(f"{name}-model", col, root, (HELI_HUB[0], HELI_HUB[1], HELI_HUB[2] - hub))
+    with bpy.data.libraries.load(str(path), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for n, o in objs.items():
+        col.objects.link(o)
+        o.name = f"{name}-model-{n}"
+    r = objs[f"{pre}_Root"]
+    r.parent = h
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Identity(4)
+    if kind == "seaking":
+        r["era"] = era
+        for part in ("SH3_Basket", "SH3_HorseCollar"):
+            objs[part].hide_render = True
+    for part, n in ((f"{pre}_RotorHead", rpm), (f"{pre}_TailRotor", trpm)):
+        o = objs[part]
+        o.rotation_mode = "AXIS_ANGLE"
+        d = o.driver_add("rotation_axis_angle", 0).driver
+        d.type = "SCRIPTED"
+        d.expression = f"frame * {2 * math.pi * n / 60 / FPS_CLIPS:.5f}"
+    for o in objs.values():
+        if o.type == "EMPTY" and o is not r:
+            o.hide_render = True
+    r.update_tag()
+    bpy.context.view_layer.update()
+    return r

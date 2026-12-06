@@ -56,3 +56,8 @@ model's pose per clip.
 - The insertion's flame from the model's main engine exit.
 - Not used yet: the launch (`agena-deployment` keeps our docking cone under the Atlas-Agena's shroud; the model's own
   shroud and booster adapter would replace it), the attitude and secondary thrusters' exits.
+
+**The recovery helicopter (2026-12-06):** the user's Sea King (`craft_models.heli_model`, `LW_HELI_MODEL=` for ours) in its
+Gemini livery (`era` 1, HS-11's 56), its rotors spinning on drivers at their rpm; Apollo's (shots/apollo.md) in its 1969
+livery (66), the Soviet landings' (vostok_flight's soft landing) the user's Mi-4 *(that clip's helicopter stays out of
+frame, its shadow only)*.

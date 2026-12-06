@@ -70,6 +70,15 @@ def scene(n):
         axis = (mw.to_3x3() @ Vector((0, -1, 0))).normalized()
         side = Vector((1, 0, 0)).cross(axis).normalized()
         RAIL["path"] = [(mw @ Vector((0.0, -1.55, 6.2 + 2.6 * i / 12))).to_3d() for i in range(13)]
+        hp = bpy.data.objects.get("lk7-hatchpt")
+        if hp is not None:                                   # the user's model: out of its service hatch, up to the cone
+            import craft_models as cm
+            cm.lk700_hatch("lk7", 1.0)
+            bpy.context.view_layer.update()
+            mouth = hp.matrix_world.translation.copy()
+            z0 = (root.matrix_world.inverted() @ mouth).z
+            zs = [z0 + 0.3 + 2.2 * i / 12 for i in range(13)]
+            RAIL["path"] = [(mw @ Vector((0.0, -(cm.lk700_cone_r(z + cm.LK7M_LS) + 0.2), z))).to_3d() for z in zs]
         return mouth, axis, side
     root, dm, sm, om = soyuz.build(common.collection("vostok"), "ok" if CRAFT == "ok" else "lok")
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")

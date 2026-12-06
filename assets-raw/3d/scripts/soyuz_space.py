@@ -85,6 +85,8 @@ if KIND == "lk700":
                 o.hide_render = True
         root.location = (0, 0, 1.3 + lk700.CAPSULE_AT)
         root.rotation_euler = (math.pi, 0, 0)
+        if lk700.craft_models.LK700_ON:
+            lk700.craft_models.lk700_fold("lk7")
         return root
     ms.RV_CRAFT = _lk7_rv
     ms.RV_TOP = lk700.CAP_H
@@ -99,6 +101,8 @@ def _sep_ship():
         root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y")
         for o in [bpy.data.objects["lk7-landing"]] + list(bpy.data.objects["lk7-landing"].children_recursive):
             o.hide_render = True
+        if lk700.craft_models.LK700_ON:
+            lk700.craft_models.lk700_fold("lk7")
         bpy.context.view_layer.update()
         return root, bpy.data.objects["lk7-capsule"], bpy.data.objects["lk7-return"], lk700.CAPSULE_AT
     root, dm, sm, om = soyuz.build(common.collection("vostok"), KIND)

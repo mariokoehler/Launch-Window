@@ -149,3 +149,5 @@ lift-off and Apollo 5's and 9's tests.
 - The crossing to the LM's forward hatch (`apollo-eva-lm`) aims at the model's hatch (`LM_HATCH`).
 - Not used yet: the hatches, the MESA and the EVA antenna open on the surface, the radar and S-band pointing, the probes
   bending at touchdown.
+
+**The recovery helicopter (2026-12-06):** the user's Sea King in its 1969 livery (shots/gemini.md).
