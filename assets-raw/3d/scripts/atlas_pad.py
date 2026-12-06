@@ -169,6 +169,16 @@ if atlas_fx.PAD.__name__ == "lc12" and atlas_fx.PAD.MODEL:   # the user's LC-12:
     WIDE_SHOT = (WIDE, WIDE)
 
 
+if atlas_fx.PAD.__name__ == "lc26":            # the user's LC-26: the Redstone on its table, lower than lc12's stand
+    _DZ = Vector((0.0, 0.0, atlas_fx.PAD.lc26_model.GROUND - lc12.STAND_TOP))
+    _up = lambda s: tuple((c + _DZ, a + _DZ, lens) for c, a, lens in s)
+    PREP_PATH = list(_up(PREP_PATH))
+    WIDE = (WIDE[0] + _DZ, WIDE[1] + _DZ, WIDE[2])
+    _mx = lambda v: Vector((-v.x, v.y, v.z))        # the tail from the other side (the deluge block stands on this one)
+    TAIL_SHOT = tuple((_mx(c), _mx(a), lens) for c, a, lens in TAIL_SHOT)
+    VENT_SHOT, TAIL_SHOT, WIDE_SHOT = _up(VENT_SHOT), _up(TAIL_SHOT), (WIDE, WIDE)
+
+
 def build_countdown(variant):
     root, lift, cam = atlas_fx.scene(*WIDE)
     sc = bpy.context.scene
@@ -250,6 +260,9 @@ def build_launch(variant):
     atlas_fx.PAD.roll_gantry(0.0, 1.0, n, from_pad=False)
     if atlas_fx.PAD.__name__ == "lc19":                # the swing arms away as it lifts
         atlas_fx.PAD.release_arms(n, launch_clip.RELEASE)
+    if atlas_fx.PAD.__name__ == "lc26":           # the masts and the tail coupling drop as it rises
+        _z0 = flight.matrix(0, lift).translation.z
+        atlas_fx.PAD.lc26_model.release(n, lambda g: flight.matrix(g, lift).translation.z - _z0)
     if atlas_fx.PAD.__name__ == "lc12" and atlas_fx.PAD.MODEL:   # the pins swing clear, the boom tilts back
         atlas_fx.PAD.lc12_model.release(n, launch_clip.RELEASE)
     col = common.collection("exhaust")

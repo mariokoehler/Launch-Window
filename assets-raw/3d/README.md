@@ -324,6 +324,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  LC-26 (`LW_LC26_MODEL=` for ours) is the user's pad for the Juno I, the Juno II and the Mercury-Redstone: lc26_model.py,
+  built by style_tests.build_scene in pad.py's place and by lc26.py as atlas_fx.PAD for the "redstone" kind. The pad turns
+  round the rocket in quarter turns (the tail coupling stays between two fins), its gantry parked behind the rocket in
+  the Juno's wide shot and on lc12's side for the Redstone; pad.py's oxygen hose ends at the model's tail coupling
+  (shots/explorer-1.md, shots/mercury.md).
   LC-37B (`LW_LC37_MODEL=` for ours; it needs the Saturn model on) is the user's pad for the Saturn I/IB clips:
   lc37_model.py, which lc37.py hands its build, arms, the service structure's roll and its colliders to (Apollo's
   Saturn V clips keep theirs; shots/pegasus.md).

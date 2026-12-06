@@ -165,3 +165,8 @@ spin decaying into a wobble; the whips' doing) rather than a late whip; the orbi
 Microlock station (helix array) at dusk, shot in profile and then wide; the advanced experiments
 show the flat spin Explorer 1 actually settled into.
 
+
+LC-26 (2026-12-06): with the Juno I's or the Juno II's model on, the pad clips stand on the user's LC-26
+(lc26_model.py) in place of pad.py's: the gantry parked 45 m behind the rocket as the wide shot sees it, its doors open;
+the oxygen trailer's hose runs to the pad's tail coupling; at lift-off the cable mast falls aside and the coupling
+drops over the rocket's first 1.2 m.

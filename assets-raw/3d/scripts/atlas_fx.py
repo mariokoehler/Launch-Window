@@ -19,7 +19,11 @@ import style_tests
 import wreck
 
 WIND = Vector((0.8, 0.35, 0.0))
-PAD = lc19 if atlas.KIND == "gemini" and craft_models.LC19_ON else lc12     # (the Gemini-Titans: the user's LC-19, 2026-12-02)
+PAD = lc19 if atlas.KIND == "gemini" and craft_models.LC19_ON else lc12
+if atlas.KIND == "redstone":                    # the Mercury-Redstone: the user's LC-26 (lc26.py), 2026-12-06
+    import lc26
+    if lc26.MODEL:
+        PAD = lc26     # (the Gemini-Titans: the user's LC-19, 2026-12-02)
 GROUPS = (("boosters", ("atlas-boosters", "atlas-booster"), 6000),
           ("tail", ("atlas-core-body", "atlas-sustainer", "atlas-vernier", "atlas-core-seam"), 4000),
           ("adapter", ("atlas-adapter",), 300),

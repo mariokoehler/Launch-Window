@@ -213,6 +213,10 @@ def build(variant):
             root.matrix_world = flight.matrix(f, lift)
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_euler", frame=f)
+        if f == n and style_tests.LC26:           # the user's LC-26: its masts and the tail coupling drop as it rises
+            import lc26_model
+            z0 = flight.matrix(0, lift).translation.z
+            lc26_model.release(n, lambda g: flight.matrix(g, lift).translation.z - z0)
         # the flame: grows at ignition, flickers, stutters when rough
         flick = 1.0 + 0.06 * math.sin(f * 2.3) + 0.04 * math.sin(f * 5.1)
         if s["rough"] > 0:
@@ -459,7 +463,8 @@ def break_up(flight, root, lift, col, pcol, smoke, fire, n, fb=None, rise=0.3, b
             o.keyframe_insert("hide_render", frame=f)
 
     colliders = [bpy.data.objects[c] for c in ("pad-ground", "pad-apron", "pad-slab", "pad-stand",
-                                               "pad-stand-ring", "pad-deflector", "pad-mast")
+                                               "pad-stand-ring", "pad-deflector", "pad-mast",
+                                               "LC26_Terrain", "LC26_Launcher", "LC26_Deflector")
                  if bpy.data.objects.get(c)]
     track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders)
 

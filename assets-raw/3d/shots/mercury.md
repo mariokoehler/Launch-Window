@@ -62,3 +62,8 @@ ours back; `craft_models.mercury_atlas` behind `atlas.py`'s "mercury" kind). Its
 booster section under `-boosters` so the staging drops it; our engines' anchors sit on the model's exits; its LOX frost
 is keyed as the Atlas-Agena's. The capsule sits on the model's clamp ring, turned -101 degrees as the model's spec says.
 The model's MA-6 serial (109D) and lettering show on every flight.
+
+LC-26 (2026-12-06): the Mercury-Redstone's pad clips stand on the user's LC-26 (lc26.py, lc26_model.py) in place of
+lc12's stand-in, the gantry parked on the stand-in's tower side; the shots drop to the lower table, the tail shot seen
+from the other side (the deluge block stood in front of it). At lift-off the cable mast and the capsule mast fall
+away and the tail coupling drops.

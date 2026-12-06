@@ -17,7 +17,11 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import juno1  # noqa: E402
+import lc26_model  # noqa: E402
 import pad  # noqa: E402
+
+LC26_KEY = "J2" if juno1.VARIANT == "juno2" else "JI"
+LC26 = lc26_model.model_for(LC26_KEY)    # the user's LC-26 (lc26_model.py) in pad.py's place
 
 OUT = Path(r"X:\Video\LaunchWindow\replay-3d\previews\style-tests")
 LOOKS = ("clean", "archival", "night")
@@ -26,7 +30,11 @@ LOOKS = ("clean", "archival", "night")
 def build_scene():
     col = common.collection("juno1")
     root = juno1.build(col)
-    top, lamps = pad.build(common.collection("pad"))
+    if LC26:                                  # (turned round the rocket so its gantry parks behind it, seen from the
+        top, _ = lc26_model.build(common.collection("pad"), LC26_KEY, -21.0, 69.0)   # wide shot's camera: launch_clip.CAM_AT)
+        lamps = lc26_model.lamps()
+    else:
+        top, lamps = pad.build(common.collection("pad"))
     root.location.z = top - juno1.z(juno1.BASE_Y)
     root.rotation_euler.z = math.radians(-21)   # the roll stripes' apex towards the camera
     # the oxygen line's coupling at the tail plug: between two fins, at the tail's foot, on the side
@@ -35,6 +43,8 @@ def build_scene():
     a = math.radians(225)
     plug = root.matrix_world @ Vector((juno1.BODY_R * 0.82 * math.cos(a), juno1.BODY_R * 0.82 * math.sin(a),
                                       juno1.z(juno1.BASE_Y) + 0.35))
+    if LC26:                                  # (the hose to the model's tail coupling)
+        plug = lc26_model.coupling(LC26_KEY)
     pad.lox_service(common.collection("pad", clear=False), plug)
     return root, lamps
 
