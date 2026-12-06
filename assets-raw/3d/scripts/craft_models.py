@@ -4837,3 +4837,141 @@ def tug_open(u, name="sat1", frame=None):
         o.rotation_axis_angle[0] = math.radians(o["open_deg"] * u)
         if frame is not None:
             o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+# --- the Voskhod (Voskhod 2 with Volga, Voskhod 1) on the R-7 Molniya's Block I ------------------------------------------
+
+VOSKHOD = MODELS / "voskhod" / "voskhod_cache.blend"
+VOSKHOD_ON = bool(os.environ.get("LW_VOSKHOD_MODEL", "1")) and MOLNIYA_ON
+VH_SP = 37.49               # the ship's separation plane (the PO's flange, on the adapter; the model's z, the R-7 datum)
+VH_SA_C = 39.26             # the sphere's centre
+VH_TDU_EXIT = 36.19         # the TDU's exit
+VH_FRONT_PHI = 270.0        # Volga, hatch No. 3 and the fairing's blister (the model's front, -Y)
+VH_PO = ["VH_PO"] + [f"VH_Clamp_{k}" for k in range(1, 5)]
+VH_SA = ["VH_SA", "VH_Antennas", "VH_HatchFrame", "VH_Hatch", "VH_Hatch_3KV", "VH_Retro", "VH_Volga_Base", "VH_Volga",
+         "VH_Volga_Top", "VH_Volga_Lid", "VH_Volga_Camera"]
+VH_ONLY_3KD = ["VH_Volga_Base", "VH_Volga", "VH_Volga_Top", "VH_Volga_Lid", "VH_Volga_Camera", "VH_HatchFrame", "VH_Hatch"]
+
+
+def _vh_put(names, holder, prefix):
+    """The Voskhod model's `names` (appended, parents among them kept) under `holder` (the model's frame), each where it
+    is in the model; returns {name: object}."""
+    col = holder.users_collection[0]
+    p = append(VOSKHOD, names, prefix)
+    for o in p.values():
+        col.objects.link(o)
+    def model_frame(o):                                 # (an appended object's matrix_world leaves its parents out)
+        return model_frame(o.parent) @ o.matrix_parent_inverse @ o.matrix_basis if o.parent else o.matrix_basis.copy()
+
+    orphans = []
+    for o in p.values():
+        if o.parent not in p.values():
+            if o.parent is not None:
+                orphans.append(o.parent)
+            m = model_frame(o)
+            o.parent = holder
+            o.matrix_parent_inverse.identity()
+            o.matrix_basis = m
+    names = set()
+    for r in orphans:                                   # (the source's VH_Ship and VH_Root, in no scene)
+        while r is not None:
+            names.add(r.name)
+            r = r.parent
+    for n in names:
+        r = bpy.data.objects.get(n)
+        if r is not None and not r.users_collection:
+            bpy.data.objects.remove(r)
+    return p
+
+
+def voskhod(name, root, sphere, module, kd):
+    """vostok_ship.build's Voskhod with the model's: our meshes hidden, the instrument module (its clamps following our
+    straps, `_drive_clamp`) under our `-module`, the sphere with its antennas, hatch, backup retro and Volga under our
+    `-sphere`, the sphere's centre on ours, both turned so the front (Volga, hatch No. 3) is where our hatch is
+    (`root["lw_model_yaw"]`); the backup retro (`<name>-sphere-backup-model`) under our `-backup`; Voskhod 1's entry hatch
+    under our `-hatch`. `kd` (Voskhod 2, our "airlock"): Volga deployed with its camera out, our `-airlock` moved onto
+    it (its mouth, our z 2.35, on the model's top ring); else Voskhod 1 (no Volga). Our TDU on the model's."""
+    import common
+    for o in root.children_recursive:
+        if o.type == "MESH":
+            o.hide_render = True
+    col = root.users_collection[0]
+    h = bpy.data.objects[f"{name}-hatch"]
+    yaw = math.atan2(h.location.y, h.location.x) - math.radians(VH_FRONT_PHI)
+    zc = sphere.location.z
+    hm = common.empty(f"{name}-module-vh", col, module, (0, 0, zc - (VH_SA_C - VH_SP) - VH_SP))
+    hm.rotation_euler = (0, 0, yaw)
+    hs = common.empty(f"{name}-sphere-vh", col, sphere, (0, 0, -VH_SA_C))
+    hs.rotation_euler = (0, 0, yaw)
+    p = _vh_put(VH_PO, hm, f"{name}-module-model-")
+    q = _vh_put(VH_SA, hs, f"{name}-sphere-model-")
+    for n in VH_ONLY_3KD:
+        q[n].hide_render = not kd
+    q["VH_Hatch_3KV"].hide_render = kd
+    for k in range(4):
+        _drive_clamp(p[f"VH_Clamp_{k + 1}"], bpy.data.objects[f"{name}-strap{k}"])
+    bpy.data.objects[f"{name}-tdu"].location = (0, 0, zc - (VH_SA_C - VH_TDU_EXIT) + 0.45)
+    if kd:
+        v = q["VH_Volga"]
+        v["deploy"] = 1.0
+        if v.data.shape_keys:                           # (the model's poses set the key itself; the material reads `deploy`)
+            v.data.shape_keys.key_blocks["deploy"].value = 1.0
+        cam = q["VH_Volga_Camera"]
+        cam.rotation_axis_angle[0] = math.radians(cam["open_deg"])
+    bpy.context.view_layer.update()
+    for o, holder in ((q["VH_Hatch_3KV"], h), (q["VH_Retro"], bpy.data.objects.get(f"{name}-backup"))):
+        if holder is not None:
+            m = o.matrix_world.copy()
+            o.parent = holder
+            o.matrix_parent_inverse.identity()
+            o.matrix_world = m
+    q["VH_Retro"].name = f"{name}-sphere-backup-model"
+    al = bpy.data.objects.get(f"{name}-airlock")
+    if kd and al is not None:
+        top = q["VH_Volga_Top"]
+        zt = max(v.co.z for v in top.data.vertices)
+        rot = q["VH_Volga_Base"].matrix_world.to_3x3().normalized()
+        mouth = top.matrix_world @ Vector((0, 0, zt))
+        al.matrix_world = Matrix.Translation(mouth - rot @ Vector((0, 0, 2.35))) @ rot.to_4x4()
+    root["lw_model_yaw"] = yaw
+    bpy.context.view_layer.update()
+
+
+def voskhod_lid(u, frame=None, name="vostok"):
+    """Volga's outer hatch open by `u` (0 shut, 1 its `open_deg`); False without the model."""
+    o = bpy.data.objects.get(f"{name}-sphere-model-VH_Volga_Lid")
+    if o is None:
+        return False
+    o.rotation_axis_angle[0] = math.radians(o["open_deg"] * u)
+    if frame is not None:
+        o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    return True
+
+
+def voskhod_char(v, frame=None, name="vostok"):
+    """The sphere's re-entry char (0 clean, 1 burnt; its hatch, frame and antennas follow by the model's drivers)."""
+    sa = bpy.data.objects.get(f"{name}-sphere-model-VH_SA")
+    if sa is None:
+        return
+    sa["char"] = float(v)
+    if frame is not None:
+        sa.keyframe_insert('["char"]', frame=frame)
+
+
+def voskhod_upper(name, yaw, kd):
+    """r7.py's "voskhod" upper with the model's: our Block I (`-blocke`) and fairing halves hidden; R7-Molniya's Block I
+    with its verniers and its three aft segments (`molniya_tails`) and the Voskhod's adapter under `-blocke`; its fairing
+    (Voskhod 2's front half with the blister for `kd`, else Voskhod 1's) under `-vfairing-mo` there (vostok_flight's
+    deployment removes `r7-vfairing*`). The Block I's chamber moved onto its exits, as `molniya_upper`'s."""
+    be = bpy.data.objects[f"{name}-blocke"]
+    z0 = be.location.z
+    _mo_hide(be)
+    _mo_put(MO_BLOCKI_PARTS[:-1] + MO_TAILS, _mo_holder(be, z0, yaw, f"{name}-blocke-mo"), f"{name}-mo-")
+    ch = bpy.data.objects[f"{name}-blocke-chamber"]
+    ch.location = (0, 0, MO_BLOCKI_EXIT - z0)
+    ch["lw_exits"] = [(MO_BLOCKI_XY * dx, MO_BLOCKI_XY * dy) for dx, dy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    ch["lw_nozzle_r"] = MO_BLOCKI_NOZZLE_R
+    _vh_put(["VH_Adapter"], _mo_holder(be, z0, yaw, f"{name}-blocke-vh"), f"{name}-blocke-model-")
+    halves = ["VH_Fairing_F" if kd else "VH_Fairing_F_3KV", "VH_Fairing_B"]
+    for o in _vh_put(halves, _mo_holder(be, z0, yaw, f"{name}-vfairing-mo"), f"{name}-vfairing-model-").values():
+        o.hide_render = False

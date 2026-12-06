@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -84,6 +84,9 @@ version the user called ready.
 - `mars2`: Mars 2 (the M-71) with its adapter (Mars-2/: `M2_Root`, `M2_AdapterRoot`, on the Proton-K's Block D; the
   tray's leveling driver kept).
 - `mars69`: the Mars M-69 with its adapter (Mars-M69/: `M69_Root`, `M69_AdapterRoot`, on the Proton-K's Block D).
+- `voskhod`: Voskhod 2 with Volga, and Voskhod 1 (Voskhod/: `VH_Root`; its adapter and fairing onto R7-Molniya's Block I).
+  Every object shown in the viewport before saving, so the variant's hidden parts carry their places; the char and
+  Volga's drivers kept.
 - `glp`: the Gemini lunar proposals (Gemini-Lunar-Proposals/: `LPM_Root`, `DA_Root`, `EOR_Root`, `TUG_Root`).
 - `gatv`: the Gemini Agena Target vehicle (Gemini-Agena-Target/: `GT_Root`, saved in the pad pose).
 - `e154`: the E-154 and its Tu-95K carrier (MiG-E-154/: `E154_Root`, `TU95_Root`).
@@ -179,6 +182,7 @@ SOURCE, CACHE, ROOT = {
     "mariner6": (SRC / "Mariner-6" / "blender" / "Mariner-6.blend", OUT / "mariner-6" / "mariner6_cache.blend", "M6_Root"),
     "mariner9": (SRC / "Mariner-9" / "blender" / "Mariner-9.blend", OUT / "mariner-9" / "mariner9_cache.blend", "M9_Root"),
     "mars2": (SRC / "Mars-2" / "blender" / "Mars-2.blend", OUT / "mars-2" / "mars2_cache.blend", "M2_Root"),
+    "voskhod": (SRC / "Voskhod" / "blender" / "Voskhod.blend", OUT / "voskhod" / "voskhod_cache.blend", "VH_Root"),
     "glp": (SRC / "Gemini-Lunar-Proposals" / "blender" / "Gemini-Lunar-Proposals.blend", OUT / "gemini-lunar" / "glp_cache.blend", "LPM_Root"),
     "gatv": (SRC / "Gemini-Agena-Target" / "blender" / "Gemini-Agena-Target.blend", OUT / "gemini-agena-target" / "gatv_cache.blend", "GT_Root"),
     "e154": (SRC / "MiG-E-154" / "blender" / "MiG-E-154.blend", OUT / "mig-e-154" / "e154_cache.blend", "E154_Root"),
@@ -209,10 +213,15 @@ root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
 for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
+if WHICH == "voskhod":                              # (the 3KV parts and the soft-landing pack are saved hidden: shown here
+    for o in keep:                                   # in the viewport, so their places evaluate; hide_render stays)
+        o.hide_viewport = False
+        o.hide_set(False)
+    bpy.context.view_layer.update()
 for o in [o for o in bpy.data.objects if o not in keep]:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in keep:
-    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury", "mars2") and o.animation_data:   # (their rigs run on drivers: only the actions go)
+    if WHICH in ("luna2", "juno1", "surveyor", "pegasus", "viking", "mercury", "mars2", "voskhod") and o.animation_data:   # (their rigs run on drivers: only the actions go)
         o.animation_data.action = None
     else:
         o.animation_data_clear()

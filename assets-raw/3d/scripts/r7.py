@@ -328,7 +328,8 @@ def build(col, name="r7", upper=None):
         common.mesh_object(f"{name}-strapon{k}-skirt", skirt, col, m["tail"], holder)
     MODEL_FROST = craft_models.r7(name, PACKET_YAW, upper == "sputnik", upper == "vostok" and craft_models.VOSTOK_ON,
                                   luna2=upper == "luna" and (LUNA2 or LUNA3),
-                                  molniya=(upper in ("molniya", "molniya-l") and MOLNIYA) or (upper == "soyuz" and SOYUZ7K)) if MODEL else []
+                                  molniya=(upper in ("molniya", "molniya-l") and MOLNIYA) or (upper == "soyuz" and SOYUZ7K)
+                                  or (upper == "voskhod" and craft_models.VOSKHOD_ON)) if MODEL else []
     if upper == "sputnik2" and craft_models.SPUTNIK2_ON:     # the user's Sputnik 2, its fairing one piece (`-sp2fairing`)
         craft_models.sputnik2(name, PACKET_YAW)
     return root
@@ -373,6 +374,9 @@ def _vostok_upper(col, name, m, core, voskhod=False):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(side, 0, 0), clear_inner=True)
         common.mesh_object(f"{name}-vfairing-{half}", bm, col, m["paint"], blocke, smooth_angle=35)
+    if voskhod and MODEL and craft_models.VOSKHOD_ON:   # (the user's Voskhod: its Block I, adapter and fairing; the front to the blister)
+        ship.rotation_euler = (0, 0, PACKET_YAW - ship["lw_model_yaw"])
+        craft_models.voskhod_upper(name, PACKET_YAW, vostok_ship.VOSKHOD == "airlock")
 
 
 SP2 = 4.0                   # Sputnik 2's height on the core
@@ -551,6 +555,9 @@ if MODEL:                   # the model's stations: its core's top plate 0.83 m 
     SFAIRING = (SFAIRING[0] + _DROP, SFAIRING[1] + _DROP)
     MFAIRING = (MFAIRING[0] + _DROP, MFAIRING[1] + _DROP)
     VOSTOK_AT += _DROP
+    if UPPER == "voskhod" and craft_models.VOSKHOD_ON:  # (the user's Voskhod: its ship's separation plane on the model's adapter)
+        import vostok_ship as _vs
+        VOSTOK_AT = craft_models.VH_SP - (_vs.MODULE + _vs.SPHERE_R - 0.12 - (craft_models.VH_SA_C - craft_models.VH_SP))
     LUNA_AT += _DROP
     STRAP_AT, STRAP_TOP, STRAP_TAPER, NOSE_AT = 2.52, 19.6, 8.5, 1.45
     CHAMBER_R = 0.454

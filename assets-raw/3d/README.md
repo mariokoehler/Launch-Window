@@ -324,6 +324,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  The Voskhod (`LW_VOSKHOD_MODEL=` for ours) is the user's model, on R7-Molniya's core, blocks and Block I with the
+  Voskhod's own adapter and fairing (Voskhod 1's for the voskhod clips, Voskhod 2's with the blister on the spacewalk's),
+  and as the ship in every voskhod clip (shots/voskhod.md).
   The Gemini lunar proposals (`LW_GLP_MODEL=` for ours) are lunar_gemini's craft with the user's models: the lunar
   propulsion module, the EOR stack with its Langley lander, the direct-ascent craft (with its retrograde module as the
   hydrogen stage) and the S-IVB tug's nose; each launch adapter stays on its rocket, Gemini's capsule alone on each

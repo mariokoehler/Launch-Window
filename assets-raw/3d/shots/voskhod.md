@@ -24,3 +24,19 @@ shutdown, modules separation, reentry, descent, landing and recovery; the spacew
    first (1.4); glitch (what happened to Leonov): stuck half in, the suit bled down (2.1), out, turned over, in head
    first, the lid shut at 4.6; failure: the same with the visor fogged, in at 5.8. The cine camera on the airlock is left
    out (as in the 2D clips).
+
+**With the user's Voskhod (2026-12-06):** `craft_models.voskhod` (the ship, from vostok_ship.build with `LW_VOSKHOD`) and
+`craft_models.voskhod_upper` (r7.py's "voskhod" upper) replace ours (`LW_VOSKHOD_MODEL=` for ours; it needs the R7-Molniya
+model on).
+- The rocket is R7-Molniya's core, blocks and Block I (its aft segments hidden in the deployment, long gone by then), the
+  Voskhod's adapter on the Block I (it stays there) and its fairing (removed with ours in the deployment). The ship's
+  separation plane sits on the adapter (`r7.VOSTOK_AT` 35.98), its front (Volga, hatch No. 3) toward the blister.
+- The voskhod clips (`LW_VOSKHOD` "1") fly Voskhod 1 (3KV: Vostok's entry hatch, no Volga, a fairing without the
+  blister); the spacewalk's ("airlock") Voskhod 2 (3KD) with Volga deployed and its camera swung out, our airlock empty
+  moved onto it (its mouth on the top ring) and Volga's own outer hatch opening (`voskhod_lid`). *(Which variant the
+  plain voskhod clips show is an assumption: as before, without the airlock.)*
+- The instrument module's clamps follow our straps (`_drive_clamp`, as the Vostok's); the backup retro rides our
+  `-backup` (`vostok-sphere-backup-model`, hidden from the separation on, as ours); the TDU's flame from the model's exit.
+- The sphere chars through the re-entry (0 to 1 by 70 %) and stays charred for the descent and landing
+  (`voskhod_char`, the model's `char` and its drivers).
+- Not used: the soft-landing pack and its motors, the attitude jets' and backup retro's exits.

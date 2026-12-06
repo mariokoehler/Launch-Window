@@ -55,6 +55,8 @@ def scene(n):
 
 
 def key_lid(f, u):
+    if __import__("craft_models").voskhod_lid(u, f):              # (the user's Volga: its own outer hatch)
+        return
     lid = bpy.data.objects["vostok-airlock-lid"]
     lid.rotation_euler = (0, math.radians(-115) * u, 0)
     lid.keyframe_insert("rotation_euler", frame=f)

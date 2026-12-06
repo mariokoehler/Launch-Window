@@ -155,6 +155,8 @@ def build_deploy(variant, n, shot):
                 bpy.data.objects.remove(o, do_unlink=True)
     for socket, (bottom, top) in __import__("r7_fx").frost_levels():
         socket.default_value = bottom - 1.0
+    for o in __import__("craft_models").molniya_tails("r7"):      # (the user's Block I: its aft segments long gone)
+        o.hide_render = True
     # along +X: the Block E's top at the origin
     root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -r7.VOSTOK_AT))
     bpy.context.view_layer.update()
@@ -847,6 +849,12 @@ def main(which):
     sc.frame_start, sc.frame_end = 0, n
     build(variant, n, "one")
     sc.frame_start, sc.frame_end = 0, n
+    if VOSKHOD and which == "reentry":                                     # (the user's Voskhod: its sphere chars as it comes in)
+        import craft_models
+        craft_models.voskhod_char(0.0, 0)
+        craft_models.voskhod_char(1.0, int(n * 0.7))
+    elif VOSKHOD and which in ("landing", "soft"):
+        __import__("craft_models").voskhod_char(1.0)
     if VOSKHOD and which in ("separate", "reentry", "landing", "soft"):     # its backup retro gone by then *(its fate unconfirmed)*
         for o in bpy.data.objects:
             if "-backup" in o.name:

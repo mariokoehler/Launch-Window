@@ -140,6 +140,8 @@ def build(col, parent=None, name="vostok", model=None):
         model = craft_models.VOSTOK_ON and not VOSKHOD
     if model:
         craft_models.vostok(name, root, sphere, module)
+    elif VOSKHOD and craft_models.VOSKHOD_ON:                   # (the user's Voskhod: craft_models.voskhod)
+        craft_models.voskhod(name, root, sphere, module, VOSKHOD == "airlock")
     return root, sphere, module
 
 
