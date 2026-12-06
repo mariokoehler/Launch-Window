@@ -136,3 +136,11 @@ Thor-Able stays ours). What it changed:
 - *Re-entry failure:* the vehicle is one mesh, so it is cut in three across its axis to come apart.
 - *Advanced experiments:* turned side on (end on, the adapter's dark base read as a hole).
 - *Earth orbit failure:* the model's whips are part of its adapter: they no longer burn off one by one.
+
+**LC-17 with the user's model (2026-12-06):** `lc17_model.py` replaces the LC-26-based stand-in for the Delta G, Pioneer 6
+and the Thor-Able (`LW_LC17_MODEL=` for ours).
+- The model's frame is ours, unturned, lifted 5.40 m so its grade is at z 0: the rocket's root on the deck at 5.40. Every
+  pad shot moves up with it; the wide shot 5 m more (over the deck's edge), the countdown's tail shot stands on the deck.
+- The Delta: the 1965 tower, its post heads and three umbilicals; the prep's catwalks swing out to the rocket once the
+  service tower has parked (it parks 85 m out along -Y). The Thor-Able: the 1958 mast instead, its own heads and swags.
+- Lift-off: the cables drop off their plugs and go. The west guys stay hidden (they ran through the tower's path).

@@ -130,6 +130,17 @@ WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 HOLD = (3.4, 5.2)
 
 
+if lc17.MODEL:                                  # the user's LC-17: the rocket stands higher, every shot with it
+    _DZ = Vector((0.0, 0.0, lc17.lc17_model.LIFT - lc17.STAND_TOP))
+    _up = lambda s: tuple((c + _DZ, a + _DZ, lens) for c, a, lens in s)
+    PREP_PATH = list(_up(PREP_PATH))
+    WIDE = (WIDE[0] + _DZ + Vector((0.0, 0.0, 5.0)), WIDE[1] + _DZ, WIDE[2])     # (5 m higher: over the deck's edge)
+    _L = lc17.lc17_model.LIFT                     # (the tail shot on the deck, 5.4 m up: not inside the building)
+    TAIL_SHOT = ((Vector((-5.0, -8.0, _L + 1.4)), Vector((0.6, 0.0, _L + 2.6)), 30.0),
+                 (Vector((-5.2, -8.4, _L + 1.45)), Vector((0.6, 0.0, _L + 2.7)), 32.0))
+    VENT_SHOT, WIDE_SHOT = _up(VENT_SHOT), (WIDE, WIDE)
+
+
 def build_countdown(variant):
     root, lift, cam = delta_fx.scene(*WIDE)
     sc = bpy.context.scene
@@ -203,6 +214,8 @@ def build_launch(variant):
     across = tuple(cam.matrix_world.to_3x3().col[0])[:2]
     flight = sputnik_launch.Flight(variant, across)
     lc17.roll_gantry(0.0, 1.0, n, from_pad=False)
+    if lc17.MODEL:                                # the cables drop from their plugs
+        lc17.lc17_model.release(n, launch_clip.RELEASE)
     col = common.collection("exhaust")
     main, solids = delta_fx.flames(col)
     light = bpy.data.lights.new("flame-light", "POINT")

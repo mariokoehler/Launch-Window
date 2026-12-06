@@ -17,7 +17,7 @@ MODEL = lc12_model.MODEL     # the user's model of the pad (lc12_model.py): `bui
 SCALE = 1.8
 GANTRY_SCALE = 1.45
 STAND_TOP = pad.STAND_TOP * SCALE
-COLLIDERS = lc12_model.COLLIDERS if MODEL else lc17.COLLIDERS
+COLLIDERS = lc12_model.COLLIDERS if MODEL else lc17.STANDIN_COLLIDERS
 
 
 def build(col):
@@ -26,13 +26,13 @@ def build(col):
     old = lc17.SCALE, lc17.GANTRY_SCALE
     lc17.SCALE, lc17.GANTRY_SCALE = SCALE, GANTRY_SCALE
     try:
-        lc17.build(col)
+        lc17.build(col, standin=True)
     finally:
         lc17.SCALE, lc17.GANTRY_SCALE = old
     return STAND_TOP
 
 
-roll_gantry = lc12_model.roll_gantry if MODEL else lc17.roll_gantry
+roll_gantry = lc12_model.roll_gantry if MODEL else lc17.standin_roll_gantry
 
 
 if __name__ == "__main__":

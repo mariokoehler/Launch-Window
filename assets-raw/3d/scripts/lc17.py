@@ -16,7 +16,10 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import lc17_model
 import pad
+
+MODEL = lc17_model.MODEL     # the user's model of the pad (lc17_model.py): `build`, `roll_gantry` and COLLIDERS hand over
 
 SCALE = 1.4                 # the stand and mast, LC-26's to the Delta's size
 GANTRY_SCALE = 1.25
@@ -25,7 +28,10 @@ PARK = 55.0
 STAND_TOP = pad.STAND_TOP * SCALE
 
 
-def build(col):
+def build(col, standin=False):
+    """`standin`: this stand-in whatever MODEL says (lc12.py's scaled copy)."""
+    if MODEL and not standin:
+        return lc17_model.build(col)
     m = pad._materials()
     ground = bmesh.new()
     bmesh.ops.create_grid(ground, x_segments=1, y_segments=1, size=1500)
@@ -75,7 +81,7 @@ def build(col):
     return STAND_TOP
 
 
-def roll_gantry(start, seconds, n, fps=30, from_pad=True, last=None):
+def standin_roll_gantry(start, seconds, n, fps=30, from_pad=True, last=None):
     """Keys the service tower rolling back from round the rocket to its park (or keeps it parked). `last`:
     the clip opens with it that many metres short of its park, already rolling, and it eases in over
     `seconds` (a tower this size moves slowly: user, 2026-11-29)."""
@@ -90,7 +96,9 @@ def roll_gantry(start, seconds, n, fps=30, from_pad=True, last=None):
         g.keyframe_insert("location", frame=f)
 
 
-COLLIDERS = ("pad-ground", "pad-apron", "pad-slab", "pad-stand", "pad-stand-ring", "pad-deflector", "pad-mast")
+STANDIN_COLLIDERS = ("pad-ground", "pad-apron", "pad-slab", "pad-stand", "pad-stand-ring", "pad-deflector", "pad-mast")
+COLLIDERS = lc17_model.COLLIDERS if MODEL else STANDIN_COLLIDERS
+roll_gantry = lc17_model.roll_gantry if MODEL else standin_roll_gantry
 
 
 if __name__ == "__main__":
