@@ -324,6 +324,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  The Gemini lunar proposals (`LW_GLP_MODEL=` for ours) are lunar_gemini's craft with the user's models: the lunar
+  propulsion module, the EOR stack with its Langley lander, the direct-ascent craft (with its retrograde module as the
+  hydrogen stage) and the S-IVB tug's nose; each launch adapter stays on its rocket, Gemini's capsule alone on each
+  craft's rim (shots/lunar-gemini.md).
   Venera 9 (`LW_VENERA9_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-1 with the user's model:
   its adapter staying on the Block D, its wings unfolding in the model's order; its straps open at the probe release; the
   descent vehicle alone through the entry, the lander alone through the descent and the landing, its camera cover off

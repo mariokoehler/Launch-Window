@@ -4649,3 +4649,191 @@ def lpm(col, parent=None, name="lpm", holder=None, at=(0, 0, 0), centaur=False):
         o.name = f"{name}-engine" if n == "LPM_EngineExit" else f"{name}-model-{n}"
     bpy.context.view_layer.update()
     return root
+
+
+GLP_YAW = math.pi               # the EOR model turned about its axis: its bay opens on the stack's -X (where our clips' lander
+                                # leaves: up in their views), Gemini turned with it (its hatches toward the bay, as the model's)
+LL_LIFT = 0.30                  # the lander alone: its deck's underside 0.30 m up, its seat's cushion where our seat was
+LL_SEAT = (0.02, 0.0, 0.30)     # `ll-seat` in the lander's frame (the walkers sit 0.1 m above it)
+LL_FACE = 0.0                   # the lander alone turned about its axis (the pilot faces its -X)
+LL_PILOT = 0.0                  # the pilot turned about the lander's axis in eor_space (to face its console)
+
+
+def _glp_subtree_only(objs, top):
+    keep = {objs[top]} | set(objs[top].children_recursive)
+    for n in [n for n, o in objs.items() if o not in keep]:
+        bpy.data.objects.remove(objs.pop(n), do_unlink=True)
+
+
+def _ll_setup(objs, col, name, legs, canopy):
+    import common
+    ll = objs["LL_Lander"]
+    common.empty(f"{name}-seat", col, ll, LL_SEAT)
+    for k in (1, 2, 3, 4):
+        o = objs[f"LL_Leg_{k}"]
+        o.rotation_axis_angle[0] = math.radians(o["deploy_deg"] * legs)
+    c = objs["LL_Canopy"]
+    c.rotation_axis_angle[0] = math.radians(c["open_deg"] * canopy)
+    objs["LL_EngineExit"].name = f"{name}-engine"
+    objs.pop("LL_EngineExit")
+
+
+def langley(col, parent=None, name="ll", legs=1.0, canopy=0.0):
+    """lunar_gemini.langley with the model: `<name>` under it the lander upright (its deck LL_LIFT up), legs out (`legs`),
+    canopy shut (`canopy`), `<name>-seat`, the engine's exit `<name>-engine`, objects `<name>-model-LL_...`."""
+    import common
+    objs = _glp_load(col, "EOR_Root")
+    _glp_subtree_only(objs, "LL_Lander")
+    root = common.empty(name, col, parent)
+    ll = objs["LL_Lander"]
+    ll.parent = root
+    ll.matrix_parent_inverse.identity()
+    ll.matrix_basis = Matrix.Translation((0, 0, LL_LIFT)) @ Matrix.Rotation(LL_FACE, 4, "Z")
+    _ll_setup(objs, col, name, legs, canopy)
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def eor(col, parent=None, name="eor", lander=True, holder=None):
+    """lunar_gemini.eor with the model (without Gemini): `<name>` at the skirt's open end, the stack turned by GLP_YAW;
+    `<name>-trunk` holding the skirt, bay and service module (let go as one), the engine's exit `<name>-engine`; the launch
+    adapter to `holder` (it stays on the rocket; none: left out). With `lander`, the Langley lander stowed in its bay under
+    `ll` (legs folded, canopy shut; `ll-seat`, `ll-engine`), else left out; the doors shut (eor_doors)."""
+    import common
+    objs = _glp_load(col, "EOR_Root")
+    root = _glp_root(col, parent, name, objs, "EOR_Root")
+    objs["EOR_Root"].matrix_basis = Matrix.Rotation(GLP_YAW, 4, "Z")
+    bpy.context.view_layer.update()
+    ad = objs["EOR_Adapter"]
+    if holder is None:
+        bpy.data.objects.remove(objs.pop("EOR_Adapter"), do_unlink=True)
+    else:
+        _glp_keep(ad, holder, (0, 0, 0))
+    trunk = common.empty(f"{name}-trunk", col, root)
+    tr = objs["EOR_Trunk"]
+    m = tr.matrix_world.copy()
+    tr.parent = trunk
+    tr.matrix_parent_inverse.identity()
+    tr.matrix_world = m
+    ll = objs["LL_Lander"]
+    if lander:
+        e = common.empty("ll", col, root)
+        bpy.context.view_layer.update()
+        e.matrix_world = ll.matrix_world.copy()
+        ll.parent = e
+        ll.matrix_parent_inverse.identity()
+        ll.matrix_basis = Matrix()
+        _ll_setup(objs, col, "ll", 0.0, 0.0)
+    else:
+        for o in [ll] + list(ll.children_recursive):
+            objs.pop(o.name)
+            bpy.data.objects.remove(o, do_unlink=True)
+    for n, o in objs.items():
+        if n.startswith("LL_"):
+            o.name = f"ll-model-{n}"
+        else:
+            o.name = f"{name}-engine" if n == "EOR_EngineExit" else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def eor_doors(u, name="eor", frame=None):
+    for k in (1, 2):
+        o = bpy.data.objects.get(f"{name}-model-EOR_Door_{k}")
+        if o is None:
+            return
+        o.rotation_axis_angle[0] = math.radians(o["open_deg"] * u)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+DA_SPLIT = 1.981                # the direct-ascent craft: the landing module's top (the ascent module's base)
+DA_AD = 2.30                    # its launch adapter's height (onto the Titan IIIC's core)
+DA_RM = 4.999                   # its retrograde module's length (the hydrogen stage under it)
+DA_FOOT = 1.049                 # its pads' soles below the landing module's base, the legs out
+
+
+def _glp_hold(col, root, o, name):
+    import common
+    e = common.empty(name, col, root)
+    m = o.matrix_world.copy()
+    o.parent = e
+    o.matrix_parent_inverse.identity()
+    o.matrix_world = m
+    return e
+
+
+def direct(col, parent=None, name="gd", legs=0.0, retro=False, holder=None):
+    """lunar_gemini.direct with the model (without Gemini): `<name>` at the landing module's base; `<name>-landing` holding
+    it and its legs (out by `legs`), its engine's exit `<name>-engine`; `<name>-ascent` (at DA_SPLIT) holding the ascent
+    module, its exit `<name>-asc-engine`; with `retro` the retrograde module under `hs` (its exits `hs-engine0/1`), else
+    left out; the launch adapter (under the retrograde module, or the landing module) to `holder` at its origin (it stays
+    on the rocket; none: left out)."""
+    import common
+    objs = _glp_load(col, "DA_Root")
+    root = _glp_root(col, parent, name, objs, "DA_Root")
+    bpy.context.view_layer.update()
+    _glp_hold(col, root, objs["DA_LandingModule"], f"{name}-landing")
+    asc = _glp_hold(col, root, objs["DA_AscentModule"], f"{name}-ascent")
+    asc.location = (0, 0, DA_SPLIT)
+    objs["DA_AscentModule"].matrix_basis = Matrix()
+    for k in (1, 2, 3, 4):
+        o = objs[f"DA_Leg_{k}"]
+        o.rotation_axis_angle[0] = math.radians(o["deploy_deg"] * legs)
+    rm, ad = objs["DA_RetroModule"], objs["DA_Adapter"]
+    if retro:
+        _glp_hold(col, root, rm, "hs")
+        objs["DA_RetroExit_1"].name, objs["DA_RetroExit_2"].name = "hs-engine0", "hs-engine1"
+        objs.pop("DA_RetroExit_1")
+        objs.pop("DA_RetroExit_2")
+    else:
+        for o in [rm] + list(rm.children_recursive):
+            objs.pop(o.name)
+            bpy.data.objects.remove(o, do_unlink=True)
+    if holder is None:
+        bpy.data.objects.remove(objs.pop("DA_Adapter"), do_unlink=True)
+    else:
+        _glp_keep(ad, holder, (0, 0, 0))
+    for n, o in objs.items():
+        o.name = {"DA_LandingExit": f"{name}-engine", "DA_AscentExit": f"{name}-asc-engine"}.get(n, f"{name}-model-{n}")
+    bpy.context.view_layer.update()
+    return root
+
+
+TUG_DOCK = 3.25 - 0.56          # the tug's docked Gemini's nose above the IU's top (its cone's lip less the nose's depth in it)
+
+
+def tug(col, stage4, iu_top, name="sat1"):
+    """saturn1's "1b-tug" nose with the model: our ring and cone hidden, the model's adapter and docking cone (`TUG_Root`) on
+    the IU's top under `stage4`; its nose halves under our `-adapter` (tug_space's deployment pushes that off; tug_open
+    swings them open), objects `<name>-tug-model-TUG_...`."""
+    objs = _glp_load(col, "TUG_Root")
+    r = objs["TUG_Root"]
+    r.parent = stage4
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation((0, 0, iu_top))
+    bpy.context.view_layer.update()
+    ad = bpy.data.objects[f"{name}-adapter"]
+    ad.hide_render = True
+    bpy.data.objects[f"{name}-tug-ring"].hide_render = True
+    for k in (1, 2):
+        h = objs[f"TUG_Nose_{k}"]
+        m = h.matrix_world.copy()
+        h.parent = ad
+        h.matrix_parent_inverse.identity()
+        h.matrix_world = m
+    for n, o in objs.items():
+        o.name = f"{name}-tug-model-{n}"
+    bpy.context.view_layer.update()
+
+
+def tug_open(u, name="sat1", frame=None):
+    for k in (1, 2):
+        o = bpy.data.objects.get(f"{name}-tug-model-TUG_Nose_{k}")
+        if o is None:
+            return
+        o.rotation_axis_angle[0] = math.radians(o["open_deg"] * u)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)

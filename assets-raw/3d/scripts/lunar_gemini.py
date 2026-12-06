@@ -47,6 +47,12 @@ LPM_AT = craft_models.GLP_AD if LPM_MODEL else 0.0     # the stack's tail (its l
 if LPM_MODEL:                             # (no Gemini adapter: the module is its trunk)
     LENGTH["lpm"] = LPM_AT + craft_models.glp_gemini_z("lpm") + gemini.CAPSULE_AT + gemini.CAP_H
     LENGTH["lpm-centaur"] = CE_L + craft_models.GLP_CR + LENGTH["lpm"]
+    LENGTH["eor"] = LPM_AT + craft_models.glp_gemini_z("eor") + gemini.CAPSULE_AT + gemini.CAP_H
+    LAND_H, ASC_H = craft_models.DA_SPLIT, 2.591           # (the direct-ascent craft's modules, the model's)
+    _DA_TOP = craft_models.glp_gemini_z("da") + gemini.CAPSULE_AT + gemini.CAP_H
+    LENGTH.update({"da": craft_models.DA_AD + _DA_TOP, "da-stack": craft_models.DA_AD + craft_models.DA_RM + _DA_TOP,
+                   "da-asc": _DA_TOP - LAND_H, "da-legs": _DA_TOP})
+HS_TOP = craft_models.DA_AD + craft_models.DA_RM if LPM_MODEL else 9.7     # the hydrogen stage's top above the stack's tail
 
 
 def _lpm_gemini(col, root, z):
@@ -116,7 +122,15 @@ def lpm(col, parent=None, name="lpm"):
     return root
 
 
-def direct(col, parent=None, name="gd", legs=False):
+def direct(col, parent=None, name="gd", legs=False, retro=False, holder=None):
+    if LPM_MODEL:                                         # (the user's model: craft_models.direct; Gemini's capsule alone on it)
+        root = craft_models.direct(col, parent, name, 1.0 if legs else 0.0, retro, holder)
+        g = gemini.build(col, root, name="gm")
+        g.location = (0, 0, craft_models.glp_gemini_z("da"))
+        for nm in ("gm-equipment", "gm-retro"):
+            for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
+                o.hide_render = True
+        return root
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.08, 0.08, 0.09), roughness=0.45)
     nozzle = common.material(f"{name}-nozzle", (0.1, 0.09, 0.08), roughness=0.4, metallic=0.9)
@@ -160,7 +174,10 @@ def direct(col, parent=None, name="gd", legs=False):
 
 def langley(col, parent=None, name="ll"):
     """The Langley lander (a one-man open lander, the size of a small car): a round deck on four spherical tanks, the seat and
-    its console on top, the engine under it, four legs folded up *(from the art; no drawings)*."""
+    its console on top, the engine under it, four legs folded up *(from the art; no drawings)*. With the user's model
+    (`LW_GLP_MODEL=` for ours) its legs out (craft_models.langley)."""
+    if LPM_MODEL:
+        return craft_models.langley(col, parent, name)
     metal = common.material(f"{name}-metal", (0.72, 0.72, 0.7), roughness=0.4, metallic=0.6)
     gold = common.material(f"{name}-gold", (0.72, 0.5, 0.2), roughness=0.4, metallic=1.0)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.1), roughness=0.5)
@@ -183,9 +200,21 @@ def langley(col, parent=None, name="ll"):
     return root
 
 
-def eor(col, parent=None, name="eor", lander=True):
+def eor(col, parent=None, name="eor", lander=True, holder=None):
     """Gemini EOR's stack (the user's art): Gemini (its capsule and retro section) on a white service module, the lander's open
-    bay behind it, a flared skirt with the engine aft. `eor-trunk` is everything but Gemini (its way home lets it go)."""
+    bay behind it, a flared skirt with the engine aft. `eor-trunk` is everything but Gemini (its way home lets it go). With
+    the user's model (`LW_GLP_MODEL=` for ours): its open end LPM_AT up, its launch adapter to `holder` (craft_models.eor),
+    Gemini's capsule alone on its rim, turned with it."""
+    if LPM_MODEL:
+        root = craft_models.eor(col, parent, name, lander, holder)
+        root.location = (0, 0, LPM_AT)
+        g = gemini.build(col, root)
+        g.location = (0, 0, craft_models.glp_gemini_z("eor"))
+        g.rotation_euler = (0, 0, craft_models.GLP_YAW)
+        for nm in ("gm-equipment", "gm-retro"):
+            for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
+                o.hide_render = True
+        return root
     white = common.material(f"{name}-white", (0.86, 0.86, 0.84), roughness=0.5)
     dark = common.material(f"{name}-dark", (0.1, 0.1, 0.11), roughness=0.5)
     nozzle = common.material(f"{name}-nozzle", (0.08, 0.06, 0.05), roughness=0.4, metallic=0.9)
@@ -250,7 +279,11 @@ def stack(top, col, parent=None):
         return root
     if top == "eor":
         root = common.empty("stack", col, parent)
-        eor(col, root)
+        eor(col, root, holder=parent)
+        return root
+    if top == "da-stack" and LPM_MODEL:                   # (the model's retrograde module the stage, its adapter on the rocket)
+        root = common.empty("stack", col, parent)
+        direct(col, root, retro=True, holder=parent).location = (0, 0, HS_TOP)
         return root
     if top == "da-stack":                                 # the direct-ascent craft on its hydrogen stage (3.05 m, 9.1 m, two engines)
         root = common.empty("stack", col, parent)
@@ -276,6 +309,9 @@ def stack(top, col, parent=None):
         direct(col, root, legs=True)
         return root
     root = common.empty("stack", col, parent)
+    if LPM_MODEL:                                         # (its adapter on the rocket, under the landing module)
+        direct(col, root, holder=parent).location = (0, 0, craft_models.DA_AD)
+        return root
     direct(col, root)
     return root
 

@@ -119,7 +119,7 @@ def build_hoi(variant, n):
         for f in range(n + 1):
             w = max(0.0, f / FPS - let)
             keyed(tt, f, Matrix.Translation((-(0.5 * w + 0.15 * w * w), 0, -0.1 * w)) @ m0 @ Matrix.Rotation(math.radians(14) * w, 4, "X"))
-        space_fx.gas(pcol, "let", Vector((0.0, 0, 0)) + (SIDE.to_3x3() @ Vector((0, 0, {"tt": lg.TT_L, "hs": 9.7, "ce": lg.CE_L}[sep]))), lf, n,
+        space_fx.gas(pcol, "let", Vector((0.0, 0, 0)) + (SIDE.to_3x3() @ Vector((0, 0, {"tt": lg.TT_L, "hs": lg.HS_TOP, "ce": lg.CE_L}[sep]))), lf, n,
                      count=6,
                      reach=0.6, size=0.15)
     L = lg.LENGTH[key]
@@ -309,8 +309,8 @@ def _gd_modules_together():
     """The direct-ascent craft's ascent module rides on its landing module (one trunk to let go)."""
     orig = lg.direct
 
-    def direct(col, parent=None, name="gd"):
-        root = orig(col, parent, name)
+    def direct(col, parent=None, name="gd", **kw):
+        root = orig(col, parent, name, **kw)
         land, asc = bpy.data.objects[f"{name}-landing"], bpy.data.objects[f"{name}-ascent"]
         asc.parent = land
         return root

@@ -55,6 +55,8 @@ def stack_scene(n):
     ms.CRAFT = stack_craft
     cap, globe, air = ms.capsule_scene(1.8e5)
     keyed(cap, 0, SIDE)
+    import craft_models
+    craft_models.eor_doors(1.0)                               # (the user's model: its bay's doors open)
     bpy.context.view_layer.update()
     return cap
 
@@ -123,6 +125,9 @@ def lander_out(variant, n, crew=True, back_in=False):
         w, fg, ve = walker()
         seat = (bpy.data.objects["ll-seat"].matrix_world @ Vector((0, 0, 0.1))).to_3d()
         rel = l0.inverted() @ Matrix.Translation(seat) @ Matrix.Rotation(math.radians(-90), 4, "Y")
+        if lg.LPM_MODEL:                                      # (the user's lander rides upright in its bay: so does its pilot)
+            import craft_models
+            rel = l0.inverted() @ Matrix.Translation(seat) @ l0.to_3x3().to_4x4() @ Matrix.Rotation(craft_models.LL_PILOT, 4, "Z")
     pcol = common.collection("puffs")
     away = Vector((0, 0, 1))                                 # out of the bay's top side, across the view
     for f in range(n + 1):

@@ -118,3 +118,23 @@ IIIC: their clips are shared with these programs' where they show no rocket. Its
 - The stacks without a Transtage (lpm, da, eor) sit on Stage II's skirt ring, 1.8 m higher than on ours.
 - *To review:* the core's top is the model's skirt, an open cup once the stack is gone; the lpm, da and eor
   stacks on a Titan IIIC without its Transtage (what the proposals flew is unsettled).
+
+**With the user's Gemini lunar proposals (2026-12-06):** `craft_models.lpm`, `.eor`, `.langley`, `.direct` and `.tug`
+replace ours (`LW_GLP_MODEL=` for ours; `lunar_gemini.LPM_MODEL`).
+- Each stack's root stays at its tail, now the launch adapter's base: the adapter goes to the rocket's payload holder
+  (the Centaur, with its spacer ring, for `lpm-centaur`) and stays there; in orbit it is left out. Gemini's capsule alone
+  sits on each craft's rim (its PAYLOAD_INTERFACE's gemini_dz); its equipment and retro sections are hidden (each craft
+  is its trunk). `LENGTH` follows the models.
+- The LPM: the module's own engine exit (`lpm-engine`).
+- The EOR stack is turned 180 deg about its axis (`GLP_YAW`, Gemini with it) so its bay opens where our clips send the
+  lander (up in their views); the doors open in eor_space's clips (`eor_doors`); `eor-trunk` holds skirt, bay and
+  service module. The lander rides upright out of the bay (`ll`), its pilot upright on `ll-seat`.
+- The Langley lander alone (`craft_models.langley`): legs out, canopy shut, its deck 0.30 m up so its seat sits where ours
+  did; eor_moon's Moon clips use it as before.
+- The direct-ascent craft: `gd-landing`, `gd-ascent` (at the model's split, 1.981 m: `lg.LAND_H`), the landing and
+  ascent engines' exits; `da-stack` uses its retrograde module as the hydrogen stage (`hs`, its two exits;
+  `lg.HS_TOP` the let-go). Its legs out for the Moon (pads 1.049 m below the base: `da_moon.FOOT`).
+- The tug: the model's adapter and docking cone on the IU's top, its nose halves under our cone (pushed off as before,
+  swinging open as they go: `tug_open`); `tug_space.RING` the model's docked nose depth (`TUG_DOCK`), `EOR_NOSE` the
+  model stack's length.
+- Not used: the LPM's and the others' RCS exits; the lander's canopy opening on the Moon.

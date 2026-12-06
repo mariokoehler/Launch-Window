@@ -42,7 +42,11 @@ FPS = 30
 smooth = launch_clip.smooth
 keyed = rs.keyed
 RING = saturn1.IU[1] + 0.6 - saturn1.S4[0]                # the ring's face ahead of the tug's root (the S-IVB's aft end)
+if lg.LPM_MODEL:                                          # (the user's tug: the docked nose's depth in its cone)
+    RING = saturn1.IU[1] + lg.craft_models.TUG_DOCK - saturn1.S4[0]
 EOR_NOSE = lg.EOR_SM[1] - gemini.EQUIP[1] + gemini.CAPSULE_AT + gemini.CAP_H    # Gemini's nose ahead of the EOR stack's root
+if lg.LPM_MODEL:                                          # (the user's EOR stack: its length is the nose's)
+    EOR_NOSE = lg.LENGTH["eor"]
 STATE = {"cone": True}
 
 
@@ -58,7 +62,8 @@ def tug(col, name="sat1"):
     s4.location = (0, 0, -saturn1.S4[0])
     bpy.data.objects.remove(root, do_unlink=True)
     if not STATE["cone"]:
-        bpy.data.objects[f"{name}-adapter"].hide_render = True
+        for o in [bpy.data.objects[f"{name}-adapter"]] + list(bpy.data.objects[f"{name}-adapter"].children_recursive):
+            o.hide_render = True
     return holder
 
 
@@ -83,6 +88,7 @@ def build_deploy(variant, n):
         mid = c0 @ Vector((0, 0, (saturn1.ADAPTER[0] + saturn1.ADAPTER[1]) / 2))      # (turned about its own middle)
         keyed(cone, f, Matrix.Translation((1.2 * u + 0.2 * u * u, 0, 0.3 * u)) @ Matrix.Translation(mid)
               @ Matrix.Rotation(math.radians(25) * u, 4, "Y") @ Matrix.Translation(-mid) @ c0)
+        lg.craft_models.tug_open(min(1.0, u / 0.5), frame=f)       # (the user's tug: its nose halves swing open as they go)
     tip = Vector((saturn1.ADAPTER[0] - saturn1.S4[0], 0, 0))
     space_fx.gas(pcol, "bolts", tip, int(round(1.0 * FPS)), n, count=5, reach=0.8, size=0.25)
     if variant == "glitch":

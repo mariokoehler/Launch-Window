@@ -45,6 +45,8 @@ smooth = launch_clip.smooth
 keyed = rs.keyed
 DESCENT_VIEW = 15.0                                        # the descent's camera distance (a smaller craft sets less)
 FOOT = 1.08                                               # the pads' bottom below the craft's root
+if lg.LPM_MODEL:                                          # (the user's model's, its legs out)
+    FOOT = lg.craft_models.DA_FOOT
 CREW_SUIT = "gemini"                                      # the walker's suit (astronaut.py's; lander_moon.py's cosmonauts: None)
 SITE = "gemini-da"                                        # the landing site (lunar_scan.SITES: each program its own backdrop)
 

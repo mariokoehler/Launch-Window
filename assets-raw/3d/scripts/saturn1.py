@@ -229,6 +229,8 @@ def _build(col, name):
     if KIND == "1b-tug":                                           # the tug's docking ring under the nose cone, and no Apollo
         common.mesh_object(f"{name}-tug-ring", common.lathe([(0.0, IU[1]), (1.0, IU[1]), (1.0, IU[1] + 0.6), (0.7, IU[1] + 0.6),
                                                              (0.0, IU[1] + 0.3)], 48), col, m["metal"], stage4, smooth_angle=30)
+        if craft_models.GLP_ON:                                    # (the user's tug nose: craft_models.tug)
+            craft_models.tug(col, stage4, IU[1], name)
         csm = common.empty(f"{name}-csm", col, stage4)
         common.empty(f"{name}-les", col, csm)
         return root
