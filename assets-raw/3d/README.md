@@ -324,6 +324,9 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  LC-37B (`LW_LC37_MODEL=` for ours; it needs the Saturn model on) is the user's pad for the Saturn I/IB clips:
+  lc37_model.py, which lc37.py hands its build, arms, the service structure's roll and its colliders to (Apollo's
+  Saturn V clips keep theirs; shots/pegasus.md).
   LC-17 (`LW_LC17_MODEL=` for ours) is the user's pad for the Delta and the Thor-Able: lc17_model.py, which lc17.py
   hands its build, the service tower's roll and its colliders to (lc12.py's stand-in still builds on lc17's own,
   `standin=True`; shots/biosatellite.md).

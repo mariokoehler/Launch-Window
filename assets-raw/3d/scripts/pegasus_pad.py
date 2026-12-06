@@ -122,6 +122,17 @@ VENT_SHOT = ((Vector((14.0, -18.0, 40.0)), Vector((1.0, -1.5, 35.5)), 40.0),
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 
 
+if lc37.MODEL and os.environ.get("LW_SAT_PREFIX") != "apollo":   # the user's LC-37B: its tower on phi 315 (the stand-in's
+    _TURN = Matrix.Rotation(math.radians(lc37.lc37_model.TOWER_PHI - 180.0), 3, "Z")   # at 180): every shot turned with it
+    _DZ = Vector((0.0, 0.0, lc37.lc37_model.LIFT - lc37.PEDESTAL_TOP))                # round the rocket, up with the rocket
+    _mv = lambda v: _TURN @ v + _DZ
+    _up = lambda s: tuple((_mv(c), _mv(a), lens) for c, a, lens in s)
+    PREP_PATH = list(_up(PREP_PATH))
+    WIDE = (_mv(WIDE[0]), _mv(WIDE[1]), WIDE[2])
+    ARMS_SHOT, VENT_SHOT, WIDE_SHOT = _up(ARMS_SHOT), _up(VENT_SHOT), (WIDE, WIDE)
+    LEAK_AT = _mv(LEAK_AT)
+
+
 def build_countdown(variant):
     root, lift, cam = sat1_fx.scene(*WIDE)
     sc = bpy.context.scene
@@ -214,6 +225,8 @@ def build_launch(variant):
             u = 1.0 if k < 4 else max(0.0, min(1.0, (t - launch_clip.RELEASE) / 0.9))   # the CSM arm at lift-off
             p.rotation_euler = (0, 0, -math.radians(80) * (u * u * (3 - 2 * u)))
             p.keyframe_insert("rotation_euler", frame=f)
+    if getattr(lc37, "MODEL", False):             # the hold-downs let go (not apollo_pad's LC-39)
+        lc37.lc37_model.release(n, launch_clip.RELEASE)
     col = common.collection("exhaust")
     exits = sat1_fx.flames(col)
     light = bpy.data.lights.new("flame-light", "POINT")

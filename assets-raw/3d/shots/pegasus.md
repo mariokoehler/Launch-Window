@@ -123,3 +123,12 @@ accordion).
 - Unconfirmed: the S-I's paint pattern, LC-37's arms and their order, the wings' panel layout.
 
 **With the user's Pegasus model (2026-12-04):** it replaces ours in the deployment, the orbit and the advanced experiments (`craft_models.pegasus` through pegasus_sat.build, `LW_PEGASUS_MODEL=` for ours), on the Saturn IB model's SLA top (its datum). Each wing opens by its `deploy` (the restraints let go over its first tenth, the frames and scissor bars follow by the model's drivers); the forward restraint leaves with the boilerplate; the service module's aft bulkhead is cut away for it, as the model's fit check asks. The failure's jam is each inner frame's `hinge_offset` (the scissor bars follow); the meteoroid flashes land on its frames.
+
+**LC-37B with the user's model (2026-12-06):** `lc37_model.py` replaces the stand-in pad in every Saturn I/IB clip
+(Pegasus, Apollo 5's LM, the lunar Gemini's LPM, the Transtage, the tug; `LW_LC37_MODEL=` for ours).
+- The model's frame is ours, unturned, lifted 10.37 m so its grade is at z 0: the Saturn's root at 10.37. Its tower
+  stands on phi 315 (the stand-in's on 180): every pad shot is turned 135 degrees round the rocket and lifted with it.
+- The swing arms follow the clips' arm keys (an empty per arm, a driver scaled to the model's 130-degree swing); the
+  command module's arm shows only with a CSM on top. The service structure rolls the last 14 m to its park in the prep.
+- Lift-off: the eight hold-downs swing clear.
+- Apollo's Saturn V clips (LW_SAT_PREFIX apollo) keep the stand-in, and LC-39.

@@ -20,7 +20,10 @@ from mathutils import Vector
 
 import common
 import craft_models
+import lc37_model
 import pad
+
+MODEL = lc37_model.MODEL     # the user's model of the pad (lc37_model.py): build, arms, roll_service, COLLIDERS hand over
 
 PEDESTAL_TOP = 8.2
 TOWER_AT = Vector((-14.0, 0.0, 0.0))      # the umbilical tower beside the rocket (the camera sees it to the left)
@@ -130,7 +133,7 @@ def _service(col, m):
     return s
 
 
-def roll_service(service, start, seconds, n, fps=30, distance=170.0, last=None):
+def standin_roll_service(service, start, seconds, n, fps=30, distance=170.0, last=None):
     """Keys the service structure rolling back `distance` metres along its rails (it stands at the
     pad until `start`). `last`: the clip opens with it that many metres short of its park, already
     rolling, and it eases in over `seconds` (a structure this size moves slowly: user, 2026-11-29)."""
@@ -145,6 +148,9 @@ def roll_service(service, start, seconds, n, fps=30, distance=170.0, last=None):
 
 
 def build(col):
+    if MODEL:                                             # (the command module's arm only with a CSM on top)
+        import os
+        return lc37_model.build(col, csm=os.environ.get("LW_SATURN", "1") == "1")
     m = _materials()
     ground = bmesh.new()
     bmesh.ops.create_grid(ground, x_segments=1, y_segments=1, size=3000)
@@ -185,11 +191,13 @@ def build(col):
     return PEDESTAL_TOP
 
 
-def arms():
+def standin_arms():
     return [bpy.data.objects[f"lc37-arm{k}"] for k in range(len(ARM_Z))]
 
 
-COLLIDERS = ("lc37-ground", "lc37-apron", "lc37-pedestal", "lc37-deflector", "lc37-tower")
+COLLIDERS = lc37_model.COLLIDERS if MODEL else ("lc37-ground", "lc37-apron", "lc37-pedestal", "lc37-deflector", "lc37-tower")
+arms = lc37_model.arms if MODEL else standin_arms
+roll_service = lc37_model.roll_service if MODEL else standin_roll_service
 
 
 if __name__ == "__main__":
