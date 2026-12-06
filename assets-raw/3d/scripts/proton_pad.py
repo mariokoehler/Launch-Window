@@ -301,6 +301,9 @@ def build_launch(variant, n):
         sputnik_launch.CAM_AT, sputnik_launch.CAM_AIM = WIDE[0], WIDE[1]
         sputnik_launch.follow_wreckage(flight, cam, wreck_at, n, fb)
     launch_clip.trail(flight, exit_, pcol, steam, n, soot=smoke)
+    if site81.MODEL:                                      # (the user's pad: its parts at lift-off, the cloud out of both trenches)
+        site81.site81_model.key_liftoff(lambda f: flight.matrix(f, lift).translation.z - lift, n)
+        site81.site81_model.trench_clouds(cloud)
     for fc in puffs._fcurves(root) + puffs._fcurves(cam):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"

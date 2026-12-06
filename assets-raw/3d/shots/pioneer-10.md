@@ -30,3 +30,14 @@ the planets' axes kept up when they ride another body's keys, `pioneer10_space.p
 separation follow in the deployment, the real order. The model's fairing is Surveyor's and holds none of this
 program's craft, so our wider halves stay, on the model's fairing seat. The craft sits on our adapter on the
 Centaur's mounting ring. The shared pad clips show the model's own fairing; the user accepted that (2026-12-03).
+
+**With the user's model (2026-12-06):** `craft_models.pioneer10` replaces ours (`LW_PIONEER10_MODEL=` for ours; Mariner 10's
+pattern).
+- Our root at the spacecraft's separation plane. On the Centaur, turned with the Atlas-Centaur model: the third stage
+  (the TE-M-364-4 with its attach fitting and Pioneer 10's heat shield) under it, leaving with the spacecraft; the spin
+  table with its petals and the adapters stay on the Centaur. The D-1A stub and fairing halves are the model's (Mariner
+  10's, `pioneer10_shroud`).
+- The deployment unfolds on the model's timeline (`pioneer10_open`): the RTG booms slide out, then the magnetometer's
+  root swings and its segments unfold in turn; the petals swing back and the clamp band goes as the craft leaves.
+- Alone (the coasts and flybys), the spacecraft only, in its cruise configuration. *(The third stage's own burn and its
+  separation aren't drawn: the clips go from the Centaur's to the coasts.)*

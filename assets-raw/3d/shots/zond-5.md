@@ -78,3 +78,12 @@ The user's Zond 5 (Launch-Window-3d `Zond-5/`, d719645) is the 7K-L1 in every cl
   at the frame's top and bottom; their camera is shared with the Gemini's and Apollo's coasts, so it stays.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The Zond flies under its L1 fairing and escape tower; Checked through every frame: the stowed Zond touches neither (Zond-5's fix, 2.3 cm at the closest).
+
+**Site 81 with the user's model (2026-12-06):** `site81_model.py` replaces site81.py's pad (`LW_SITE81_MODEL=` for ours).
+- Built in the Proton-K model's frame, turned with it (PK_YAW): the rocket's root on the deck (z 0, its nozzle exits), the
+  six supports under the outboard blocks, the two flame trenches along our +-Y, the service tower parked down its track.
+- No cable mast on the real pad: the countdown's mast swing is the erector's head lowering from the rocket into its slot
+  (the glitch's stall the same). The countdown's first shot, aimed up the rocket where our mast swung, keeps its framing.
+- At lift-off (`key_liftoff`, from the rocket's first motion): the docking unit drops and the supports fold into their
+  niches; then the covers close; the lid over the deflector only once the unit is down and the rocket 1 m up.
+- The launch's cloud pours out of both trenches (r7_fx's pit cloud turned down each).

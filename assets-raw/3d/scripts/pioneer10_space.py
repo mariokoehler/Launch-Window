@@ -29,7 +29,9 @@ def opened(col):
 
 
 rs.PAYLOAD = dict(build=lambda col, parent: pioneer10.build(col, parent), root="p10", key_open=lambda f, u: pioneer10.key_open(f, u),
-                  shroud_r=1.65)
+                  shroud_r=None if pioneer10.MODEL else 1.65)
+if pioneer10.MODEL:                               # (the model brings its own D-1A fairing and stub, Mariner 10's)
+    rs.PAYLOAD["shroud"] = pioneer10.craft_models.pioneer10_shroud
 rs.SHIP = opened
 rs.VIEW = 1.6
 

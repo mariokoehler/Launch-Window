@@ -5226,3 +5226,120 @@ def heli_model(root, name, kind, era=0):
     r.update_tag()
     bpy.context.view_layer.update()
     return r
+
+
+PIONEER10 = MODELS / "pioneer-10" / "pioneer10_cache.blend"
+PIONEER10_ON = bool(os.environ.get("LW_PIONEER10_MODEL", "1")) and ATLAS_CENTAUR_ON
+P10_SEP = 31.756            # the spacecraft's separation plane (the model's z 0) in the Atlas-Centaur model's frame
+P10_HINGE_Z = -1.725 - 1.936    # the D-1A halves' hinge lines below it (Mariner 10's, the stack 1.936 m taller)
+P10_SHROUD = ("P10_StubAdapter", "P10_FairingHalf_1", "P10_FairingHalf_2")
+P10_RTG = ("P10_RTGBoom_A", "P10_RTGBoom_B")
+P10_PETALS = tuple(f"P10_Petal_{k}" for k in range(1, 5))
+P10_SEQUENCE = [("RTG", 0.05, 0.55), ("P10_MagBoom_1", 0.60, 0.72), ("P10_MagBoom_2", 0.72, 0.86),
+                ("P10_MagBoom_3", 0.78, 0.93), ("P10_MagBoom_4", 0.85, 1.0)]   # the model's poses.SEQUENCE
+
+
+def pioneer10_shroud(name="atlas"):
+    """ranger_space's PAYLOAD `shroud` for Pioneer 10: the model's D-1A stub and halves (Mariner 10's, as mariner10_shroud)."""
+    import common
+    ag = bpy.data.objects[f"{name}-agena"]
+    col = ag.users_collection[0]
+    old = bpy.data.objects.get(f"{name}-shroud-holder-model")
+    if old is not None:
+        for o in [old] + list(old.children_recursive):
+            bpy.data.objects.remove(o, do_unlink=True)
+    p = append(PIONEER10, list(P10_SHROUD), f"{name}-p10-")
+    for o in [o for o in bpy.data.objects if o.name.startswith("P10_") and not o.users_collection]:
+        bpy.data.objects.remove(o)
+    holder = common.empty(f"{name}-shroud-holder-model", col, ag, (0, 0, P10_SEP + AC_Z))
+    holder.rotation_euler = (0, 0, AC_YAW)
+    for n in p:
+        o = p[n]
+        m = o.matrix_basis.copy()
+        col.objects.link(o)
+        o.parent = holder
+        o.matrix_parent_inverse.identity()
+        o.matrix_basis = m
+    p["P10_StubAdapter"].name = f"{name}-p10-stub-model"
+    for n, half in (("P10_FairingHalf_1", "a"), ("P10_FairingHalf_2", "b")):
+        p[n].name = f"{name}-shroud-{half}-model"
+        p[n]["pin_z"] = P10_SEP + AC_Z + P10_HINGE_Z
+
+
+def pioneer10(col, parent=None, name="p10"):
+    """pioneer10.build with the model: `<name>` at the separation plane, the spacecraft (`P10_Root`) under it, stowed
+    (pioneer10_open(0)). Alone (no `parent`): the spacecraft only. On the Centaur (`parent`: atlas.build's `-payload`):
+    turned with the Atlas-Centaur model (AC_YAW), its separation plane on the model's, the third stage (the TE364 and its
+    attach fitting) under `<name>` (it leaves with the spacecraft), the spin table, its petals and the adapters under
+    `parent` (they stay on the Centaur; the stub and the fairing come with pioneer10_shroud). Objects
+    `<name>-model-P10_...`."""
+    import common
+    with bpy.data.libraries.load(str(PIONEER10), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    drop = list(P10_SHROUD)
+    if parent is None:
+        drop += [n for n, o in objs.items() if n in ("P10_Stage3", "P10_Launch") or (o.parent is not None and
+                 o.parent.name in ("P10_Stage3", "P10_Launch", "P10_SpinTable"))]
+    for n in drop:
+        o = objs.pop(n, None)
+        if o is not None:
+            bpy.data.objects.remove(o, do_unlink=True)
+    if parent is None:
+        root = common.empty(name, col, None)
+    else:
+        root = common.empty(name, col, parent, (0, 0, P10_SEP + AC_Z - parent.location.z))
+        root.rotation_euler = (0, 0, AC_YAW)
+        bpy.context.view_layer.update()
+        objs["P10_Stage3"].parent = root
+        objs["P10_Stage3"].matrix_parent_inverse.identity()
+        objs["P10_Stage3"].matrix_basis = Matrix.Identity(4)
+        la = objs["P10_Launch"]
+        la.parent = root
+        la.matrix_parent_inverse.identity()
+        la.matrix_basis = Matrix.Identity(4)
+        bpy.context.view_layer.update()
+        w = la.matrix_world.copy()
+        la.parent = parent
+        la.matrix_world = w
+    r = objs["P10_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Identity(4)
+    for o in objs.values():
+        o.name = f"{name}-model-{o.name}"
+        if o.type == "EMPTY" and not o.name.endswith(("_Root", "_Stage3", "_Launch")):
+            o.hide_render = True
+    pioneer10_open(0.0, name)
+    return root
+
+
+def pioneer10_open(u, name="p10", frame=None):
+    """Stowed for launch (0: the RTG booms in, the magnetometer folded at its `stow_deg`) to cruise (1), on the model's
+    deployment timeline (P10_SEQUENCE); the spin table's petals swing back and its clamp band goes as it leaves (u > 0).
+    Keyed at `frame`."""
+    ob = lambda n: bpy.data.objects.get(f"{name}-model-{n}")
+    for n, t0, t1 in P10_SEQUENCE:
+        x = min(1.0, max(0.0, (u - t0) / (t1 - t0)))
+        f = x * x * (3 - 2 * x)
+        if n == "RTG":
+            for b in P10_RTG:
+                o = ob(b)
+                d, tr = o.get("deploy_dir", (0, 0, 0)), o.get("travel_m", 0.0)
+                o.delta_location = ((f - 1.0) * tr * d[0], (f - 1.0) * tr * d[1], 0.0)
+                if frame is not None:
+                    o.keyframe_insert("delta_location", frame=frame)
+        else:
+            _sv_set(ob(n), ob(n).get("stow_deg", 0.0) * (1.0 - f), frame)
+    x = min(1.0, max(0.0, u / 0.05))
+    for n in P10_PETALS:
+        o = ob(n)
+        if o is not None:
+            _sv_set(o, o.get("release_deg", 60.0) * x * x * (3 - 2 * x), frame)
+    c = ob("P10_SpinClamp")
+    if c is not None:
+        c.hide_render = u > 0.0
+        if frame is not None:
+            c.keyframe_insert("hide_render", frame=frame)

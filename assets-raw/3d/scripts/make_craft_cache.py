@@ -198,6 +198,8 @@ SOURCE, CACHE, ROOT = {
     "seaking": (SRC / "Sikorsky-SH-3-Sea-King" / "blender" / "Sikorsky-SH-3-Sea-King.blend", OUT / "sea-king" / "seaking_cache.blend",
                 "SH3_Root"),
     "mi4": (SRC / "Mil-Mi-4" / "blender" / "Mil-Mi-4.blend", OUT / "mi-4" / "mi4_cache.blend", "MI4_Root"),
+    "pioneer10": (SRC / "Pioneer-10" / "blender" / "Pioneer-10.blend", OUT / "pioneer-10" / "pioneer10_cache.blend", "P10_Root"),
+    "site81": (SRC / "Baikonur-Site-81" / "blender" / "Baikonur-Site-81.blend", OUT / "site81" / "site81_cache.blend", "S81_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")
@@ -220,7 +222,7 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"], "pioneer10": ["P10_Stage3", "P10_Launch"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 if WHICH == "l3":                                   # (the deployed angles, from the model's own poses; then its rest)
     sys.path[:0] = [str(SOURCE.parent.parent / "scripts"), str(SOURCE.parent.parent / "scripts" / "lib")]

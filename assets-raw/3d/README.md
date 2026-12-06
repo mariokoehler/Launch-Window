@@ -324,6 +324,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  Site 81 (`LW_SITE81_MODEL=` for ours; it needs the Proton-K model on) is the user's pad: site81_model.py, which
+  site81.py hands its build, the mast's swing and its colliders to (shots/zond-5.md).
+  Pioneer 10 (`LW_PIONEER10_MODEL=` for ours; it needs the Atlas-Centaur model on) is the user's, as Mariner 10's: its
+  own D-1A stub and fairing, its spin table and adapters staying on the Centaur (shots/pioneer-10.md).
   The LK-700 (`LW_LK700_MODEL=` for ours) is the user's: lk700.build's landing stage, return stage and capsule
   (craft_models.lk700_model; shots/soyuz.md). The recovery helicopters (`LW_HELI_MODEL=` for ours) are the user's Sea
   King (Gemini's and Apollo's, in each one's livery) and Mi-4 (the Soviet landings): gemini_space.helicopter's `kind`.

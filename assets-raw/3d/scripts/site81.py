@@ -17,6 +17,9 @@ from mathutils import Vector
 import common
 import pad
 import site1
+import site81_model
+
+MODEL = site81_model.MODEL     # the user's model of the pad (site81_model.py): `build`, `swing_mast` and COLLIDERS hand over
 
 ROOT_Z = 1.2
 TOWER_PARK = Vector((-140.0, 0.0, 0.0))
@@ -25,6 +28,8 @@ MAST_H = 52.0
 
 
 def build(col):
+    if MODEL:
+        return site81_model.build(col)
     m = site1._materials()
     site1._quad_ground(col, m)
     site1._pit(col, m)
@@ -60,6 +65,9 @@ def build(col):
 def swing_mast(start, seconds, n, fps=30, hold=None, to=70.0):
     """Keys the mast swinging away from the rocket (tipping back about its base); `hold`: (when, how
     long) a stall part way."""
+    if MODEL:                                             # (no cable mast: the erector's head lowers instead)
+        site81_model.lower_erector(start, seconds, n, fps, hold)
+        return
     mast = bpy.data.objects["s81-mast"]
     a = mast.rotation_euler.z
     for f in range(n + 1):
@@ -71,7 +79,7 @@ def swing_mast(start, seconds, n, fps=30, hold=None, to=70.0):
         mast.keyframe_insert("rotation_euler", frame=f)
 
 
-COLLIDERS = site1.COLLIDERS
+COLLIDERS = site81_model.COLLIDERS if MODEL else site1.COLLIDERS
 
 
 if __name__ == "__main__":

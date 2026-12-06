@@ -12,9 +12,14 @@ import bmesh
 import bpy
 
 import common
+import craft_models
+
+MODEL = craft_models.PIONEER10_ON
 
 
 def build(col, parent=None, name="p10"):
+    if MODEL:                                             # (the user's model: craft_models.pioneer10)
+        return craft_models.pioneer10(col, parent, name)
     gold = common.material(f"{name}-gold", (0.6, 0.5, 0.3), roughness=0.4, metallic=0.9)
     white = common.material(f"{name}-white", (0.88, 0.88, 0.86), roughness=0.5)
     frame = common.material(f"{name}-frame", (0.7, 0.7, 0.68), roughness=0.35, metallic=1.0)
@@ -54,6 +59,9 @@ def build(col, parent=None, name="p10"):
 
 
 def set_open(u, name="p10"):
+    if MODEL:
+        craft_models.pioneer10_open(u, name)
+        return
     for k in range(3):
         h = bpy.data.objects[f"{name}-boom{k}"]
         h.rotation_euler.y = math.radians(-80) * (1 - u)
@@ -62,6 +70,9 @@ def set_open(u, name="p10"):
 
 
 def key_open(f, u, name="p10"):
+    if MODEL:
+        craft_models.pioneer10_open(u, name, f)
+        return
     set_open(u, name)
     for k in range(3):
         bpy.data.objects[f"{name}-boom{k}"].keyframe_insert("rotation_euler", frame=f)
