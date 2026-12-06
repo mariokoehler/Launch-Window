@@ -41,6 +41,8 @@ def orbiter(col, parent=None, name="m2", with_capsule=True, kind="m71"):
     import craft_models
     if kind == "m71" and craft_models.MARS2_ON:                # (the user's Mars 2)
         return craft_models.mars2(col, parent, name, with_capsule)
+    if kind == "m69" and craft_models.MARS69_ON:               # (the user's M-69)
+        return craft_models.mars69(col, parent, name)
     m = _m(name)
     root = common.empty(name, col, parent)
     if kind == "m69":
@@ -138,6 +140,10 @@ def rover(name="m2s"):
 
 
 def set_open(u, name="m2"):
+    if bpy.data.objects.get(f"{name}-model-M69_Bus") is not None:
+        import craft_models
+        craft_models.mars69_set(u, name)
+        return
     if bpy.data.objects.get(f"{name}-model-M2_Bus") is not None:
         import craft_models
         craft_models.mars2_set(u, name)
@@ -147,6 +153,10 @@ def set_open(u, name="m2"):
 
 
 def key_open(f, u, name="m2"):
+    if bpy.data.objects.get(f"{name}-model-M69_Bus") is not None:
+        import craft_models
+        craft_models.mars69_set(u, name, f)
+        return
     if bpy.data.objects.get(f"{name}-model-M2_Bus") is not None:
         import craft_models
         craft_models.mars2_set(u, name, f)

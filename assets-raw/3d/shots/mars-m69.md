@@ -20,3 +20,14 @@ orbiter left the Earth. (In the game the mission can succeed: these clips show i
 sidecars kept.
 
 **With the user's Proton-K model (2026-12-04):** its stages, Block D and adapter replace ours in every clip that shows the Proton (`craft_models.proton_k`, `LW_PROTON_MODEL=` for ours), turned a quarter so its fairings' halves part sideways, as ours did; `proton.py` takes its stations (the spacecraft's plane 47.97). The flames sit on its exits: the six RD-253s, the second stage's four engines' plane, the RD-58 deep in stage 3's adapter. The Proton pad clips show its planetary fairing (no payload on the pad). The craft keeps our fairing's halves, on the model's adapter (as Mars 2's; it pokes through them as before). Stage 3 no longer tumbles until the Block D is out of the adapter.
+
+**With the user's Mars M-69 model (2026-12-06):** the M-69 replaces ours in every clip (`LW_MARS69_MODEL=` for ours;
+only with the Proton-K's model): `craft_models.mars69`.
+- On the Block D in the Proton-K model's planetary fairing (8.1 cm to spare, the stowed dish's rim), its 0.30 m adapter
+  staying on the ring.
+- The deployment unfolds it in the model's order: each panel off its boom until it points out, then the booms swing out
+  while the panels turn back, the dish last (`mars69_set`).
+- The orbit insertion fires from the model's main engine exit (`m69-engine`).
+- Its finish is the user's second materials pass (champagne-bronze tank, blue-grey compartments, amber upper module).
+  Against the sun from the front left the open dish still shades the upper module and the tank's top (the builder's
+  note); it reads in the clips.

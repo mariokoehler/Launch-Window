@@ -32,6 +32,9 @@ def opened(col):
 
 
 zond5_flight.PAYLOAD_BUILD = folded
+import craft_models  # noqa: E402
+if craft_models.MARS69_ON:  # (the user's M-69 fits the Proton-K model's planetary fairing: 8.1 cm)
+    zond5_flight.proton.PLAIN = "model"
 l15.SHIP_ROOT = "m69"
 rs.SHIP = opened
 rs.VIEW = 1.6

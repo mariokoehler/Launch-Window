@@ -157,12 +157,15 @@ def build_recovery(variant, n):
 
 # --- two craft: the rendezvous, the approach to the Agena, the docking, the docked burn ----------------
 
+AGENA_POSE = "orbit"     # (the user's Agena target's pose: craft_models.gatv)
+
+
 def pair_scene(target="agena"):
     """The target at the origin (the Agena, its docking cone toward -X; or a second Gemini, its nose toward -X), the chaser
     (a Gemini, nose toward +X) placed by the clip."""
     cap, globe, air = ms.capsule_scene(1.6e5)
     if target == "agena":
-        tgt = gemini.agena_target(common.collection("tv"))
+        tgt = gemini.agena_target(common.collection("tv"), pose=AGENA_POSE)
         tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")          # its +Z (the cone) along -X
         front = -7.25
     else:
@@ -238,6 +241,8 @@ def build_rendezvous(variant, n):
 def build_target_approach(variant, n):
     """Closing on the Agena (40 m to 6 m), braking. Glitch: closing too fast, a hard brake (2.4 s) stops it short. Failure:
     it can't brake: it slides past the Agena."""
+    global AGENA_POSE
+    AGENA_POSE = "approach"
     cap, tgt, front = pair_scene("agena")
     pcol = common.collection("puffs")
     nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2              # (the gap is the nose's: a longer chaser ends as far off)
@@ -262,6 +267,9 @@ def build_target_approach(variant, n):
 def build_docking(variant, n):
     """Nose into the Agena's docking cone (contact 1.8 s, docked 2.0 s). Glitch: it bounces off and goes in again, the
     latches at 3.2 s. Failure: contact, then it backs away (the docking aborted)."""
+    import craft_models
+    global AGENA_POSE
+    AGENA_POSE = "approach"
     cap, tgt, front = pair_scene("agena")
     pcol = common.collection("puffs")
     nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
@@ -273,6 +281,8 @@ def build_docking(variant, n):
         if variant == "failure" and t > 1.8:
             gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
         chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
+        latched = (variant == "success" and t >= 2.0) or (variant == "glitch" and t >= 3.2)
+        craft_models.gatv_dock(f, gap, latched)                 # (the user's Agena target: nothing without it)
     times = [0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])
     for k, tp in enumerate(times):
         puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
@@ -286,6 +296,8 @@ def build_insertion(variant, n):
     """Docked to the Agena, its engine raising the orbit (lit 1.0 s). Glitch: it cuts out early (2.6 s). Failure: it
     sputters, a burst at its engine (3.27 s), and quits."""
     import exhaust
+    global AGENA_POSE
+    AGENA_POSE = "docked"
     cap, tgt, front = pair_scene("agena")
     nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
     chaser_at(cap, 0, front - nose)
@@ -313,6 +325,8 @@ def build_insertion(variant, n):
 def eva_scene(docked=False):
     """The Gemini (nose along +X), the Agena docked on its nose if `docked`; the camera's aim the hatches."""
     if docked:
+        global AGENA_POSE
+        AGENA_POSE = "docked"
         cap, tgt, front = pair_scene("agena")
         nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
         chaser_at(cap, 0, front - nose)

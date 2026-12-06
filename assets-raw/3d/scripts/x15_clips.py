@@ -52,6 +52,13 @@ if PLANE == "e154":
     ROCKETPLANE, CARRIER, GROUND = e154.e154, e154.tu95, "steppe"
 else:
     ROCKETPLANE, CARRIER, GROUND = x15.x15, x15.b52, "lakebed"
+import craft_models  # noqa: E402
+X15_MODEL = PLANE == "x15" and craft_models.X15_ON     # the user's X-15 and NB-52 (`LW_X15_MODEL=` for ours)
+E154_MODEL = PLANE == "e154" and craft_models.E154_ON  # the user's E-154 and Tu-95K (`LW_E154_MODEL=` for ours)
+if X15_MODEL:
+    ROCKETPLANE, CARRIER = craft_models.x15, craft_models.b52
+if E154_MODEL:
+    ROCKETPLANE, CARRIER = craft_models.e154, craft_models.tu95
 smooth = launch_clip.smooth
 keyed, cam_keys, key_flame, unparent = rs.keyed, rs.cam_keys, rs.key_flame, rs.unparent
 
@@ -92,8 +99,12 @@ def high_scene(alt, over=(35.0, -117.9)):
     return rs.space(alt, over)
 
 
-def carrier(col):
+def carrier(col, gear_down=True):
     b = CARRIER(col)
+    if X15_MODEL and not gear_down:                    # (the models' carriers fly with their gear up)
+        craft_models.b52_gear(1.0)
+    if E154_MODEL and not gear_down:
+        craft_models.tu95_gear(1.0)
     x = ROCKETPLANE(col, bpy.data.objects["b52-pylon"])
     x.location = (0, 0, -1.0 if PLANE == "x15" else -0.7)
     bpy.data.objects["x15-gear"].hide_render = True
@@ -104,6 +115,10 @@ def carrier(col):
 
 def lone(col, gear=False):
     x = ROCKETPLANE(col)
+    if X15_MODEL and gear:
+        craft_models.x15_landed()
+    if E154_MODEL and gear:
+        craft_models.e154_gear(1.0)
     if not gear:
         for c in [bpy.data.objects["x15-gear"]] + list(bpy.data.objects["x15-gear"].children_recursive):
             c.hide_render = True
@@ -197,12 +212,15 @@ def cam_obj(lens=35):
 # --- cruise and drop ----------------------------------------------------------------------------------
 
 CR_FORK = 2.3
+CR_LOOK = (((-38.0, -58.0, -8.0), (-1.5, -5.0, -0.5)) if X15_MODEL else ((-20.0, -30.0, -6.5), (-0.5, 0.0, -1.6)) if E154_MODEL
+           else ((-42.0, -48.0, 12.0), (0.0, -3.0, 0.0)))   # (the model's X-15 rides
+                                                                  # tight under the wing: seen from below)
 
 
 def build_cruise(variant, n):
     _CAM.clear()
     sky_scene()
-    b, x = carrier(common.collection("b52"))
+    b, x = carrier(common.collection("b52"), gear_down=False)
     pcol = common.collection("puffs")
     vap = puffs.material("puff-vapour", density=1.6, noise_scale=1.8)
     rnd = random.Random(8)
@@ -230,7 +248,7 @@ def build_cruise(variant, n):
     cam = cam_obj()
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, Vector((-42.0, -48.0, 12.0)) + Vector((0.3, 0.2, 0.0)) * t, Vector((0.0, -3.0, 0.0)))
+        cam_keys(cam, f, Vector(CR_LOOK[0]) + Vector((0.3, 0.2, 0.0)) * t, Vector(CR_LOOK[1]))
     rs.blur(0.15)
 
 
@@ -240,7 +258,7 @@ DR_LET, DR_LATE, DR_LIGHT = 1.1, 2.1, 0.9
 def build_drop(variant, n):
     _CAM.clear()
     sky_scene()
-    b, x = carrier(common.collection("b52"))
+    b, x = carrier(common.collection("b52"), gear_down=False)
     bpy.context.view_layer.update()
     x0 = unparent(x)
     excol = common.collection("exhaust")
@@ -343,7 +361,8 @@ def build_fast(variant, n):
     mat, glow = planets._sheath_material()
     nose = common.mesh_object("sheath", x15._body([(0.0, 7.9), (0.3, 6.8), (0.62, 5.0), (0.66, 4.0)], 32), excol, mat, x, smooth_angle=60)
     hot_mat = common.material("hot-spot", (1.0, 0.5, 0.2), Emission_Color=(1.0, 0.45, 0.1, 1.0), Emission_Strength=0.0)
-    hot = common.mesh_object("hot-spot", common.box((0.6, 0.32, 0.5), (-5.6, 0.0, -1.3)), excol, hot_mat, x)
+    hot = common.mesh_object("hot-spot", common.box((0.6, 0.32, 0.5), (-5.6, 0.0, -1.3)) if not E154_MODEL
+                             else common.box((0.7, 0.12, 0.3), (-4.0, 0.0, -0.6)), excol, hot_mat, x)   # (the model's ventral fin)
     em = next(nd for nd in hot_mat.node_tree.nodes if nd.type == "BSDF_PRINCIPLED").inputs["Emission Strength"]
     for f in range(n + 1):
         t = f / FPS
@@ -383,6 +402,9 @@ def build_descent(variant, n):
         tf = DS_FIN[variant]
         for f in range(n + 1):
             u = smooth((f / FPS - tf) / 0.6) if tf is not None else 0.0
+            if E154_MODEL:                                     # (the model's gear swings down on its hinges)
+                craft_models.e154_gear(u, frame=f)
+                continue
             gear.scale = (1, 1, max(0.01, u))
             gear.keyframe_insert("scale", frame=f)
     for f in range(n + 1):

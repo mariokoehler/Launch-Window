@@ -311,7 +311,19 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   Mars 2 (`LW_MARS2_MODEL=` for ours; only with the Proton-K's model) is mars2.orbiter's M-71 with the user's model, in
   the Proton-K model's planetary fairing, its adapter staying on the Block D; its descent module under its own main chute;
   its station landing in its cover, throwing it off, opening its petals and antennas, the arm setting PrOP-M down to walk
-  off on its tether (shots/mars-2.md). The M-69 stays ours until its own model is approved.
+  off on its tether (shots/mars-2.md).
+  The X-15 (`LW_X15_MODEL=` for ours) is x15.x15 and x15.b52 with the user's X-15-1 and NB-52B: the X-15 seated on the
+  NB-52's pylon by the model's own seat, the bomber's gear up in flight, the lower rudder dropped from the model, its
+  gear and flaps down for the landing (shots/x-15.md). The E-154 (`LW_E154_MODEL=` for ours) is e154.e154 and e154.tu95
+  with the user's E-154 and Tu-95K: carried semi-recessed on the model's cradle with the bay doors open, the
+  propellers turning, the gear swinging down on its hinges in the descent (shots/mig-e-154.md).
+  The Mars M-69 (`LW_MARS69_MODEL=` for ours; only with the Proton-K's model) is mars2.orbiter's M-69 with the user's
+  model, in the Proton-K model's planetary fairing, its adapter staying on the Block D; it unfolds in the model's order
+  (each panel off its boom, the booms out, the dish last) and fires its own engine into Mars orbit (shots/mars-m69.md).
+  The Gemini Agena Target (`LW_GATV_MODEL=` for ours) is gemini.agena_target with the user's GATV in the model's orbit
+  pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
+  nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
+  (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
   Venera 9 (`LW_VENERA9_MODEL=` for ours; only with the Proton-K's model) is venera.build's 4V-1 with the user's model:
   its adapter staying on the Block D, its wings unfolding in the model's order; its straps open at the probe release; the
   descent vehicle alone through the entry, the lander alone through the descent and the landing, its camera cover off

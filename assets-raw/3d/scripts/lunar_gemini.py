@@ -42,6 +42,21 @@ ENGINES = {"gemini-transtage": ["tt-engine0", "tt-engine1"], "transtage": ["tt-e
 LENGTH = {"gemini-transtage": TT_L + 5.7, "transtage": TT_L + TT_CONE, "lpm": LPM_H + 5.7, "da": LAND_H + ASC_H + 3.4,
           "eor": EOR_SM[1] + 5.7 - 1.5, "da-stack": 9.7 + LAND_H + ASC_H + 3.4, "da-asc": ASC_H + 3.4, "da-legs": LAND_H + ASC_H + 3.4,
           "lpm-centaur": CE_L + LPM_H + 5.7}
+LPM_MODEL = craft_models.GLP_ON           # the user's lunar propulsion module (`LW_GLP_MODEL=` for ours): its open end 1.65 m above
+LPM_AT = craft_models.GLP_AD if LPM_MODEL else 0.0     # the stack's tail (its launch adapter's base), Gemini on its rim
+if LPM_MODEL:                             # (no Gemini adapter: the module is its trunk)
+    LENGTH["lpm"] = LPM_AT + craft_models.glp_gemini_z("lpm") + gemini.CAPSULE_AT + gemini.CAP_H
+    LENGTH["lpm-centaur"] = CE_L + craft_models.GLP_CR + LENGTH["lpm"]
+
+
+def _lpm_gemini(col, root, z):
+    """Gemini on the model's module: its capsule alone (the module replaces its adapter)."""
+    g = gemini.build(col, root)
+    g.location = (0, 0, z + craft_models.glp_gemini_z("lpm"))
+    for nm in ("gm-equipment", "gm-retro"):
+        for o in [bpy.data.objects[nm]] + list(bpy.data.objects[nm].children_recursive):
+            o.hide_render = True
+    return g
 
 
 def transtage(col, parent=None, name="tt", cone=False):
@@ -210,10 +225,22 @@ def stack(top, col, parent=None):
         if top == "gemini-transtage":
             gemini.build(col, root).location = (0, 0, TT_L)
         return root
+    if top == "lpm" and LPM_MODEL:                        # (its adapter stays on the rocket: under the stack's holder)
+        root = common.empty("stack", col, parent)
+        craft_models.lpm(col, root, holder=parent).location = (0, 0, LPM_AT)
+        _lpm_gemini(col, root, LPM_AT)
+        return root
     if top == "lpm":
         root = common.empty("stack", col, parent)
         lpm(col, root)
         gemini.build(col, root).location = (0, 0, LPM_H)
+        return root
+    if top == "lpm-centaur" and LPM_MODEL:                # (the spacer ring and the adapter on the Centaur's payload ring)
+        root = common.empty("stack", col, parent)
+        ce = centaur(col, root)
+        z = CE_L + craft_models.GLP_CR + LPM_AT
+        craft_models.lpm(col, root, holder=ce, at=(0, 0, CE_L), centaur=True).location = (0, 0, z)
+        _lpm_gemini(col, root, z)
         return root
     if top == "lpm-centaur":                              # the module and Gemini on the Centaur (the Saturn IB's third stage)
         root = common.empty("stack", col, parent)

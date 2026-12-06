@@ -134,10 +134,14 @@ def capsule_only(col, name="gm"):
     return root
 
 
-def agena_target(col, parent=None, name="tv"):
+def agena_target(col, parent=None, name="tv", pose="orbit"):
     """The Agena target vehicle (the Agena D, 1.52 m across, about 7 m, with the target docking adapter: a cone with its
-    latches, a ring of lights *(check)*), its root at its engine's end, +Z to the docking cone."""
+    latches, a ring of lights *(check)*), its root at its engine's end, +Z to the docking cone. With the user's model
+    (`LW_GATV_MODEL=` for ours) in its `pose` (craft_models.gatv)."""
     import os
+    import craft_models
+    if craft_models.GATV_ON:
+        return craft_models.gatv(col, parent, name, pose)
     import surface
     detail = not os.environ.get("LW_GEMINI_SIMPLE")
     if detail and surface.ART:                            # (the configuration art's: ribbed silver)

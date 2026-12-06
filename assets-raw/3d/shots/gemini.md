@@ -42,3 +42,17 @@ parachute into the sea, a flotation collar fitted by swimmers, a helicopter pick
 `gemini.py` (the spacecraft, `capsule_only`, the Agena target), `atlas.py`'s "gemini" kind, `atlas_pad.py`'s `STORABLE`,
 `gt_*.py` (the pads), `mercury_space.py`'s hooks (`RETROS`, `PACK`, `RV_CRAFT`, `RV_TOP`, `SHIELD_R`), `gemini_space.py`
 (+ `gx_*.py`; a helicopter). The drawn sidecars kept.
+
+**With the user's Gemini Agena Target (2026-12-06):** `craft_models.gatv` replaces our Agena target in the target approach,
+the docking, the insertion and the docked spacewalks (`LW_GATV_MODEL=` for ours); `gemini_space.AGENA_POSE` picks the
+model's pose per clip.
+- It sits so the model Gemini's nose meets it at the model's docked station (its `PAYLOAD_INTERFACE`: nose face at
+  z 28.207, rigidized): `GATV_AT`. No turn is needed: the two frames already agree (its x along the Gemini's).
+- Orbit pose: shroud and booster adapter gone, the boom out, the acquisition lights out; the approach and docking with
+  the running, acquisition and approach lights on and PWR, MAIN, SEC HI/LO, ATT lit.
+- The docking (`gatv_dock`, keyed per frame): the cone is pushed home over the nose's last 15 cm (rigidized), the
+  latches close at the latch (2.0 s; the glitch's 3.2 s; never in the failure) with DOCK lit, RIGID once home.
+- Docked (the insertion, the docked spacewalks): cone rigidized, latches in, the index bar out, DOCK and RIGID lit.
+- The insertion's flame from the model's main engine exit.
+- Not used yet: the launch (`agena-deployment` keeps our docking cone under the Atlas-Agena's shroud; the model's own
+  shroud and booster adapter would replace it), the attitude and secondary thrusters' exits.

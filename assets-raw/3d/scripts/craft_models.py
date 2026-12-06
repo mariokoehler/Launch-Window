@@ -191,6 +191,11 @@ VENERA15 = MODELS / "venera-15" / "venera15_cache.blend"
 VENERA7 = MODELS / "venera-7" / "venera7_cache.blend"
 VENERA9 = MODELS / "venera-9" / "venera9_cache.blend"
 MARS2 = MODELS / "mars-2" / "mars2_cache.blend"
+MARS69 = MODELS / "mars-m69" / "mars69_cache.blend"
+X15 = MODELS / "x-15" / "x15_cache.blend"
+E154 = MODELS / "mig-e-154" / "e154_cache.blend"
+GATV = MODELS / "gemini-agena-target" / "gatv_cache.blend"
+GLP = MODELS / "gemini-lunar" / "glp_cache.blend"
 APOLLO_CSM = MODELS / "apollo-csm" / "apollo_csm_cache.blend"
 APOLLO_LM = MODELS / "apollo-lm" / "apollo_lm_cache.blend"
 ATLAS_CENTAUR = MODELS / "atlas-centaur" / "atlas_centaur_cache.blend"
@@ -257,6 +262,11 @@ VENERA15_ON = bool(os.environ.get("LW_VENERA15_MODEL", "1")) and PROTON_ON
 VENERA7_ON = bool(os.environ.get("LW_VENERA7_MODEL", "1")) and MOLNIYA_ON
 VENERA9_ON = bool(os.environ.get("LW_VENERA9_MODEL", "1")) and PROTON_ON
 MARS2_ON = bool(os.environ.get("LW_MARS2_MODEL", "1")) and PROTON_ON
+MARS69_ON = bool(os.environ.get("LW_MARS69_MODEL", "1")) and PROTON_ON
+X15_ON = bool(os.environ.get("LW_X15_MODEL", "1"))
+E154_ON = bool(os.environ.get("LW_E154_MODEL", "1"))
+GATV_ON = bool(os.environ.get("LW_GATV_MODEL", "1"))
+GLP_ON = bool(os.environ.get("LW_GLP_MODEL", "1"))
 APOLLO_CSM_ON = bool(os.environ.get("LW_APOLLO_CSM_MODEL", "1")) and SATURN5_ON
 APOLLO_LM_ON = bool(os.environ.get("LW_APOLLO_LM_MODEL", "1")) and APOLLO_CSM_ON
 
@@ -4025,6 +4035,8 @@ def mariner9_orbit(name="m4"):
 
 # --- Mars 2 (the M-71) -------------------------------------------------------------------------------------------------------
 
+M69_SEP_UP = 0.30           # (the M-69: its adapter's height, as Mars 2's)
+M69_PHASES = {"unfold": (0.00, 0.35), "swing": (0.35, 0.70), "hga": (0.72, 1.00)}   # its poses.PHASES
 M2_SEP_UP = 0.30            # the separation plane (the model's z 0) above the Block D's spacecraft ring (its adapter's height)
 M2_PHASES = [(["M2_Panel_R", "M2_Panel_L"], 0.00, 0.45), (["M2_Radiator_R", "M2_Radiator_L"], 0.50, 1.00)]   # poses.PHASES
 M2_PETALS = tuple(f"M2_Petal_{k}" for k in range(1, 5))
@@ -4086,6 +4098,56 @@ def mars2_set(u, name="m2", frame=None):
             o.rotation_axis_angle[0] = math.radians(o["stow_deg"]) * (1.0 - x * x * (3 - 2 * x))
             if frame is not None:
                 o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+
+
+def mars69(col, parent=None, name="m69"):
+    """mars2.orbiter's M-69 with the model: `<name>` at the separation plane, the spacecraft (`M69_Root`) under it,
+    stowed (mars69_set(0)), objects `<name>-model-M69_...`, the main engine's exit `<name>-engine`
+    (planets.build_orbit_insertion's). On the Block D (`parent`) turned with the Proton-K model (PK_YAW), the adapter
+    (`M69_AdapterRoot`) under `parent`, staying there."""
+    import common
+    with bpy.data.libraries.load(str(MARS69), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    if parent is None:
+        _v7_remove(objs, "M69_AdapterRoot")
+    root = common.empty(name, col, parent, (0, 0, M69_SEP_UP if parent is not None else 0.0))
+    if parent is not None:
+        root.rotation_euler = (0, 0, PK_YAW)
+        ad = objs["M69_AdapterRoot"]
+        ad.parent = parent
+        ad.matrix_parent_inverse.identity()
+        ad.location = (0, 0, 0)
+        ad.rotation_euler = (0, 0, PK_YAW)
+    r = objs["M69_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.location = (0, 0, 0)
+    for n, o in objs.items():
+        o.name = f"{name}-engine" if n == "M69_Exit_Main" else f"{name}-model-{n}"
+    mars69_set(0.0, name)
+    return root
+
+
+def mars69_set(u, name="m69", frame=None):
+    """From stowed (0) to deployed (1) in the model's order (its poses.deploy): each panel unfolds off its boom until it
+    points out, then the boom swings out while the panel turns back (a parallel motion), the dish swings out last;
+    keyed at `frame`."""
+    def ph(a, b):
+        x = min(1.0, max(0.0, (u - a) / (b - a)))
+        return x * x * (3 - 2 * x)
+    un, sw, hg = ph(*M69_PHASES["unfold"]), ph(*M69_PHASES["swing"]), ph(*M69_PHASES["hga"])
+    ws = {"M69_Boom_R": -90.0 * (1 - sw), "M69_Boom_L": -90.0 * (1 - sw),
+          "M69_Panel_R": 180.0 - 90.0 * un - 90.0 * sw, "M69_Panel_L": 180.0 - 90.0 * un - 90.0 * sw}
+    hga = bpy.data.objects[f"{name}-model-M69_HGA"]
+    ws["M69_HGA"] = hga["stow_deg"] * (1 - hg)
+    for n, d in ws.items():
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(d)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
 
 
 def mars2_dm(col, name="m2c"):
@@ -4209,3 +4271,381 @@ def mars2_cover_settle(name="m2s"):
     low = min((sh.matrix_world @ v.co).z for v in sh.data.vertices) - st.matrix_world.translation.z
     sh["lw_settle"] = -low
     mars2_surface(name)
+
+
+# --- the X-15 and its NB-52 ---------------------------------------------------------------------------------------------------
+
+X15_AT = (-1.0, 0.0, 0.345)     # X15_Root in x15.x15's frame (centre, +X forward): the nose at 8.0, the skids' bottom at
+                                # -1.07 with the gear down (x15_clips' landing z_rest)
+NB52_AT = (-12.1, 0.0, -2.9)    # NB52_Root (its z 0 the ground) in x15.b52's frame: the ground at -2.9 (the takeoff's z0),
+                                # the seat near the old pylon (the X-15 stays where the cameras look)
+
+
+def _x15_load(col, drop):
+    with bpy.data.libraries.load(str(X15), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    _v7_remove(objs, drop)
+    return objs
+
+
+def x15(col, parent=None, name="x15"):
+    """x15.x15 with the model: `<name>` at its frame (+X forward, +Z up), the X-15-1 (`X15_Root`) under it, its gear
+    stowed, the lower rudder on, under `<name>-ventral` (to drop); the XLR99's exit `<name>-nozzle` (local -Z along the
+    exhaust: x15_clips' flame); `<name>-gear` empty (the model's gear isn't hidden: x15_landed lowers it)."""
+    import common
+    objs = _x15_load(col, "NB52_Root")
+    root = common.empty(name, col, parent)
+    r = objs["X15_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation(X15_AT)
+    common.empty(f"{name}-gear", col, root)
+    v = common.empty(f"{name}-ventral", col, root)
+    bpy.context.view_layer.update()
+    rl = objs["X15_Rudder_Lower"]
+    m = rl.matrix_world.copy()
+    rl.parent = v
+    rl.matrix_parent_inverse.identity()
+    rl.matrix_world = m
+    for n, o in objs.items():
+        o.name = f"{name}-nozzle" if n == "X15_Exit_XLR99" else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def x15_landed(name="x15"):
+    """The model's gear down and locked, the flaps down (its poses.x15_landed; the clips hide the lower rudder)."""
+    def w(n, d):
+        bpy.data.objects[f"{name}-model-{n}"].rotation_axis_angle[0] = math.radians(d)
+    for n in ("X15_SkidStrut_R", "X15_SkidStrut_L", "X15_NoseGear"):
+        w(n, bpy.data.objects[f"{name}-model-{n}"]["deploy_deg"])
+    for n in ("X15_NoseDoor_R", "X15_NoseDoor_L"):
+        w(n, 95.0)
+    for n in ("X15_Flap_R", "X15_Flap_L"):
+        w(n, 40.0)
+    bpy.context.view_layer.update()
+
+
+def b52(col, parent=None, name="b52"):
+    """x15.b52 with the model: `<name>` at its frame (+X forward), the NB-52B (`NB52_Root`) under it, its gear down;
+    `<name>-pylon` placed so x15_clips' carrier (the X-15's root 1.0 m below it) seats the X-15 on the model's
+    `NB52_Seat_X15`; `<name>-engine-...` empties 2.8 m ahead of each J57's exit (x15_clips' smoke trails)."""
+    import common
+    objs = _x15_load(col, "X15_Root")
+    root = common.empty(name, col, parent)
+    r = objs["NB52_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation(NB52_AT)
+    bpy.context.view_layer.update()
+    seat = root.matrix_world.inverted() @ objs["NB52_Seat_X15"].matrix_world
+    py = common.empty(f"{name}-pylon", col, root)
+    py.matrix_basis = seat @ Matrix.Translation(X15_AT).inverted() @ Matrix.Translation((0, 0, 1.0))
+    for n, o in objs.items():
+        if n.startswith("NB52_Exit_J57_"):
+            p = root.matrix_world.inverted() @ o.matrix_world.translation
+            common.empty(f"{name}-engine-{n[14:]}", col, root, (p.x + 2.8, p.y, p.z))
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def b52_gear(t, name="b52"):
+    """t 0 down .. 1 retracted (the model's poses.nb_gear)."""
+    def w(n, d):
+        bpy.data.objects[f"{name}-model-{n}"].rotation_axis_angle[0] = math.radians(d)
+    for k in ("FR", "FL", "AR", "AL"):
+        w(f"NB52_Gear_{k}", 90.0 * t)
+        w(f"NB52_Truck_{k}", 90.0 * t * (1 if k.endswith("L") else -1))
+    for n in ("R", "L"):
+        w(f"NB52_Outrigger_{n}", 95.0 * t)
+    bpy.context.view_layer.update()
+
+
+# --- the E-154 and its Tu-95K -------------------------------------------------------------------------------------------------
+
+E154_AT = (-0.4, 0.0, 0.04)     # E154_Root in e154.e154's frame: the nose at 8.6, the wheels' bottom at -1.58 with the gear
+                                # down (x15_clips' landing z_rest)
+TU95_AT = (1.6, 0.0, -2.9)      # TU95_Root (its z 0 the ground) in e154.tu95's frame: the ground at -2.9 (the takeoff's z0),
+                                # the seat over the old pylon's x
+TU95_PROP_STEP = 50.0           # degrees a frame the propellers turn (front and rear halves counter-rotating)
+
+
+def _e154_load(col, drop):
+    with bpy.data.libraries.load(str(E154), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    _v7_remove(objs, drop)
+    return objs
+
+
+def e154(col, parent=None, name="x15"):
+    """e154.e154 with the model: `<name>` at its frame (+X forward, +Z up), the E-154 (`E154_Root`) under it, its gear
+    up; its four chambers' exits `<name>-nozzle`, `-nozzle1..3` (local -Z along the exhaust: x15_clips' flames; the
+    model's exit empties sit at twice their chambers' offsets, their parents' inverse missing: set here, so they land
+    on the chambers' exits); `<name>-gear` and `<name>-ventral` empties (e154_gear moves the model's)."""
+    import common
+    objs = _e154_load(col, "TU95_Root")
+    root = common.empty(name, col, parent)
+    r = objs["E154_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation(E154_AT)
+    common.empty(f"{name}-gear", col, root)
+    common.empty(f"{name}-ventral", col, root)
+    bpy.context.view_layer.update()
+    for k, c in enumerate(("UL", "UR", "LL", "LR")):
+        ex = objs[f"E154_Exit_Chamber_{c}"]
+        ex.matrix_parent_inverse = objs[f"E154_Chamber_{c}"].matrix_basis.inverted()
+        ex.name = f"{name}-nozzle{k}" if k else f"{name}-nozzle"
+        objs.pop(f"E154_Exit_Chamber_{c}")
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def e154_gear(t, name="x15", frame=None):
+    """The model's gear from up (0) to down and locked (1), its ventral fin folding with it (its poses.e_gear,
+    e_ventral); keyed at `frame`."""
+    def w(n, d):
+        o = bpy.data.objects[f"{name}-model-{n}"]
+        o.rotation_axis_angle[0] = math.radians(d)
+        if frame is not None:
+            o.keyframe_insert("rotation_axis_angle", index=0, frame=frame)
+    for n in ("E154_MainGear_R", "E154_MainGear_L", "E154_NoseGear"):
+        w(n, bpy.data.objects[f"{name}-model-{n}"]["deploy_deg"] * t)
+    for s in ("R", "L"):
+        w(f"E154_NoseDoor_{s}", 95.0 * min(1.0, t * 2.0))
+        w(f"E154_InnerDoor_{s}", 95.0 * min(1.0, 4.0 * t * (1.0 - t) * 1.6))
+    w("E154_Ventral", bpy.data.objects[f"{name}-model-E154_Ventral"]["fold_deg"] * t)
+    bpy.context.view_layer.update()
+
+
+def tu95(col, parent=None, name="b52"):
+    """e154.tu95 with the model: `<name>` at its frame (+X forward), the Tu-95K (`TU95_Root`) under it, its gear down,
+    its bay doors open and the cradle at the carry height (the model's poses.carry); `<name>-pylon` placed so
+    x15_clips' carrier (the E-154's root 0.7 m below it) seats the E-154 on `TU95_Seat_E154`; `<name>-engine-...`
+    empties 2.8 m ahead of each turboprop's exit (the smoke trails); the propellers turning (keyed, extrapolated)."""
+    import common
+    objs = _e154_load(col, "E154_Root")
+    root = common.empty(name, col, parent)
+    r = objs["TU95_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation(TU95_AT)
+    for n in ("TU95_BayDoor_R", "TU95_BayDoor_L"):
+        objs[n].rotation_axis_angle[0] = math.radians(objs[n]["open_deg"])
+    bpy.context.view_layer.update()
+    seat = root.matrix_world.inverted() @ objs["TU95_Seat_E154"].matrix_world
+    py = common.empty(f"{name}-pylon", col, root)
+    py.matrix_basis = seat @ Matrix.Translation(E154_AT).inverted() @ Matrix.Translation((0, 0, 0.7))
+    for n, o in objs.items():
+        if n.startswith("TU95_Exit_Engine_"):
+            p = root.matrix_world.inverted() @ o.matrix_world.translation
+            common.empty(f"{name}-engine-{n[17:]}", col, root, (p.x + 2.8, p.y, p.z))
+        if n.startswith("TU95_Prop_"):
+            for f in (0, 1):
+                o.rotation_axis_angle[0] = math.radians(TU95_PROP_STEP * f * o.get("spin_sign", 1.0))
+                o.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+            import puffs
+            for fc in puffs._fcurves(o):
+                fc.extrapolation = "LINEAR"
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+    for n, o in objs.items():
+        o.name = f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
+
+
+def tu95_gear(t, name="b52"):
+    """t 0 down .. 1 retracted, its doors shut at the end (the model's poses.tu_gear)."""
+    def w(n, d):
+        bpy.data.objects[f"{name}-model-{n}"].rotation_axis_angle[0] = math.radians(d)
+    for n in ("TU95_MainGear_R", "TU95_MainGear_L", "TU95_NoseGear"):
+        w(n, bpy.data.objects[f"{name}-model-{n}"]["retract_deg"] * t)
+    for s in ("R", "L"):
+        w(f"TU95_Bogie_{s}", -bpy.data.objects[f"{name}-model-TU95_MainGear_{s}"]["retract_deg"] * t)
+    shut = 0.0 if t < 0.85 else (t - 0.85) / 0.15
+    for n in ("TU95_NoseDoor_R", "TU95_NoseDoor_L", "TU95_PodDoor_RO", "TU95_PodDoor_RI", "TU95_PodDoor_LO", "TU95_PodDoor_LI"):
+        w(n, bpy.data.objects[f"{name}-model-{n}"]["max_deg"] * shut)
+    bpy.context.view_layer.update()
+
+
+# --- the Gemini Agena Target ------------------------------------------------------------------------------------------------
+
+GATV_DOCK = 28.207              # the docked Gemini's nose face in the model's frame (rigidized; its PAYLOAD_INTERFACE)
+GATV_AT = 7.44 - GATV_DOCK      # GT_Root along gemini.agena_target's +Z: gemini_space docks the nose 0.2 m inside our
+                                # cone's tip (7.25), the model Gemini's nose 0.01 m longer than CAP_H: there it meets the cone
+GATV_HIDE = ("GT_BoosterAdapter", "GT_Shroud_A", "GT_Shroud_B")
+GATV_PROPS = ("GT_IndexBar", "GT_IndexBar_Bar")
+GATV_LIGHTS = ("GT_LightAcq", "GT_LightApproach", "GT_LightRunning")
+GATV_LAMPS = ("DOCK", "RIGID", "PWR", "MAIN_R", "MAIN", "ARMED", "SEC_HI", "SEC_LO", "ATT")
+
+
+def _gatv_mats(name):
+    return {s.material for o in bpy.data.objects if o.name.startswith(f"{name}-model-") for s in o.material_slots if s.material}
+
+
+def gatv_lights(on, panel=(), name="tv", frame=None):
+    """The running, acquisition and approach lights, and the status panel's lamps (`panel`: the lit ones; the
+    model's poses.lights), keyed at `frame`."""
+    def put(sock, v):
+        sock.default_value = v
+        if frame is not None:
+            sock.keyframe_insert("default_value", frame=frame)
+    for m in _gatv_mats(name):
+        nt = m.node_tree if m.use_nodes else None
+        if nt is None:
+            continue
+        if any(m.name.startswith(k) for k in GATV_LIGHTS) and nt.nodes.get("On") is not None:
+            put(nt.nodes["On"].outputs[0], 1.0 if on else 0.0)
+        for lp in GATV_LAMPS:
+            n = nt.nodes.get("Lamp_" + lp)
+            if n is not None and n.type == "VALUE":
+                put(n.outputs[0], 1.0 if lp in panel else 0.0)
+        n = nt.nodes.get("Backlight")
+        if n is not None and n.type == "VALUE":
+            put(n.outputs[0], 1.0 if panel else 0.0)
+
+
+def gatv(col, parent=None, name="tv", pose="orbit"):
+    """gemini.agena_target with the model: `<name>` at its frame (+Z to the docking cone), the GATV (`GT_Root`) under it
+    in the model's orbit pose (its shroud and booster adapter gone, the boom out, the acquisition lights out; "approach"
+    with its lights on; "docked" with the cone rigidized, the latches in, the index bar out and DOCK / RIGID lit), objects
+    `<name>-model-GT_...`, the main engine's exit `<name>-engine` (gemini_space's insertion flame)."""
+    import common
+    with bpy.data.libraries.load(str(GATV), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    root = common.empty(name, col, parent)
+    r = objs["GT_Root"]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix.Translation((0, 0, GATV_AT))
+    for n in GATV_HIDE + (GATV_PROPS if pose != "docked" else ()):
+        if n in objs:
+            objs[n].hide_render = objs[n].hide_viewport = True
+    for n in ("GT_Boom", "GT_Boom_Tip"):
+        o = objs.get(n)
+        if o is not None:
+            o.location = Vector(o["_rest_loc"]) + Vector((o["extend_m"], 0, 0))
+    if pose in ("orbit", "approach"):
+        for n in ("GT_AcqLight_1", "GT_AcqLight_2"):
+            objs[n].rotation_axis_angle[0] = math.radians(objs[n]["deploy_deg"])
+    if pose == "docked":
+        c = objs["GT_TDA_Cone"]
+        c.location = Vector(c["_rest_loc"]) + Vector((0, 0, c["rigidize_dz"]))
+        for k in (1, 2, 3):
+            objs[f"GT_Latch_{k}"].rotation_axis_angle[0] = math.radians(objs[f"GT_Latch_{k}"]["latch_deg"])
+        hb = objs["GT_IndexBar"]
+        hb.location = Vector(hb["_rest_loc"]) + Vector((0, 0, -0.1524))
+        b = objs.get("GT_IndexBar_Bar")
+        if b is not None:
+            b.location = Vector(b["_rest_loc"]) + Vector((b["extend_m"], 0, 0))
+    for n, o in objs.items():
+        o.name = f"{name}-engine" if n == "GT_Exit_Main" else f"{name}-model-{n}"
+    if pose == "approach":
+        gatv_lights(True, ("PWR", "MAIN", "SEC_HI", "SEC_LO", "ATT"), name)
+    elif pose == "docked":
+        gatv_lights(True, ("DOCK", "RIGID", "PWR", "MAIN", "SEC_HI", "SEC_LO", "ATT"), name)
+    else:
+        gatv_lights(False, (), name)
+    bpy.context.view_layer.update()
+    return root
+
+
+def gatv_dock(f, gap, latched, name="tv"):
+    """gemini_space.build_docking's frame `f` with the model: the docking cone pushed home by the nose over its last
+    15 cm (`gap`, the nose short of docked), the latches closing and DOCK lit once `latched`, RIGID once also home."""
+    c = bpy.data.objects.get(f"{name}-model-GT_TDA_Cone")
+    if c is None:
+        return
+    home = 1.0 - min(1.0, max(0.0, gap) / abs(c["rigidize_dz"]))
+    c.location = Vector(c["_rest_loc"]) + Vector((0, 0, c["rigidize_dz"] * home))
+    c.keyframe_insert("location", frame=f)
+    for k in (1, 2, 3):
+        o = bpy.data.objects[f"{name}-model-GT_Latch_{k}"]
+        o.rotation_axis_angle[0] = math.radians(o["latch_deg"]) if latched else 0.0
+        o.keyframe_insert("rotation_axis_angle", index=0, frame=f)
+    lit = ("PWR", "MAIN", "SEC_HI", "SEC_LO", "ATT") + (("DOCK",) if latched else ()) + (("RIGID",) if latched and home >= 1.0 else ())
+    gatv_lights(True, lit, name, f)
+
+
+# --- the Gemini lunar proposals --------------------------------------------------------------------------------------------
+
+GLP_AD = 1.65                   # the LPM's (and EOR's) launch adapter: its base (the stack's tail) to the open end
+GLP_CR = 0.30                   # the Centaur spacer ring under it
+GLP_CAP_Z = 29.39               # the Titan-II-Gemini model's capsule origin (its heat shield) in the Titan frame
+GLP_GEMINI = {"lpm": -26.772, "da": -24.8, "eor": -24.2304}     # its PAYLOAD_INTERFACE's gemini_dz per craft
+GLP_ROOTS = ("LPM_Root", "DA_Root", "EOR_Root", "TUG_Root")
+
+
+def glp_gemini_z(kind):
+    """Where gemini.build's root goes in a craft's frame (its heat shield on the craft's seat ring)."""
+    import gemini
+    return GLP_CAP_Z + GLP_GEMINI[kind] - gemini.CAPSULE_AT
+
+
+def _glp_load(col, keep):
+    with bpy.data.libraries.load(str(GLP), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = {o.name: o for o in dst.objects}
+    for o in objs.values():
+        col.objects.link(o)
+    for r in GLP_ROOTS:
+        if r != keep:
+            _v7_remove(objs, r)
+    return objs
+
+
+def _glp_root(col, parent, name, objs, top):
+    import common
+    root = common.empty(name, col, parent)
+    r = objs[top]
+    r.parent = root
+    r.matrix_parent_inverse.identity()
+    r.matrix_basis = Matrix()
+    return root
+
+
+def _glp_keep(o, holder, at):
+    """`o` (a launch adapter, a spacer) moved to `holder` (the rocket's or the stage's empty) at `at` there: it stays."""
+    o.parent = holder
+    o.matrix_parent_inverse.identity()
+    o.matrix_basis = Matrix.Translation(at)
+
+
+def lpm(col, parent=None, name="lpm", holder=None, at=(0, 0, 0), centaur=False):
+    """lunar_gemini.lpm with the model: `<name>` at the module's open end (+Z to Gemini), objects `<name>-model-LPM_...`, the
+    engine's exit `<name>-engine`. Its launch adapter (on the Centaur's spacer ring if `centaur`) goes to `holder` at `at`
+    (the rocket's payload empty, or the Centaur: it stays there); without a holder it is left out (in orbit)."""
+    objs = _glp_load(col, "LPM_Root")
+    root = _glp_root(col, parent, name, objs, "LPM_Root")
+    ad, ring = objs["LPM_Adapter"], objs["LPM_CentaurRing"]
+    if holder is None:
+        for o in (ad, ring):
+            bpy.data.objects.remove(o, do_unlink=True)
+        objs.pop("LPM_Adapter")
+        objs.pop("LPM_CentaurRing")
+    else:
+        _glp_keep(ad, holder, Vector(at) + Vector((0, 0, GLP_CR if centaur else 0.0)))
+        if centaur:
+            ring.hide_render = ring.hide_viewport = False
+            _glp_keep(ring, holder, Vector(at) + Vector((0, 0, GLP_CR + GLP_AD)))
+        else:
+            bpy.data.objects.remove(ring, do_unlink=True)
+            objs.pop("LPM_CentaurRing")
+    for n, o in objs.items():
+        o.name = f"{name}-engine" if n == "LPM_EngineExit" else f"{name}-model-{n}"
+    bpy.context.view_layer.update()
+    return root
