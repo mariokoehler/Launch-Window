@@ -160,6 +160,15 @@ if LC19:                                        # the tail above the deck, the u
                  (Vector((2.1, -10.9, 8.9)), Vector((0.0, 0.0, 9.9)), 30.0))
 
 
+if atlas_fx.PAD.__name__ == "lc12" and atlas_fx.PAD.MODEL:   # the user's LC-12: the rocket stands higher, every shot with it
+    _DZ = Vector((0.0, 0.0, atlas_fx.PAD.lc12_model.LIFT - atlas_fx.PAD.STAND_TOP))
+    _up = lambda s: tuple((c + _DZ, a + _DZ, lens) for c, a, lens in s)
+    PREP_PATH = list(_up(PREP_PATH))
+    WIDE = (WIDE[0] + _DZ + Vector((0.0, 0.0, 5.0)), WIDE[1] + _DZ, WIDE[2])     # (5 m higher: over the LOX dewar)
+    VENT_SHOT, TAIL_SHOT = _up(VENT_SHOT), _up(TAIL_SHOT)
+    WIDE_SHOT = (WIDE, WIDE)
+
+
 def build_countdown(variant):
     root, lift, cam = atlas_fx.scene(*WIDE)
     sc = bpy.context.scene
@@ -241,6 +250,8 @@ def build_launch(variant):
     atlas_fx.PAD.roll_gantry(0.0, 1.0, n, from_pad=False)
     if atlas_fx.PAD.__name__ == "lc19":                # the swing arms away as it lifts
         atlas_fx.PAD.release_arms(n, launch_clip.RELEASE)
+    if atlas_fx.PAD.__name__ == "lc12" and atlas_fx.PAD.MODEL:   # the pins swing clear, the boom tilts back
+        atlas_fx.PAD.lc12_model.release(n, launch_clip.RELEASE)
     col = common.collection("exhaust")
     main, solids = atlas_fx.flames(col)
     if atlas.KIND == "titan":                     # the Titan IIIE's core lights near the solids' burnout: at liftoff only they burn

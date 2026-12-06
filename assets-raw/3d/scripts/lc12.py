@@ -8,16 +8,21 @@ The rocket's axis is at the origin; `build(col)` returns the stand's top. The se
 (`lc17.roll_gantry`), the colliders `lc17.COLLIDERS`.
 """
 import common
+import lc12_model
 import lc17
 import pad
+
+MODEL = lc12_model.MODEL     # the user's model of the pad (lc12_model.py): `build`, `roll_gantry` and COLLIDERS hand over
 
 SCALE = 1.8
 GANTRY_SCALE = 1.45
 STAND_TOP = pad.STAND_TOP * SCALE
-COLLIDERS = lc17.COLLIDERS
+COLLIDERS = lc12_model.COLLIDERS if MODEL else lc17.COLLIDERS
 
 
 def build(col):
+    if MODEL:
+        return lc12_model.build(col)
     old = lc17.SCALE, lc17.GANTRY_SCALE
     lc17.SCALE, lc17.GANTRY_SCALE = SCALE, GANTRY_SCALE
     try:
@@ -27,7 +32,7 @@ def build(col):
     return STAND_TOP
 
 
-roll_gantry = lc17.roll_gantry
+roll_gantry = lc12_model.roll_gantry if MODEL else lc17.roll_gantry
 
 
 if __name__ == "__main__":

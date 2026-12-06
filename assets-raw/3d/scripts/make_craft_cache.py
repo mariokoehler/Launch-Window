@@ -200,6 +200,7 @@ SOURCE, CACHE, ROOT = {
     "mi4": (SRC / "Mil-Mi-4" / "blender" / "Mil-Mi-4.blend", OUT / "mi-4" / "mi4_cache.blend", "MI4_Root"),
     "pioneer10": (SRC / "Pioneer-10" / "blender" / "Pioneer-10.blend", OUT / "pioneer-10" / "pioneer10_cache.blend", "P10_Root"),
     "site81": (SRC / "Baikonur-Site-81" / "blender" / "Baikonur-Site-81.blend", OUT / "site81" / "site81_cache.blend", "S81_Root"),
+    "lc12": (SRC / "Launch-Complex-12" / "blender" / "Launch-Complex-12.blend", OUT / "lc12" / "lc12_cache.blend", "LC12_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")

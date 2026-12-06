@@ -77,3 +77,12 @@ Agena B), `lc12.py`, `atlas_fx.py`, `ranger.py` (Block II).
   round to the drawn view of the Moon by 4.9 s, where the variants part (the drawn 2.9 s; the drawn timeline, its reveal
   and cues 2 s later throughout, the clip 8 s long). Impact: everything out. The capsule's separation isn't
   shown (a proposal: the approach could end on it, or a clip of its own).
+
+**LC-12 with the user's model (2026-12-06):** `lc12_model.py` replaces the LC-17-based stand-in for the Atlas-Agena,
+Atlas-Centaur and Mercury-Atlas (`LW_LC12_MODEL=` for ours).
+- The model's frame is ours, unturned, lifted 8 m so its ground is at z 0: the rocket's root at 8.55 (its booster exits
+  on the pins). Every pad shot moves up with it (5.67 m); the wide shot 5 m more, to see over the LOX dewar.
+- Prep: the service tower rolls the last 8 m to its park with the umbilical boom stowed; 1.5 s after it stops the boom
+  comes down onto the rocket and its cables connect (the model's rule: the boom lies in the tower's path).
+- Each rocket's own cables: the Agena's, the Centaur's (with the tower's Centaur top), the Mercury capsule's.
+- Lift-off: the support pins and A-frames swing clear from the first motion, the plugs pull and the boom tilts back.
