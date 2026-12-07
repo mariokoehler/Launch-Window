@@ -41,3 +41,16 @@ pattern).
   root swings and its segments unfold in turn; the petals swing back and the clamp band goes as the craft leaves.
 - Alone (the coasts and flybys), the spacecraft only, in its cruise configuration. *(The third stage's own burn and its
   separation aren't drawn: the clips go from the Centaur's to the coasts.)*
+
+## The cruise season by season (2026-12-07)
+
+The Earth-Jupiter transit is a step in every season of the cruise (Pioneer 10's six, Pioneer 11's first five), and every
+one showed the Earth departure (user). Now three clips, picked by the rules in `clips/rules.json` (the 3D override's;
+they join `replay-clips.json` when the 3D clips ship), no code change:
+- `pioneer-10-earth-jupiter-transit` (the departure, Ranger's coast): the season with the TPI before it (`earlier: tpi`);
+- `pioneer-10-jupiter-cruise-near`: the season with the Jupiter approach planned after it (`later: jupiter-approach`,
+  Pioneer 10's sixth), Jupiter 3.6 to 4.2 degrees wide;
+- `pioneer-10-jupiter-cruise`: every other season, Jupiter 1.1 to 1.25 degrees wide, far ahead.
+The cruise clips (`build_cruise`): the probe from behind its dish (toward the Earth), Jupiter ahead and growing a little,
+the coast's attitude and jets after FORK (glitch: back on its line; failure: Jupiter sliding away). They take the
+drawn transit's timing and cues (`rs.DRAWN_AS`). Seasons 2 to 5 share one clip: the rules can't tell them apart.

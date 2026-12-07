@@ -51,8 +51,11 @@ smooth = launch_clip.smooth
 keyed, cam_keys, fresh, blur = vostok_flight.keyed, vostok_flight.cam_keys, biosat_return.fresh, vostok_flight.blur
 
 
+DRAWN_AS = {}      # a 3D-only clip (no drawn one): the drawn clip whose timing it takes (pioneer10_space.py's cruise)
+
+
 def drawn(clip, v):
-    return json.loads((REPLAY / f"{clip}-{v}.json").read_text(encoding="utf-8"))
+    return json.loads((REPLAY / f"{DRAWN_AS.get(clip, clip)}-{v}.json").read_text(encoding="utf-8"))
 
 
 def D(clip):

@@ -1,6 +1,32 @@
 {
  "rules": [
   {
+   "step": "earth-jupiter-transit",
+   "programs": [
+    "pioneer-10",
+    "pioneer-11"
+   ],
+   "earlier": "tpi",
+   "clip": "pioneer-10-earth-jupiter-transit"
+  },
+  {
+   "step": "earth-jupiter-transit",
+   "programs": [
+    "pioneer-10",
+    "pioneer-11"
+   ],
+   "later": "jupiter-approach",
+   "clip": "pioneer-10-jupiter-cruise-near"
+  },
+  {
+   "step": "earth-jupiter-transit",
+   "programs": [
+    "pioneer-10",
+    "pioneer-11"
+   ],
+   "clip": "pioneer-10-jupiter-cruise"
+  },
+  {
    "step": "launch-preparations",
    "programs": [
     "pegasus"
