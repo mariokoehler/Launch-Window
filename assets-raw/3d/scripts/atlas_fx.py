@@ -24,6 +24,10 @@ if atlas.KIND == "redstone":                    # the Mercury-Redstone: the user
     import lc26
     if lc26.MODEL:
         PAD = lc26     # (the Gemini-Titans: the user's LC-19, 2026-12-02)
+if atlas.KIND == "titan":                       # the Titan III: the user's LC-41 (lc41.py), 2026-12-07
+    import lc41
+    if lc41.MODEL:
+        PAD = lc41
 GROUPS = (("boosters", ("atlas-boosters", "atlas-booster"), 6000),
           ("tail", ("atlas-core-body", "atlas-sustainer", "atlas-vernier", "atlas-core-seam"), 4000),
           ("adapter", ("atlas-adapter",), 300),

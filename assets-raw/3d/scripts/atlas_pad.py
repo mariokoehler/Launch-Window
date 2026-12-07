@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
@@ -169,6 +169,16 @@ if atlas_fx.PAD.__name__ == "lc12" and atlas_fx.PAD.MODEL:   # the user's LC-12:
     WIDE_SHOT = (WIDE, WIDE)
 
 
+if atlas_fx.PAD.__name__ == "lc41":            # the user's LC-41: the Titan higher, on its raised pad
+    _DZ = Vector((0.0, 0.0, atlas_fx.PAD.lc41_model.LIFT - lc12.STAND_TOP))
+    _q = Matrix.Rotation(math.radians(-90.0), 3, "Z")   # (seen from the other side: the rocket before its umbilical
+    _up = lambda s: tuple((_q @ c + _DZ, _q @ a + _DZ, lens) for c, a, lens in s)    # tower, the service tower aside)
+    PREP_PATH = list(_up(PREP_PATH))
+    WIDE = (_q @ WIDE[0] + _DZ, _q @ WIDE[1] + _DZ, WIDE[2])
+    VENT_SHOT, TAIL_SHOT, WIDE_SHOT = _up(VENT_SHOT), _up(TAIL_SHOT), (WIDE, WIDE)
+    _L = atlas_fx.PAD.lc41_model.LIFT                 # the tail from the transporter's deck, over its railing
+    TAIL_SHOT = tuple((Vector((c.x, c.y, _L + 3.6 + k * 0.1)), Vector((a.x, a.y, _L + 3.2 + k * 0.1)), lens)
+                      for k, (c, a, lens) in enumerate(TAIL_SHOT))
 if atlas_fx.PAD.__name__ == "lc26":            # the user's LC-26: the Redstone on its table, lower than lc12's stand
     _DZ = Vector((0.0, 0.0, atlas_fx.PAD.lc26_model.GROUND - lc12.STAND_TOP))
     _up = lambda s: tuple((c + _DZ, a + _DZ, lens) for c, a, lens in s)
@@ -260,6 +270,8 @@ def build_launch(variant):
     atlas_fx.PAD.roll_gantry(0.0, 1.0, n, from_pad=False)
     if atlas_fx.PAD.__name__ == "lc19":                # the swing arms away as it lifts
         atlas_fx.PAD.release_arms(n, launch_clip.RELEASE)
+    if atlas_fx.PAD.__name__ == "lc41":           # the booms swing open, the supports drop, before it rises
+        atlas_fx.PAD.lc41_model.release(n, launch_clip.RELEASE)
     if atlas_fx.PAD.__name__ == "lc26":           # the masts and the tail coupling drop as it rises
         _z0 = flight.matrix(0, lift).translation.z
         atlas_fx.PAD.lc26_model.release(n, lambda g: flight.matrix(g, lift).translation.z - _z0)

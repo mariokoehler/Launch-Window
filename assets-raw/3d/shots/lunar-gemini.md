@@ -138,3 +138,10 @@ replace ours (`LW_GLP_MODEL=` for ours; `lunar_gemini.LPM_MODEL`).
   swinging open as they go: `tug_open`); `tug_space.RING` the model's docked nose depth (`TUG_DOCK`), `EOR_NOSE` the
   model stack's length.
 - Not used: the LPM's and the others' RCS exits; the lander's canopy opening on the Moon.
+
+LC-41 (2026-12-07): the Titan III's pad clips (the IIIE-Centaur's, and the IIIC's with the Transtage or a Gemini stack)
+stand on the user's LC-41 (lc41.py, lc41_model.py) in place of lc12's stand-in, the 1966 pad with the IIIE's Centaur
+frame, boom and 1975 sign when the Centaur flies. Its platforms are drawn back into the umbilical tower and the service
+tower is parked north. The shots are turned a quarter turn, so the rocket stands before its tower with the service tower
+aside, and raised with the pad; the tail shot looks over the transporter's railing. At lift-off the umbilical booms
+swing open and the supports drop, both before the rocket rises.

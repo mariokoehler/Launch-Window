@@ -324,6 +324,10 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  LC-41 (`LW_LC41_MODEL=` for ours; it needs that Titan's model on) is the user's pad for the Titan III's pad clips (the
+  IIIE-Centaur, the IIIC with the Transtage or a Gemini stack): lc41_model.py, which lc41.py hands to atlas_fx.PAD for the
+  "titan" kind. The pad turns as the Titan models do; the shots turn a quarter turn (the rocket before its umbilical
+  tower, the service tower parked aside); at lift-off the booms swing open and the supports drop (shots/viking.md).
   LC-39A (`LW_LC39_MODEL=` for ours; it needs the Saturn V model on) is the user's pad with Mobile Launcher 1 for Apollo's
   pad clips: lc39_model.py, which apollo_pad.py builds in lc39.py's place; the clips' arm keys drive its nine swing arms
   (by drivers, each to its own swing), and at lift-off the hold-downs, the tail service masts and the four lowest arms let
