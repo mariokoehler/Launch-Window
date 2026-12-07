@@ -556,11 +556,19 @@ def unwrap_rotations():
     them (Pegasus's preparations, its camera aimed across -Y once its shots turned with the user's LC-37B). A key
     rewritten: one a frame after the last, its Euler more than 90 degrees off on an axis while the turn itself is under
     45 degrees; it takes the solution nearest the key before. Slow keys a spin apart (cumulative angles) are left be.
+    Quaternion keys likewise: Blender hands a matrix's quaternion back with w >= 0, so an object keyed from a matrix each
+    frame (vostok_flight.keyed and many more) flips sign as it turns past half a turn, and motion blur spun every spinning
+    probe through a whole turn there (2026-12-07); a key on the far side of the one a frame before is negated.
     Returns the keys rewritten, by object."""
     from mathutils import Euler
     fixed = {}
     for o in bpy.data.objects:
-        if o.rotation_mode in ("QUATERNION", "AXIS_ANGLE"):
+        if o.rotation_mode == "QUATERNION":
+            n = _unflip_quaternions(o)
+            if n:
+                fixed[o.name] = n
+            continue
+        if o.rotation_mode == "AXIS_ANGLE":
             continue
         rot = {fc.array_index: fc for fc in puffs._fcurves(o) if fc.data_path == "rotation_euler"}
         if sorted(rot) != [0, 1, 2]:
@@ -587,6 +595,28 @@ def unwrap_rotations():
             for i in range(3):
                 rot[i].update()                                   # (its auto handles follow the moved keys)
     return fixed
+
+
+def _unflip_quaternions(o):
+    """`o`'s rotation_quaternion keys, frame by frame, kept on one side (see unwrap_rotations). Returns the keys negated."""
+    rot = {fc.array_index: fc for fc in puffs._fcurves(o) if fc.data_path == "rotation_quaternion"}
+    if sorted(rot) != [0, 1, 2, 3]:
+        return 0
+    keys = [rot[i].keyframe_points for i in range(4)]
+    if len({len(k) for k in keys}) != 1 or             any(abs(keys[0][j].co.x - keys[i][j].co.x) > 1e-4 for i in (1, 2, 3) for j in range(len(keys[0]))):
+        return 0
+    count = 0
+    for j in range(1, len(keys[0])):
+        if abs(keys[0][j].co.x - keys[0][j - 1].co.x - 1.0) > 1e-4:
+            continue
+        if sum(keys[i][j].co.y * keys[i][j - 1].co.y for i in range(4)) < 0:
+            for i in range(4):
+                keys[i][j].co.y = -keys[i][j].co.y
+            count += 1
+    if count:
+        for i in range(4):
+            rot[i].update()
+    return count
 
 
 # The orbit chain's camera stations (mercury_space.orbit_clip's shared shot, for every crewed craft): earth orbit, the
