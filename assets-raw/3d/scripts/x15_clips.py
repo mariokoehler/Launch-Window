@@ -35,6 +35,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import edwards  # noqa: E402
+import steppe_terrain  # noqa: E402
 import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
 import planets  # noqa: E402
@@ -75,7 +76,11 @@ def ground_scene():
     if o:
         bpy.data.objects.remove(o, do_unlink=True)
     launch_clip.VOLUME_RANGE = (5.0, 3000.0)
-    edwards.build(common.collection("edwards"), kind=GROUND)
+    if GROUND == "steppe" and steppe_terrain.MODEL:              # the user's steppe (2026-12-07) with the airfield's runway
+        steppe_terrain.build()                                    # (the takeoff rolls from -320 m, the landing to +175 m)
+        steppe_terrain.airfield(common.collection("edwards"), 500.0, y0=edwards.RUNWAY_Y)
+    else:
+        edwards.build(common.collection("edwards"), kind=GROUND)
 
 
 def sky_scene():

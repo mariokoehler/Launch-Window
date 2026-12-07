@@ -354,6 +354,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   stand-in until their own pads; shots/ranger-3.md).
   Site 81 (`LW_SITE81_MODEL=` for ours; it needs the Proton-K model on) is the user's pad: site81_model.py, which
   site81.py hands its build, the mast's swing and its colliders to (shots/zond-5.md).
+  The steppe (`LW_STEPPE_MODEL=0` for the old plane) is the user's, for the Soviet landings (Vostok's, Voskhod's,
+  Soyuz's and the LK-700's descents and soft landings, Luna 15's descent) and the E-154's airfield: steppe_terrain.py
+  appends it (a plain copy of the model's .blend: its scatter instances plant sources outside the root, which
+  make_craft_cache.py would prune) and, for the airfield, presses a strip flat under a concrete runway and clears its
+  plants. Cameras need `clip_end` of at least 31 km (shots/vostok.md).
   Pioneer 10 (`LW_PIONEER10_MODEL=` for ours; it needs the Atlas-Centaur model on) is the user's, as Mariner 10's: its
   own D-1A stub and fairing, its spin table and adapters staying on the Centaur (shots/pioneer-10.md).
   The LK-700 (`LW_LK700_MODEL=` for ours) is the user's: lk700.build's landing stage, return stage and capsule

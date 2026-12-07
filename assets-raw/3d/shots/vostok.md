@@ -76,3 +76,9 @@ The deployment's failure: the model's retro cone sits 1.3 m deep in the Block E'
 module's flange from below, the ship tips 30 degrees over the rim about the contact, then tumbles free (checked: nothing
 passes through the stage's wall). The clamps graze the rising sphere by 1.4 cm on two frames of the separation (not
 visible).
+
+## The steppe (2026-12-07)
+
+The landing clips (and Voskhod's, Soyuz's, the LK-700's and Luna 15's, which build on them) land on the user's steppe
+(Steppe-Landing-Terrain, approved 2026-12-07) instead of the 40 km noise plane: dense golden grass, shrubs, swells, hills
+toward +Y/-X where the cameras look, a far ridge through a gap. The capsule lands at its origin, on its 15 m flat patch.

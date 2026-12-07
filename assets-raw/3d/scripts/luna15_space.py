@@ -32,6 +32,7 @@ import puffs  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import recovery  # noqa: E402
 import site1  # noqa: E402
+import steppe_terrain  # noqa: E402
 import space_fx  # noqa: E402
 import style_tests  # noqa: E402
 import vostok_flight  # noqa: E402
@@ -490,12 +491,15 @@ def build_descent(variant, n):
     rs.fresh()
     sc = bpy.context.scene
     launch_clip.VOLUME_RANGE = (1.0, 1500.0)
-    col = common.collection("steppe")
-    m = site1._materials()
     import bmesh
-    g = bmesh.new()
-    bmesh.ops.create_grid(g, x_segments=1, y_segments=1, size=3.0e5)
-    common.mesh_object("steppe-ground", g, col, m["steppe"])
+    if steppe_terrain.MODEL:                              # the user's steppe (approved 2026-12-07), landing at the origin
+        steppe_terrain.build()
+    else:
+        col = common.collection("steppe")
+        m = site1._materials()
+        g = bmesh.new()
+        bmesh.ops.create_grid(g, x_segments=1, y_segments=1, size=3.0e5)
+        common.mesh_object("steppe-ground", g, col, m["steppe"])
     style_tests.look_clean()
     o = bpy.data.objects.get("lox-vent")
     if o:
