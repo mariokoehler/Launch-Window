@@ -31,3 +31,8 @@ that model, so Surveyor will fly in it (`PAYLOAD`'s `shroud_r` to None). Until t
 model's rocket with our halves, as the other Centaur programs do.
 
 **With the user's Surveyor 3 model (2026-12-04):** it replaces ours in all six flight clips (`craft_models.surveyor` through surveyor.build, `LW_SURVEYOR_MODEL=` for ours), flying in the Atlas-Centaur model's own fairing (`shroud_r` None), its two adapters staying on the Centaur. The fairing's halves open on their hinge pins and fly off in the deployment (ranger_space's `fairing_halves`). Stowed under the fairing (legs, booms and scoop folded), cruise after the TPI (the solar panel at its cruise angle); alone, turned so leg 1 is our leg 0 (+X), the leg that folds in the failure (its `collapse_deg`); the camera hood pans its `landed_turn_deg`; the flames hang from its vernier exits.
+
+**Fixes (user, 2026-12-07):** the model's adapter sat up inside the lander in the TPI (and under the fairing): its root
+is 1.184 m under the separation plane in the model and was placed on the plane (`craft_models.surveyor`), so it now
+reaches from the plane down to the Centaur. The landing's height (`A(1-u) + B(1-u)^P`) now slows to 0.5 m/s at
+touchdown (was 3 m/s, with no slowing); touchdown is still at 2.4 s.

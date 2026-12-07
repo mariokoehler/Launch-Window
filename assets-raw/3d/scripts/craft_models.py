@@ -1636,9 +1636,10 @@ def surveyor(col, parent=None, name="sv"):
         face = SV_SEP + AC_Z - parent.location.z
         root = common.empty(name, col, parent, (0, 0, face - SV_GROUND))
         root.rotation_euler = (0, 0, AC_YAW)
-        ad.parent = parent
+        drop = ad.location.z                             # (the model's: its base 1.18 m under the separation plane, its top on it;
+        ad.parent = parent                               #  placed at the plane, it sat up inside the lander: user, 2026-12-07)
         ad.matrix_parent_inverse.identity()
-        ad.location = (0, 0, face)
+        ad.location = (0, 0, face + drop)
         ad.rotation_euler = (0, 0, AC_YAW)
     sv = objs["SV_Root"]
     sv.parent = root

@@ -91,14 +91,15 @@ def build_landing(variant, n):
         flames.append(e)
     dust = puffs.material("puff-dust", density=1.6, white=(0.2, 0.19, 0.18), dark=(0.09, 0.085, 0.08), noise_scale=2.0)
     rnd = random.Random(21)
-    A, B = 7.2, 10.8                              # height above the touchdown point: A(1-u) + B(1-u)^2, u = t / TOUCH
+    A, B, P = 1.2, 16.8, 2.3                      # height above the touchdown point: A(1-u) + B(1-u)^P, u = t / TOUCH: from 18 m,
+    #                                               slowing to 0.5 m/s as it touches (was 3 m/s, abrupt: user, 2026-12-07)
     off = TOUCH if variant != "glitch" else BOUNCE_DOWN - 0.25
     pivot_dir = Vector((math.cos(0.0), math.sin(0.0), 0.0))
     for f in range(n + 1):
         t = f / FPS
         if t < TOUCH:
             u = t / TOUCH
-            z = A * (1 - u) + B * (1 - u) ** 2
+            z = A * (1 - u) + B * (1 - u) ** P
         elif variant == "glitch" and t < BOUNCE_DOWN:
             d = BOUNCE_DOWN - TOUCH                                   # up and down again, the verniers still pushing
             w = t - TOUCH
