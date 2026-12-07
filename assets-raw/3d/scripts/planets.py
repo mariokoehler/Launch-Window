@@ -1,7 +1,7 @@
 """Planets for the deep-space clips: Venus (a pale, faintly banded cloud ball), Mercury (the Moon's map as crater detail
 only, mottled, warmer and darker: `mercury_material`), and a flyby past one (`build_flyby`: Luna 3's, timed to the drawn
 flyby sidecars) with any probe; `venus_behind()` swaps the Earth of Ranger's coast for Venus; the Earth departure
-(`build_departure`: a probe parting from its upper stage and unfolding) and an orbit round Venus
+(`build_departure`: the probe alone after the TPI's separation, unfolding or turning to its cruise attitude) and an orbit round Venus
 (`build_venus_orbit`). Used by
 mariner10_space.py and mariner5_space.py.
 """
@@ -420,7 +420,7 @@ def build_venus_approach(variant, n, planet="venus"):
     for o in meshes:
         o.hide_render = True
 
-# --- Earth departure: the probe parts from its upper stage, high over the Earth, and unfolds -------------
+# --- Earth departure: the probe alone, high over the Earth, unfolds or turns to its cruise attitude -------------
 
 DP_PUFF, DP_SEP, DP_OPEN, DP_LATCH, DP_LATE, DP_JAM = 0.633, 1.2, 2.2, 2.5, 3.1, 3.0
 
@@ -437,55 +437,56 @@ def upper_stage(col, radius=1.5, length=9.0, name="stage"):
     return root
 
 
-def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0, -40.0), view=1.0):
-    """High over the Earth, the probe on its spent upper stage: a puff of the stage's jets (0.63 s), the probe let go
-    (1.2 s, in every variant), then its boom or antenna unfolding (2.2 s). Glitch: the unfolding's latch holds until
-    a second firing (2.5 s) and it unfolds late (3.1 s). Failure: it starts to unfold at 3.0 s, sticks part way, and the probe begins to tumble
-    (silent at 5.5 s). `ship(col)` builds the probe folded along +Z; `key_open(f, u)` keys its unfolding; `stage(col)`
-    the stage (upper_stage() if None); `spin` the probe's turns a second once free; `view` the camera's distance
-    (for a bigger or smaller craft)."""
+def build_departure(variant, n, ship, key_open, stage=None, spin=0.0, over=(10.0, -40.0), view=1.0, opened=False, slew=25.0):
+    """High over the Earth, the probe alone and going (the TPI parted it from its stage: user, 2026-12-07; this clip
+    used to part it again, from a stand-in stage): its jets puff (0.63 s), a pyro frees what it has to unfold (1.2 s,
+    in every variant), then it unfolds its boom or antenna, or, already open as the TPI left it (`opened`), turns
+    `slew` degrees to its cruise attitude (2.2 s). Glitch: the latch holds until a second firing (2.5 s) and it
+    unfolds, or turns, late (3.1 s). Failure: it starts at 3.0 s, sticks part way, and the probe begins to tumble
+    (silent at 5.5 s). `ship(col)` builds the probe folded along +Z; `key_open(f, u)` keys its unfolding; `stage` is
+    no longer drawn (kept for the callers); `spin` the probe's turns a second, spun up from the pyro (the TPI lets it go without a spin); `view` the
+    camera's distance (for a bigger or smaller craft). The drawn timings and cues are kept."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     globe, air = rs.space(3.0e6, over)
     biosat_return.earth_turn(globe, air, n, math.radians(0.02) * 6)
-    st = (stage or upper_stage)(common.collection("stage"))
     p = ship(common.collection("probe"))
-    along = Matrix.Rotation(math.radians(90), 4, "Y")            # +Z along +X
-    s0, p0 = along.copy(), along.copy()
+    p0 = Matrix.Rotation(math.radians(90), 4, "Y")               # +Z along +X
     pcol = common.collection("puffs")
-    free = DP_SEP
     rot = 0.0
+    turn_axis = Vector((0.0, 0.3, 1.0)).normalized()             # (the slew: nose up and round a little)
+
+    def x_at(t):
+        return 0.3 * t + 0.02 * t * t                            # still drifting off as the TPI left it
+
     for f in range(n + 1):
         t = f / FPS
-        w = max(0.0, t - free)
-        x = 0.3 * w + 0.05 * w * w
-        keyed(st, f, Matrix.Translation((-0.08 * max(0.0, t - DP_SEP), 0, 0)) @ s0)
-        rot += 2 * math.pi * spin * smooth(w / 0.8) / FPS
+        rot += 2 * math.pi * spin * smooth((t - DP_SEP) / 0.8) / FPS
         wob = Matrix()
         if variant == "failure" and t > DP_JAM + 0.6:
             a = math.radians(40) * smooth((t - DP_JAM - 0.6) / 2.5)
             wob = Matrix.Rotation(a, 4, Vector((0.2, 1.0, 0.3)).normalized())
-        keyed(p, f, Matrix.Translation((x, 0, 0)) @ wob @ p0 @ Matrix.Rotation(rot, 4, "Z"))
         if variant == "success":
             u = smooth((t - DP_OPEN) / 1.0)
         elif variant == "glitch":
             u = smooth((t - DP_LATE) / 1.0)
         else:
             u = 0.4 * smooth((t - DP_JAM) / 0.5)
-        key_open(f, u)
-    vostok_flight.jets(pcol, "puff", Vector((-0.5, 1.6, 0.6)), int(round(DP_PUFF * FPS)), n, Vector((0, 1, 0)), 21)
-    space_fx.gas(pcol, "sep", Vector((0.1, 0, 0)), int(round(DP_SEP * FPS)), n, count=6, reach=0.6, size=0.15)
+        turn = Matrix.Rotation(math.radians(slew) * u, 4, turn_axis) if opened else Matrix()
+        keyed(p, f, Matrix.Translation((x_at(t), 0, 0)) @ wob @ turn @ p0 @ Matrix.Rotation(rot, 4, "Z"))
+        key_open(f, 1.0 if opened else u)
+    vostok_flight.jets(pcol, "puff", Vector((x_at(DP_PUFF) + 0.6, 0.9, 0.5)), int(round(DP_PUFF * FPS)), n, Vector((0, 1, 0)), 21)
+    space_fx.gas(pcol, "pyro", Vector((x_at(DP_SEP) + 0.5, -0.3, 0.6)), int(round(DP_SEP * FPS)), n, count=4, reach=0.4, size=0.1)
     if variant == "glitch":                                           # the latch's second firing, at the probe
-        w = DP_LATCH - DP_SEP
-        space_fx.gas(pcol, "sep2", Vector((0.3 * w + 0.05 * w * w + 0.3, 0, 0.4)), int(round(DP_LATCH * FPS)), n, count=4, reach=0.4,
+        space_fx.gas(pcol, "pyro2", Vector((x_at(DP_LATCH) + 0.5, -0.3, 0.6)), int(round(DP_LATCH * FPS)), n, count=4, reach=0.4,
                      size=0.1)
-    a0 = Vector((1.0 + 1.5 * (view - 1.0), 0, -1.5))
-    c0 = a0 + (Vector((1.5, -9.0, 7.5)) - Vector((1.0, 0, -1.5))) * view        # looking down: the Earth below the stack
+    a0 = Vector((1.6 + 1.5 * (view - 1.0), 0, -1.2))
+    c0 = a0 + Vector((0.2, -8.0, 6.2)) * view                  # looking down: the Earth below the probe
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.2, 2.0e7
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, c0 + Vector((0.18, 0.08, 0.02)) * t, a0 + Vector((0.25, 0, 0)) * t)
+        cam_keys(cam, f, c0 + Vector((0.3, 0.08, 0.02)) * t, a0 + Vector((0.3, 0, 0)) * t)
     rs.blur(0.2)
 
 
@@ -521,7 +522,7 @@ def build_venus_orbit(variant, n, ship, spin=0.25, attitude=None, planet="venus"
         v.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(-1.2) * t, 4, "Y") @ Matrix.Translation(-c) @ base
         v.keyframe_insert("location", frame=f)
         v.keyframe_insert("rotation_euler", frame=f)
-        rot += 2 * math.pi * spin / FPS
+        rot += 2 * math.pi * spin * smooth((t - DP_SEP) / 0.8) / FPS
         wob = 0.0
         if variant == "glitch" and t > VO_FORK:
             wob = math.radians(20) * smooth((t - VO_FORK) / 0.5) * (1 - smooth((t - 4.6) / 1.2))

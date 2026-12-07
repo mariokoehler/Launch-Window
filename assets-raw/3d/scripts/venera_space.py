@@ -1,6 +1,6 @@
 """The Veneras on the Proton (Venera 7 on its Molniya is drawn on the Proton too, see shots/venera-7.md) from the climb
 to Venus: `<prefix>-ascent`, `-deployment`, `-tpi` (Luna 15's clips, luna15_space.py, with the Venera on the Block D
-through zond5_flight's PAYLOAD_BUILD), `-earth-departure` (planets.py's, from the Block D), `-earth-venus-transit`
+through zond5_flight's PAYLOAD_BUILD), `-earth-departure` (planets.py's, the probe alone), `-earth-venus-transit`
 (Ranger's coast), `-venus-orbit` (planets.py's, holding its attitude: the radar to Venus); for the 4V-1 (Venera 9) also
 `-probe-release`, `-venus-flyby`, `-venus-approach`, `-venus-entry` (the lander's 2.4 m shell), `-venus-descent` (the
 lander under its disc brake), `-probe-landing` (planets.py's); three variants each, as frames, timed to the drawn
@@ -104,7 +104,7 @@ if KIND == "4v1":
     l15.CLIPS_OF.update({"release": f"{PREFIX}-probe-release", "flyby": f"{PREFIX}-venus-flyby", "approach": f"{PREFIX}-venus-approach",
                          "entry": f"{PREFIX}-venus-entry", "descent": f"{PREFIX}-venus-descent", "landing": f"{PREFIX}-probe-landing"})
 l15.BUILD.update({
-    "departure": lambda v, n: planets.build_departure(v, n, folded, venera.key_open, stage=block_d, spin=0.0,
+    "departure": lambda v, n: planets.build_departure(v, n, folded, venera.key_open, spin=0.0, opened=True,
                                                  view=1.6 if KIND != "venera-7" else 1.0),
     "evt": rs.build_coast,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, opened if KIND == "4v2" else bus_only, spin=0.0,

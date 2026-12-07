@@ -42,3 +42,8 @@ only with the Proton-K's model): `craft_models.venera9`, its descent vehicle `vn
   densitometer swings down to the ground (3.4 s, the glitch's 4.3 s, after its rocking). Failure: it rolls over, nothing.
 - Not used: the parachute sequence (pilot, two braking chutes, three mains, the shell's halves parting: the model has
   them all, `poses.STAGES`), the dish's ±15 deg, the tilt on the slope.
+
+## Earth departure, 2026-12-07
+
+- The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
+- It flies as the TPI left it, already deployed: the puff trims it, a pyro fires (the cues' `deploy`), and it turns about 25 deg to its cruise attitude (2.2 s; the glitch's latch fires again and it turns late, 3.1 s; the failure's turn sticks part way and it starts to tumble, silent at 5.5 s).

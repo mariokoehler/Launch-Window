@@ -46,3 +46,8 @@ the Proton-K's model): `craft_models.mars2`, its descent module `m2-cap`.
   it walks off on its cranks and skis (0.15 m/s from 1.9 s), its tether paying out. Glitch: the cranks turn on but it
   stays put. Failure: it stops.
 - Not used: the drogue, the aeroshell shed and the soft-landing motor (the model's `poses.STAGES`), the dish's ±10 deg.
+
+## Earth departure, 2026-12-07
+
+- The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
+- It flies as the TPI left it, already deployed: the puff trims it, a pyro fires (the cues' `deploy`), and it turns about 25 deg to its cruise attitude (2.2 s; the glitch's latch fires again and it turns late, 3.1 s; the failure's turn sticks part way and it starts to tumble, silent at 5.5 s).

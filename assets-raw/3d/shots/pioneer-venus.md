@@ -42,3 +42,8 @@ seat, the equipment cone, the attach fitting and the D-1A halves hinged at their
   over the earth departure's opening (`craft_models.pvo_set`).
 - Not used yet: the despun mast held still while the drum spins (the whole craft spins), the dish's tilt, the thrusters'
   and the orbit-insertion motor's exits.
+
+## Earth departure, 2026-12-07
+
+- The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
+- It still unfolds here, as before (the TPI lets it go folded): the puff, a pyro (`deploy`), the boom out (2.2 s; the glitch late at 3.1 s; the failure stuck part way, tumbling). It spins up after the pyro (the TPI lets it go without a spin).

@@ -52,3 +52,8 @@ Centaur's mounting ring. The shared pad clips show the model's own fairing; the 
   its doors and the nephelometer door open.
 - Not used: the yo-yos unwinding, the large probe's pilot chute and aft cover coming off (`poses.lp_descent`), the
   probes' spin.
+
+## Earth departure, 2026-12-07
+
+- The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
+- It flies as the TPI left it (the bus has nothing to unfold): the puff, a pyro (`deploy`), and the same 25 deg turn the deployed probes make; the glitch's latch fires again and it turns late; the failure's turn sticks and it tumbles. It spins up after the pyro (the TPI lets it go without a spin).

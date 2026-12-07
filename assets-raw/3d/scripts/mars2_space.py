@@ -236,7 +236,7 @@ l15.CLIPS_OF.update({"ascent": "mars-2-ascent", "deploy": "mars-2-deployment", "
                      "descent": "mars-2-mars-descent", "landing": "mars-2-mars-landing", "surface": "mars-2-mars-surface",
                      "rover": "mars-2-mars-rover", "orbit": "mars-2-mars-orbit"})
 l15.BUILD.update({
-    "departure": lambda v, n: planets.build_departure(v, n, folded, mars2.key_open, stage=block_d, spin=0.0, view=1.4),
+    "departure": lambda v, n: planets.build_departure(v, n, folded, mars2.key_open, spin=0.0, view=1.4, opened=True),
     "transit": rs.build_coast, "approach": planets.build_mars_approach,
     "detach": lambda v, n: planets.build_separation(v, n, opened, "m2-cap", view=1.2),
     "descent": lambda v, n: planets.build_cloud_descent(v, n, capsule_down, chute=2.4, size=1.2, flip=True, world="mars", fork=2.7,

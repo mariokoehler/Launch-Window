@@ -145,7 +145,7 @@ luna2_space.CLIPS_OF.clear()
 luna2_space.CLIPS_OF.update(CLIPS_OF)
 luna2_space.BUILD.update({
     "deploy": _deploy, "tpi": _tpi,
-    "departure": lambda v, n: planets.build_departure(v, n, folded, venera.key_open, stage=block_l, spin=0.0),
+    "departure": lambda v, n: planets.build_departure(v, n, folded, venera.key_open, spin=0.0, opened=True),
     "evt": rs.build_coast,
     "approach": planets.build_venus_approach,
     "release": _release,

@@ -2,7 +2,7 @@
 `-earth-departure`, `-earth-venus-transit`, `-venus-approach`, `-venus-orbit`; three variants each, as frames, timed to
 the drawn sidecars (Surveyor's for the first three and the approach, Mariner 10's transit). The Atlas-Centaur: Ranger's
 clips through Surveyor's hooks (as Mariner 10's), with the Orbiter's drum. (shots/pioneer-venus.md)
-- earth departure: planets.py's: the drum let go of the Centaur, spinning up, its magnetometer boom telescoping out.
+- earth departure: planets.py's: the drum alone after the TPI's separation, spinning up, its magnetometer boom telescoping out.
 - venus orbit: planets.py's: the drum spinning over the clouds.
 
     blender -b --python assets-raw/3d/scripts/pvo_<which>.py -- <variant> [first last] [--still t]

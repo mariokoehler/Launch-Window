@@ -187,7 +187,7 @@ CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi
 surveyor_space.CLIPS_OF.clear()
 surveyor_space.CLIPS_OF.update(CLIPS_OF)
 surveyor_space.BUILD.update({
-    "departure": lambda v, n: planets.build_departure(v, n, bus, lambda f, u: None, spin=SPIN),
+    "departure": lambda v, n: planets.build_departure(v, n, bus, lambda f, u: None, spin=SPIN, opened=True),
     "approach": planets.build_venus_approach,
     "large_release": lambda v, n: build_release(v, n, "large"),
     "small_release": lambda v, n: build_release(v, n, "small"),

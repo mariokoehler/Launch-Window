@@ -36,3 +36,8 @@ Proton-K model's Block D, turned with the rocket (PK_YAW).
   model beams along its +Z) tipped 35 deg down towards Venus, away from the camera, about its middle (venera_space.RADAR_DOWN; ours
   kept the drawn antenna's attitude). From the departure's camera the lower wing hides behind the dish.
 - Not used yet: the dish's second latched position (January 1984), the attitude jets' and the engine's exits.
+
+## Earth departure, 2026-12-07
+
+- The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
+- It flies as the TPI left it, already deployed: the puff trims it, a pyro fires (the cues' `deploy`), and it turns about 25 deg to its cruise attitude (2.2 s; the glitch's latch fires again and it turns late, 3.1 s; the failure's turn sticks part way and it starts to tumble, silent at 5.5 s).
