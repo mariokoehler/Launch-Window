@@ -549,11 +549,60 @@ def keycheck_dump(variant):
         _json.dump(out, fh)
 
 
+def unwrap_rotations():
+    """Every object's Euler rotation keyed frame by frame made continuous. A clip that keys an aim each frame
+    (`to_track_quat(...).to_euler()`) gets the same orientation as -180 one frame and +180 the next, or as the other of
+    an Euler's two solutions; each frame looks right, but motion blur turns the object through the full spin between
+    them (Pegasus's preparations, its camera aimed across -Y once its shots turned with the user's LC-37B). A key
+    rewritten: one a frame after the last, its Euler more than 90 degrees off on an axis while the turn itself is under
+    45 degrees; it takes the solution nearest the key before. Slow keys a spin apart (cumulative angles) are left be.
+    Returns the keys rewritten, by object."""
+    from mathutils import Euler
+    fixed = {}
+    for o in bpy.data.objects:
+        if o.rotation_mode in ("QUATERNION", "AXIS_ANGLE"):
+            continue
+        rot = {fc.array_index: fc for fc in puffs._fcurves(o) if fc.data_path == "rotation_euler"}
+        if sorted(rot) != [0, 1, 2]:
+            continue
+        keys = [rot[i].keyframe_points for i in range(3)]
+        if not (len(keys[0]) == len(keys[1]) == len(keys[2])) or \
+                any(abs(keys[0][j].co.x - keys[i][j].co.x) > 1e-4 for i in (1, 2) for j in range(len(keys[0]))):
+            continue
+        prev, prev_f, changed = None, None, False
+        for j in range(len(keys[0])):
+            e = Euler([keys[i][j].co.y for i in range(3)], o.rotation_mode)
+            f = keys[0][j].co.x
+            turn = prev.to_quaternion().rotation_difference(e.to_quaternion()).angle if prev is not None else 0.0
+            turn = min(turn, 2 * math.pi - turn)                  # (a quaternion's sign: the short way round)
+            if prev is not None and abs(f - prev_f - 1.0) < 1e-4 and \
+                    max(abs(a - b) for a, b in zip(e, prev)) > math.pi / 2 and turn < math.radians(45):
+                e = e.to_quaternion().to_euler(o.rotation_mode, prev)
+                for i in range(3):
+                    keys[i][j].co.y = e[i]
+                changed = True
+                fixed[o.name] = fixed.get(o.name, 0) + 1
+            prev, prev_f = e, f
+        if changed:
+            for i in range(3):
+                rot[i].update()                                   # (its auto handles follow the moved keys)
+    return fixed
+
+
 def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     import os as _os
     clip = _os.environ.get("LW_CLIP_AS") or clip              # (one clip's pictures under another's name: empty_as.py)
     if _os.environ.get("LW_KEYCHECK"):
         keycheck_dump(variant)
+        return
+    fixed = unwrap_rotations()
+    if fixed:
+        print(f"unwrap_rotations: keys made continuous {fixed}", flush=True)
+    if _os.environ.get("LW_WRAPCHECK"):                       # (only which keys it made continuous, nothing rendered)
+        import json as _json
+        with open(_os.environ["LW_WRAPCHECK"], "a", encoding="utf-8") as fh:
+            fh.write(_json.dumps({"clip": clip, "variant": variant, "first": bpy.context.scene.frame_start
+                                  if first is None else first, "fixed": fixed}) + "\n")
         return
     sc = bpy.context.scene
     style_tests.render_settings(samples=samples)
@@ -662,6 +711,7 @@ def render_still(variant, t, path, samples=24):
     sc.eevee.volumetric_tile_size = "4"           # as the clips render
     sc.eevee.volumetric_samples = 128
     sc.render.use_motion_blur = True
+    unwrap_rotations()
     sc.frame_set(int(round(t * FPS)))
     style_tests.render(Path(path))
 

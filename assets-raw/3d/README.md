@@ -464,6 +464,13 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   the size and distance (the air shader scales back to true metres), and drops the fine cloud
   fields, which only alias from there. Moving a globe: `earth.key_moved`, which moves the air
   shader's centre too.
+- **Euler flips smear through a spin** (2026-12-07, the user's report on Pegasus's preparations): a clip that keys an
+  aim every frame as `to_track_quat(...).to_euler()` gets the same orientation as -180 degrees one frame and +180 the
+  next (or as the other of an Euler's two solutions). Each frame's pose is right, but motion blur turns the object
+  through the whole spin between them, smearing the picture. Pegasus's camera hit it once its shots turned with the
+  user's LC-37B (its heading across -Y). `launch_clip.render_frames` (and `render_still`) now run
+  `unwrap_rotations()` first, which makes every object's per-frame Euler keys continuous; `LW_WRAPCHECK=<file.jsonl>`
+  only lists the keys it would rewrite, per shot, and renders nothing.
 - **Python in a Bash heredoc** mangles backslashes: write patch scripts to a file.
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns
