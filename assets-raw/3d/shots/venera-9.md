@@ -50,6 +50,7 @@ only with the Proton-K's model): `craft_models.venera9`, its descent vehicle `vn
 
 The ground (2026-12-07): the shared Venus and Mars ground (planets.venus_ground) is at z 0 now, level round the
 landing spot, its stones bedded in it (it sat 0.25 m low, and the lander and stones floated over it). The lander's
-ring stands on it (rest 0, as before); the camera cover lands leaning, one edge in the ground. *(Open: the failure
-rolls 95 degrees about the foot's centre and sinks about half into the ground, worse now the ground is 0.25 m higher;
-it wants a pivot at the ring's rim.)*
+ring stands on it (rest 0, as before); the camera cover lands leaning, one edge in the ground. The failure (user,
+2026-12-07) tips over the ring's rim (`build_venus_landing(tip="rim")`, planets._tip_over), accelerating over in 0.9 s
+with a small bounce, and stops where its meshes first touch the ground: it lies on the ring and the drag disc's edge.
+It used to roll 95 degrees about the foot's centre and sink half into the ground.

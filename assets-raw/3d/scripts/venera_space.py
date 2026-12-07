@@ -74,7 +74,7 @@ def release(v, n):
 
 
 def landing(v, n):
-    planets.build_venus_landing(v, n, surface, chute=None, size=1.0, rest=0.0)
+    planets.build_venus_landing(v, n, surface, chute=None, size=1.0, rest=0.0, tip="rim")
     if V9_MODEL and v in LD_UNPACK:
         craft_models.venera9_unpack(LD_UNPACK[v], "vs", planets.FPS)
 

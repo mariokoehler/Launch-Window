@@ -875,16 +875,44 @@ def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0
 LD_DOWN = {"success": 2.6, "glitch": 3.2, "failure": 3.2}
 LD_LETS = {"success": 2.8, "glitch": 2.8, "failure": None}
 LD_FORK = 2.1                  # 0.5 s before the first reveal (2.6 s): every variant falls alike until then
+TIP_T, TIP_REBOUND, TIP_SINK = 0.9, 3.0, 0.03   # (tip "rim") the fall over the rim (s), its bounce (deg), how deep it may bed in (m)
+
+
+def _tip_over(lander):
+    """A lander's tip over its foot's rim on -Y (the turn about +X): (the rim's y, the foot's z, the angle in radians at
+    which it first lies on the ground, beds in TIP_SINK), from its meshes as built, in the root's frame."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    inv = lander.parent.matrix_world.inverted() if lander.parent else Matrix()
+    pts = []
+    for o in [lander] + list(lander.children_recursive):
+        if o.type != "MESH" or o.hide_render:
+            continue
+        ev = o.evaluated_get(dg)
+        m = inv @ ev.matrix_world
+        pts += [m @ v.co for v in ev.data.vertices]
+    zmin = min(p.z for p in pts)
+    ry = min(p.y for p in pts if p.z < zmin + 0.05)
+    stop = math.radians(150)
+    for k in range(1, 301):
+        a = math.radians(k * 0.5)
+        s, c = math.sin(a), math.cos(a)
+        if min((p.y - ry) * s + (p.z - zmin) * c for p in pts) < -TIP_SINK:
+            stop = math.radians((k - 1) * 0.5)
+            break
+    return ry, zmin, stop
 
 
 def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=None, lets=None, fork=LD_FORK, world="venus",
-                        canopy=None):
+                        canopy=None, tip=None):
     """Down onto Venus's rocky plain in the orange murk (or Mars's, `world`), the lander (`lander(col)`) under a small
     canopy, every variant on the same path until `fork`. Success: it settles (`down`, 2.6 s), the canopy let go
     (`lets`, 2.8 s). Glitch: a hard landing (3.2 s), it rocks. Failure: it hits (3.2 s), rolls over, and nothing more
     comes (the probe lost). `chute` None: no canopy (the 4V-1's landers came down under their disc brakes); `rest`: the
     lander's origin above the ground once down; `lets[variant]` None: the canopy goes at the landing. `canopy(col)`: the
-    lander's own canopy instead of ours, (the object, its place in the lander's frame)."""
+    lander's own canopy instead of ours, (the object, its place in the lander's frame). `tip` "rim": the failure tips
+    over the rim of the lander's foot (its lowest ring) until it lies on the ground (_tip_over), instead of turning about
+    its origin (which suits a ball, not a lander on a ring)."""
     down_v = (down or LD_DOWN)[variant]
     down_s = (down or LD_DOWN)["success"]
     let_v = (lets or LD_LETS)[variant]
@@ -921,6 +949,7 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
             a = 2 * math.pi * k / 10
             common.beam((0, 0, -3.0 * chute + 0.45 * chute), (chute * math.cos(a), chute * math.sin(a), -0.45 * chute), 0.006, lines)
         common.mesh_object("chute-lines", lines, canopy_col, white, c)
+    tip_rim = _tip_over(p) if tip == "rim" and variant == "failure" else None
     v0 = 2.0 * size
     rest_z = g0 + rest
     rnd = random.Random(7)
@@ -946,6 +975,12 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
             if variant == "glitch":
                 z = rest_z + 0.25 * size * math.exp(-b * 3.0) * abs(math.sin(b * 7.0))
                 att = Matrix.Rotation(math.radians(10) * math.exp(-b * 1.5) * math.sin(b * 5.0), 4, "X")
+            elif variant == "failure" and tip_rim is not None:              # over its ring's rim, onto its side
+                ry, zmin, stop = tip_rim
+                u = min(1.0, b / TIP_T)
+                a = stop * u * u - math.radians(TIP_REBOUND) * math.exp(-max(0.0, b - TIP_T) * 6.0) * \
+                    abs(math.sin(max(0.0, b - TIP_T) * 9.0))                   # (accelerating over, a little bounce)
+                att = Matrix.Translation((0, ry, zmin)) @ Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, -ry, -zmin))
             elif variant == "failure":
                 att = Matrix.Rotation(math.radians(95) * smooth(b / 0.6), 4, "X")         # it rolls onto its side
                 z = rest_z - 0.1 * size * smooth(b / 0.6)
