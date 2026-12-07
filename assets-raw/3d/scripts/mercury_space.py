@@ -297,27 +297,50 @@ def build_duration(variant, n):
             lamp.data.keyframe_insert("energy", frame=f)
 
 
-RV_BURN = (1.6, 2.6)
 RV_SIDE = 1.5              # how far beside the first the second passes (a wider craft wider: vostok_extra.py, soyuz_space.py)
+# (user, 2026-12-07: it came in fast and braked hard) the second capsule drifts in at a walking pace (RV_V0), its braking
+# from the first puff (RV_BRAKE) a long ease-out, its speed falling as (1-u)^2, to a stop RV_STOP off the first; the
+# clip longer to let it settle (RV_D; the drawn reveals and cues kept)
+RV_V0, RV_BRAKE, RV_STOP, RV_GAP0, RV_FORK = 2.4, 1.6, 8.0, 16.5, 2.1
+RV_GLITCH_STOP = 10.0      # (glitch) the burn short: it stops farther off, sooner
+RV_FAIL_V = 4.5            # (failure) a jet stuck on after the fork: it speeds up past the first capsule and away
+RV_D = {"success": 8.0, "glitch": 8.0, "failure": 7.0}
+
+
+def _rv_gap(variant, t):
+    """The second capsule's distance ahead of the first along +X at `t`."""
+    T = 3 * (RV_GAP0 - RV_V0 * RV_BRAKE - RV_STOP) / RV_V0          # the success's braking time (5.8 s): stops at RV_STOP
+
+    def ok(t):
+        if t <= RV_BRAKE:
+            return RV_GAP0 - RV_V0 * t
+        u = min(1.0, (t - RV_BRAKE) / T)
+        return RV_GAP0 - RV_V0 * RV_BRAKE - RV_V0 * T / 3 * (1 - (1 - u) ** 3)
+    if variant == "success" or t <= RV_FORK:
+        return ok(t)
+    g1 = ok(RV_FORK)
+    v1 = RV_V0 * (1 - (RV_FORK - RV_BRAKE) / T) ** 2
+    w = t - RV_FORK
+    if variant == "glitch":
+        Tg = 3 * (g1 - RV_GLITCH_STOP) / v1
+        u = min(1.0, w / Tg)
+        return g1 - v1 * Tg / 3 * (1 - (1 - u) ** 3)
+    a = (RV_FAIL_V - v1) / 0.9                                    # failure: pushed up to RV_FAIL_V in 0.9 s, then coasting
+    return g1 - (v1 * w + 0.5 * a * w * w if w < 0.9 else v1 * 0.9 + 0.5 * a * 0.81 + RV_FAIL_V * (w - 0.9))
 
 
 def build_rendezvous(variant, n):
-    """The joint flight: the second capsule closing on the first, its thrusters braking (1.6 s). Glitch: the burn short,
-    it stops farther off. Failure: it overshoots and drifts away."""
+    """The joint flight: the second capsule drifting in and closing on the first, its thrusters braking from 1.6 s, a long
+    gentle stop. Glitch: the burn short, it stops farther off. Failure: a jet sticks on, it overshoots and drifts away."""
     cap, globe, air = capsule_scene(1.6e5)
     other = CRAFT(common.collection("mc2"), name="mb")
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
         keyed(cap, f, NOSE_UP)
-        u = smooth(t / RV_BURN[1])
-        gap = 25.0 - 17.0 * u
-        if variant == "glitch" and t > 2.1:
-            gap = max(gap, 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 2.0 * smooth((t - 2.1) / 1.0))
-        if variant == "failure" and t > 2.1:
-            gap = 25.0 - 17.0 * smooth(2.1 / RV_BURN[1]) - 9.0 * (t - 2.1)
-        keyed(other, f, Matrix.Translation((gap, RV_SIDE, 0.3)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
-    for k, tp in enumerate([1.6, 2.0, 2.4] if variant != "failure" else [1.6]):
+        keyed(other, f, Matrix.Translation((_rv_gap(variant, t), RV_SIDE, 0.3)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+    puffs = {"success": [1.6, 2.0, 2.4, 3.4, 4.6, 5.8], "glitch": [1.6, 2.0, 2.4, 2.8], "failure": [1.6, 2.0]}[variant]
+    for k, tp in enumerate(puffs):
         bpy.context.scene.frame_set(int(round(tp * FPS)))
         at = other.matrix_world.translation + Vector((-0.6, 0, 0))
         vostok_flight.jets(pcol, f"brake{k}", at, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 50 + k)
@@ -436,6 +459,8 @@ def write_sidecars():
                 d = soyuz_return.splash_sidecar(v)
             else:
                 d = rs.drawn(drawn_clip(clip), v)
+                if which == "rendezvous":
+                    d["duration"] = RV_D[v]                            # (longer than the drawn: the gentle stop)
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -450,6 +475,8 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(rs.D(drawn_clip(clip))[variant] * FPS))
+    if which == "rendezvous":
+        n = int(round(RV_D[variant] * FPS))
     if which == "reentry":
         n = int(round(biosat_return.RE_DURATION[variant] * FPS))
     if which == "splash":
