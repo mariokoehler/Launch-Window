@@ -231,7 +231,6 @@ def build_rover(variant, n):
 
 DS_LOOK = ((14.0, -23.0, -1.5), (0.0, 0.0, 7.5))     # the model's descent: from below, the module and its big main chute
 DS_SHED = 4.0               # (the model) the aeroshell let go under the open main chute: the station shows (every variant)
-DS_STATION_UP = 0.70        # the swapped-in upright station's foot under the module's origin: inside the cone's apex (0.89)
 
 
 def build_descent(variant, n):
@@ -264,20 +263,8 @@ def build_descent(variant, n):
         w = (f - fs) / FPS
         at = loc0 + v * w + Vector((0.15 * w, 0, -(0.4 * w + 2.2 * w * w)))
         keyed(sh, f, Matrix.Translation(at) @ m0.to_3x3().to_4x4() @ Matrix.Rotation(math.radians(28) * w * w, 4, axis))
-    # the module's station rides upside down in it (its cover to the cone): from the shed, behind the falling cone, the
-    # landing's upright station under the ring instead (the cut to the landing matches)
-    old = bpy.data.objects["m2c-model-M2_Station"]
-    up = craft_models.mars2_station(common.collection("m2s"), "m2s")
-    up.parent = bpy.data.objects["m2c"]
-    up.matrix_parent_inverse = Matrix()
-    up.matrix_basis = Matrix.Translation((0, 0, DS_STATION_UP)) @ Matrix.Rotation(math.pi, 4, "X")
-    for obs, shown in (([old] + list(old.children_recursive), False), ([up] + list(up.children_recursive), True)):
-        for o in obs:
-            if o.type != "MESH" or o.hide_render:
-                continue
-            for f, h in ((0, shown), (fs - 1, shown), (fs, not shown)):
-                o.hide_render = h
-                o.keyframe_insert("hide_render", frame=f)
+    # (the model's own station shows from the shed: absorber down under the container, its straps on, as the landing
+    # starts; the model turned it over, 2026-12-07)
     sc.frame_set(fs)
     space_fx.gas(common.collection("puffs"), "shed", sh.matrix_world.translation.copy(), fs, n, count=6, reach=0.8, size=0.2)
 
@@ -293,7 +280,7 @@ LDM_DOWN = {"success": 3.2, "glitch": 2.85, "failure": 3.05}
 LDM_V, LDM_SLOW, LDM_G = 4.0, 0.5, 3.7      # (m/s) under the chute, at the fork; (m/s2) the station's fall (drawn)
 LDM_ROLL, LDM_PIVOT = 65.0, (0.0, 0.6, -0.02)  # the failure tipping over (degrees) about its shoulder: the station
                                                # on the ground, the ring held clear (measured, 2026-12-07)
-LDM_RING_UP = 1.05          # the ring's (the module's frame's) origin over the station's foot: round the cover's top
+LDM_RING_UP = 0.57          # the module's frame's origin over the station's foot: the model's seat (STATION_IN_DM, 2026-12-07)
 
 
 def build_landing_model(variant, n):
@@ -311,8 +298,14 @@ def build_landing_model(variant, n):
     sh = bpy.data.objects["m2c-model-M2_Aeroshell"]
     st_dm = bpy.data.objects["m2c-model-M2_Station"]
     for o in list(sh.children_recursive) + [sh] + list(st_dm.children_recursive) + [st_dm]:
-        bpy.data.objects.remove(o, do_unlink=True)   # (the cone dropped in the descent; the module's station rides
-    # upside down in it, its cover to the cone: the surface clip's upright station instead, under the ring)
+        bpy.data.objects.remove(o, do_unlink=True)   # (the cone dropped in the descent; the module's station swapped for
+    # the surface clip's, the same station upright at the model's seat, its foot at its origin: it moves on its own)
+    straps = bpy.data.objects.get("m2c-model-M2_Straps")       # the ribbons over the station, cut at the release
+    if straps is not None:
+        for o in [straps] + list(straps.children_recursive):
+            for f, h in ((0, False), (int(round(LDM_SEP * FPS)) - 1, False), (int(round(LDM_SEP * FPS)), True)):
+                o.hide_render = h
+                o.keyframe_insert("hide_render", frame=f)
     root.matrix_world = Matrix.Translation((0, 0, LDM_RING_UP)) @ Matrix.Rotation(math.pi, 4, "X")   # the chute up
     bpy.context.view_layer.update()
     station = station_root = craft_models.mars2_station(common.collection("m2s"), "m2s")   # (its foot at its origin)

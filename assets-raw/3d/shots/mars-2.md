@@ -59,9 +59,8 @@ the landing, surface and rover clips, and the landing's station came down with n
   it in the surface and the rover (z 0, where the petals' tips and PrOP-M's skis are modelled to touch).
 - The descent: the aeroshell falls away at 4.0 s (`DS_SHED`, every variant) under the open main chute (Mars 3's order,
   `design.md` §1.1), in the world from the shed on (keeping the module's own fall in the failure, not swinging with the
-  glitch's sway). The module's station rides upside down in the model (its cover to the cone), so from the shed,
-  hidden by the cone, the surface clip's upright station is shown under the ring instead, inside the cone's apex
-  (`DS_STATION_UP`).
+  glitch's sway). From the shed the model's own station shows, hanging absorber-down under the container with
+  its straps on (the model turned it over the same day, below).
 - The landing (`build_landing_model`, Perminov's order): the station under the ring (the parachute-instrument module)
   and the main chute; the ring's three soft-landing motors lit (1.3 s), braking to 0.5 m/s by the fork (2.3 s); the
   station let go about a metre up at the drawn "deploy" cue (2.667 s, a puff at the ring), dropping onto its foam
@@ -70,6 +69,8 @@ the landing, surface and rover clips, and the landing's station came down with n
   Failure: they sputter out, the release puffs but the ring hangs on; it hits (3.05 s) and tips over (65 degrees,
   `LDM_ROLL`), the chute drifting off. The drawn timing is kept (6.0 s, the cues unchanged).
 - The "Not used" above: the aeroshell shed and the soft-landing motors are used now; the drogue still isn't.
-- *(For the model's review: in the descent module the station sits with its cover toward the cone, upside down for
-  the landing. Perminov's order (the module and its engines over the station, the foam on the station's lower part,
-  which took the impact) suggests the station sat base down toward the cone's apex.)*
+- The station turned over in the model (user, 2026-12-07; models repo Mars-2 578b8bd): it sat cover toward the cone's
+  apex, so it would have landed on its cover. Perminov's order (the module and its engines over the station, the foam
+  on its lower part taking the impact) puts its absorber toward the apex; the container moved 11 cm down to make room,
+  its straps now running over the absorber. The landing's ring sits at the model's seat (`LDM_RING_UP` 0.57, was
+  1.05), and the straps are hidden at the release (`LDM_SEP`, the ribbons cut).
