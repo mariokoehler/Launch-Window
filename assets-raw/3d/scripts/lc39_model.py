@@ -48,10 +48,10 @@ def build(col):
         d.type = "SCRIPTED"
         v = d.variables.new()
         v.name = "r"
-        v.type = "TRANSFORMS"
+        v.type = "SINGLE_PROP"                          # (a TRANSFORMS variable read 0 on these empties)
+        v.targets[0].id_type = "OBJECT"
         v.targets[0].id = e
-        v.targets[0].transform_type = "ROT_Z"
-        v.targets[0].transform_space = "LOCAL_SPACE"
+        v.targets[0].data_path = "rotation_euler[2]"
         d.expression = f"r * {a.get('open_deg', -60.0) / -STAND_ARM_DEG:.5f}"
     bpy.context.view_layer.update()
     return LIFT
