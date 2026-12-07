@@ -758,8 +758,11 @@ The last three added (checked 2026-11-12):
   Able lit (either bolt freed it). The Able's own transition sat on the Thor's on four explosive bolts, which parted the
   stages. The two-piece phenolic fairing over the third stage and the probe was jettisoned 10 seconds after the Able
   lit, its halves pushed radially outward at about 10 ft/s by two explosive bolts and two pyrotechnic actuators. The
-  clips keep that order (band, the Able lit on the Thor with its exhaust out of the gap, the parting) and bring the
-  fairing forward, 1.2 s after the parting.
+  ascent keeps that order (band, the Able lit on the Thor with its exhaust out of the gap, the parting); the deployment
+  then shows the fairing thrown off and the second and third stages parting (user, 2026-12-07). The Able probes spun at
+  1.8 turns a second (Wikipedia's Pioneer 1), and the clips keep that rate from the third stage's spin-up to lunar
+  orbit. How the X-248 was spun up and let go isn't checked: drawn as a spin table on the Able, then cold separation,
+  the X-248 lit later in the TPI clip *(check)*.
 - **How the Block E staged** (the 3D experiment's, checked 2026-12-03 in RussianSpaceWeb's page on Vostok 1's launch,
   for the user's Luna 2 model): about five minutes in, the core's main engine shut down while its four verniers fired a
   few seconds more; then the third stage, the Block E, fired, and moments later the spent core separated. So the Block E

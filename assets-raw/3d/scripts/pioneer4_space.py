@@ -190,7 +190,7 @@ def build_tpi(variant, n):
     c0 = None
     for f in range(n + 1):
         t = f / FPS
-        spin += 2 * math.pi * (2.0 if t < TPI_LET + 0.3 else 2.0 * max(0.1, 1 - (t - TPI_LET - 0.3) / 0.6)) / FPS
+        spin += 2 * math.pi * (2.0 if t < TPI_LET + 0.3 else 2.0 * max(0.2, 1 - (t - TPI_LET - 0.3) / 0.6)) / FPS
         on = fired and TPI_FIRE <= t < end
         key_flame(e, f, (min(1.0, (t - TPI_FIRE) / 0.08) * (1 + 0.05 * math.sin(f * 3.3))) if on else 0.0)
         b = max(0.0, min(t, end) - TPI_FIRE) if fired else 0.0

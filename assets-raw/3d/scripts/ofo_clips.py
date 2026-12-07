@@ -788,7 +788,11 @@ def build_orbit(variant, n, shot):
     base = root.matrix_world.copy()
     root.rotation_mode = "QUATERNION"
     for f in range(n + 1):
-        root.matrix_world = Matrix.Rotation(math.radians(8) * f / FPS, 4, Vector((0.2, 0.3, 1)).normalized()) @ base
+        root.matrix_world = Matrix.Rotation(math.radians(8) * f / FPS, 4, Vector((0.2, 0.3, 1)).normalized()) @ base \
+            @ Matrix.Rotation(2 * math.pi * 0.2 * f / FPS, 4, "Z")      # (the spin the yo-yos left it, as the deployment ends)
+        if f and root.rotation_quaternion.dot(prev) < 0:             # (kept continuous: a sign flip blurs through a whole turn)
+            root.rotation_quaternion = -root.rotation_quaternion
+        prev = root.rotation_quaternion.copy()
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_quaternion", frame=f)
     if low:

@@ -1,11 +1,9 @@
 """Pioneer 2 from the staging to lunar orbit (`pioneer-2-deployment`, `-tpi`, `-trans-lunar-coast`,
 `-lunar-approach`, `-lunar-orbit`), three variants each, as frames, timed to the drawn clips' sidecars (kept as
 they are). The Thor-Able: no parking orbit. (shots/pioneer-2.md, steps 5-9)
-- deployment: the Able lights and pulls away from the Thor; the fairing opens. Glitch: the stages part late
-  (2.3 s). Failure: they never part. With the user's Thor-Able model (`ABLE_MODEL`, delta.py): the camera opens close
-  on the joint; the blast band's halves blown off (1.0 s), the Able lit while still on the Thor, its exhaust out of the
-  vent gap the band covered (1.5 s), the stages part (as above), the fairing off after (1.2 s later); the failure only
-  loses its band.
+- deployment: the second and third stages parting (the ascent shows the Thor's): the Able burning, its fairing
+  thrown off (1.0 s), its shut-down, the third stage and the probe spun up on its table, the parting (1.8 s). Glitch:
+  they part late (2.3 s). Failure: they never part. The probe spins at SPIN from there to lunar orbit.
 - TPI: the spinning third stage's burn, then the probe let go. Failure: it never lights (Pioneer 2's own
   end: the third stage didn't fire).
 - coast, approach: Ranger's (ranger_space.py) with the Able probe, the cameras nearer (it's 0.76 m).
@@ -104,19 +102,20 @@ def flame_at(col, obj_name, r, length, name):
     return e
 
 
-DP_FAIR = rs.DP_SHROUD          # the fairing opens; the stages part at rs.SEPARATE (never in the failure)
-# the model's (the Thor-Able's order: the band off, the Able lit on the Thor, its exhaust out of the gap, the stages part
-# on four bolts; the fairing 10 s after the Able lit, here sooner):
-DP_BAND = rs.DP_SHROUD          # the blast band blown off (the drawn clips' first decoupler cue), in every variant
-DP_LIGHT = 0.3                  # the Able lit this long before the success's parting (the glitch burns longer on the Thor)
-DP_FAIR_AFTER = 1.2             # the fairing thrown off this long after the stages part
-DP_TUMBLE = 0.6                 # the Thor backs straight off this long first (the Able's engine sits 0.23 m inside it)
-DP_PULL = 1.6                   # the camera's pull-back from the joint, from 0.1 s before the success's parting (all variants)
-DP_CLOSE = (Vector((-0.9, -4.6, 1.1)), Vector((0.4, 0.0, -0.15)))   # the opening, on the joint (the band at x -0.36)
+SPIN = 1.8                      # the probe's spin (turns a second; Pioneer 1's 1.8 rps), from its spin-up in the deployment
+#                                 through the TPI, the coast, the approach and lunar orbit (pioneer6_space.py sets its own)
+rs.SPIN = SPIN                  # (Ranger's coast and approach turn the probe at it)
+# the deployment: the second stage burning on (the Thor gone in the ascent), its fairing thrown off, its shut-down, the
+# third stage spun up on its table, then the two parting (rs.SEPARATE: the glitch late, the failure never)
+DS_FAIR = rs.DP_SHROUD          # the fairing's halves thrown off (the drawn clips' first decoupler cue), in every variant
+DS_CUT = 1.35                   # the second stage shut down, in every variant
+DS_SPIN = (1.35, 0.4)           # the third stage spun up on its table: from, over (s)
+DS_ANT = (0.4, 0.8)             # the probe's antenna out: this long after the fairing goes, over
+DS_PART = (0.55, 0.06)          # the parting: the third stage ahead (m/s, and m/s^2), the second stage backing off
+DS_BACK = 0.35                  # (m/s), straight until they're 1.0 m apart (the third stage's nozzle sits in the second's
+DS_CLEAR = 1.0                  #  top, the struts round it), then the second stage turning slowly away
 BAND_V, BAND_SPIN = 1.6, math.radians(80)    # a band half's throw (m/s), its tumble once 0.9 m out (the model's checked pose)
 FAIR_V, FAIR_SPIN = 1.5, math.radians(35)    # a fairing half's, once 1.2 m out
-DP_CUT = 2.3                    # the failure's Able shut down (its reveal; the glitch parts then): lit like the others at
-#                                 1.5 s, so the variants match until 1.8 s (rs.SEPARATE), where the four bolts never fire
 TA_ABLE_IN = craft_models.TA_SEP_Z - craft_models.TA_ABLE_EXIT[0]   # the Able's nozzle exit this far inside the Thor's top
 
 
@@ -198,143 +197,89 @@ def band_bolts(pcol, rest, f, n, name="band-bolt"):
                      size=0.1, along=rest.to_3x3() @ Vector((0, s, 0)), seed=k + 7, opacity=0.45)
 
 
+def spun(t, sep=None):
+    """The third stage's turn (radians) at `t`: spun up on its table from DS_SPIN, SPIN turns a second after."""
+    t0, over = DS_SPIN
+    w = max(0.0, t - t0)
+    ramp = min(w, over)
+    return 2 * math.pi * SPIN * (ramp * ramp / (2 * over) + max(0.0, w - over))
+
+
 def build_deploy(variant, n):
-    if ABLE_MODEL:
-        return build_deploy_model(variant, n)
+    """The second and third stages parting (the ascent already shows the Thor's): the second stage burning, its fairing
+    thrown off, its shut-down, the third stage with the probe spun up on its table, then the bolts and the two apart."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.3, 200.0)
     globe, air = rs.space(1.4e5, (25.0, -60.0))
     biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
-    cam = style_tests.camera(location=(2.5, -15.0, 2.5), target=(3.5, 0, 0.0), lens=30)
-    cam.data.clip_start, cam.data.clip_end = 0.3, 2.0e7
-    root = stack()
-    thor = bpy.data.objects["delta-thor"]
-    able = bpy.data.objects["delta-stage2"]
-    a0 = unparent(able)
-    c0 = thor.matrix_world.copy()
-    excol = common.collection("exhaust")
-    pcol = common.collection("puffs")
-    e = flame_at(excol, "delta-stage2-chamber", S2_EXIT_R, 3.0, "able-flame")
-    tumble = Vector((0.2, 1.0, 0.3)).normalized()
-    sep = rs.SEPARATE[variant]
-    for f in range(n + 1):
-        t = f / FPS
-        lit = sep is not None and t >= sep                       # the Able lights as it parts (never in the failure)
-        key_flame(e, f, (min(1.0, (t - sep) / 0.12) * (1 + 0.05 * math.sin(f * 3.3))) if lit else 0.0, 1.4)
-        u = rs.parted(variant, t)
-        back = -0.35 * u - 0.5 * u * u
-        spin = math.radians(6) * u
-        pivot = Vector((-9.0, 0, 0))
-        keyed(thor, f, Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
-              @ Matrix.Translation(-pivot) @ c0)
-        keyed(able, f, Matrix.Translation((0.45 * u * u, 0, 0)) @ a0)
-    bpy.context.scene.frame_set(0)
-    for k, h in enumerate([bpy.data.objects["delta-fairing-a"], bpy.data.objects["delta-fairing-b"]]):
-        h0 = h.matrix_basis.copy()
-        when = DP_FAIR
-        side = 1 if k == 0 else -1
-        base_z = FAIR_BASE
-        h.rotation_mode = "QUATERNION"
-        for f in range(n + 1):
-            u = max(0.0, f / FPS - when)
-            h.matrix_basis = Matrix.Translation((side * (0.5 * u + 0.4 * u * u), 0, 0.15 * u)) @ Matrix.Translation((0, 0, base_z)) \
-                @ Matrix.Rotation(side * (math.radians(70) * min(1.0, u / 0.8) + math.radians(25) * u), 4, "Y") \
-                @ Matrix.Translation((0, 0, -base_z)) @ h0
-            h.keyframe_insert("location", frame=f)
-            h.keyframe_insert("rotation_quaternion", frame=f)
-    space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round((sep if sep is not None else rs.SEPARATE["success"]) * FPS)), n,
-                 count=8 if sep is not None else 3, reach=1.0 if sep is not None else 0.4, size=0.25)
-    for f in range(n + 1):
-        bpy.context.scene.frame_set(f)
-        dx = able.matrix_world.translation.x - a0.translation.x
-        cam_keys(cam, f, Vector((2.5 + 0.6 * dx, -15.0, 2.5)), Vector((3.5 + 0.8 * dx, 0, 0.0)))
-    blur()
-
-
-def build_deploy_model(variant, n):
-    """The deployment with the user's model: the band, the Able lit on the Thor, the parting, the fairing (DP_*)."""
-    rs.fresh()
-    launch_clip.VOLUME_RANGE = (0.3, 200.0)
-    globe, air = rs.space(1.4e5, (25.0, -60.0))
-    biosat_return.earth_turn(globe, air, n, math.radians(0.065) * 6)
-    cam = style_tests.camera(location=tuple(DP_CLOSE[0]), target=tuple(DP_CLOSE[1]), lens=30)
+    cam = style_tests.camera(location=(0, -11, 4.5), target=(4.0, 0, 0), lens=32)
     cam.data.clip_start, cam.data.clip_end = 0.2, 2.0e7
-    root = stack()
-    rest = root.matrix_world.copy()
-    thor = bpy.data.objects["delta-thor"]
+    stack()
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):                  # the Thor and the blast band: gone in the ascent (hidden: parents)
+        if o.type == "MESH" and (o.name.startswith("delta-thor") or o.name.startswith("delta-band") or o.name.startswith("delta-stage2-band")
+                                 or o.name.startswith("delta-chamber") or o.name.startswith("delta-vernier")):
+            o.hide_render = True
     able = bpy.data.objects["delta-stage2"]
-    bands = band_halves()
+    s3 = bpy.data.objects["delta-stage3"]
     a0 = unparent(able)
+    g0 = unparent(s3)
+    table = bpy.data.objects.get("delta-stage2-p6-P6_SpinTable")     # (the Delta E model's: turns with the third stage)
+    t0 = unparent(table) if table is not None else None
     halves = [(h, unparent(h), side) for h, side in ((bpy.data.objects["delta-fairing-a"], 1), (bpy.data.objects["delta-fairing-b"], -1))]
-    c0 = thor.matrix_world.copy()
     excol = common.collection("exhaust")
     pcol = common.collection("puffs")
     e = flame_at(excol, "delta-stage2-chamber", S2_EXIT_R, 3.0, "able-flame")
-    jets = vent_jets(excol, thor)
     sep = rs.SEPARATE[variant]
-    lit = rs.SEPARATE["success"] - DP_LIGHT          # (in every variant; the failure's shut down at DP_CUT)
-    fair = None if sep is None else sep + DP_FAIR_AFTER
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
-    pivot = Vector((-9.0, 0, 0))
+    pivot = Vector((2.5, 0, 0))
 
-    def able_x(t):
-        u = rs.parted(variant, t)
-        return 0.45 * u * u
+    def apart(t):
+        """(the third stage's x, the second stage's x) from their rest: 0 until the bolts fire."""
+        w = 0.0 if sep is None else max(0.0, t - sep)
+        return DS_PART[0] * w + DS_PART[1] * w * w, -DS_BACK * w
 
     for f in range(n + 1):
         t = f / FPS
-        u = rs.parted(variant, t)
-        back = -0.35 * u - 0.5 * u * u
-        spin = math.radians(6) * max(0.0, u - DP_TUMBLE)
-        move = (Matrix.Translation((back, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, spin).to_matrix().to_4x4()
-                @ Matrix.Translation(-pivot))
-        room, gap = able_room(Vector((able_x(t) - TA_ABLE_IN, 0, 0)), Vector((1, 0, 0)), move @ Vector((0, 0, 0)))
-        k = 0.0 if t < lit else min(1.0, room / 3.0)     # (the exhaust out of the vent gap until they part, then the flame)
-        key_flame(e, f, k * (1 + 0.05 * math.sin(f * 3.3)), 1.0 + 0.4 * smooth((gap - 0.3) / 1.0))
-        key_jets(jets, f, vent_level(t, lit, DP_CUT if sep is None else None) * jets_fade(room))
-        keyed(thor, f, move @ c0)
-        keyed(able, f, Matrix.Translation((able_x(t), 0, 0)) @ a0)
-        for h, b0, side in bands:
-            s = max(0.0, t - DP_BAND)
-            keyed(h, f, throw(b0, side, s, BAND_V, BAND_SPIN, 0.9, math.radians(12)))
+        key_flame(e, f, (1 + 0.05 * math.sin(f * 3.3)) * max(0.0, min(1.0, (DS_CUT - t) / 0.12)), 1.4)
+        x3, x2 = apart(t)
+        turn = 0.0
+        if sep is not None:
+            w_clear = (DS_CLEAR - 0.0) / (DS_PART[0] + DS_BACK)          # (about when they're 1 m apart)
+            turn = math.radians(10) * max(0.0, t - sep - w_clear)
+        move2 = Matrix.Translation((x2, 0, 0)) @ Matrix.Translation(pivot) @ Quaternion(tumble, turn).to_matrix().to_4x4() \
+            @ Matrix.Translation(-pivot)
+        keyed(able, f, move2 @ a0)
+        spin = Matrix.Rotation(spun(t), 4, "X")       # (the stack's axis is the world's X, through the origin)
+        keyed(s3, f, Matrix.Translation((x3, 0, 0)) @ spin @ g0)
+        if table is not None:
+            keyed(table, f, move2 @ (spin if sep is None or t < sep else Matrix.Rotation(spun(sep), 4, "X")) @ t0)
         for h, h0, side in halves:
-            if fair is None or t < fair:
-                keyed(h, f, Matrix.Translation((able_x(t), 0, 0)) @ h0)
-            else:                                        # (let go: on at the Able's speed then, the Able pulling ahead)
-                s = t - fair
-                v_able = 0.9 * rs.parted(variant, fair)
-                keyed(h, f, Matrix.Translation((able_x(fair) + v_able * s, 0, 0))
-                      @ throw(h0, side, s, FAIR_V, FAIR_SPIN, 1.2, math.radians(14), base=FAIR_BASE))
-    fb = int(round(DP_BAND * FPS))
-    band_bolts(pcol, rest, fb, n)
-    vent_puffs(pcol, rest, int(round(lit * FPS)), n)
+            keyed(h, f, throw(h0, side, max(0.0, t - DS_FAIR), FAIR_V, FAIR_SPIN, 1.2, math.radians(14), base=FAIR_BASE))
+    space_fx.gas(pcol, "fairing", Vector((FAIR_BASE - S2_BASE, 0, 0)), int(round(DS_FAIR * FPS)), n, count=5, reach=0.6, size=0.12)
+    sc.frame_set(0)
+    base3 = g0.translation.x
+    for k, side in enumerate((1, -1)):                # the spin rockets, two small puffs on the table's rim
+        space_fx.gas(pcol, f"spin{k}", Vector((base3 + 0.2, 0, side * 0.35)), int(round(DS_SPIN[0] * FPS)), n, count=3, reach=0.4,
+                     size=0.06, along=Vector((0, side, 0)), seed=k + 21, opacity=0.4)
     if sep is not None:
-        space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(sep * FPS)), n, count=8, reach=1.0, size=0.25)
-    if fair is not None:
-        ff = int(round(fair * FPS))
-        space_fx.gas(pcol, "fairing", Vector((FAIR_BASE - S2_BASE + able_x(fair), 0, 0)), ff, n, count=5, reach=0.6, size=0.12)
+        space_fx.gas(pcol, "sep", Vector((base3, 0, 0)), int(round(sep * FPS)), n, count=6, reach=0.6, size=0.12)
     ant = stow_antenna(ANT_STOWED)
-    if ant is not None and fair is not None:          # (out once the fairing's gone)
+    if ant is not None:                               # (out once the fairing's gone)
         for f in range(n + 1):
-            ant.scale.z = ANT_STOWED + (1.0 - ANT_STOWED) * smooth((f / FPS - fair - 0.4) / 0.8)
+            ant.scale.z = ANT_STOWED + (1.0 - ANT_STOWED) * smooth((f / FPS - DS_FAIR - DS_ANT[0]) / DS_ANT[1])
             ant.keyframe_insert("scale", frame=f)
-    pull = rs.SEPARATE["success"] - 0.1               # (in every variant: they match until then)
-    for f in range(n + 1):
+    for f in range(n + 1):                            # wide from above the sunlit side, on the gap as it opens
         t = f / FPS
-        dx = able_x(t)
-        wide = (Vector((2.5 + 0.6 * dx, -15.0, 2.5)), Vector((3.5 + 0.8 * dx, 0, 0.0)))
-        w = smooth((t - pull) / DP_PULL)
-        cam_keys(cam, f, DP_CLOSE[0].lerp(wide[0], w), DP_CLOSE[1].lerp(wide[1], w))
+        x3, x2 = apart(t)
+        mid = 0.5 * ((base3 + x3) + (base3 + x2)) + 0.3
+        cam_keys(cam, f, Vector((mid - 2.5, -8.0 - 0.15 * t, 3.2)), Vector((mid + 0.3, 0, 0)))
     blur()
 
 
 def deploy_sidecar(clip, v):
-    """rs.deploy_sidecar, and with the model a decoupler cue as the fairing is thrown off."""
-    d = rs.deploy_sidecar(clip, v)
-    sep = rs.SEPARATE[v]
-    if ABLE_MODEL and sep is not None:
-        d["cues"] = sorted(d["cues"] + [dict(at=round(sep + DP_FAIR_AFTER, 3), sound="decoupler")], key=lambda c: c["at"])
-    return d
+    """rs.deploy_sidecar: the drawn first decoupler cue is the fairing, the success's the parting."""
+    return rs.deploy_sidecar(clip, v)
 
 
 TP_FIRE, TP_SHORT, TP_END, TP_LET = 1.5, 2.9, 3.8, 4.4     # the burn from 0.5 s before the first reveal (2.0 s)
@@ -368,7 +313,7 @@ def build_tpi(variant, n):
     sc = bpy.context.scene
     for f in range(n + 1):
         t = f / FPS
-        spin += 2 * math.pi * 2.0 / FPS
+        spin += 2 * math.pi * SPIN / FPS
         on = fired and TP_FIRE <= t < end
         key_flame(e, f, (min(1.0, (t - TP_FIRE) / 0.08) * (1 + 0.05 * math.sin(f * 3.3))) if on else 0.0, 1.0)
         b = max(0.0, min(t, end) - TP_FIRE) if fired else 0.0
@@ -389,7 +334,7 @@ def build_tpi(variant, n):
                 m = s3.matrix_world @ rel
                 let_m = m
             else:
-                m = Matrix.Translation(((v_stage + 0.35) * (t - (fl - 1) / FPS), 0, 0)) @ let_m @ Matrix.Rotation(2 * math.pi * 2.0 * (t - TP_LET), 4, "Z")
+                m = Matrix.Translation(((v_stage + 0.35) * (t - (fl - 1) / FPS), 0, 0)) @ let_m @ Matrix.Rotation(2 * math.pi * SPIN * (t - TP_LET), 4, "Z")
             keyed(p2, f, m)
         space_fx.gas(pcol, "let", let_m.translation, fl, n, count=5, reach=0.3, size=0.05)
     x0 = g0.translation.x
@@ -428,7 +373,7 @@ def build_orbit(variant, n):
         m.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(-1.6) * t, 4, "Y") @ Matrix.Translation(-c) @ base
         m.keyframe_insert("location", frame=f)
         m.keyframe_insert("rotation_euler", frame=f)
-        spin += 2 * math.pi * 1.2 / FPS
+        spin += 2 * math.pi * SPIN / FPS
         wob = 0.0
         if variant == "glitch" and t > OR_FORK:
             wob = math.radians(25) * smooth((t - OR_FORK) / 0.5) * (1 - smooth((t - 4.6) / 1.2))

@@ -33,6 +33,7 @@ smooth = launch_clip.smooth
 keyed, cam_keys = rs.keyed, rs.cam_keys
 p2s.PROBE = pioneer6_probe.build
 rs.VIEW = 0.4
+p2s.SPIN = rs.SPIN = 0.6                  # the drum's spin in every clip, drawn slower than its once a second (as the sun measurements)
 
 SU_FORK = 3.1
 

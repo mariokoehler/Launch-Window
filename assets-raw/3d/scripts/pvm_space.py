@@ -95,6 +95,7 @@ CLAMP_OPEN = 0.25                  # s: a small probe's clamp swings out as it l
 RL_PUSH = {"large": 0.8, "small": 1.6}
 RL_LATE = {"large": 2.0, "small": 2.3}
 SPIN = 0.25
+rs.SPIN = SPIN                            # (the approach spins the bus as the departure and releases do)
 
 
 def build_release(variant, n, which):

@@ -525,6 +525,15 @@ def framed(loc, aim):
     return near, near + (Vector(aim) - Vector(loc))
 
 
+SPIN = 0.0          # a spin-stabilized probe's turns a second about its own axis in the coast and approach (0: Ranger's slow roll);
+#                     set by its mission to the rate its other clips show (user, 2026-12-07: the spin mustn't come and go)
+
+
+def spun(t):
+    """The probe's own turn at `t` (about its axis, its Z), at SPIN."""
+    return Matrix.Rotation(2 * math.pi * SPIN * t, 4, "Z")
+
+
 def lone_ranger(col, along=Vector((1, 0, 0)), roll=0.0):
     if SHIP is not None:
         r = SHIP(col)
@@ -570,7 +579,8 @@ def build_coast(variant, n):
     for f in range(n + 1):
         t = f / FPS
         a = attitude(variant, t, "coast")
-        keyed(rg, f, Matrix.Rotation(a, 4, Vector((0.3, 0.4, 1.0)).normalized()) @ Matrix.Rotation(math.radians(3) * t, 4, "X") @ r0)
+        turn = (r0 @ spun(t)) if SPIN else (Matrix.Rotation(math.radians(3) * t, 4, "X") @ r0)
+        keyed(rg, f, Matrix.Rotation(a, 4, Vector((0.3, 0.4, 1.0)).normalized()) @ turn)
     if variant != "success":
         vostok_flight.jets(pcol, "jet", Vector((1.0, 0.8, 0.4)) * VIEW, int(round(JETS * FPS)), n, Vector((0, 1, 0)), 41)
     bpy.context.view_layer.update()
@@ -614,7 +624,7 @@ def build_approach(variant, n):
         m.matrix_world = Matrix.Translation(Vector((d, 0, 0)) - base.translation + slide) @ base
         m.keyframe_insert("location", frame=f)
         a = attitude(variant, t, "approach")
-        keyed(rg, f, Matrix.Rotation(a * 0.5, 4, "Z") @ r0)
+        keyed(rg, f, Matrix.Rotation(a * 0.5, 4, "Z") @ r0 @ spun(t))
     if variant != "success":
         vostok_flight.jets(pcol, "jet", Vector((1.5, 0.8, 0.3)) * VIEW, int(round((JETS + h) * FPS)), n, Vector((0, 1, 0)), 43)
     for f in range(n + 1):

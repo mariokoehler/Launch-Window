@@ -39,6 +39,7 @@ if craft_models.PVO_ON:            # (the model brings its own D-1A fairing, bas
     rs.PAYLOAD.update(shroud_r=None, shroud=craft_models.pvo_shroud)
 rs.SHIP = _open
 rs.VIEW = 1.3
+rs.SPIN = 0.25                            # the transit and approach spin the drum as the departure and orbit do
 
 
 CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi": f"{PREFIX}-tpi",

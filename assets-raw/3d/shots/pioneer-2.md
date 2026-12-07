@@ -57,3 +57,15 @@ The model's staging order (design.md §1.1, "How the Thor-Able staged"), its bla
   the Delta G model's tank, from this Thor's aft ring)*, turned so its umbilical plate is on the mast's side (the plate at 352°, the mast at 25°).
 
 **With the user's Pioneer 2 model (2026-12-04):** the probe and its vernier cluster replace ours in every clip that shows the probe (`craft_models.pioneer2` through `able_probe.build`, `LW_PIONEER2_MODEL=` for ours), its root at the attach plane as ours; the cluster stays on (no clip jettisons it). The ascent doesn't show the probe and is unchanged.
+
+**The deployment as the second and third stages parting (user, 2026-12-07):** the ascent already ends on the Thor and the
+Able parting, and the deployment showed the same parting again. Now (`pioneer2_space.build_deploy`, Pioneer 6's Delta E
+too) it opens on the Able burning, the Thor gone: the fairing's halves thrown off at 1.0 s (the drawn decoupler cue), the
+antenna out, the Able shut down at 1.35 s, the third stage and the probe spun up on its table (two spin-rocket puffs;
+on Pioneer 6 the model's spin table turns with it), and at the parting (1.8 s; the glitch 2.3 s) the two back straight
+apart until 1 m clear (the X-248's nozzle sits in the Able's top, the struts round it) before the Able turns away. The
+failure's bolts never fire. The camera is wide from above the sunlit side, so the TPI's close shot reads as a cut; the
+blast band's close-up left with the old deployment. The extra fairing cue after the parting is gone from the sidecars.
+**One spin (user, 2026-12-07):** the probe turns at `SPIN` (1.8 turns a second, Pioneer 1's) from the spin-up through
+the TPI, the coast and approach (`ranger_space.SPIN`) and lunar orbit (was 2.0 in the TPI, none in the coast and
+approach, 1.2 in orbit). Pioneer 6 keeps 0.6, its sun measurements' rate, in its deployment and TPI.
