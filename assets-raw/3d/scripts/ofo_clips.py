@@ -60,6 +60,7 @@ CLIPS = launch_prep_clip.CLIPS
 P = "ofo"
 SUN = Vector((0.35, -0.5, 0.8))
 LIFT = 0.6                     # the Scout's root above the boom's pivot
+MOUNT = wallops.wallops_model.MOUNT if wallops.MODEL else (0, 0, LIFT)   # (the user's LA-3A: its rocket mount)
 WIDE = (Vector((-34.0, -56.0, 3.0)), Vector((6.0, 0.0, 12.0)), 34.0)
 GROUPS = (("s1", ("scout-stage1", "scout-fin"), 5000), ("s2", ("scout-stage2",), 2500), ("s3", ("scout-stage3",), 1200),
           ("nose", ("scout-stage4", "scout-shield"), 400))
@@ -83,7 +84,7 @@ def pad_scene(cam):
     pivot = wallops.build(common.collection("wallops"))
     root = scout.build(common.collection("scout"))
     root.parent = pivot
-    root.location = (0, 0, LIFT)
+    root.location = MOUNT
     style_tests.look_clean()
     old = bpy.data.objects.get("lox-vent")
     if old:
@@ -315,7 +316,9 @@ def build_launch(variant, n):
     e = algol_flame(col)
     states = l_states(variant, n)
     root.rotation_mode = "QUATERNION"
-    base_m = Matrix.Translation((0, 0, LIFT))
+    base_m = Matrix.Translation(MOUNT)
+    if wallops.MODEL:                          # the clamps, the lower pin and the umbilical arms open as it starts up
+        wallops.wallops_model.release(n, L_RELEASE)
     fb = int(round(BREAK_L * FPS))
     sidejet = common.empty("burn-through", col, bpy.data.objects["scout-stage1"], (0.5, 0, 4.0))
     sidejet.rotation_euler = (0, math.radians(-90), 0)

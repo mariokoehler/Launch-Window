@@ -324,6 +324,12 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pose (its boom out, the acquisition lights out; lit for the approach), the docking cone pushed home by the Gemini's
   nose, the latches closing and DOCK / RIGID lit; docked with the index bar out; its own engine's exit for the insertion
   (shots/gemini.md). Its launch (`agena-deployment`) keeps ours under the Atlas-Agena's shroud.
+  Wallops LA-3A (`LW_LA3_MODEL=` for ours; it needs the Scout model on) is the user's launcher, pad and shelter for the
+  Scout's clips: wallops_model.py, which wallops.py builds in place of its own (its marsh, beach, sea, reeds and
+  blockhouse stay). The clips' pivot stands on the model's boom hinge and drives the boom; the Scout rides it at the
+  model's rocket mount; the shelter slides along -X; at lift-off the clamps, the lower pin and the umbilical arms open
+  (shots/ofo.md). Its drivers read the empties' rotation as a property: a TRANSFORMS variable read 0 (so did LC-37B's
+  and LC-39A's, fixed 2026-12-07).
   LC-41 (`LW_LC41_MODEL=` for ours; it needs that Titan's model on) is the user's pad for the Titan III's pad clips (the
   IIIE-Centaur, the IIIC with the Transtage or a Gemini stack): lc41_model.py, which lc41.py hands to atlas_fx.PAD for the
   "titan" kind. The pad turns as the Titan models do; the shots turn a quarter turn (the rocket before its umbilical

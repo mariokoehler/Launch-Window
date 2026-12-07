@@ -138,3 +138,8 @@ The user's Scout B with the OFO (Launch-Window-3d `Scout-B-OFO/`, 4e779ea) wears
   in the staging shot, after frame 0 is set (`shield_off`).
 - **The OFO:** the model's four whip antennas are the booms: stowed hanging down beside the Altair, they swing up to
   10 degrees below the horizontal (ofo.fold: 0 to 80 degrees). The yo-yo masses stay ours, on the octagon's side.
+
+Wallops LA-3A (2026-12-07): with the Scout's model on, the clips stand on the user's LA-3A (wallops_model.py) in place of
+our launcher, pad and shelter: the boom raises the Scout from lying to its 82 degrees on the clips' pivot, the shelter
+slides back along the launch line (its doors rolled up), and at lift-off the clamps, the lower ring-pin and the umbilical
+arms open as the rocket starts up. The countdown's ground umbilical keeps its own mast, moved clear of the turntable.

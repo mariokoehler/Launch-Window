@@ -17,13 +17,16 @@ from mathutils import Vector
 
 import common
 import pad
+import wallops_model
+
+MODEL = wallops_model.MODEL      # the user's LA-3A (wallops_model.py) in place of our launcher, pad and shelter
 
 ELEVATION = 82.0         # degrees above the horizon at launch
 BOOM_LEN = 18.0
 RAIL_OFF = 0.75          # the rocket's axis off the boom's
 SHELTER_NEAR = Vector((11.0, 0.0, 0.0))      # over the rocket lying on the lowered boom
 SHELTER_PARK = Vector((11.0, 42.0, 0.0))     # rolled sideways off it
-UMBILICAL_FOOT = Vector((-3.0, -5.0, 0.5))
+UMBILICAL_FOOT = Vector((1.5, -6.0, 0.5)) if MODEL else Vector((-3.0, -5.0, 0.5))   # (the model's turntable's clear)
 
 
 def _m(bm):
@@ -51,6 +54,12 @@ def build(col):
     s.location = (61000.0, 0, -0.4)
     beach = common.mesh_object("wallops-beach", common.box((60, 2400, 0.3), (1020, 0, -0.1)), col,
                                pad._noise_mix("wallops-sand", (0.45, 0.42, 0.33), (0.58, 0.54, 0.43), 0.1, 0.95))
+    if MODEL:
+        pivot = wallops_model.build(col)
+        pad.blockhouse(col, m, (-60.0, -90.0, 0.0), math.radians(70))
+        _reeds(col)
+        pad._cleanup()
+        return pivot
     common.mesh_object("wallops-pad", common.box((26, 26, 0.5), (0, 0, 0.25)), col, m["concrete"])
     # the launcher: a turntable, the boom on its pivot
     common.mesh_object("wallops-turntable", common.lathe([(0.0, 0.5), (3.2, 0.5), (3.2, 1.3), (0.0, 1.3)], 48), col, m["steel"])
@@ -78,6 +87,12 @@ def build(col):
         common.beam((x, -8.0, 0.55), (x, 56.0, 0.55), 0.2, rails)
     common.mesh_object("wallops-rails", rails, col, m["rail"])
     pad.blockhouse(col, m, (-60.0, -90.0, 0.0), math.radians(70))
+    _reeds(col)
+    pad._cleanup()
+    return pivot
+
+
+def _reeds(col):
     rnd = random.Random(70)
     grass = bmesh.new()
     for _ in range(1800):
@@ -94,8 +109,6 @@ def build(col):
         grass.from_mesh(_m(b))
     common.mesh_object("wallops-grass", grass, col, common.material("wallops-reeds", (0.12, 0.13, 0.06), roughness=0.9),
                        smooth_angle=60)
-    pad._cleanup()
-    return pivot
 
 
 def raise_boom(pivot, start, seconds, n, fps=30, hold=None, final=ELEVATION):
@@ -112,6 +125,11 @@ def raise_boom(pivot, start, seconds, n, fps=30, hold=None, final=ELEVATION):
 
 
 def roll_shelter(start, seconds, n, fps=30, parked=True):
+    if MODEL:                                       # the model's: along -X over the lying launcher, back to its park
+        for f in range(n + 1):
+            u = 1.0 if parked else max(0.0, min(1.0, (f / fps - start) / seconds))
+            wallops_model.shelter_at(u * u * (3 - 2 * u)).keyframe_insert("location", frame=f)
+        return
     s = bpy.data.objects["wallops-shelter"]
     near = SHELTER_NEAR
     for f in range(n + 1):
@@ -139,7 +157,7 @@ def umbilical(col, plug):
     return pivot
 
 
-COLLIDERS = ("wallops-ground", "wallops-pad", "wallops-turntable")
+COLLIDERS = ("wallops-ground", "wallops-pad", "wallops-turntable") + (wallops_model.COLLIDERS if MODEL else ())
 
 
 if __name__ == "__main__":
