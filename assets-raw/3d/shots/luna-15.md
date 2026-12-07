@@ -48,3 +48,12 @@ by its `clear_deg`. The flames sit on the model's exits (the main engine's and t
 descent keeps its own sphere and canopy (they carry the glitch's and failure's fills; the canopy the user's Viking
 parachute's since 2026-12-05, `recovery.viking_canopy`) *(to review)*; the Earth
 approach is framed as before, the craft at the top left *(to review)*.
+
+## Framing and the landing (2026-12-07)
+
+- Earth approach: the camera from the side and further back, looking down as before (EA_CAM): the capsule's release in
+  the frame's upper third, drifting off across it, the Earth's limb below. It was close and looked down past the craft,
+  the capsule at the frame's top edge (user).
+- Landing (Luna 15's and Luna 17's): the success slows to 0.5 m/s as it touches (Surveyor's curve; it met the ground at
+  2 m/s). The glitch and the failure keep the old path to the fork, so the failure's fall still ends on the crash cue at
+  2.2 s.

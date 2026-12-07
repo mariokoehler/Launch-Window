@@ -47,10 +47,14 @@ RAMP_HINGE = 1.05
 RAMP_LEN = 2.3
 RAMP_DOWN = math.radians(39)
 
-DP_RAMPS, DP_LID, DP_ROLL = (0.2, 2.6), (3.0, 3.6), 4.6
+DP_RAMPS, DP_LID, DP_ROLL = (0.2, 2.6), (3.0, 3.6), 4.0
 DP_SLIP, DP_LATE = 4.4, 5.5
+DP_V, DP_ACC = 0.55, 0.6                       # rolled at the drive's speed (DR_SPEED), reached over 0.6 s: it rolled off at
+#                                                4 m/s, far faster than the drive that follows (user, 2026-12-07)
+DP_D = {"success": 11.0, "glitch": 12.0, "failure": 6.4}   # longer than drawn (6.4) to roll down at that speed, cut with its
+#                                                front wheels on the ground, its back still on the rails; the roll (and its
+#                                                cue) from 4.0 s, not 4.6; the drawn reveals kept
 DP_HGA = (2.4, 2.95)                           # (the model) the high-gain antenna up off the lid before it opens
-DP_GAIN = 1.75 if M else 1.0                   # (the model) its deck 1.70 m up, its rails 3.26 m: rolled faster to the ground
 
 
 def ramp_path(s):
@@ -144,7 +148,7 @@ def build_deploy(variant, n):
         s = 0.0
         if variant != "failure" and t > roll:
             w = t - roll
-            s = DP_GAIN * (1.2 * w * w if w < 1.0 else 1.2 + 2.4 * (w - 1.0))   # drawn fast (it went about 1 km/h)
+            s = DP_V * (w * w / (2 * DP_ACC) if w < DP_ACC else DP_ACC / 2 + (w - DP_ACC))
         x, z, pitch = ramp_path(s)
         keyed(rover, f, Matrix.Translation(spot + Vector((x, 0, z))) @ Matrix.Rotation(pitch, 4, "Y"))
         turning = variant == "glitch" and DP_SLIP <= t < DP_LATE
@@ -301,10 +305,33 @@ l15.CLIPS_OF.update({"landing": "luna-landing-rover", "deploy_rover": "lunokhod-
 for k in ("sampler", "liftoff", "tec", "earth", "descent"):
     l15.CLIPS_OF.pop(k, None)
 l15.BUILD.update({"deploy_rover": build_deploy, "drive": build_drive})
+_l15_durations = l15.durations
+
+
+def deploy_sidecar(v):
+    """The drawn sidecar at DP_D's length, the success's roll cue moved to DP_ROLL."""
+    d = rs.drawn("lunokhod-deploy", v)
+    d["duration"] = DP_D[v]
+    if v == "success":
+        for c in d["cues"]:
+            if c["sound"] == "deploy" and c["at"] > 1.0:
+                c["at"] = DP_ROLL
+    return d
+
+
+def durations(which):
+    return dict(DP_D) if which == "deploy_rover" else _l15_durations(which)
+
+
+l15.durations = durations                      # (main looks it up at call time)
 
 
 def write_sidecars():
     l15.write_sidecars()
+    for v in ("success", "glitch", "failure"):
+        p = rs.CLIPS / f"lunokhod-deploy-{v}.json"
+        p.write_text(json.dumps(deploy_sidecar(v), indent=1) + "\n", encoding="utf-8")
+        print("wrote", p)
 
 
 if __name__ == "__main__":

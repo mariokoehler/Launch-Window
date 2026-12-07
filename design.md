@@ -763,6 +763,11 @@ The last three added (checked 2026-11-12):
   1.8 turns a second (Wikipedia's Pioneer 1), and the clips keep that rate from the third stage's spin-up to lunar
   orbit. How the X-248 was spun up and let go isn't checked: drawn as a spin table on the Able, then cold separation,
   the X-248 lit later in the TPI clip *(check)*.
+- **How close the Pioneer Sun orbiters came** (checked 2026-12-07 for the sun-measurements clip, NASA's Pioneer 6 page and
+  Wikipedia's "Pioneer 6, 7, 8, and 9"): Pioneer 6 orbited the Sun between 0.81 and 0.99 AU, Pioneer 9 nearest at a mean
+  0.8 AU, Pioneers 7 and 8 just outside Earth's orbit; the family's perihelia lay between 0.75 and 1 AU. From there the
+  Sun looks at most a third wider than from Earth, about 0.7 degrees. The clip shows it at that size through a long lens
+  (500 mm from about 100 m), which is what makes it fill a sixth of the frame.
 - **How the Block E staged** (the 3D experiment's, checked 2026-12-03 in RussianSpaceWeb's page on Vostok 1's launch,
   for the user's Luna 2 model): about five minutes in, the core's main engine shut down while its four verniers fired a
   few seconds more; then the third stage, the Block E, fired, and moments later the spent core separated. So the Block E

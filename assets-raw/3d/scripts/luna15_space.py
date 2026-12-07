@@ -250,7 +250,9 @@ def build_landing(variant, n):
     e = common.empty("ye8-exit", excol, bpy.data.objects["ye8-engine"], (0, 0, 0))
     exhaust.flame(e, excol, nozzle_r=craft_models.L15_MAIN_R if ye8.MODEL else 0.28, length=2.6, name="ye8-flame")
     dust = dust_mat()
-    A, B = 5.0, 12.0
+    A, B = 5.0, 12.0                  # the glitch's and the failure's path to the fork (their falls and the crash at 2.2 s fit it)
+    SA, SB, SP = 1.2, 15.8, 2.3       # the success's: SA(1-u) + SB(1-u)^SP, from 17 m slowing to 0.5 m/s as it touches (the
+    #                                   old path met the ground at 2 m/s, abrupt: user, 2026-12-07; Surveyor's fix)
     z_fork = A * (1 - LD_FORK / LD_TOUCH) + B * (1 - LD_FORK / LD_TOUCH) ** 2
     v_fork = (A + 2 * B * (1 - LD_FORK / LD_TOUCH)) / LD_TOUCH
     rnd = random.Random(15)
@@ -270,6 +272,9 @@ def build_landing(variant, n):
                 b = t - touch
                 z = 0.35 * math.exp(-b * 2.5) * abs(math.sin(b * 6.0))
                 att = Matrix.Rotation(math.radians(6) * smooth(b / 0.5), 4, "X")
+        elif variant == "success":
+            u = min(t, LD_TOUCH) / LD_TOUCH
+            z = SA * (1 - u) + SB * (1 - u) ** SP
         else:
             u = min(t, LD_TOUCH) / LD_TOUCH
             z = A * (1 - u) + B * (1 - u) ** 2
@@ -328,7 +333,7 @@ def build_landing(variant, n):
     for f in range(n + 1):
         t = f / FPS
         u = min(t, LD_TOUCH) / LD_TOUCH
-        hz = A * (1 - u) + B * (1 - u) ** 2                  # the camera follows the success's path in every variant
+        hz = SA * (1 - u) + SB * (1 - u) ** SP              # the camera follows the success's path in every variant
         cam_keys(cam, f, spot + Vector((14.0, -20.0, 3.0)) + Vector((-0.4, 0.6, 0.0)) * t, spot + Vector((0, 0, 1.6 + 0.7 * hz)))
     rs.blur(0.3)
 
@@ -441,6 +446,9 @@ def build_liftoff(variant, n):
 # --- home: the Earth approach and the capsule's descent -----------------------------------------------
 
 EA_SEP, EA_FORK, EA_JETS = 1.0, 2.2, 2.633
+EA_CAM = ((-3.1, -11.2, 2.7), (1.0, 0.0, -2.6))   # from the side, looking down as before: the capsule drifting off across the upper third, the
+#                                                  Earth's limb below (was close and looking down: the capsule at the top
+#                                                  edge, user, 2026-12-07); the aim drifts after the capsule
 
 
 def build_earth_approach(variant, n):
@@ -448,7 +456,7 @@ def build_earth_approach(variant, n):
     too shallow: the Earth slides away (it skips out)."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.1, 200.0)
-    cam = style_tests.camera(location=(-6.0, -3.0, 1.2), target=(4.0, 0.0, -3.5), lens=32)
+    cam = style_tests.camera(location=EA_CAM[0], target=EA_CAM[1], lens=32)
     globe, air = rs.space(4.0e6, (-20.0, 60.0))
     cam.data.clip_start, cam.data.clip_end = 0.1, 1.0e5
     asc = ascent_stage(common.collection("asc"))
@@ -477,7 +485,7 @@ def build_earth_approach(variant, n):
         if variant == "glitch" and t > EA_FORK:
             slide = Vector((0, base[0].translation.length * 0.06 * smooth((t - EA_FORK) / 0.5) * (1 - smooth((t - EA_JETS - 0.2) / 0.9)), 0))
         earth.key_moved(globe, air, base[0].translation * (k - 1.0) + slide, f, base)
-        cam_keys(cam, f, Vector((-6.0, -3.0, 1.2)) + Vector((0.08, 0.02, 0)) * t, Vector((4.0, 0.0, -3.5)))
+        cam_keys(cam, f, Vector(EA_CAM[0]) + Vector((0.08, 0.02, 0)) * t, Vector(EA_CAM[1]) + Vector((0.12, 0, 0)) * max(0.0, t - EA_SEP))
     rs.blur(0.2)
 
 

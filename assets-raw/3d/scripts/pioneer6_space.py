@@ -38,12 +38,42 @@ p2s.SPIN = rs.SPIN = 0.6                  # the drum's spin in every clip, drawn
 SU_FORK = 3.1
 
 
+SU_SUN = os.environ.get("LW_P6_SUN", "1") != "0"   # the Sun in the frame (user, 2026-12-07); 0: the old close shot
+SU_LENS, SU_DIST = 500.0, 103.0                     # a long lens from far off: the whole probe, the Sun a sixth of the frame
+SU_DIAM = 0.7                                       # (degrees) the Sun's size from 0.75-0.8 AU (Pioneer 9's and 6's perihelia)
+SU_OFF = (1.15, 0.55)                               # (degrees) the Sun right of and above the probe in the frame
+SU_EL, SU_ROT = 14.0, 200.0                         # the Sun's direction: behind the probe as the camera sees it
+
+
+def sun_camera():
+    """The camera's place and aim: looking toward the Sun past the probe, the Sun SU_OFF off the axis."""
+    el, rot = math.radians(SU_EL), math.radians(SU_ROT)
+    f = Vector((math.sin(rot) * math.cos(el), math.cos(rot) * math.cos(el), math.sin(el)))
+    r = f.cross(Vector((0, 0, 1))).normalized()
+    u = r.cross(f)
+    v = (f - math.tan(math.radians(SU_OFF[0])) * r - math.tan(math.radians(SU_OFF[1])) * u).normalized()
+    aim = Vector((0.0, 0.0, 0.5))
+    return aim - v * SU_DIST, aim, f
+
+
 def build_sun(variant, n):
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.05, 60.0)
-    rs.black_space(sun_elev=20, sun_rot=345)            # over the camera's shoulder: the cells lit, the Sun out of frame
-    cam = style_tests.camera(location=(3.2, 4.0, 0.9), target=(0.0, 0.0, 0.5), lens=35)
-    cam.data.clip_start, cam.data.clip_end = 0.05, 1.0e4
+    if SU_SUN:
+        import sun_disc
+        rs.black_space(sun_elev=SU_EL, sun_rot=SU_ROT)  # the Sun behind the probe: it lights the rims
+        loc, aim, f = sun_camera()
+        fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))   # the cells read: a soft light from the
+        fill.data.energy, fill.data.angle = 2.2, math.radians(30)                 # camera's side (no source in space,
+        bpy.context.scene.collection.objects.link(fill)                           # the look's own)
+        fill.rotation_euler = ((loc - aim).normalized() + Vector((0, 0, 0.4))).normalized().to_track_quat("Z", "Y").to_euler()
+        cam = style_tests.camera(location=tuple(loc), target=tuple(aim), lens=SU_LENS)
+        cam.data.clip_start, cam.data.clip_end = 1.0, 2.0e4
+        sun_disc.build(f, distance=9000.0, diameter_deg=SU_DIAM, at=loc)
+    else:
+        rs.black_space(sun_elev=20, sun_rot=345)        # over the camera's shoulder: the cells lit, the Sun out of frame
+        cam = style_tests.camera(location=(3.2, 4.0, 0.9), target=(0.0, 0.0, 0.5), lens=35)
+        cam.data.clip_start, cam.data.clip_end = 0.05, 1.0e4
     p = pioneer6_probe.build(common.collection("p6"))
     pioneer6_probe.set_booms(1.0)
     p0 = Matrix.Rotation(math.radians(12), 4, "X")
@@ -59,7 +89,10 @@ def build_sun(variant, n):
         nut = Matrix.Rotation(wob, 4, Vector((math.cos(spin * 0.5), math.sin(spin * 0.5), 0.0)))
         drift = Vector((-0.25, -0.1, 0.0)) * max(0.0, t - SU_FORK) ** 2 if variant == "failure" else Vector()
         keyed(p, f, Matrix.Translation(drift) @ nut @ p0 @ Matrix.Rotation(spin, 4, "Z"))
-        cam_keys(cam, f, Vector((3.2, 4.0, 0.9)) + Vector((-0.04, 0.03, 0.01)) * t, Vector((0.0, 0.0, 0.5)))
+        if SU_SUN:
+            cam_keys(cam, f, loc + Vector((0.12, -0.1, 0.0)) * t, aim)      # (a slow drift: the Sun stays put)
+        else:
+            cam_keys(cam, f, Vector((3.2, 4.0, 0.9)) + Vector((-0.04, 0.03, 0.01)) * t, Vector((0.0, 0.0, 0.5)))
     rs.blur(0.15)
 
 

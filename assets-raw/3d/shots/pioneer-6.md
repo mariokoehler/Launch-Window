@@ -30,3 +30,11 @@ replace ours in every Pioneer 6 clip (`LW_PIONEER6_MODEL=` for ours), on the Del
   once they have swung 40 degrees, as in the model's poses (`craft_models.pioneer6_set`). The sun measurements fly it
   deployed.
 - Not shown: the petals opening and the V-band halves flying off (the table is out of shot when the stage lifts).
+
+## The Sun in the frame (2026-12-07)
+
+The sun measurements: the probe from about 100 m through a 500 mm lens, whole with its booms, the Sun behind its
+shoulder at its true size from 0.75-0.8 AU (0.7 degrees; design.md section 1.1), boiling (sun_disc.py: 4D noise and
+cells, darker and redder to the limb, a corona fading out). The user wanted a wider frame and the Sun in it, after a
+CGTrader animated Sun. The Sun is behind the probe, so it's backlit; a soft fill from the camera's side keeps its cells
+readable. `LW_P6_SUN=0` brings back the close shot.
