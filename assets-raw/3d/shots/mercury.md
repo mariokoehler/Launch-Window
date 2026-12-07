@@ -75,7 +75,7 @@ away and the tail coupling drops.
   and tilted 34 degrees up, the small end down (design.md 1.1; MR-4's pilot-performance report, MA-6's flight
   reports). Retrograde in orbit is level, but the capsule was pitched so the retros' push also pointed down, out of
   orbit; the clips' `RETRO_M` is that attitude, shared by the hop, the retrofire, the de-orbit burn, the trim, the
-  re-entry preparations and the jettison.
+  re-entry preparations and the jettison. Kept as history (user, 2026-12-07).
 - Rendezvous (user: the second capsule came in fast and braked hard): it drifts in at 2.4 m/s from the frame's edge
   (`RV_V0`, `RV_GAP0` 16.5 m), its braking from the first puff (1.6 s) a long ease-out (speed falling as (1-u)^2) to a
   stop 8 m off at about 7.4 s, trim puffs at 3.4, 4.6 and 5.8 s. The clip is longer (`RV_D`: 8 s, the failure 7 s;
