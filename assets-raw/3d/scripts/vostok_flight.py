@@ -805,11 +805,13 @@ def build_soft(variant, n, shot):
         for c in heli.children_recursive:
             c.hide_render = t < SOFT_HELI - 0.05
             c.keyframe_insert("hide_render", frame=f)
-    cam = style_tests.camera(location=(16.0, -26.0, 2.4), target=(0, 0, 5.0), lens=30)
+    # (from round toward +X, lower: the descent ends on a low shot from about where this stood, so the cut read as a
+    # stutter; the user, 2026-12-07)
+    cam = style_tests.camera(location=(17.0, -9.0, 1.2), target=(0, 0, 5.0), lens=28)
     cam.data.clip_end = 40000
     for f in range(n + 1):
         t = f / FPS
-        cam_keys(cam, f, Vector((16.0, -26.0, 2.4)) + Vector((-0.3, 0.2, 0.0)) * t, Vector((0, 0, 4.5 - 1.2 * smooth(t / 3.0))), 30.0)
+        cam_keys(cam, f, Vector((17.0, -9.0, 1.2)) + Vector((-0.2, 0.3, 0.0)) * t, Vector((0, 0, 4.5 - 1.2 * smooth(t / 3.0))), 28.0)
     recovery.preroll(n)
     blur(0.4)
 

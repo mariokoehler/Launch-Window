@@ -290,7 +290,7 @@ def build_surface(variant, n):
                        lambda age, j=j: tip + Vector((0.1 * math.cos(j), 0.1 * math.sin(j), 0.2 * age)),
                        lambda age: 0.08 + 0.15 * math.sqrt(min(age, 1.0)),
                        lambda age: min(1.0, age / 0.05) * max(0.0, 0.5 * (1 - age / 1.2)))
-    c0, a0 = Vector((5.0, -7.5, 1.8)), Vector((1.2, 0, 0.8))
+    c0, a0 = Vector((8.6, -2.8, 1.5)), Vector((1.2, 0, 0.8))     # (round from the landing's side: a cut, not a stutter; user, 2026-12-07)
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     cam.data.clip_start, cam.data.clip_end = 0.05, 3000.0
     for f in range(n + 1):

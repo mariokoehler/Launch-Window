@@ -112,7 +112,7 @@ def build_surface(variant, n):
         else:
             ant = smooth((t - SF_ANT) / 0.8)
         mars2.key_station(f, pet, ant)
-    c0, a0 = Vector((3.6, -4.8, 1.3)), Vector((0.2, 0, 0.7))
+    c0, a0 = Vector((5.7, -1.8, 1.2)), Vector((0.2, 0, 0.7))     # (round from the landing's side: a cut; user, 2026-12-07)
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     cam.data.clip_start, cam.data.clip_end = 0.05, 3000.0
     for f in range(n + 1):
@@ -137,7 +137,7 @@ def build_surface_model(variant, n):
         else:
             ant = (t - SF_ANT) / 0.8
         craft_models.mars2_surface(shell=(t - SF_COVER[0]) / (SF_COVER[1] - SF_COVER[0]), petals=pet, antennas=ant, frame=f)
-    c0, a0 = Vector((3.6, -4.8, 1.3)), Vector((0.2, 0, 0.7))
+    c0, a0 = Vector((5.7, -1.8, 1.2)), Vector((0.2, 0, 0.7))     # (round from the landing's side: a cut; user, 2026-12-07)
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     cam.data.clip_start, cam.data.clip_end = 0.05, 3000.0
     for f in range(n + 1):

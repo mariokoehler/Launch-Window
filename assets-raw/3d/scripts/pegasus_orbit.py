@@ -152,8 +152,8 @@ def build_orbit(variant, n):
         wing_heating([p for w in wings for p in w[::-1]], n)
     for f in range(n + 1):
         t = f / FPS
-        a = math.radians(-112 + 6 * t)
-        loc = Vector((64.0 * math.cos(a) - 4.0, 64.0 * math.sin(a), 8.0 + 0.3 * t))
+        a = math.radians(-35 + 6 * t)              # (the deployment ends near -104: from there the cut read as a stutter, user 2026-12-07)
+        loc = Vector((64.0 * math.cos(a) - 4.0, 64.0 * math.sin(a), 30.0 + 0.3 * t))
         cam.location = loc
         cam.rotation_euler = (Vector((-2.0, 0, 1.5)) - loc).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert("location", frame=f)
