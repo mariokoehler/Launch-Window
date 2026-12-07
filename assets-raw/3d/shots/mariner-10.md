@@ -38,3 +38,15 @@ stub's top as Surveyor's do. After it is let go it unfolds on the model's own ti
 panels, the magnetometer boom, the high-gain boom, the dish and the scan platform), squeezed into the TPI's opening.
 Alone (the transits and flybys) it is open, turned over so its cameras look along -Z. With the flag off every clip
 dumps as before.
+
+## The TPI's unfolding and Mercury (2026-12-07)
+
+- TPI: the model's deployment sequence (the sunshade, booms, panels, dish and scan platform, one after another) ran
+  inside the 1.2 s every payload opens in, half a second a part (user). It now takes 4.5 s from 4.9 s (ranger_space's
+  PAYLOAD `open_s`), and the success and glitch run 10 s instead of the drawn 6 (`tpi_d`, read by surveyor_space.main and
+  written into the sidecars), the drawn reveal and cue kept; the failure never lets go and keeps 6 s. The camera follows
+  half the probe's lead on the Centaur, so both stay in the frame.
+- Mercury flyby: Mercury was the Moon's far side, and its darkening never applied (the map drives the colour), so it
+  read as the Moon (user). planets.mercury_material keeps the Moon's map only as crater detail (its contrast squeezed so
+  no maria read), mottles it with noise, tints it warmer and darker (MERCURY_TINT), and turns and tilts the globe to an
+  unfamiliar longitude.

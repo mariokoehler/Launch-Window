@@ -2470,13 +2470,18 @@ def viking(col, parent=None, name="vo", pose="launch", with_capsule=True):
         _vk_drop(objs, "VK_Capsule")
     root = common.empty(name, col, parent)
     vk = objs["VK_Root"]
+    ad = objs.get("VK_SCAdapter")
+    # the adapter's own seat in the model (its field joint VK_SEAT_DZ below the separation plane): kept when it moves to
+    # the stage, or its tripods rode 1.95 m up inside the orbiter and floated that far off the VTA once it left (user,
+    # 2026-12-07)
+    ad_off = (vk.matrix_world.inverted() @ ad.matrix_world) if ad is not None else None
     yaw = Matrix.Rotation(math.radians(VK_SEAT_YAW) + TC_YAW, 4, "Z") if parent is not None else Matrix()
     _vk_seat(vk, root, (0, 0, 0))
     if parent is not None:
         root.location = (0, 0, VK_SEAT_DZ)
         root.rotation_euler = yaw.to_euler()
-        ad = objs["VK_SCAdapter"]
         _vk_seat(ad, parent, (0, 0, VK_SEAT_DZ), yaw)
+        ad.matrix_basis = ad.matrix_basis @ ad_off
     _vk_stow(objs, VK_LANDER_STOW)
     if pose == "launch":
         _vk_stow(objs, VK_ORBITER_STOW)

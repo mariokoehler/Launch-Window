@@ -32,6 +32,10 @@ rs.PAYLOAD = dict(build=lambda col, parent: mariner10.build(col, parent), root="
                   shroud_r=None if mariner10.MODEL else 1.65)
 if mariner10.MODEL:                               # (the model brings its own D-1A fairing and stub)
     rs.PAYLOAD["shroud"] = craft_models.mariner10_shroud
+    # the TPI: its booms, panels, dish and scan platform unfold one after another over 4.5 s from 4.9 s (they took 1.2 s,
+    # half a second each: user, 2026-12-07), the clip 4 s longer than drawn to hold it; the drawn reveal and cue kept
+    rs.PAYLOAD["open_s"] = 4.5
+    rs.PAYLOAD["tpi_d"] = {"success": 10.0, "glitch": 10.0, "failure": 6.0}      # (the failure never lets it go)
 
 
 def _open(col):
@@ -66,6 +70,8 @@ def write_sidecars():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
             d = rs.deploy_sidecar(clip, v) if which == "deploy" else rs.drawn(clip, v)
+            if which == "tpi" and rs.PAYLOAD.get("tpi_d"):
+                d["duration"] = rs.PAYLOAD["tpi_d"][v]
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 

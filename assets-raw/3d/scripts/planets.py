@@ -1,5 +1,5 @@
-"""Planets for the deep-space clips: Venus (a pale, faintly banded cloud ball), Mercury (the Moon's far side drawn
-darker: a stand-in, cratered without maria), and a flyby past one (`build_flyby`: Luna 3's, timed to the drawn
+"""Planets for the deep-space clips: Venus (a pale, faintly banded cloud ball), Mercury (the Moon's map as crater detail
+only, mottled, warmer and darker: `mercury_material`), and a flyby past one (`build_flyby`: Luna 3's, timed to the drawn
 flyby sidecars) with any probe; `venus_behind()` swaps the Earth of Ranger's coast for Venus; the Earth departure
 (`build_departure`: a probe parting from its upper stage and unfolding) and an orbit round Venus
 (`build_venus_orbit`). Used by
@@ -280,14 +280,66 @@ def saturn(col, centre, radius):
 BODIES = {"venus": lambda col, c, r: venus(col, c, r), "mars": lambda col, c, r: mars(col, c, r),
           "jupiter": lambda col, c, r: jupiter(col, c, r), "saturn": lambda col, c, r: saturn(col, c, r)}
 
+MERCURY_TINT = (0.5, 0.45, 0.39)    # warmer and darker than the Moon's grey (Mercury's albedo ~0.09-0.14 to the Moon's ~0.12,
+#                                       its colour browner in the MESSENGER mosaics)
+MERCURY_TURN, MERCURY_TILT = 150.0, 38.0   # an unfamiliar longitude of the map, tilted off its axis
+
+
+def mercury_material():
+    """The Moon's map as crater detail only (its contrast cut, so no maria or far-side pattern reads), a procedural
+    mottling of Mercury's own plains and smooth patches over it, warmer and darker (user, 2026-12-07: the old
+    stand-in read as the Moon)."""
+    mat = moon.material().copy()
+    mat.name = "mercury"
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    gain = next(n for n in nt.nodes if n.type == "BRIGHTCONTRAST")
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+    bw = nt.nodes.new("ShaderNodeRGBToBW")
+    nt.links.new(tex.outputs["Color"], bw.inputs[0])
+    flat = nt.nodes.new("ShaderNodeMapRange")          # the map's brightness squeezed: craters stay, maria fade
+    nt.links.new(bw.outputs[0], flat.inputs["Value"])
+    flat.inputs["From Min"].default_value = 0.0
+    flat.inputs["From Max"].default_value = 0.6
+    flat.inputs["To Min"].default_value = 0.45
+    flat.inputs["To Max"].default_value = 1.0
+    gen = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")            # broad plains and darker, bluer-grey patches
+    nz.inputs["Scale"].default_value = 3.5
+    nz.inputs["Detail"].default_value = 6.0
+    nz.inputs["Roughness"].default_value = 0.55
+    nt.links.new(gen.outputs["Generated"], nz.inputs["Vector"])
+    mot = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(nz.outputs["Fac"], mot.inputs["Value"])
+    mot.inputs["From Min"].default_value = 0.35
+    mot.inputs["From Max"].default_value = 0.65
+    mot.inputs["To Min"].default_value = 0.62
+    mot.inputs["To Max"].default_value = 1.15
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation = "MULTIPLY"
+    nt.links.new(flat.outputs["Result"], k.inputs[0])
+    nt.links.new(mot.outputs["Result"], k.inputs[1])
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    nt.links.new(k.outputs[0], tint.inputs["A"])
+    tint.inputs["B"].default_value = (*MERCURY_TINT, 1.0)
+    nt.links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
+    nt.nodes.remove(gain)
+    bump = next(n for n in nt.nodes if n.type == "BUMP")
+    bump.inputs["Strength"].default_value = 0.6          # (the Moon's 0.35: the craters carry it now)
+    mat.diffuse_color = (*MERCURY_TINT, 1.0)
+    return mat
+
+
 def mercury(col, centre, toward, scale):
-    m = moon.build(col, centre, toward, turn=180.0)          # the Moon's far side: craters, hardly any maria
+    m = moon.build(col, centre, toward, turn=MERCURY_TURN)
+    m.name = "mercury"
+    m.matrix_world = m.matrix_world @ Matrix.Rotation(math.radians(MERCURY_TILT), 4, "X")
     m.scale = (scale,) * 3
-    for mat in {s.material for o in [m] + list(m.children_recursive) if o.type == "MESH" for s in o.material_slots if s.material}:
-        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.node_tree else None
-        if bsdf is not None and not bsdf.inputs["Base Color"].is_linked:
-            c = bsdf.inputs["Base Color"].default_value
-            bsdf.inputs["Base Color"].default_value = (c[0] * 0.8, c[1] * 0.78, c[2] * 0.75, 1.0)
+    m.data.materials.clear()
+    m.data.materials.append(mercury_material())
     return m
 
 

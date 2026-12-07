@@ -447,8 +447,9 @@ def build_tpi(variant, n):
     e = common.empty("agena-exit", excol, ch, (0, 0, 0))
     exhaust.flame(e, excol, nozzle_r=0.42, length=5.0, name="agena-flame")
     e2 = None
-    if centaur_model():                              # the model's two RL10s, side by side
-        e2 = common.empty("agena-exit2", excol, bpy.data.objects["atlas-agena-chamber2"], (0, 0, 0))
+    ch2 = bpy.data.objects.get("atlas-agena-chamber2")
+    if ch2 is not None:                              # a Centaur's two RL10s, side by side (the Atlas's and the Titan IIIE's:
+        e2 = common.empty("agena-exit2", excol, ch2, (0, 0, 0))   # Viking's burned on one flame, user, 2026-12-07)
         exhaust.flame(e2, excol, nozzle_r=0.42, length=5.0, name="agena-flame2")
     fired = variant != "failure"
     end = TP_SHORT if variant == "glitch" else TP_END
@@ -493,13 +494,20 @@ def build_tpi(variant, n):
                 ranger.key(f, panels=smooth((t - TP_OPEN) / TP_PANELS), dish=smooth((t - TP_DISH[0]) / TP_DISH[1]))
         if PAYLOAD:
             for f in range(n + 1):
-                PAYLOAD["key_open"](f, smooth((f / FPS - TP_OPEN) / 1.2))
+                PAYLOAD["key_open"](f, smooth((f / FPS - TP_OPEN) / PAYLOAD.get("open_s", 1.2)))
         space_fx.gas(pcol, "let", let_m.translation, fl, n, count=6, reach=0.6, size=0.12)
     x0 = r0.translation.x
     close = ranger.MODEL and not PAYLOAD and variant != "failure"
+    follow = bool(PAYLOAD and PAYLOAD.get("tpi_d")) and variant != "failure"   # (a longer TPI: the probe pulls well ahead,
+    gap0 = None                                                                #  the camera keeps between the two)
+    if follow:
+        bpy.context.scene.frame_set(int(round(TP_LET * FPS)))
+        gap0 = rg.matrix_world.translation.x - root.matrix_world.translation.x
     for f in range(n + 1):
         bpy.context.scene.frame_set(f)
         dx = root.matrix_world.translation.x - x0
+        if follow:
+            dx += 0.5 * max(0.0, rg.matrix_world.translation.x - root.matrix_world.translation.x - gap0)
         loc, aim = Vector((0.5 + dx * 0.9, -14.0, 3.0)), Vector((4.5 + dx * 0.95 + 1.5 * smooth((f / FPS - TP_LET) / 1.5), 0, 0.0))
         if close:
             k = smooth((f / FPS - TP_LET - 0.3) / 3.0)
@@ -518,7 +526,9 @@ FORK = 2.9
 SHIP = None      # another probe for the coast, approach and impact: a function (col) -> its root, deployed, +Z forward
 PAYLOAD = None   # another probe on the Agena (deployment, TPI): dict(build=(col, parent) -> root, folded; root=its name;
                  # key_open=(f, u) unfolding it after it's let go; shroud_r=the shroud's radius, or None;
-                 # shroud=() -> None, optional: swaps in its own shroud as `atlas-shroud-model`)
+                 # shroud=() -> None, optional: swaps in its own shroud as `atlas-shroud-model`;
+                 # open_s, optional: the seconds its unfolding takes in the TPI (1.2); tpi_d, optional: the TPI's
+                 # durations by variant, longer than drawn to give that room (surveyor_space.main reads it))
 VIEW = 1.0       # the coast's, approach's and impact dive's camera distance, for a probe smaller or bigger than Ranger (3 m)
 
 

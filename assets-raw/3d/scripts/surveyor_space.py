@@ -182,7 +182,10 @@ def main(which):
     variant = argv[0] if argv else "success"
     sc = bpy.context.scene
     sc.render.fps = FPS
-    n = int(round(rs.D(clip)[variant] * FPS))
+    d = rs.D(clip)
+    if which == "tpi" and rs.PAYLOAD and rs.PAYLOAD.get("tpi_d"):
+        d = dict(rs.PAYLOAD["tpi_d"])                # (a payload that unfolds slowly: its own, longer TPI)
+    n = int(round(d[variant] * FPS))
     shots = rs.shots_of(which, variant)
 
     def build(shot):

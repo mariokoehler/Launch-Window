@@ -70,3 +70,11 @@ frame, boom and 1975 sign when the Centaur flies. Its platforms are drawn back i
 tower is parked north. The shots are turned a quarter turn, so the rocket stands before its tower with the service tower
 aside, and raised with the pad; the tail shot looks over the transporter's railing. At lift-off the umbilical booms
 swing open and the supports drop, both before the rocket rises.
+
+TPI fixes (2026-12-07): the Centaur's burn now shows both RL10s' flames, one on each nozzle exit of the Titan IIIE model
+(`TC_Exit_Centaur_1` and `_2`). The second flame had only been hung for the Atlas-Centaur model, so Viking burned on
+one, off to one side. The struts that stayed floating ahead of the Centaur after the let-go are the model's spacecraft
+adapter (`VK_SCAdapter`: four tripods on the VTA, launch only). They belong to the stage and stay on it, as before, but
+they were seated with the orbiter's separation plane at the VTA's top, 1.95 m too high: inside the orbiter while
+mated, and hanging 1.95 m above the VTA once it left. They now keep their own seat in the model (feet on the VTA, apexes
+under the bus), so they ride with the Centaur with no gap (`craft_models.viking`). *(To review: the flames' look side on.)*
