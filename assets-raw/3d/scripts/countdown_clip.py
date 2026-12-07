@@ -238,7 +238,7 @@ if __name__ == "__main__":
     build(variant)
     if "--still" in argv:
         t = float(argv[argv.index("--still") + 1])
-        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / "countdown" / f"{variant}-{t:.2f}.png")
+        launch_clip.render_still(variant, t, launch_clip.FRAMES.parent / "previews" / CLIP / f"{variant}-{t:.2f}.png")
     else:
         nums = [int(a) for a in argv[1:3] if a.lstrip("-").isdigit()]
         launch_clip.render_frames(variant, *(nums + [None, None])[:2], clip=CLIP)

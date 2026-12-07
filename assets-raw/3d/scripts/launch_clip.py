@@ -589,9 +589,107 @@ def unwrap_rotations():
     return fixed
 
 
+# The orbit chain's camera stations (mercury_space.orbit_clip's shared shot, for every crewed craft): earth orbit, the
+# duration levels, re-entry preparations, retrofire, trim, jettison play one after another, and on one shot each cut read
+# as a stutter, the craft still, the Earth jumping (the user, 2026-12-07: make a cut read as a cut). Each clip's ending
+# picks its station: (azimuth, elevation in degrees round the aim; distance factor). Neighbours in the chain differ.
+STATIONS = [
+    ("earth-orbit", (0.0, 0.0, 1.0)), ("suborbital-flight", (0.0, 0.0, 1.0)), ("retrofire", (0.0, 0.0, 1.0)),
+    ("retrofire-hop", (0.0, 0.0, 1.0)),
+    ("duration", (40.0, 10.0, 0.9)), ("duration-level-i", (40.0, 10.0, 0.9)), ("duration-level-ii", (-45.0, 6.0, 1.15)),
+    ("duration-level-iii", (70.0, 18.0, 1.15)), ("duration-level-iv", (40.0, 10.0, 0.9)),
+    ("duration-level-v", (-45.0, 6.0, 1.15)), ("duration-level-vi", (70.0, 18.0, 1.15)),
+    ("reentry-preparations", (-22.0, 14.0, 1.0)), ("reentry-preparations-asc", (-22.0, 14.0, 1.0)),
+    ("reentry-trim", (28.0, 2.0, 1.2)), ("reentry-trim-sub", (28.0, 2.0, 1.2)),
+    ("retrofire-jettison", (-35.0, 10.0, 1.45)), ("deorbit-burn", (40.0, 10.0, 0.9)),
+]
+
+
+def restation(clip):
+    """Moves a tagged orbit-chain camera (`lw_station`) to the clip's station (STATIONS, by the clip name's ending)."""
+    st = next((s for end, s in sorted(STATIONS, key=lambda e: -len(e[0])) if clip.endswith(end)), None)
+    cams = [o for o in bpy.data.objects if o.type == "CAMERA" and "lw_station" in o]
+    if st is None or st == (0.0, 0.0, 1.0) or not cams:
+        return
+    az, el, dist = st
+    for cam in cams:
+        v = list(cam["lw_station"])
+        c0, a0, drift, fps = Vector(v[0:3]), Vector(v[3:6]), Vector(v[6:9]), v[9]
+        rel = c0 - a0
+        r = rel.length
+        yaw = math.atan2(rel.y, rel.x) + math.radians(az)
+        pitch = math.asin(max(-1.0, min(1.0, rel.z / r))) + math.radians(el)
+        c1 = a0 + Vector((math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))) * r * dist
+        fc = [fc for fc in puffs._fcurves(cam) if fc.data_path == "location"]
+        frames = sorted({int(round(k.co.x)) for c in fc for k in c.keyframe_points})
+        for f in frames:
+            cam.location = c1 + drift * (f / fps)
+            cam.rotation_euler = (a0 - cam.location).to_track_quat("-Z", "Y").to_euler()
+            cam.keyframe_insert("location", frame=f)
+            cam.keyframe_insert("rotation_euler", frame=f)
+        print(f"restation: {cam.name} for {clip} at {st}", flush=True)
+
+
+# A countdown's last shot (the user, 2026-12-07): it was the shot the launch opens on, so the cut between them showed the
+# same picture with the vents' vapour popping, a stutter. Now it turns round the rocket's axis (degrees) and moves in
+# (a distance factor) from its last cut on, so the launch's opening reads as a cut; the launch keeps its shot.
+RECUT = (32.0, 0.72)
+RECUT_OF = {c: (-30.0, 0.88) for c in ("explorer-1-countdown", "juno2-countdown")}
+RECUT_OF.update({c: (40.0, 1.0) for c in (                                  # per clip, where the default cut off the rocket's top
+    "sputnik-1-countdown", "sputnik-2-countdown", "r7-luna-countdown", "r7-luna3-countdown", "r7-molniya-countdown",
+    "vostok-countdown", "voskhod-countdown", "soyuz-countdown", "lk-countdown")})
+RECUT_OF.update({c: (32.0, 0.86) for c in (
+    "biosatellite-countdown", "atlas-agena-countdown", "atlas-centaur-countdown", "mercury-atlas-countdown",
+    "pegasus-countdown", "transtage-saturn-countdown", "tug-countdown", "apollo-lm-countdown", "gemini-lpm-saturn-countdown")})
+
+
+def recut_countdown(clip):
+    """A `-countdown` clip's camera from its last cut on (a jump of over a metre between neighbouring keys) turned round
+    the vertical through the point of its view nearest the rocket's axis (x = y = 0) and moved toward it; aim and tilt
+    kept. Returns the frame the recut shot starts on, or None."""
+    if not clip.endswith("-countdown"):
+        return None
+    cam = bpy.context.scene.camera
+    if cam is None or cam.parent is not None or cam.get("lw_recut"):
+        return None
+    fc = [c for c in puffs._fcurves(cam) if c.data_path in ("location", "rotation_euler")]
+    frames = sorted({int(round(k.co.x)) for c in fc for k in c.keyframe_points})
+    if not frames:
+        return None
+    sc = bpy.context.scene
+    mats = {}
+    for f in frames:
+        sc.frame_set(f)
+        mats[f] = cam.matrix_world.copy()
+    start = frames[0]
+    for a, b in zip(frames, frames[1:]):
+        if b - a <= 2 and (mats[b].translation - mats[a].translation).length > 1.0:
+            start = b
+    az, dist = RECUT_OF.get(clip, RECUT)
+    m = mats[start]
+    c, d = m.translation, -(m.to_3x3() @ Vector((0.0, 0.0, 1.0)))
+    h = d.x * d.x + d.y * d.y
+    s = -(c.x * d.x + c.y * d.y) / h if h > 1e-6 else 0.0
+    pivot = Vector((0.0, 0.0, (c + d * max(s, 0.0)).z))
+    turn = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(az), 4, "Z") @ Matrix.Translation(-pivot)
+    mode = cam.rotation_mode
+    for f in [f for f in frames if f >= start]:
+        m2 = turn @ mats[f]
+        loc = pivot + (m2.translation - pivot) * dist
+        cam.location = loc
+        cam.rotation_euler = m2.to_3x3().to_euler(mode, cam.rotation_euler)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+    cam["lw_recut"] = start
+    print(f"recut_countdown: {clip} from frame {start} ({az} degrees, x{dist})", flush=True)
+    return start
+
+
 def render_frames(variant, first=None, last=None, samples=24, clip=CLIP):
     import os as _os
     clip = _os.environ.get("LW_CLIP_AS") or clip              # (one clip's pictures under another's name: empty_as.py)
+    restation(clip)
+    recut_countdown(clip)
     if _os.environ.get("LW_KEYCHECK"):
         keycheck_dump(variant)
         return
@@ -701,6 +799,8 @@ def farm_save(folder, out, clip, variant, draft):
 
 def render_still(variant, t, path, samples=24):
     import os as _os
+    restation(_os.environ.get("LW_CLIP_AS") or Path(path).parent.name)    # (a still's folder is its clip's name)
+    recut_countdown(_os.environ.get("LW_CLIP_AS") or Path(path).parent.name)
     if _os.environ.get("LW_KEYCHECK"):
         keycheck_dump(variant)
         return

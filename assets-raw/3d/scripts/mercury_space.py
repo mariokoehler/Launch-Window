@@ -180,6 +180,8 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
     for f in range(n + 1):
         t = f / FPS
         cam_keys(camo, f, c0 + Vector((-0.04, 0.03, 0.01)) * t, a0)
+    if cam is None:                    # (the chain's shared shot: launch_clip.restation moves it per clip, so cuts read as cuts)
+        camo["lw_station"] = list(c0) + list(a0) + [-0.04, 0.03, 0.01, FPS]
     rs.blur(0.15)
 
 

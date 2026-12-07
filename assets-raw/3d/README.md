@@ -471,6 +471,14 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   user's LC-37B (its heading across -Y). `launch_clip.render_frames` (and `render_still`) now run
   `unwrap_rotations()` first, which makes every object's per-frame Euler keys continuous; `LW_WRAPCHECK=<file.jsonl>`
   only lists the keys it would rewrite, per shot, and renders nothing.
+- **Near-cuts read as stutters** (2026-12-07, the user: "it doesn't read as a cut to the viewer but like a stutter"): two
+  clips that play back to back and end and open on nearly the same picture. Found by comparing every cut's frames
+  (X:\...\replay-3d\tools\cutscan.py, sheets by cutsheet.py). Fixed at render time in `launch_clip`:
+  `restation(clip)` gives the orbit chain's shared shot (`mercury_space.orbit_clip`, tagged `lw_station`) a station per
+  clip (`STATIONS`, by the name's ending; neighbours differ), and `recut_countdown(clip)` turns and moves in a
+  countdown's last shot (from its last cut; `RECUT`, `RECUT_OF`), so the launch keeps its opening. Still to do by hand:
+  lunar orbit -> TEI, Apollo's docking -> LM jettison, the descents -> landings under the chute, Mars landing ->
+  surface, Luna 15's coast -> approach, Pegasus's deployment -> orbit.
 - **Python in a Bash heredoc** mangles backslashes: write patch scripts to a file.
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns
