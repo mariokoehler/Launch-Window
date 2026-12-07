@@ -200,6 +200,7 @@ def build_tpi(variant, n):
         keyed(stage, f, Matrix.Translation((push * 0.25, 0, 0)) @ s0 @ Matrix.Rotation(spin, 4, "Z"))
     # the probe let go after a good burn: springs push it ahead of the spent motor
     if variant != "failure":
+        seat = cone.location.z                     # (its seat on the stage: the user's Juno II's stage 4 sets it higher)
         cone.parent = None
         bpy.context.view_layer.update()
         fl = int(round(TPI_LET * FPS))
@@ -207,7 +208,7 @@ def build_tpi(variant, n):
             sc_ = bpy.context.scene
             sc_.frame_set(f)
             st = stage.matrix_world
-            local = Matrix.Translation((0, 0, 0.9 + 0.25 * max(0.0, f / FPS - TPI_LET)))
+            local = Matrix.Translation((0, 0, seat + 0.25 * max(0.0, f / FPS - TPI_LET)))
             keyed(cone, f, st @ local)
         space_fx.gas(pcol, "let", Vector((1.2, 0, 0)), fl, n, count=5, reach=0.4, size=0.06)
     for f in range(n + 1):
