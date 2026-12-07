@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import exhaust  # noqa: E402
 import lc39  # noqa: E402
+import lc39_model  # noqa: E402
 import pegasus_pad as pp  # noqa: E402
 import sat1_fx  # noqa: E402
 import saturn5  # noqa: E402
@@ -35,16 +36,21 @@ sat5 = types.SimpleNamespace(
 
 
 def _lc39_build(col):
-    lc39.build(col)
+    if lc39_model.MODEL:                                  # the user's LC-39A (lc39_model.py)
+        lift = lc39_model.build(col)
+    else:
+        lc39.build(col)
+        lift = lc39.DECK
     common.empty("lc37-service", col)                     # (no service structure at the pad: it rolled away hours before)
-    return lc39.DECK
+    return lift
 
 
 pad = types.SimpleNamespace(
     build=_lc39_build,
     roll_service=lambda *a, **k: None,
     arms=lambda: [bpy.data.objects[f"lc39-arm{k}"] for k in (4, 5, 6, 7, 8)],
-    COLLIDERS=lc39.COLLIDERS,
+    COLLIDERS=lc39_model.COLLIDERS if lc39_model.MODEL else lc39.COLLIDERS,
+    MODEL=lc39_model.MODEL, lc37_model=lc39_model,        # (pegasus_pad's launch: the hold-downs, masts and low arms let go)
 )
 
 for mod in (sat1_fx, pp):
@@ -108,6 +114,14 @@ def _skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="sat1-s
 
 
 sat1_fx.skin_vapour = _skin_vapour
+if lc39_model.MODEL:                                      # the user's LC-39A: the rocket lower (on the launcher's mounts)
+    _DZ = Vector((0.0, 0.0, lc39_model.LIFT - lc39.DECK))
+    _up = lambda s: (s[0] + _DZ, s[1] + _DZ, s[2])
+    pp.WIDE = _up(pp.WIDE)
+    pp.PREP_PATH = [_up(s) for s in pp.PREP_PATH]
+    pp.ARMS_SHOT = tuple(_up(s) for s in pp.ARMS_SHOT)
+    pp.VENT_SHOT = tuple(_up(s) for s in pp.VENT_SHOT)
+    pp.LEAK_AT = pp.LEAK_AT + _DZ
 pp.WIDE_SHOT = (pp.WIDE, pp.WIDE)
 
 

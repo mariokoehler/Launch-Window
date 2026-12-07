@@ -204,6 +204,9 @@ SOURCE, CACHE, ROOT = {
     "lc17": (SRC / "Launch-Complex-17" / "blender" / "Launch-Complex-17.blend", OUT / "lc17" / "lc17_cache.blend", "LC17_Root"),
     "lc37": (SRC / "Launch-Complex-37B" / "blender" / "Launch-Complex-37B.blend", OUT / "lc37" / "lc37_cache.blend", "LC37_Root"),
     "lc26": (SRC / "Launch-Complex-26" / "blender" / "Launch-Complex-26.blend", OUT / "lc26" / "lc26_cache.blend", "LC26_Root"),
+    "lc39": (SRC / "Launch-Complex-39A" / "blender" / "Launch-Complex-39A.blend", OUT / "lc39" / "lc39_cache.blend", "LC39_Root"),
+    "lc41": (SRC / "Launch-Complex-41" / "blender" / "Launch-Complex-41.blend", OUT / "lc41" / "lc41_cache.blend", "LC41_Root"),
+    "la3": (SRC / "Wallops-Launch-Area-3" / "blender" / "Wallops-Launch-Area-3.blend", OUT / "la3" / "la3_cache.blend", "LA3A_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
 TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")

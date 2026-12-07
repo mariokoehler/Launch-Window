@@ -151,3 +151,8 @@ lift-off and Apollo 5's and 9's tests.
   bending at touchdown.
 
 **The recovery helicopter (2026-12-06):** the user's Sea King in its 1969 livery (shots/gemini.md).
+
+LC-39A (2026-12-07): with the Saturn V's model on, the pad clips stand on the user's LC-39A with Mobile Launcher 1
+(lc39_model.py) in place of lc39.py's: the tower on the clips' -X as before, the rocket 3.4 m lower on the launcher's
+mounts (the shots move down with it). The clips' five arms are the model's arms 5 to 9; at lift-off the hold-downs open,
+the tail service masts swing up and arms 1 to 4 swing back.
