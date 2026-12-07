@@ -36,3 +36,12 @@ ours): `craft_models.e154`, `craft_models.tu95`.
   parent inverse missing: about 5 m behind the tail); `craft_models.e154` sets the inverse so they land on the chambers'
   exits (to fix in the model). The fast glitch's hot spot sits on the model's ventral fin.
 - Not used: the cradle lowering before the release (the E-154 falls from the seat), the airbrakes, the canopy.
+
+## The ground and the drop, 2026-12-07 (user)
+
+- The airfield's runway takes Edwards' concrete and paint (`edwards.concrete_material`, `runway_markings`: 7.5 m
+  panels with tar joints, tyre-darkened middle, white edge lines, 36 m dashes every 60 m, threshold stripes): its old
+  25 m dashes every 200 m on plain concrete barely showed the motion.
+- The Tu-95K turns about its rear bogies (local x 0.42, z -2.9) by 6 degrees over 0.9 s; its limit there is 9.3
+  degrees (the tail, local x -24.5). It never struck (its old pivot sat over the bogies).
+- The drop's glitch coughs as the X-15's does (x-15.md, `DR_COUGHS`): all four chambers' flames together.

@@ -146,13 +146,10 @@ def airfield(col, half_len, width=60.0, y0=0.0, dashes=(25.0, 0.8, 200.0)):
         mod.node_group = fg
         g.modifiers.move(g.modifiers.find(mod.name), 0)          # (before the scatter, which plants on what it gets)
     clear_strip(half_len + 5.0, width / 2 + 3.0, y0)
-    concrete = common.material("runway-concrete", (0.13, 0.125, 0.115), roughness=1.0, Specular_IOR_Level=0.1)   # (the steppe's ground is dark: 0.5 read white)
-    paint = common.material("runway-white", (0.8, 0.8, 0.78), roughness=0.9)
-    objs = [common.mesh_object("runway-slab", common.box((2 * half_len, width, 0.04), (0, y0, 0.0)), col, concrete)]
-    ln, w, step = dashes
-    for k in range(int((2 * half_len - 80.0) // step) + 1):
-        objs.append(common.mesh_object(f"runway-dash{k}", common.box((ln, w, 0.02), (-half_len + 40.0 + k * step, y0, 0.03)),
-                                       col, paint))
+    import edwards                                               # (Edwards' concrete and paint: panels, joints, dashes
+    concrete = edwards.concrete_material(y0=y0)                  # every 60 m, thresholds; user, 2026-12-07: the motion
+    objs = [common.mesh_object("runway-slab", common.box((2 * half_len, width, 0.04), (0, y0, 0.0)), col, concrete)]   # reads)
+    objs.append(edwards.runway_markings(col, half_len, width, y0))
     for o in objs:
         o.parent = root
         o.matrix_parent_inverse.identity()

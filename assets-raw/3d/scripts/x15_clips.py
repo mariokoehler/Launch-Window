@@ -69,7 +69,9 @@ def pitch(a):
     return Matrix.Rotation(-a, 4, "Y")
 
 
-def ground_scene():
+def ground_scene(runway="lakebed"):
+    """The ground: the X-15's Edwards (`runway` "concrete": the main runway, the NB-52's take-off; the lakebed's painted
+    one for the landing), or the E-154's steppe airfield."""
     rs.fresh()
     style_tests.look_clean()
     o = bpy.data.objects.get("lox-vent")
@@ -80,7 +82,7 @@ def ground_scene():
         steppe_terrain.build()                                    # (the takeoff rolls from -320 m, the landing to +175 m)
         steppe_terrain.airfield(common.collection("edwards"), 500.0, y0=edwards.RUNWAY_Y)
     else:
-        edwards.build(common.collection("edwards"), kind=GROUND)
+        edwards.build(common.collection("edwards"), kind=GROUND, runway=runway)
 
 
 def sky_scene():
@@ -170,14 +172,21 @@ def engine_smoke(pcol, mat, root, f, n, rnd, strength=1.0):
 # --- takeoff ------------------------------------------------------------------------------------------
 
 TK_ROT, TK_LATE, TK_BRAKE = (1.5, 2.0), 3.2, 1.6
+# the rotation, about the rearmost wheels (local x, z; measured on the models, 2026-12-07): the NB-52 lifts off nearly
+# level (its wing is set at 6 degrees), its tail 10.9 degrees from the ground about its rear trucks; the Tu-95K's limit
+# is 9.3 degrees about its bogies. Turning 7 degrees about the NB-52's middle (14 m ahead of its rear trucks) struck its
+# tail 1.4 m into the runway.
+TK_NOSE, TK_PIVOT, TK_TURN = ((3.0, (-14.26, -2.9), 1.2) if X15_MODEL else (6.0, (0.42, -2.9), 0.9) if E154_MODEL
+                              else (7.0, (0.0, 0.0), 0.5))
 
 
 def build_takeoff(variant, n):
-    ground_scene()
+    ground_scene("concrete")
     b, x = carrier(common.collection("b52"))
     pcol = common.collection("puffs")
     sm = smoke_mat()
     rnd = random.Random(52)
+    pv = Vector((TK_PIVOT[0], 0.0, TK_PIVOT[1]))
     z0 = 2.9
     pos, v = -320.0, 30.0
     cam_x = None
@@ -192,9 +201,9 @@ def build_takeoff(variant, n):
         nose, z = 0.0, z0
         if variant != "failure" and t > lift_at:
             u = t - lift_at
-            nose = math.radians(7) * smooth(u / 0.5)
+            nose = math.radians(TK_NOSE) * smooth(u / TK_TURN)
             z = z0 + 4.0 * max(0.0, u - 0.4) ** 2
-        keyed(b, f, Matrix.Translation((pos, edwards.RUNWAY_Y, z)) @ pitch(nose))
+        keyed(b, f, Matrix.Translation((pos, edwards.RUNWAY_Y, z)) @ Matrix.Translation(pv) @ pitch(nose) @ Matrix.Translation(-pv))
         if v > 1.0 and f % 2 == 0:
             engine_smoke(pcol, sm, b, f, n, rnd, strength=min(1.0, a / 25.0) if a > 0 else 0.2)
         cam_x = pos if cam_x is None else cam_x + (pos - cam_x) * 0.25
@@ -258,6 +267,10 @@ def build_cruise(variant, n):
 
 
 DR_LET, DR_LATE, DR_LIGHT = 1.1, 2.1, 0.9
+# the glitch (user, 2026-12-07: the call-out blames the engine): after the late release the engine coughs, catching and
+# dying a few times with a puff each, before it burns steadily (DR_STEADY after the release); (start, end, strength)
+DR_COUGHS = ((0.45, 0.62, 0.55), (0.74, 0.8, 0.35), (0.92, 1.12, 0.8), (1.22, 1.3, 0.45))
+DR_STEADY = 1.45
 
 
 def build_drop(variant, n):
@@ -278,14 +291,29 @@ def build_drop(variant, n):
             key_rocket(e, f, 0.0, 1.0)
             continue
         w = t - let
-        lit = w > DR_LIGHT
-        fall = 0.5 * 9.0 * min(w, DR_LIGHT + 0.6) ** 2 - (6.0 * max(0.0, w - DR_LIGHT) ** 2 if lit else 0.0)
-        ahead = 18.0 * max(0.0, w - DR_LIGHT) ** 2
-        nose = math.radians(-4) * smooth(w / 0.6) + (math.radians(14) * smooth((w - DR_LIGHT) / 1.2) if lit else 0.0)
+        light = DR_STEADY if variant == "glitch" else DR_LIGHT      # (the glitch: the push only once it burns steadily)
+        lit = w > light
+        fall = 0.5 * 9.0 * min(w, light + 0.6) ** 2 - (6.0 * max(0.0, w - light) ** 2 if lit else 0.0)
+        ahead = 18.0 * max(0.0, w - light) ** 2
+        nose = math.radians(-4) * smooth(w / 0.6) + (math.radians(14) * smooth((w - light) / 1.2) if lit else 0.0)
         keyed(x, f, Matrix.Translation((ahead, 0, -fall)) @ x0 @ pitch(nose))
-        key_rocket(e, f, (min(1.0, (w - DR_LIGHT) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))) if lit else 0.0, 1.0)
+        k = (min(1.0, (w - light) / 0.15) * (1 + 0.05 * math.sin(f * 3.1))) if lit else 0.0
+        if variant == "glitch" and not lit:
+            for c0, c1, s in DR_COUGHS:                               # a cough: up fast, ragged, out
+                if c0 <= w < c1:
+                    k = s * min(1.0, (w - c0) / 0.04) * min(1.0, (c1 - w) / 0.03) * (0.75 + 0.25 * math.sin(f * 5.7))
+        key_rocket(e, f, k, 1.0)
     if let is not None:
         space_fx.gas(pcol, "let", (x0 @ Vector((0, 0, 0.8))).to_3d(), int(round(let * FPS)), n, count=5, reach=0.5, size=0.3)
+    if variant == "glitch":                                          # each cough dies in a puff at the nozzle
+        noz = bpy.data.objects["x15-nozzle"]
+        for j, (c0, c1, s) in enumerate(DR_COUGHS):
+            fc = int(round((let + c1) * FPS))
+            bpy.context.scene.frame_set(fc)
+            at = noz.matrix_world.translation.copy()
+            back = (noz.matrix_world.to_3x3() @ Vector((-1.0, 0.0, 0.0))).normalized()
+            space_fx.gas(pcol, f"cough{j}", at, fc, n, count=6, reach=2.5 * s + 1.0, size=0.6, along=back, seed=11 + j,
+                         opacity=0.45)
     cam = cam_obj()
     for f in range(n + 1):
         t = f / FPS
