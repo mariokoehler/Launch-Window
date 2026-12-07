@@ -3,6 +3,61 @@
   {
    "step": "earth-jupiter-transit",
    "programs": [
+    "pioneer-11"
+   ],
+   "seasons": [
+    5,
+    5
+   ],
+   "clip": "pioneer-10-jupiter-cruise-near"
+  },
+  {
+   "step": "jupiter-saturn-transit",
+   "programs": [
+    "pioneer-11"
+   ],
+   "seasons": [
+    8,
+    11
+   ],
+   "clip": "pioneer-11-saturn-cruise-1"
+  },
+  {
+   "step": "jupiter-saturn-transit",
+   "programs": [
+    "pioneer-11"
+   ],
+   "seasons": [
+    12,
+    15
+   ],
+   "clip": "pioneer-11-saturn-cruise-2"
+  },
+  {
+   "step": "jupiter-saturn-transit",
+   "programs": [
+    "pioneer-11"
+   ],
+   "seasons": [
+    16,
+    18
+   ],
+   "clip": "pioneer-11-saturn-cruise-3"
+  },
+  {
+   "step": "jupiter-saturn-transit",
+   "programs": [
+    "pioneer-11"
+   ],
+   "seasons": [
+    19,
+    20
+   ],
+   "clip": "pioneer-11-saturn-cruise-4"
+  },
+  {
+   "step": "earth-jupiter-transit",
+   "programs": [
     "pioneer-10",
     "pioneer-11"
    ],

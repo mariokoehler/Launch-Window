@@ -1909,7 +1909,10 @@ clip-by-clip notes (what each variant shows) are in the 2026-11-12 version of th
     planets, so Mars is told by `mars-approach` earlier);
   - `"later"`: any step after it in the season's plan, which the player sees, so it spoils nothing;
   - `"programs"`: it matches only a configuration of one of them;
-  - `"vehicle"`: the steps in front of a vehicle id (`atv`, `transtage`).
+  - `"vehicle"`: the steps in front of a vehicle id (`atv`, `transtage`);
+  - `"seasons"`: `[first, last]`, the mission's seasons it plays in, counted from 1, and only when the season is
+    known (the replay passes it; a long cruise's planet nearer season by season: Pioneer 11's 14 seasons to Saturn
+    in four clips, 2026-12-07).
 - **A step's own clip where history differs from a borrowed one** (user): Venera 7's carrier burns up
   in every variant (`bus-entry`; only the data it sends home differs); the landers' entries
   (`venus-entry`, `mars-entry`), descents (`venus-descent`: the glitch tears the chute, as Venera 7's;

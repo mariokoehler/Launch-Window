@@ -174,8 +174,9 @@ public final class ReplayScreen extends ChromeScreen {
             .map(MissionConfiguration::programId).orElse(null);
         List<String> planned = plannedSteps(steps);
         List<String> later = index + 1 <= planned.size() ? planned.subList(index + 1, planned.size()) : List.of();
+        TurnReport.MissionFlown flown = flown();
         return clips.clipFor(step.stepId(), steps.subList(0, index).stream().map(MissionStepResolved::stepId).toList(),
-            later, program, step.outcome());
+            later, program, flown == null ? -1 : flown.seasonIndex(), step.outcome());
     }
 
     private List<MissionStepResolved> steps() {

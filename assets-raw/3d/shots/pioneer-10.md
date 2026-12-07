@@ -54,3 +54,24 @@ they join `replay-clips.json` when the 3D clips ship), no code change:
 The cruise clips (`build_cruise`): the probe from behind its dish (toward the Earth), Jupiter ahead and growing a little,
 the coast's attitude and jets after FORK (glitch: back on its line; failure: Jupiter sliding away). They take the
 drawn transit's timing and cues (`rs.DRAWN_AS`). Seasons 2 to 5 share one clip: the rules can't tell them apart.
+
+### Pioneer 11's cruises to Jupiter and Saturn (2026-12-07, user)
+
+Pioneer 11 flies 21 seasons: the departure and four of cruise to Jupiter, the approach and flyby (6), fourteen of
+cruise to Saturn (7 to 20), the Saturn approach and flyby (21). Its seasons are alike step for step, so a rule may now
+name the mission's seasons (`"seasons": [first, last]`, from 1; `ReplayClips.Rule.inSeason`, the replay passing its
+season, `make_index.py` likewise). Pioneer 11's rules come first:
+
+| Seasons | Step | Clip |
+|---|---|---|
+| 1 | earth-jupiter-transit after the TPI | `pioneer-10-earth-jupiter-transit` (the departure) |
+| 2-4 | earth-jupiter-transit | `pioneer-10-jupiter-cruise` (Jupiter far) |
+| 5 | earth-jupiter-transit | `pioneer-10-jupiter-cruise-near` |
+| 7 | jupiter-saturn-transit | `pioneer-10-jupiter-saturn-transit` (Jupiter behind) |
+| 8-11 | jupiter-saturn-transit | `pioneer-11-saturn-cruise-1`: Saturn's globe 0.32 to 0.36 degrees |
+| 12-15 | jupiter-saturn-transit | `pioneer-11-saturn-cruise-2`: 0.7 to 0.78 |
+| 16-18 | jupiter-saturn-transit | `pioneer-11-saturn-cruise-3`: 1.4 to 1.55 |
+| 19-20 | jupiter-saturn-transit | `pioneer-11-saturn-cruise-4`: 2.8 to 3.1 (the rings 2.27 times as wide) |
+
+The Saturn cruises are `build_cruise` with Saturn (`CR_SATURN`), timed as the drawn Jupiter-Saturn transit
+(`rs.DRAWN_AS`); entry scripts `p11_saturn1.py` to `p11_saturn4.py`.

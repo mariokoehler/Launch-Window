@@ -3361,7 +3361,8 @@ style rather than 3D, made in EffectCraft and played with gdx-video as WebM, the
   themselves (Play/Pause). Two alternating players, the next clip preloaded, make the join seamless
   (17–22 ms, within one screen refresh; one player leaves a 37 ms gap). Each clip ends where the next
   begins. A step without a clip plays the no-signal loop. A clip rule can name the step before, or
-  with `earlier` any step before it in the season, `programs`, a `later` step and a `"vehicle"`.
+  with `earlier` any step before it in the season, `programs`, a `later` step, a `"vehicle"` and the mission's
+  `"seasons"` (`[first, last]`, from 1).
 - **As built:** every one of the 249 seasons plays whole and every step has its clips, many
   borrowed; from Mercury on the spacecraft and probes fly as themselves (a step's `"skin"` and
   `"alias"` in `build.py`), the rockets stay generic (the report doesn't say which flew). The

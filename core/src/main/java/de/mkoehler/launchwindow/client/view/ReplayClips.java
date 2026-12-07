@@ -27,7 +27,9 @@ import java.util.function.Function;
  * step of a configuration in one of them, the craft's own way (a Soyuz-type craft's orbital module), and
  * one with a {@code later} needs that step anywhere after it in the season's plan (which the player sees, so
  * it spoils nothing), and one with a {@code vehicle} only a step behind that vehicle; each goes first the same
- * way. Nothing else borrows a clip: {@code lunar-ascent} isn't {@code ascent}. The step's outcome picks the
+ * way. A rule with {@code seasons} ({@code [first, last]}, counted from 1) only matches in those seasons of the
+ * mission, and only when the season is known (a long cruise's later seasons nearer its planet); it goes first
+ * the same way. Nothing else borrows a clip: {@code lunar-ascent} isn't {@code ascent}. The step's outcome picks the
  * variant, and each variant's sidecar ({@code assets/ui/replay/<clip>-<variant>.json}) gives its length
  * and the second its result may show. A step with no clip, or a variant missing, gets the no-signal
  * clip.
@@ -65,9 +67,22 @@ public final class ReplayClips {
      *                shows its orbital module only when a jettison is coming that drops it)
      * @param vehicle the vehicle in front of the step's id ({@code atv} for {@code atv-launch}: a Gemini docking
      *                flight's Agena launches as itself), or {@code null} for any, with a vehicle or without
+     * @param seasons the mission's seasons it plays in, {@code [first, last]} counted from 1, or {@code null} for
+     *                any (Pioneer 11's cruise to Saturn, Saturn nearer season by season)
      */
     public record Rule(String step, String clip, String after, String earlier, List<String> programs, String later,
-                       String vehicle) {
+                       String vehicle, List<Integer> seasons) {
+
+        /**
+         * Returns whether the rule plays in a season of the mission.
+         *
+         * @param season the season, counted from 0, or -1 if unknown
+         * @return true with no seasons, or the season known and among them
+         */
+        public boolean inSeason(int season) {
+            return seasons == null || season >= 0 && seasons.size() == 2 && season + 1 >= seasons.get(0)
+                && season + 1 <= seasons.get(1);
+        }
     }
 
     /**
@@ -346,6 +361,23 @@ public final class ReplayClips {
      * @return the clip's name
      */
     public Optional<String> clipName(String stepId, List<String> earlier, List<String> later, String programId) {
+        return clipName(stepId, earlier, later, programId, -1);
+    }
+
+    /**
+     * Returns the clip's name for a step, if a rule names one.
+     *
+     * @param stepId    the step's id
+     * @param earlier   the ids of the steps before it in the season, in order (the step before last)
+     * @param later     the ids of the steps planned after it in the season, in order
+     * @param programId the program of the step's configuration, or {@code null} if unknown (no rule with
+     *                  programs matches)
+     * @param season    the season of the mission, counted from 0, or -1 if unknown (no rule with seasons
+     *                  matches)
+     * @return the clip's name
+     */
+    public Optional<String> clipName(String stepId, List<String> earlier, List<String> later, String programId,
+                                     int season) {
         String step = step(stepId);
         String vehicle = vehicle(stepId);
         List<String> after = later.stream().map(this::step).toList();
@@ -356,7 +388,7 @@ public final class ReplayClips {
                 && (rule.earlier() == null || before.stream().anyMatch(b -> is(b, rule.earlier())))
                 && (rule.programs() == null || programId != null && rule.programs().contains(programId))
                 && (rule.later() == null || after.stream().anyMatch(a -> is(a, rule.later())))
-                && (rule.vehicle() == null || rule.vehicle().equals(vehicle)))
+                && (rule.vehicle() == null || rule.vehicle().equals(vehicle)) && rule.inSeason(season))
             .map(Rule::clip).findFirst();
     }
 
@@ -463,7 +495,24 @@ public final class ReplayClips {
      */
     public Clip clipFor(String stepId, List<String> earlier, List<String> later, String programId,
                         MissionStepOutcome outcome) {
-        Optional<String> name = clipName(stepId, earlier, later, programId);
+        return clipFor(stepId, earlier, later, programId, -1, outcome);
+    }
+
+    /**
+     * Returns what the monitor plays for a step and its outcome: its own clip, or no signal. A
+     * catastrophe plays the failure until the step has a catastrophic clip of its own.
+     *
+     * @param stepId    the step's id
+     * @param earlier   the ids of the steps before it in the season, in order (the step before last)
+     * @param later     the ids of the steps planned after it in the season, in order
+     * @param programId the program of the step's configuration, or {@code null} if unknown
+     * @param season    the season of the mission, counted from 0, or -1 if unknown
+     * @param outcome   its outcome
+     * @return the clip
+     */
+    public Clip clipFor(String stepId, List<String> earlier, List<String> later, String programId, int season,
+                        MissionStepOutcome outcome) {
+        Optional<String> name = clipName(stepId, earlier, later, programId, season);
         if (name.isEmpty()) {
             return noSignal();
         }

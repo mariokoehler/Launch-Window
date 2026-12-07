@@ -38,7 +38,8 @@ class ReplayClipsTest {
         for (ReplayClips.Rule rule : CLIPS.rules()) {
             for (MissionStepOutcome outcome : new MissionStepOutcome[]{MissionStepOutcome.SUCCESSFUL,
                 MissionStepOutcome.MINOR_GLITCH, MissionStepOutcome.FAILURE}) {
-                ReplayClips.Clip clip = CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule), outcome);
+                ReplayClips.Clip clip = CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule),
+                    season(rule), outcome);
                 assertTrue(clip.signal(), rule.clip() + " has no " + ReplayClips.variant(outcome));
                 assertTrue(Files.exists(ASSETS.resolve(clip.video())), clip.video());
                 assertTrue(clip.revealAt() > 0 && clip.revealAt() <= clip.duration(), clip.video());
@@ -162,7 +163,8 @@ class ReplayClipsTest {
         for (ReplayClips.Rule rule : CLIPS.rules()) {
             java.util.List<ReplayClips.Clip> variants = java.util.stream.Stream.of(MissionStepOutcome.SUCCESSFUL,
                 MissionStepOutcome.MINOR_GLITCH, MissionStepOutcome.FAILURE, MissionStepOutcome.CATASTROPHIC)
-                .map(outcome -> CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule), outcome)).toList();
+                .map(outcome -> CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule), season(rule),
+                    outcome)).toList();
             float reveal = (float) variants.stream().mapToDouble(ReplayClips.Clip::revealAt).min().orElse(0);
             java.util.List<ReplayClips.Cue> before = null;
             for (ReplayClips.Clip clip : variants) {
@@ -197,6 +199,11 @@ class ReplayClipsTest {
     /** A step a rule matches: behind its vehicle, if it names one. */
     private static String stepId(ReplayClips.Rule rule) {
         return "03-" + (rule.vehicle() == null ? "" : rule.vehicle() + "-") + rule.step();
+    }
+
+    /** A season (from 0) a rule matches: its first, or -1 for any. */
+    private static int season(ReplayClips.Rule rule) {
+        return rule.seasons() == null ? -1 : rule.seasons().get(0) - 1;
     }
 
     /** A program a rule matches, or null for any. */
@@ -255,5 +262,24 @@ class ReplayClipsTest {
         assertEquals(looks.resolve("pegasus-launch-success.webm").toAbsolutePath().toString(), own.video());
         assertEquals(CLIPS.clipName("03-launch", List.of(), List.of(), "apollo"),
             clips.clipName("03-launch", List.of(), List.of(), "apollo"));
+    }
+
+    /**
+     * A rule with seasons plays only in those seasons of the mission (counted from 1), and only when the
+     * season is known; elsewhere the next rule for the step does.
+     */
+    @Test
+    void aRuleWithSeasonsPlaysOnlyInThem(@TempDir Path looks) throws IOException {
+        Files.writeString(looks.resolve("rules.json"),
+            "{\"rules\": [{\"step\": \"launch\", \"programs\": [\"pegasus\"], \"seasons\": [3, 5],"
+                + " \"clip\": \"pegasus-late\"}], \"vehicles\": []}");
+        ReplayClips clips = ReplayClips.load(ASSETS, looks);
+        java.util.Optional<String> game = CLIPS.clipName("03-launch", List.of(), List.of(), "pegasus");
+
+        assertEquals(java.util.Optional.of("pegasus-late"), clips.clipName("03-launch", List.of(), List.of(), "pegasus", 2));
+        assertEquals(java.util.Optional.of("pegasus-late"), clips.clipName("03-launch", List.of(), List.of(), "pegasus", 4));
+        assertEquals(game, clips.clipName("03-launch", List.of(), List.of(), "pegasus", 1));
+        assertEquals(game, clips.clipName("03-launch", List.of(), List.of(), "pegasus", 5));
+        assertEquals(game, clips.clipName("03-launch", List.of(), List.of(), "pegasus"));
     }
 }

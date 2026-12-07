@@ -2,6 +2,8 @@
 giants: `pioneer-10-ascent`, `-deployment`, `-tpi` (Surveyor's on the Atlas-Centaur, as Mariner 10's; its third stage, the
 TE364-4, not drawn), `-earth-jupiter-transit` (Ranger's coast), `-jupiter-approach`, `-jupiter-flyby` (planets.py's), and
 Pioneer 11's `-jupiter-saturn-transit` (the coast with Jupiter behind), `-saturn-approach`, `-saturn-flyby` (planets.py's);
+the cruises deep in the transits, the planet ahead growing season by season: `pioneer-10-jupiter-cruise`, `-near`, and
+`pioneer-11-saturn-cruise-1` to `-4` (the 3D rules pick them by the mission's season);
 three variants each, as frames, timed to the drawn sidecars (Mariner 6's). The probe spins, its booms out.
 (shots/pioneer-10.md)
 
@@ -44,11 +46,14 @@ def jupiter_behind(variant, n):
 CR_SIZE = {"far": (1.1, 1.25), "near": (3.6, 4.2)}   # Jupiter's width (degrees) at the clip's start and end: far off in the
 #                                                     middle seasons, near in the last before the approach (user, 2026-12-07:
 #                                                     the cruise showed the Earth departure every season)
+CR_SATURN = {"s1": (0.32, 0.36), "s2": (0.7, 0.78), "s3": (1.4, 1.55), "s4": (2.8, 3.1)}   # Saturn's globe (degrees; its
+#                                                     rings 2.27 times as wide): Pioneer 11's 14 seasons to Saturn in four
+#                                                     steps, the rules' seasons 8-11, 12-15, 16-18, 19-20 (user, 2026-12-07)
 CR_DIST = 2.0e5                                       # (Jupiter's distance in the scene; its radius from the width)
 
 
-def build_cruise(variant, n, stage):
-    """Deep in the cruise: the probe from behind its dish (toward the Earth), Jupiter ahead, growing a little. The
+def build_cruise(variant, n, stage, planet="jupiter"):
+    """Deep in the cruise: the probe from behind its dish (toward the Earth), the planet ahead, growing a little. The
     coast's attitude and jets (glitch: off its line at FORK, the jets bring it back; failure: it stays off, Jupiter
     sliding away)."""
     import math
@@ -63,10 +68,10 @@ def build_cruise(variant, n, stage):
     c0, a0 = rs.framed((-12.0, -5.0, 2.5), (10.0, 0.0, 0.0))
     cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=35)
     cam.data.clip_start, cam.data.clip_end = 0.3, 1.0e6
-    w0, w1 = CR_SIZE[stage]
+    w0, w1 = (CR_SATURN if planet == "saturn" else CR_SIZE)[stage]
     up = math.tan(math.radians(2.5))
     home = Vector((CR_DIST, 0.0, CR_DIST * up))
-    j = planets.jupiter(common.collection("planet"), home, 1.0)
+    j = getattr(planets, planet)(common.collection("planet"), home, 1.0)
     rg = rs.lone_ranger(common.collection("ranger"), along=Vector((-1, 0, 0)))    # its dish toward the Earth, behind
     r0 = rg.matrix_world.copy()
     pcol = common.collection("puffs")
@@ -95,8 +100,10 @@ CLIPS_OF = {"ascent": "pioneer-10-ascent", "deploy": "pioneer-10-deployment", "t
             "transit": "pioneer-10-earth-jupiter-transit", "cruise": "pioneer-10-jupiter-cruise",
             "cruise_near": "pioneer-10-jupiter-cruise-near", "japproach": "pioneer-10-jupiter-approach", "jflyby": "pioneer-10-jupiter-flyby",
             "stransit": "pioneer-10-jupiter-saturn-transit", "sapproach": "pioneer-10-saturn-approach", "sflyby": "pioneer-10-saturn-flyby"}
+CLIPS_OF.update({f"scruise{k}": f"pioneer-11-saturn-cruise-{k}" for k in (1, 2, 3, 4)})
 rs.DRAWN_AS.update({"pioneer-10-jupiter-cruise": "pioneer-10-earth-jupiter-transit",      # (3D only: the transit's
                     "pioneer-10-jupiter-cruise-near": "pioneer-10-earth-jupiter-transit"})  # timing and cues)
+rs.DRAWN_AS.update({f"pioneer-11-saturn-cruise-{k}": "pioneer-10-jupiter-saturn-transit" for k in (1, 2, 3, 4)})
 surveyor_space.CLIPS_OF.clear()
 surveyor_space.CLIPS_OF.update(CLIPS_OF)
 surveyor_space.BUILD.update({
@@ -105,6 +112,7 @@ surveyor_space.BUILD.update({
     "jflyby": lambda v, n: planets.build_flyby(v, n, "jupiter", opened, view=1.4),
     "stransit": jupiter_behind, "sapproach": lambda v, n: planets.build_planet_approach(v, n, "saturn"),
     "sflyby": lambda v, n: planets.build_flyby(v, n, "saturn", opened, view=1.4)})
+surveyor_space.BUILD.update({f"scruise{k}": (lambda v, n, k=k: build_cruise(v, n, f"s{k}", "saturn")) for k in (1, 2, 3, 4)})
 
 
 def write_sidecars():

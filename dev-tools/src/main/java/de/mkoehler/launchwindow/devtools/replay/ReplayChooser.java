@@ -131,8 +131,8 @@ final class ReplayChooser extends ScreenAdapter {
                 int withClips = 0;
                 for (int i = 0; i < steps.size(); i++) {
                     // The steps before pick the clip too (a landing on the Moon or on a runway, a descent at Mars).
-                    withClips += clips.clipName(steps.get(i).id(), ids(steps, i), later(steps, i), config.programId())
-                        .isPresent() ? 1 : 0;
+                    withClips += clips.clipName(steps.get(i).id(), ids(steps, i), later(steps, i), config.programId(),
+                        season).isPresent() ? 1 : 0;
                 }
                 String name = MissionControl.missionName(config) + (config.seasons().size() > 1
                     ? " · season " + (season + 1) + " of " + config.seasons().size() : "");
@@ -315,7 +315,7 @@ final class ReplayChooser extends ScreenAdapter {
             List<String> before = ids(plan, i);
             List<String> after = later(plan, i);
             steps.add(stepRow(i, (i + 1) + "  " + TurnReportView.stepName(picked.config().id(), id),
-                clips.clipName(id, before, after, picked.config().programId()).map(name -> "clip " + name)
+                clips.clipName(id, before, after, picked.config().programId(), picked.season()).map(name -> "clip " + name)
                     .orElse("no clip: no signal"), id, before, after))
                 .padBottom(2f).row();
         }
@@ -352,11 +352,12 @@ final class ReplayChooser extends ScreenAdapter {
         row.add(ui.label(name, Theme.TextStyle.BODY_SM, Theme.INK)).left();
         row.add(ui.label(note, Theme.TextStyle.CAPTION, Theme.INK_MUTED)).expandX().left().padLeft(Theme.SPACE_3);
         String program = picked == null ? null : picked.config().programId();
-        if (stepId != null && clips.clipName(stepId, before, after, program).isPresent()) {
-            String name0 = clips.clipName(stepId, before, after, program).get();
+        int season = picked == null ? -1 : picked.season();
+        if (stepId != null && clips.clipName(stepId, before, after, program, season).isPresent()) {
+            String name0 = clips.clipName(stepId, before, after, program, season).get();
             for (int v = 0; v < VARIANT_LETTERS.length; v++) {
                 MissionStepOutcome each = MissionReplayer.OUTCOMES.get(v);
-                boolean own = clips.clipFor(stepId, before, after, program, each).video()
+                boolean own = clips.clipFor(stepId, before, after, program, season, each).video()
                     .endsWith(name0 + "-" + ReplayClips.variant(each) + ".webm");
                 row.add(ui.label(VARIANT_LETTERS[v], Theme.TextStyle.LABEL, own ? Theme.SUCCESS
                     : new Color(Theme.INK_MUTED).mul(1f, 1f, 1f, 0.35f))).width(14f).padLeft(4f);

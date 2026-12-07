@@ -48,7 +48,7 @@ def is_(s, rule):
     return s in (rule, rule + "-a", rule + "-b")
 
 
-def clip_name(step_id, earlier, later, program):
+def clip_name(step_id, earlier, later, program, season=-1):
     s, veh = step(step_id), vehicle(step_id)
     before, after = [step(x) for x in earlier], [step(x) for x in later]
     previous = before[-1] if before else None
@@ -65,6 +65,8 @@ def clip_name(step_id, earlier, later, program):
             continue
         if r.get("vehicle") and r["vehicle"] != veh:
             continue
+        if r.get("seasons") and not (season >= 0 and r["seasons"][0] <= season + 1 <= r["seasons"][1]):
+            continue                                    # (the mission's seasons, from 1: ReplayClips.Rule.inSeason)
         return r["clip"]
     return None
 
@@ -77,11 +79,11 @@ def main():
     first, users, missions = {}, {}, []
     for number, config in enumerate(CONFIGS, start=1):
         seasons = []
-        for season in config["seasons"]:
+        for index, season in enumerate(config["seasons"]):
             ids = [s["id"] for s in season["steps"]]
             row = []
             for i, sid in enumerate(ids):
-                clip = clip_name(sid, ids[:i], ids[i + 1:], config["programId"])
+                clip = clip_name(sid, ids[:i], ids[i + 1:], config["programId"], index)
                 if clip:
                     first.setdefault(clip, config["id"])
                     if config["id"] not in users.setdefault(clip, []):
