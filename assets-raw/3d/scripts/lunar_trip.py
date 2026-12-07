@@ -91,7 +91,13 @@ def build_earth_approach(variant, n):
                   cam=lgs.FAR_CAM())                       # (steeply down: the Earth's big disc behind it)
 
 
-def moon_scene(n):
+# Lunar orbit insertion, lunar orbit and trans-Earth injection play one after another on this scene: each on its own
+# station round the camera's aim (azimuth, elevation in degrees; distance factor), so the cuts read as cuts (the user,
+# 2026-12-07: a near-cut reads as a stutter; launch_clip.STATIONS for the Earth orbit chain).
+MOON_STATIONS = {"loi": (0.0, 0.0, 1.0), "orbit": (-40.0, 12.0, 1.1), "tei": (35.0, 4.0, 0.95)}
+
+
+def moon_scene(n, station="loi"):
     """Low over the Moon (Lunar Orbiter's scene), the craft along +X; returns (craft, camera)."""
     import moon
     import style_tests
@@ -111,10 +117,16 @@ def moon_scene(n):
         m.keyframe_insert("rotation_euler", frame=f)
     craft = lone(common.collection("craft"))
     L = lg.LENGTH[ALONE] if ALONE in lg.LENGTH else 6.0
-    cam = style_tests.camera(location=(L * 0.5, -L * 1.6, L * 0.5), target=(L * 0.4, 0.0, -0.3), lens=30)
+    aim = Vector((L * 0.4, 0.0, -0.3))
+    rel = Vector((L * 0.5, -L * 1.6, L * 0.5)) - aim
+    az, el, dist = MOON_STATIONS[station]
+    yaw = math.atan2(rel.y, rel.x) + math.radians(az)
+    pitch = math.asin(rel.z / rel.length) + math.radians(el)
+    c0 = aim + Vector((math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))) * rel.length * dist
+    cam = style_tests.camera(location=tuple(c0), target=tuple(aim), lens=30)
     cam.data.clip_start, cam.data.clip_end = 0.1, 5.0e6
     for f in range(n + 1):
-        rs.cam_keys(cam, f, Vector((L * 0.5, -L * 1.6, L * 0.5)) + Vector((0.05, -0.04, 0.0)) * (f / FPS), Vector((L * 0.4, 0.0, -0.3)))
+        rs.cam_keys(cam, f, c0 + Vector((0.05, -0.04, 0.0)) * (f / FPS), aim)
     rs.blur(0.2)
     return craft
 
@@ -127,7 +139,7 @@ def build_moon_burn(variant, n, which):
     """Into lunar orbit (the engine forward, braking) or out of it for home: the engine's burn; glitch: it cuts out and
     relights; failure: it cuts out (the relight sputters)."""
     import random
-    craft = moon_scene(n)
+    craft = moon_scene(n, which)
     if which == "loi":                                    # turned round: the engine leads
         rs.keyed(craft, 0, Matrix.Rotation(math.radians(-90), 4, "Y"))
     excol = common.collection("exhaust")
@@ -151,7 +163,7 @@ def build_moon_burn(variant, n, which):
 
 def build_moon_orbit(variant, n):
     """In lunar orbit (Lunar Orbiter's story): glitch: its attitude drifts and is caught; failure: it tumbles."""
-    craft = moon_scene(n)
+    craft = moon_scene(n, "orbit")
     p0 = craft.matrix_world.copy()
     for f in range(n + 1):
         t = f / FPS

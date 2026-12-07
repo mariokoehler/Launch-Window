@@ -128,8 +128,13 @@ def moon_pair(n, ascent_only):
     return csm, lmr, -(TUNNEL_TOP - (ASC_AT if ascent_only else 0.0))
 
 
-def _pair_camera(front, n):
+def _pair_camera(front, n, lm_end=False):
+    """`lm_end`: the LM jettison's, from beyond the LM and a little below, so the cut from the docking (on the CSM's side)
+    reads as a cut (the user, 2026-12-07)."""
     import gemini_space as gs
+    if lm_end:
+        gs.pair_camera(Vector((front + 12.0, -20.0, 6.0)), Vector((front - 4.0, 0, -1.5)), n)
+        return
     gs.pair_camera(Vector((front - 9.0, -24.0, 7.0)), Vector((front - 3.0, 0, 0.0)), n)
 
 
@@ -155,7 +160,7 @@ def build_parting(variant, n, ascent_only):
         gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((1, 0, 0)), 70 + k)
     for tp in lgs.UD[variant]:
         space_fx.gas(pcol, f"latch{tp}", Vector((front, 0, 0)), int(round(tp * FPS)), n, count=4, reach=0.5, size=0.12)
-    _pair_camera(front, n)
+    _pair_camera(front, n, lm_end=ascent_only)
 
 
 def build_docking(variant, n):
