@@ -1,7 +1,9 @@
 """Mars 2 and 3 (1971) from the climb to Mars's ground: `mars-2-ascent`, `-deployment`, `-tpi` (Luna 15's, the Proton with the
 Block D, through zond5_flight's PAYLOAD_BUILD), `-earth-departure` (planets.py's), `-earth-mars-transit` (Ranger's coast),
 `-mars-approach`, `-lander-detachment` (planets.py's separation), `-mars-descent` (planets.py's, the capsule under its
-parachute in Mars's sky), `-mars-landing` (planets.py's, the station on its own), `-mars-surface`, `-mars-rover`,
+parachute in Mars's sky, the aeroshell dropped at the end), `-mars-landing` (with the model: the station under the
+chute, the chute pulled clear, the ring's soft-landing motors braking, the station let go onto the ground),
+`-mars-surface`, `-mars-rover`,
 `-mars-orbit` (planets.py's); three variants each, as frames, timed to the drawn sidecars. (shots/mars-2.md)
 - surface: the petals open (0.4 s), the antennas swing up (1.7 s). Glitch: one antenna stops half way. Failure: the
   antennas never move; the signal stops (Mars 3's: some 20 seconds).
@@ -228,6 +230,212 @@ def build_rover(variant, n):
 
 
 DS_LOOK = ((14.0, -23.0, -1.5), (0.0, 0.0, 7.5))     # the model's descent: from below, the module and its big main chute
+DS_SHED = 4.0               # (the model) the aeroshell let go under the open main chute: the station shows (every variant)
+DS_STATION_UP = 0.70        # the swapped-in upright station's foot under the module's origin: inside the cone's apex (0.89)
+
+
+def build_descent(variant, n):
+    """planets.build_cloud_descent with the capsule; with the model, the aeroshell falls away at DS_SHED (Mars 3's order:
+    the main chute open, then the cone separated), so the descent ends on the landing's stack: the station, the ring of
+    soft-landing motors over it, the chute (user, 2026-12-07)."""
+    planets.build_cloud_descent(variant, n, capsule_down, chute=2.4, size=1.2, flip=True, world="mars", fork=2.7,
+                                draw_chute=not M2_MODEL, look=DS_LOOK if M2_MODEL else None)
+    if not M2_MODEL:
+        return
+    import space_fx
+    sc = bpy.context.scene
+    fs = int(round(DS_SHED * FPS))
+    sh = bpy.data.objects["m2c-model-M2_Aeroshell"]
+    carried = []                                   # the cone on the module up to the shed (it sways with it)
+    for f in range(fs + 1):
+        sc.frame_set(f)
+        carried.append(sh.matrix_world.copy())
+    sc.frame_set(fs - 1)
+    prev = bpy.data.objects["m2c"].matrix_world.translation.copy()
+    sc.frame_set(fs)
+    v = (bpy.data.objects["m2c"].matrix_world.translation - prev) * FPS     # the module's own way (the failure's drop)
+    m0 = rs.unparent(sh)                           # from the shed on its own: falling away in the world, not the module's
+    axis = Vector((0.6, 1.0, 0.0)).normalized()
+    loc0 = m0.translation.copy()
+    for f in range(n + 1):
+        if f <= fs:
+            keyed(sh, f, carried[f])
+            continue
+        w = (f - fs) / FPS
+        at = loc0 + v * w + Vector((0.15 * w, 0, -(0.4 * w + 2.2 * w * w)))
+        keyed(sh, f, Matrix.Translation(at) @ m0.to_3x3().to_4x4() @ Matrix.Rotation(math.radians(28) * w * w, 4, axis))
+    # the module's station rides upside down in it (its cover to the cone): from the shed, behind the falling cone, the
+    # landing's upright station under the ring instead (the cut to the landing matches)
+    old = bpy.data.objects["m2c-model-M2_Station"]
+    up = craft_models.mars2_station(common.collection("m2s"), "m2s")
+    up.parent = bpy.data.objects["m2c"]
+    up.matrix_parent_inverse = Matrix()
+    up.matrix_basis = Matrix.Translation((0, 0, DS_STATION_UP)) @ Matrix.Rotation(math.pi, 4, "X")
+    for obs, shown in (([old] + list(old.children_recursive), False), ([up] + list(up.children_recursive), True)):
+        for o in obs:
+            if o.type != "MESH" or o.hide_render:
+                continue
+            for f, h in ((0, shown), (fs - 1, shown), (fs, not shown)):
+                o.hide_render = h
+                o.keyframe_insert("hide_render", frame=f)
+    sc.frame_set(fs)
+    space_fx.gas(common.collection("puffs"), "shed", sh.matrix_world.translation.copy(), fs, n, count=6, reach=0.8, size=0.2)
+
+
+# Mars 2's and 3's landing with the model (Mars 3's order, Perminov's, design.md §1.1): the station under the
+# parachute-instrument module (the model's ring) and the main chute; the module's soft-landing motors lit near the ground
+# (LDM_FIRE), braking; the station let go a metre up (LDM_SEP, the drawn "deploy" cue), dropping onto its foam, the ring
+# withdrawn up and away by its motors with the chute still on it. Glitch: the motors quit at the fork and light again
+# to withdraw the ring, a hard landing. Failure: they sputter out, the release fires but the ring hangs on, the station
+# hits and tips over.
+LDM_FIRE, LDM_SEP, LDM_FORK = 1.3, 2.667, 2.3
+LDM_DOWN = {"success": 3.2, "glitch": 2.85, "failure": 3.05}
+LDM_V, LDM_SLOW, LDM_G = 4.0, 0.5, 3.7      # (m/s) under the chute, at the fork; (m/s2) the station's fall (drawn)
+LDM_ROLL, LDM_PIVOT = 65.0, (0.0, 0.6, -0.02)  # the failure tipping over (degrees) about its shoulder: the station
+                                               # on the ground, the ring held clear (measured, 2026-12-07)
+LDM_RING_UP = 1.05          # the ring's (the module's frame's) origin over the station's foot: round the cover's top
+
+
+def build_landing_model(variant, n):
+    import exhaust
+    import puffs
+    import random
+    rs.fresh()
+    style_tests.render_settings(samples=24)
+    style_tests.clear_lights()
+    planets.mars_world()
+    style_tests.sun(elevation=35, rotation=150, strength=3.2)
+    launch_clip.VOLUME_RANGE = (0.2, 250.0)
+    planets.mars_ground(common.collection("ground"))
+    root = craft_models.mars2_dm(common.collection("m2c"), "m2c")
+    sh = bpy.data.objects["m2c-model-M2_Aeroshell"]
+    st_dm = bpy.data.objects["m2c-model-M2_Station"]
+    for o in list(sh.children_recursive) + [sh] + list(st_dm.children_recursive) + [st_dm]:
+        bpy.data.objects.remove(o, do_unlink=True)   # (the cone dropped in the descent; the module's station rides
+    # upside down in it, its cover to the cone: the surface clip's upright station instead, under the ring)
+    root.matrix_world = Matrix.Translation((0, 0, LDM_RING_UP)) @ Matrix.Rotation(math.pi, 4, "X")   # the chute up
+    bpy.context.view_layer.update()
+    station = station_root = craft_models.mars2_station(common.collection("m2s"), "m2s")   # (its foot at its origin)
+    ring = bpy.data.objects["m2c-model-M2_Container"]
+    chute = bpy.data.objects["m2c-model-M2_Chute_Main"]
+    bottom = 0.0
+    parts = {o: rs.unparent(o) for o in (chute, ring)}
+    parts[station_root] = Matrix()
+    excol = common.collection("exhaust")
+    flames = []
+    for k in (1, 2, 3):
+        e = common.empty(f"soft{k}", excol, bpy.data.objects[f"m2c-model-M2_Exit_Soft_{k}"], (0, 0, 0))
+        exhaust.flame(e, excol, nozzle_r=0.05, length=0.9, name=f"soft-flame{k}")
+        flames.append(e)
+    rest = -bottom - 0.01                            # the station's foot just in the ground (the surface clip's at 0)
+
+    def v_success(t):                               # (m/s, down) the stack, then the station alone
+        if t < LDM_FIRE:
+            return LDM_V
+        if t < LDM_FORK:
+            return LDM_V + (LDM_SLOW - LDM_V) * smooth((t - LDM_FIRE) / (LDM_FORK - LDM_FIRE))
+        if t < LDM_SEP:
+            return LDM_SLOW
+        return LDM_SLOW + LDM_G * (t - LDM_SEP)
+
+    def travel(t0, t1, dt=1.0 / 600):
+        s, t = 0.0, t0
+        while t < t1:
+            s += v_success(t) * dt
+            t += dt
+        return s
+
+    down_s, down_v = LDM_DOWN["success"], LDM_DOWN[variant]
+    z_fork = rest + travel(LDM_FORK, down_s)
+    T = down_v - LDM_FORK
+    acc = 2 * (z_fork - rest - LDM_SLOW * T) / (T * T)    # glitch, failure: from the fork, falling to land at down_v
+
+    def z_station(t):
+        if t >= down_v:
+            return rest
+        if variant == "success" or t < LDM_FORK:
+            return rest + travel(t, down_s)
+        w = t - LDM_FORK
+        return z_fork - LDM_SLOW * w - 0.5 * acc * w * w
+
+    pcol = common.collection("puffs")
+    dust = puffs.material("puff-mdust", density=1.4, white=(0.62, 0.42, 0.28), dark=(0.25, 0.14, 0.08), noise_scale=2.0)
+    rnd = random.Random(31)
+    z_sep = z_station(LDM_SEP)
+    for f in range(n + 1):
+        t = f / FPS
+        sway = math.radians(4) * math.sin(2 * math.pi * 0.4 * t) * (1 - smooth((t - LDM_FIRE) / 0.8))
+        st = Matrix.Translation((0, 0, z_station(t))) @ Matrix.Rotation(sway, 4, "X")
+        if t >= down_v:
+            b = t - down_v
+            if variant == "glitch":
+                st = Matrix.Translation((0, 0, rest + 0.22 * math.exp(-b * 3.0) * abs(math.sin(b * 7.0)))) \
+                    @ Matrix.Rotation(math.radians(9) * math.exp(-b * 1.5) * math.sin(b * 5.0), 4, "X")
+            elif variant == "failure":                       # tipped over onto its side
+                piv = Vector(LDM_PIVOT)
+                st = Matrix.Translation((0, 0, rest)) @ Matrix.Translation(piv) \
+                    @ Matrix.Rotation(math.radians(-LDM_ROLL) * smooth(b / 0.7), 4, "X") @ Matrix.Translation(-piv)
+        keyed(station, f, st @ parts[station])
+        # the ring: with the station until LDM_SEP, then withdrawn up and off by its motors, the chute on it (failure:
+        # it hangs on, the chute drifting off once down)
+        if t < LDM_SEP or variant == "failure":
+            rm = st
+            cm = st if variant != "failure" or t < down_v else \
+                Matrix.Translation((1.5 * (t - down_v), 0.5 * (t - down_v), rest)) \
+                @ Matrix.Rotation(math.radians(20) * smooth((t - down_v) / 1.5), 4, "Y")
+        else:
+            w = t - LDM_SEP
+            up = Vector((1.4 * w * w, 0.3 * w * w, z_sep + 0.3 * w + 1.6 * w * w))
+            rm = Matrix.Translation(up) @ Matrix.Rotation(math.radians(35) * smooth(w / 1.0), 4, "Y")
+            cm = Matrix.Translation(up) @ Matrix.Rotation(math.radians(10) * smooth(w / 1.0), 4, "Y")
+        keyed(ring, f, rm @ parts[ring])
+        keyed(chute, f, cm @ parts[chute])
+        if variant == "success":
+            on = t >= LDM_FIRE
+        elif variant == "glitch":
+            on = LDM_FIRE <= t < LDM_FORK or t >= LDM_SEP
+        else:
+            on = LDM_FIRE <= t < LDM_FORK + 0.35 and (t < LDM_FORK or rnd.random() > 0.4)
+        lit = LDM_SEP if variant == "glitch" and t >= LDM_SEP else LDM_FIRE
+        k = min(1.0, (t - lit) / 0.08) * (1.0 + 0.06 * math.sin(f * 3.1)) if on else 0.0
+        for e in flames:
+            rs.key_flame(e, f, k, 1.0)
+        zr = rm.translation.z
+        if on and zr < 4.0 and f % 2 == 0:                    # the motors' blast raising the dust
+            s = (4.0 - zr) / 4.0
+            c = Vector((rm.translation.x, rm.translation.y, 0.1))
+            for j in range(3):
+                a = rnd.uniform(0, 2 * math.pi)
+                d = Vector((math.cos(a), math.sin(a), 0.08))
+                puffs.emit(pcol, dust, f"blast-{f:03d}-{j}", f, range(f, n + 1),
+                           lambda age, d=d, s=s, c=c: c + d * (5.0 * s * age),
+                           lambda age: 0.25 + 0.7 * math.sqrt(min(age, 1.5) / 1.5),
+                           lambda age, s=s: s * min(1.0, age / 0.05) * max(0.0, 0.45 * (1 - age / 1.6)))
+    import space_fx
+    fp = int(round(LDM_SEP * FPS))                    # the ribbons cut: a puff at the ring (in the failure, all that comes)
+    bpy.context.scene.frame_set(fp)
+    space_fx.gas(pcol, "release", ring.matrix_world.translation.copy(), fp, n, count=6, reach=0.6, size=0.15)
+    fd = int(round(down_v * FPS))
+    for j in range(14):                               # the station's foam meeting the ground
+        a = rnd.uniform(0, 2 * math.pi)
+        d = Vector((math.cos(a), math.sin(a), rnd.uniform(0.1, 0.4))).normalized()
+        sp = rnd.uniform(0.6, 1.4) * (1.6 if variant != "success" else 1.0)
+        puffs.emit(pcol, dust, f"touch-{j}", fd, range(fd, n + 1),
+                   lambda age, d=d, sp=sp: Vector((0, 0, 0.1)) + d * sp * age,
+                   lambda age: 0.15 + 0.4 * math.sqrt(min(age, 1.5) / 1.5),
+                   lambda age: min(1.0, age / 0.05) * max(0.0, 0.5 * (1 - age / 2.0)))
+    # the camera: from below and off, the chute over the stack (the descent's look), then down to the ground
+    c0, a0 = Vector((11.0, -19.0, 1.5)), Vector((0.0, 0.0, 13.0))
+    c1, a1 = Vector((4.4, -6.8, 1.3)), Vector((0.0, 0.0, 0.9))
+    cam = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=24)
+    cam.data.clip_start, cam.data.clip_end = 0.05, 3000.0
+    for f in range(n + 1):
+        t = f / FPS
+        u = smooth((t - 0.5) / 1.9)
+        cam_keys(cam, f, c0.lerp(c1, u) + Vector((-0.06, 0.04, 0.0)) * t, a0.lerp(a1, u), 24.0 + 11.0 * u)
+    rs.blur(0.2)
+
+
 LANDING = dict(down={"success": 3.2, "glitch": 2.8, "failure": 3.3}, lets={"success": 2.667, "glitch": 2.667, "failure": 2.667}, fork=2.3)
 
 l15.CLIPS_OF.clear()
@@ -239,10 +447,9 @@ l15.BUILD.update({
     "departure": lambda v, n: planets.build_departure(v, n, folded, mars2.key_open, spin=0.0, view=1.4, opened=True),
     "transit": rs.build_coast, "approach": planets.build_mars_approach,
     "detach": lambda v, n: planets.build_separation(v, n, opened, "m2-cap", view=1.2),
-    "descent": lambda v, n: planets.build_cloud_descent(v, n, capsule_down, chute=2.4, size=1.2, flip=True, world="mars", fork=2.7,
-                                                       draw_chute=not M2_MODEL, look=DS_LOOK if M2_MODEL else None),
-    "landing": lambda v, n: planets.build_venus_landing(v, n, station, chute=None if M2_MODEL else 1.6, size=0.8, rest=0.0, world="mars",
-                                                        **LANDING),
+    "descent": build_descent,
+    "landing": build_landing_model if M2_MODEL else
+    lambda v, n: planets.build_venus_landing(v, n, station, chute=1.6, size=0.8, rest=0.0, world="mars", **LANDING),
     "surface": build_surface, "rover": build_rover,
     "orbit": lambda v, n: planets.build_venus_orbit(v, n, bare, spin=0.0, planet="mars")})
 

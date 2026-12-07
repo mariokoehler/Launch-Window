@@ -115,7 +115,7 @@ def _release(v, n):
 
 def _landing(v, n):
     model = craft_models.VENERA7_ON
-    planets.build_venus_landing(v, n, landed, chute=1.0, size=0.6, rest=0.5,
+    planets.build_venus_landing(v, n, landed, chute=1.0, size=0.6, rest=0.47,     # (its foot 1 cm in the ground at z 0)
                                 canopy=(lambda col: craft_models.venera7_canopy("vl")) if model else None)
     if not model:
         return

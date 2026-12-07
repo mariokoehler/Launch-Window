@@ -78,3 +78,9 @@ adapter (`VK_SCAdapter`: four tripods on the VTA, launch only). They belong to t
 they were seated with the orbiter's separation plane at the VTA's top, 1.95 m too high: inside the orbiter while
 mated, and hanging 1.95 m above the VTA once it left. They now keep their own seat in the model (feet on the VTA, apexes
 under the bus), so they ride with the Centaur with no gap (`craft_models.viking`). *(To review: the flames' look side on.)*
+
+The ground (2026-12-07, user): the lander and every stone floated about 25 cm over the plain in the landing and the
+surface. planets.venus_ground lowered the displaced ground 0.25 m under its stones and the landers; it is at z 0 now,
+level within 3 m of the landing spot, each stone bedded at the ground's height under it. The footpads stand 2 cm into
+the soil once down (`LD_SINK`, viking_space.py). The landing's failure tips over the edge between legs 2's and 3's
+pads (-42 degrees, `LD_TIP`), leg 1 lifting; it used to turn about a line inside one pad and sink half into the ground.

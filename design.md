@@ -768,6 +768,18 @@ The last three added (checked 2026-11-12):
   0.8 AU, Pioneers 7 and 8 just outside Earth's orbit; the family's perihelia lay between 0.75 and 1 AU. From there the
   Sun looks at most a third wider than from Earth, about 0.7 degrees. The clip shows it at that size through a long lens
   (500 mm from about 100 m), which is what makes it fill a sixth of the frame.
+- **How Mars 3 came down** (checked 2026-12-07 for Mars 2's descent and landing clips, from V.G. Perminov's *The
+  Difficult Road to Mars*, NASA Monographs in Aerospace History 15, 1999, the M-71 chapter; Wikipedia's "Mars 3" and
+  "Mars 2" for the sizes): the station sat in the 2.9 m braking cone; over it, tied on with metal ribbons, the
+  parachute-instrument module held the auxiliary and main chutes, the solid soft-landing engines and an engine to pull
+  the chute away. Below Mach 3.5 the auxiliary chute came out, then the main chute, its shroud lines folded and let
+  out 10 s later; then the cone was separated and the radar altimeter switched on. The main chute held the descent to
+  65 m/s at most. At 16 to 30 m the altimeter started the soft-landing engine; when the descent had slowed to 6.5 m/s
+  the ribbons were cut, and the module with the engine and the chute was drawn off the station, which fell free onto
+  its foam (200 mm thick on its lower part).
+  Then a bag inflated, the station's own cover came off and the petals opened (Perminov; Wikipedia: the
+  petals righted the station). Mars 2's lander never got that far (above). The clips keep that order, slowed down and
+  brought low for the frame: the chute stays on the module until the station is let go about a metre up.
 - **How the Block E staged** (the 3D experiment's, checked 2026-12-03 in RussianSpaceWeb's page on Vostok 1's launch,
   for the user's Luna 2 model): about five minutes in, the core's main engine shut down while its four verniers fired a
   few seconds more; then the third stage, the Block E, fired, and moments later the spent core separated. So the Block E

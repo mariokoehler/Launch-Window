@@ -166,6 +166,8 @@ def build_descent(variant, n):
 # --- on the ground ----------------------------------------------------------------------------------
 
 LD_TOUCH, LD_CUT, LD_HARD = 3.3, 2.4, 2.8
+LD_TIP, LD_TIP_EDGE = -42.0, ((0.0, 1.36, 0.0), (1.18, -0.68, 0.0))  # the failure: tipped over legs 2's and 3's pads, leg 1 up
+LD_SINK = 0.02             # (m) the footpads bedded in the soil once down (the ground at z 0: user, 2026-12-07)
 
 
 def mars_scene():
@@ -207,11 +209,12 @@ def build_landing(variant, n):
         else:
             z = 0.0
             if variant == "failure":
-                att = Matrix.Translation((1.1, 0, 0)) @ Matrix.Rotation(math.radians(-48) * smooth((t - LD_TOUCH) / 0.9), 4, "Y") \
-                    @ Matrix.Translation((-1.1, 0, 0))
+                a, b = Vector(LD_TIP_EDGE[0]), Vector(LD_TIP_EDGE[1])     # over the edge between two pads, the third lifting
+                att = Matrix.Translation(a) @ Matrix.Rotation(math.radians(LD_TIP) * smooth((t - LD_TOUCH) / 0.9), 4, b - a) \
+                    @ Matrix.Translation(-a)
         if variant == "glitch" and LD_CUT - 0.45 <= t < LD_CUT:
             z = 9.0 * (1 - t / LD_TOUCH) ** 1.6
-        keyed(lnd, f, Matrix.Translation((0, 0, z)) @ att)
+        keyed(lnd, f, Matrix.Translation((0, 0, z - LD_SINK)) @ att)
         on = t < (LD_CUT if variant == "glitch" else touch)
         k = (1.0 + 0.06 * math.sin(f * 3.1)) if on else 0.0
         for e in flames:
@@ -253,7 +256,7 @@ def arm_down():
 def build_surface(variant, n):
     mars_scene()
     lnd = craft_models.viking_lander(common.collection("vl")) if M else viking.lander(common.collection("vl"))
-    keyed(lnd, 0, Matrix())
+    keyed(lnd, 0, Matrix.Translation((0, 0, -LD_SINK)))
     cams = [bpy.data.objects[f"vl-cam{k}"] for k in range(2)]
     down = arm_down() if M else 0.0
     pcol = common.collection("puffs")

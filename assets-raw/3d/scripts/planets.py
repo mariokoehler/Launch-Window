@@ -801,6 +801,9 @@ def surface_world():
 
 
 
+GROUND_FLAT_R = 3.0            # (m) the landing spot's level ground round the origin (Venus's and Mars's plains)
+
+
 def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0.22, 0.15), slabs=0.6, stones=40):
     """Venus's plain as the Veneras photographed it: flat, dark basalt slabs and stones, gently undulating (a noise
     displacement), lit orange by the murk overhead."""
@@ -812,10 +815,15 @@ def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0
     col.objects.link(o)
     tex = bpy.data.textures.new("venus-relief", "CLOUDS")
     tex.noise_scale = 6.0
+    vg = o.vertex_groups.new(name="relief")                     # the relief fades out round the landing spot: level at z 0
+    for v in o.data.vertices:                                    # within GROUND_FLAT_R, full from 6 m beyond
+        u = max(0.0, min(1.0, (math.hypot(v.co.x, v.co.y) - GROUND_FLAT_R) / 6.0))
+        vg.add([v.index], u * u * (3 - 2 * u), "REPLACE")
     d = o.modifiers.new("relief", "DISPLACE")
     d.texture = tex
     d.strength = 0.5
     d.mid_level = 0.5
+    d.vertex_group = "relief"
     mat = bpy.data.materials.new("venus-basalt")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -840,18 +848,28 @@ def venus_ground(col, size=400.0, seed=4, edge=(0.12, 0.085, 0.06), face=(0.3, 0
     o.data.materials.append(mat)
     for p in o.data.polygons:
         p.use_smooth = True
+    bpy.context.view_layer.update()
+    ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+
+    def height(x, y):                                            # the displaced ground's z under (x, y)
+        ok, loc, _n, _i = ev.ray_cast(Vector((x, y, 50.0)), Vector((0, 0, -1)))
+        return loc.z if ok else 0.0
+
     rnd = random.Random(seed)
     for j in range(stones):                                      # stones scattered about
         b = bmesh.new()
-        bmesh.ops.create_icosphere(b, subdivisions=1, radius=rnd.uniform(0.08, 0.35))
+        rad = rnd.uniform(0.08, 0.35)
+        bmesh.ops.create_icosphere(b, subdivisions=1, radius=rad)
         for v in b.verts:
             v.co.z *= 0.45
         s = common.mesh_object(f"stone{j}", b, col, mat)
         r = rnd.uniform(2.0, 30.0)
         a = rnd.uniform(0, 2 * math.pi)
-        s.location = (r * math.cos(a), r * math.sin(a), 0.02)
+        x, y = r * math.cos(a), r * math.sin(a)
+        s.location = (x, y, height(x, y) + 0.45 * rad * 0.3)     # (bedded in it: a little over half showing)
         s.rotation_euler = (0, 0, rnd.uniform(0, 6.3))
-    o.location = (0, 0, -0.25)                                   # (the displacement's middle near zero)
+    # (the ground stays at z 0: the displacement's middle is zero (mid_level 0.5) and it fades out round the landing spot.
+    # It was lowered 0.25 m besides, and the landers and stones floated that far over it: user, 2026-12-07)
     return o
 
 LD_DOWN = {"success": 2.6, "glitch": 3.2, "failure": 3.2}

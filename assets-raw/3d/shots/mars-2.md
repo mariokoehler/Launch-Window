@@ -51,3 +51,25 @@ the Proton-K's model): `craft_models.mars2`, its descent module `m2-cap`.
 
 - The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
 - It flies as the TPI left it, already deployed: the puff trims it, a pyro fires (the cues' `deploy`), and it turns about 25 deg to its cruise attitude (2.2 s; the glitch's latch fires again and it turns late, 3.1 s; the failure's turn sticks part way and it starts to tumble, silent at 5.5 s).
+
+**The ground, the descent and the landing (2026-12-07, user):** the station floated about 25 cm over the ground in
+the landing, surface and rover clips, and the landing's station came down with nothing holding it.
+- The ground (planets.venus_ground, shared with Viking and the Veneras) sat 0.25 m low; it is at z 0 now, level within
+  3 m of the landing spot (`GROUND_FLAT_R`), and every stone is bedded in it at its own spot. The station's foot is on
+  it in the surface and the rover (z 0, where the petals' tips and PrOP-M's skis are modelled to touch).
+- The descent: the aeroshell falls away at 4.0 s (`DS_SHED`, every variant) under the open main chute (Mars 3's order,
+  `design.md` §1.1), in the world from the shed on (keeping the module's own fall in the failure, not swinging with the
+  glitch's sway). The module's station rides upside down in the model (its cover to the cone), so from the shed,
+  hidden by the cone, the surface clip's upright station is shown under the ring instead, inside the cone's apex
+  (`DS_STATION_UP`).
+- The landing (`build_landing_model`, Perminov's order): the station under the ring (the parachute-instrument module)
+  and the main chute; the ring's three soft-landing motors lit (1.3 s), braking to 0.5 m/s by the fork (2.3 s); the
+  station let go about a metre up at the drawn "deploy" cue (2.667 s, a puff at the ring), dropping onto its foam
+  (3.2 s), the ring drawn up and off by its motors with the chute still on it, burning to the end. Glitch: the motors
+  quit at the fork and light again at the release to draw the ring off; a hard landing (2.85 s), it bounces and rocks.
+  Failure: they sputter out, the release puffs but the ring hangs on; it hits (3.05 s) and tips over (65 degrees,
+  `LDM_ROLL`), the chute drifting off. The drawn timing is kept (6.0 s, the cues unchanged).
+- The "Not used" above: the aeroshell shed and the soft-landing motors are used now; the drogue still isn't.
+- *(For the model's review: in the descent module the station sits with its cover toward the cone, upside down for
+  the landing. Perminov's order (the module and its engines over the station, the foam on the station's lower part,
+  which took the impact) suggests the station sat base down toward the cone's apex.)*

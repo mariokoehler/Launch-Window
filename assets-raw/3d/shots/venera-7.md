@@ -60,3 +60,7 @@ edge *(to review)*. The Baikonur gantry is shorter than this stack; the user loo
 
 - The departure continues from the TPI, which already parts the probe from its stage: the probe alone, its own model, drifting off over the Earth. The clip no longer draws planets.upper_stage (the old stand-in stage) or a second separation (planets.build_departure; `stage` is ignored now). The drawn timings and cues are kept.
 - It flies as the TPI left it, already deployed: the puff trims it, a pyro fires (the cues' `deploy`), and it turns about 25 deg to its cruise attitude (2.2 s; the glitch's latch fires again and it turns late, 3.1 s; the failure's turn sticks part way and it starts to tumble, silent at 5.5 s). Its adapter ring stays on it, as in the TPI.
+
+The ground (2026-12-07): the shared Venus and Mars ground (planets.venus_ground) is at z 0 now, level round the
+landing spot, its stones bedded in it (it sat 0.25 m low, and everything over it floated). The landing's rest goes
+from 0.5 to 0.47, the lander's foot 1 cm into the ground.
