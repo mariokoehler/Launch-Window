@@ -100,10 +100,70 @@ def sky_scene():
     floor.data.materials[0].node_tree.nodes["Noise Texture"].inputs["Scale"].default_value = 0.00002
 
 
+HS_VEIL = 0.2               # (30-90 km, user 2026-12-07) the air's blue veil over the ground, thicker than from orbit (0.08)
+HS_BAND = (0.55, 0.72, 1.0)  # the sky's colour along the horizon, seen from inside the air
+HS_ZENITH = (0.006, 0.016, 0.05)
+
+
 def high_scene(alt, over=(35.0, -117.9)):
+    """Inside the upper air (30-90 km): the Earth (earth.build) with a thicker blue veil, and the sky the camera sees
+    blue along the horizon and dark overhead (`air_sky`), instead of orbit's black (the orbit look's glowing shell is
+    drawn for a camera outside it and shows nothing from inside: the Earth read as a brown plain under black)."""
     rs.fresh()
     launch_clip.VOLUME_RANGE = (0.5, 300.0)
-    return rs.space(alt, over)
+    veil = os.environ.get("LW_EARTH_VEIL")
+    os.environ["LW_EARTH_VEIL"] = str(HS_VEIL)
+    try:
+        out = rs.space(alt, over)
+    finally:
+        if veil is None:
+            os.environ.pop("LW_EARTH_VEIL", None)
+        else:
+            os.environ["LW_EARTH_VEIL"] = veil
+    air_sky(alt)
+    return out
+
+
+def air_sky(alt):
+    """The camera's sky from `alt` metres up: a pale blue band hugging the horizon (it lies below level, by the dip
+    acos(R / (R + alt))), fading upward over a few degrees into a dark blue that thins to black with height. Only the
+    camera's rays: what the surfaces see stays earth.sky's (the Earth below them)."""
+    import earth
+    world = bpy.context.scene.world
+    nt = world.node_tree
+    mix = next(nd for nd in nt.nodes if nd.type == "MIX_SHADER")
+    thin = math.exp(-max(0.0, alt - 3.0e4) / 1.4e4)            # the air's thickness above the camera, 1 at 30 km
+    dip = math.sin(math.acos(earth.R / (earth.R + alt)))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")                  # (the incoming vector points back at the camera)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Incoming"], sep.inputs[0])
+    up = nt.nodes.new("ShaderNodeMath")                          # the ray's height over the horizon: -incoming.z + dip
+    up.operation = "MULTIPLY_ADD"
+    nt.links.new(sep.outputs["Z"], up.inputs[0])
+    up.inputs[1].default_value = -1.0
+    up.inputs[2].default_value = dip
+    over = nt.nodes.new("ShaderNodeMath")
+    over.operation = "MAXIMUM"
+    nt.links.new(up.outputs[0], over.inputs[0])
+    over.inputs[1].default_value = 0.0
+    width = 0.03 + 0.045 * thin                                  # the band's height (sine), wider in thicker air
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation = "DIVIDE"
+    nt.links.new(over.outputs[0], k.inputs[0])
+    k.inputs[1].default_value = -width
+    band = nt.nodes.new("ShaderNodeMath")
+    band.operation = "EXPONENT"
+    nt.links.new(k.outputs[0], band.inputs[0])
+    col = nt.nodes.new("ShaderNodeMix")
+    col.data_type = "RGBA"
+    nt.links.new(band.outputs[0], col.inputs["Factor"])
+    z = 0.2 + 0.8 * thin
+    col.inputs[6].default_value = (HS_ZENITH[0] * z, HS_ZENITH[1] * z, HS_ZENITH[2] * z, 1)
+    col.inputs[7].default_value = (*HS_BAND, 1)
+    bg = nt.nodes.new("ShaderNodeBackground")
+    nt.links.new(col.outputs[2], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 0.7 + 0.7 * thin
+    nt.links.new(bg.outputs[0], mix.inputs[2])                   # (the camera's rays: in place of black space)
 
 
 def carrier(col, gear_down=True):
@@ -420,6 +480,12 @@ DS_FIN = {"success": 3.633, "glitch": 4.033, "failure": None}       # the X-15's
 if PLANE == "e154":
     DS_FIN = {"success": 3.6, "glitch": 4.0, "failure": None}
 DS_OSC, DS_BREAK = 2.2, 2.933
+# The attitude (user, 2026-12-07; design.md 1.1): the pilots held a constant angle of attack (15-26 degrees, DS_AOA) down a
+# steep path (about 38 degrees on one flight), pulling out at about 5 g into level flight near 80,000 ft. So the nose sat
+# below the horizon at first and rose as the path flattened: the attitude is the path's angle plus the angle of attack.
+DS_AOA = math.radians(22)
+DS_PATH = (math.radians(-34), math.radians(-18))     # the flight path's angle over the clip: steep, flattening (pulling out)
+DS_AIR = (0.45, 1.0)                                 # the airflow's strength over the clip (the air thickening)
 
 
 def build_descent(variant, n):
@@ -447,7 +513,8 @@ def build_descent(variant, n):
             osc = math.radians(9) * math.sin(2 * math.pi * 1.2 * (t - DS_OSC)) * (1 - smooth((t - 4.0) / 1.2))
         if variant == "failure" and t > DS_OSC:
             osc = math.radians(6 + 20 * smooth((t - DS_OSC) / 0.7)) * math.sin(2 * math.pi * 1.6 * (t - DS_OSC))
-        keyed(x, f, Matrix.Translation((0, 0, -2.0 * t)) @ pitch(math.radians(22) + osc))
+        path = DS_PATH[0] + (DS_PATH[1] - DS_PATH[0]) * smooth(t / (n / FPS))
+        keyed(x, f, Matrix.Translation((0, 0, -2.0 * t)) @ pitch(path + DS_AOA + osc))
     tf = DS_FIN[variant]
     if tf is not None and PLANE == "x15":
         bpy.context.scene.frame_set(0)                     # (its place on the X-15 at the first frame, as _fin_rel reads it:
@@ -465,10 +532,18 @@ def build_descent(variant, n):
                 keyed(fin, f, Matrix.Translation((-14.0 * w * w, 0, -2.0 * w - 5.0 * w * w)) @ _fin_at(x, f0, tf)   # (from the drop:
                                                                                     # the plane's sink since it, not since 0)
                       @ Matrix.Translation(cen) @ Matrix.Rotation(math.radians(80) * w, 4, "Y") @ Matrix.Translation(-cen))
+    import airflow                                        # the air streaming past, from ahead and below (no plasma)
+    socks, _made, _shells = airflow.build(x, DS_AOA, n)
     if variant == "failure":
-        parts = [o for o in x.children_recursive if o.type == "MESH" and not o.name.startswith("x15-gear")]
+        parts = [o for o in x.children_recursive if o.type == "MESH" and not o.name.startswith(("x15-gear", "air-"))]
         space_fx.break_apart({o.name: [o] for o in parts}, Vector((0, 0, -2.0 * DS_BREAK)), int(round(DS_BREAK * FPS)), n, excol, pcol,
                              speed=(2.0, 6.0), flash=0.6)
+    for f in range(n + 1):
+        t = f / FPS
+        a = DS_AIR[0] + (DS_AIR[1] - DS_AIR[0]) * smooth(t / (n / FPS))
+        if variant == "failure":
+            a *= 1 - smooth((t - DS_BREAK) / 0.3)
+        airflow.key(socks, f, a)
     cam = cam_obj(lens=32)
     for f in range(n + 1):
         t = f / FPS

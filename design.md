@@ -220,6 +220,10 @@ engineering problem or tidbit, note it here the same session.
   landing at Mud Lake and the second X-15 flipped over (Jack McKay was hurt and flew again; the
   replay's runway-landing failure); on 15 November 1967 the third X-15 went into a spin near its peak
   and broke up, killing Michael Adams (the replay's rocket-plane flight failure);
+  on the high flights' way down the X-15 held a constant angle of attack, about 15 to 26 degrees, down a
+  steep path (about 38 degrees on one flight), so its nose stayed near the horizon rather than pointing down, and
+  pulled out at about 5 g into level flight near 80,000 ft; it heated its skin but made no glowing plasma sheath
+  (checked 2026-12-07: Dana, AIAA-93-0309; NASA, *X-15: Extending the Frontiers of Flight*; the replay's descent);
   Luna 3's camera had 200 and 500 mm lenses, and a spot of light from a cathode-ray tube scanned the
   developed film; Venus's 90 bar is about 900 m of sea; Venera 7 (15 December 1970), the first
   landing on another planet, came down on its side and its faint signal was only found in the

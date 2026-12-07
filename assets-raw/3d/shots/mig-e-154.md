@@ -45,3 +45,16 @@ ours): `craft_models.e154`, `craft_models.tu95`.
 - The Tu-95K turns about its rear bogies (local x 0.42, z -2.9) by 6 degrees over 0.9 s; its limit there is 9.3
   degrees (the tail, local x -24.5). It never struck (its old pivot sat over the bogies).
 - The drop's glitch coughs as the X-15's does (x-15.md, `DR_COUGHS`): all four chambers' flames together.
+
+## The high clips' sky and the descent's airflow, as the X-15's (2026-12-07)
+
+The user's review: the Earth in the climb and descent read as a brown plain under black, and the descent's steep nose-up
+looked odd. `high_scene` now thickens the air's veil over the ground (`HS_VEIL` 0.2, orbit's is 0.08) and gives the
+camera an in-air sky (`air_sky`): a pale blue band along the horizon, below level by the dip, fading up into dark blue
+that thins with height (climb, peak, fast and descent). The orbit look's glowing shell is drawn for a camera outside it.
+
+The descent's attitude follows the record (design.md 1.1): a constant angle of attack (`DS_AOA` 22 degrees) down a path
+steepening from -34 to -18 degrees (`DS_PATH`), so the nose starts about 12 degrees below the horizon and comes up to
+level, not pitched up 22 degrees. The air shows as white vapour, not plasma (`airflow.py`): wisps streaming past from
+ahead and below, trails off the wingtips and fin, and a glow on the windward faces, growing with the thicker air
+(`DS_AIR`) and fading as the failure breaks up. A bow-wave cone was tried and dropped (hard straight edges).
