@@ -13,6 +13,7 @@ import random
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
