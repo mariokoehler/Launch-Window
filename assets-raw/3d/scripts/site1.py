@@ -27,6 +27,7 @@ import pad
 
 MODEL = craft_models.BAIKONUR_ON     # the user's model of the pad (baikonur.py) in place of ours: `build` and the moving
                                      # parts below hand over to it (site81 and others still use the builders here)
+CLIP_END = __import__("baikonur").CLIP_END if MODEL else 6000.0   # the cameras' reach (the user's steppe to 31 km)
 
 ROOT_Z = -2.4            # the rocket's exits below the platform
 OPENING = 6.2            # half the opening's width

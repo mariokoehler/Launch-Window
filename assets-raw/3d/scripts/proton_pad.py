@@ -65,7 +65,7 @@ def scene(cam):
     if old:
         bpy.data.objects.remove(old, do_unlink=True)
     c = style_tests.camera(location=tuple(cam[0]), target=tuple(cam[1]), lens=cam[2])
-    c.data.clip_end = 6000
+    c.data.clip_end = site81.site81_model.CLIP_END if site81.MODEL else 6000
     bpy.context.view_layer.update()
     return root, lift, c
 

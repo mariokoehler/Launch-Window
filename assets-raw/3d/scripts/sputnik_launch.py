@@ -69,7 +69,7 @@ def build(variant):
     if old:
         bpy.data.objects.remove(old, do_unlink=True)
     cam = style_tests.camera(location=tuple(CAM_AT), target=tuple(CAM_AIM), lens=40)
-    cam.data.clip_end = 6000
+    cam.data.clip_end = site1.CLIP_END
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(launch_clip.DURATION[variant] * FPS))

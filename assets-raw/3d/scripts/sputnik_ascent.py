@@ -76,6 +76,10 @@ def build_ground(variant, n):
         bpy.data.objects.remove(o, do_unlink=True)
     cam = style_tests.camera(location=tuple(ascent_clip.GROUND_CAM), target=tuple(ascent_clip.path(0)), lens=600)
     cam.data.clip_end = 30000
+    for name in ("bk-ground-middle", "bk-ground-background", "bk-scatter"):   # (the steppe's hills: the camera, 6.7 km
+        o = bpy.data.objects.get(name)  # out, stands inside one, and looks up into the sky)
+        if o is not None:
+            o.hide_render = o.hide_viewport = True
     col = common.collection("exhaust")
     exits = r7_fx.flames(col, length=16.0)
     for es in exits.values():

@@ -15,6 +15,7 @@ Moving parts (each turns about its own hinge, `rotation_axis_angle[0]`, 0 = as b
 Bullet's colliders: the deck (its pit included) and the terrain (+-2.5 km).
 """
 import math
+import os
 
 import bpy
 
@@ -26,6 +27,11 @@ PARTS = {"LC_Deck": "bk-deck", "LC_Terrain": "bk-terrain", "LC_Rail": "bk-rail",
          "LC_FloodTowers": "bk-flood-towers", "LC_Buildings": "bk-buildings", "LC_Arm_1": "bk-arm0", "LC_Arm_2": "bk-arm1",
          "LC_Arm_3": "bk-arm2", "LC_Arm_4": "bk-arm3", "LC_Gantry_N": "bk-mast0", "LC_Gantry_S": "bk-mast1",
          "LC_CableMast": "bk-cable-mast"}
+SURR = os.environ.get("LW_STEPPE_SURR", "1") != "0"     # the steppe round it (the user's, approved 2026-12-07): the plants to
+if SURR:                                                # 400 m (their sources come with the scatter's node group), the hills
+    PARTS.update({"LC_Scatter": "bk-scatter", "LC_Ground_Middle": "bk-ground-middle",   # and the ridge to 31 km
+                  "LC_Ground_Background": "bk-ground-background"})
+CLIP_END = 32000.0 if SURR else 6000.0                  # (the cameras' reach: the ridge at 12-31 km)
 COLLIDERS = ("bk-deck", "bk-terrain")
 MAST_TO = 78.0                   # (site1's masts' lowered angle: a `to` of 78 is "all the way" here)
 

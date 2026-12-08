@@ -34,6 +34,11 @@ NAMES = {"S81_Table": "s81-table", "S81_Terrain": "s81-terrain", "S81_Track": "s
          "S81_Erector": "s81-erector",
          **{f"S81_Support_{k + 1}": f"s81-support{k}" for k in range(6)},
          **{f"S81_Cover_{k + 1}": f"s81-cover{k}" for k in range(6)}}
+SURR = __import__("os").environ.get("LW_STEPPE_SURR", "1") != "0"   # the steppe round it (the user's, approved 2026-12-07):
+if SURR:                                                # the plants (their sources come with the scatter's node group), the
+    NAMES.update({"S81_Scatter": "s81-scatter", "S81_Ground_Middle": "s81-ground-middle",   # hills and the ridge
+                  "S81_Ground_Background": "s81-ground-background"})
+CLIP_END = 32000.0 if SURR else 6000.0                  # (the cameras' reach: the ridge at 12-18 km)
 COLLIDERS = ("s81-table", "s81-terrain")
 SUPPORT_S, DOCK_S, COVER_S, LID_S = 1.2, 0.8, 1.6, 1.8     # how long each takes (seconds)
 

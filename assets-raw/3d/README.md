@@ -362,6 +362,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   their own models (their masks in their textures/: regenerate them before make_craft_cache.py). About 1 s a frame more
   and about 1 GB more GPU memory in a launch's smoke on the 4090; `LW_CAPE_PLANTS=0` hides the plant instances
   (about 0.1 GB of it).
+  The steppe round both Baikonur pads (the user's, approved 2026-12-07; `LW_STEPPE_SURR=0` leaves it out): baikonur.py
+  and site81_model.py append the pads' `*_Scatter` (27,205 and 36,695 plants; make_craft_cache.py keeps their sources,
+  `LCS_PL_*`/`S81_PL_*`, unlinked) and their middle and background ground, and the cameras reach `CLIP_END` (32 km). About
+  0.2-0.35 s a frame and 0.4-0.7 GB of GPU memory more (a Proton launch frame 7.9 GB). The R-7 ascent's ground camera,
+  6.7 km out, stands inside a hill: sputnik_ascent.py hides the hills there (the shot sees only sky).
   Site 81 (`LW_SITE81_MODEL=` for ours; it needs the Proton-K model on) is the user's pad: site81_model.py, which
   site81.py hands its build, the mast's swing and its colliders to (shots/zond-5.md).
   The steppe (`LW_STEPPE_MODEL=0` for the old plane) is the user's, for the Soviet landings (Vostok's, Voskhod's,

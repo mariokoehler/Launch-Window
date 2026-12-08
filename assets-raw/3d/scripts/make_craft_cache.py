@@ -231,6 +231,10 @@ root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
 for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"], "pioneer10": ["P10_Stage3", "P10_Launch"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
+if WHICH in ("baikonur", "site81"):                  # the steppe's plant sources: outside the root, instanced by its scatter
+    for c in bpy.data.collections:                   # (`LC_Scatter`, `S81_Scatter`) from their own collections
+        if c.name.startswith(("LCS_PL_", "S81_PL_")):
+            keep |= set(c.all_objects)
 if WHICH == "l3":                                   # (the deployed angles, from the model's own poses; then its rest)
     sys.path[:0] = [str(SOURCE.parent.parent / "scripts"), str(SOURCE.parent.parent / "scripts" / "lib")]
     import poses as _poses

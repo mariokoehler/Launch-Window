@@ -293,7 +293,7 @@ def scene(cam_at=(-34.0, -76.0, 3.0), cam_aim=(6.0, 0.0, 12.0), lens=40):
     if old:
         bpy.data.objects.remove(old, do_unlink=True)
     cam = style_tests.camera(location=tuple(cam_at), target=tuple(cam_aim), lens=lens)
-    cam.data.clip_end = 6000
+    cam.data.clip_end = site1.CLIP_END
     bpy.context.view_layer.update()
     return root, lift, cam
 
