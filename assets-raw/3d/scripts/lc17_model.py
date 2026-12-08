@@ -22,6 +22,7 @@ import os
 
 import bpy
 
+import cape_surroundings
 import craft_models
 import delta
 
@@ -53,6 +54,7 @@ def build(col):
     for n, v in show.items():
         bpy.data.objects[n].hide_render = not v
         bpy.data.objects[n].hide_viewport = not v
+    cape_surroundings.add("LC17", bpy.data.objects["LC17_Root"], GROUND)   # the Cape round it (LW_CAPE_SURR)
     bpy.context.view_layer.update()
     return LIFT
 

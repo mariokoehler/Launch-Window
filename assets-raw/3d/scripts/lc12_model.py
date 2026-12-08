@@ -21,6 +21,7 @@ import os
 import bpy
 
 import atlas
+import cape_surroundings
 import craft_models
 
 MODEL = bool(os.environ.get("LW_LC12_MODEL", "1")) and atlas.KIND in ("agena", "centaur", "mercury")
@@ -44,6 +45,7 @@ def build(col):
     for n, v in show.items():
         bpy.data.objects[n].hide_render = not v
         bpy.data.objects[n].hide_viewport = not v
+    cape_surroundings.add("LC12", bpy.data.objects["LC12_Root"], GROUND)   # the Cape round it (LW_CAPE_SURR)
     bpy.context.view_layer.update()
     return LIFT
 
