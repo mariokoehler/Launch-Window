@@ -20,6 +20,7 @@ import bpy
 from mathutils import Vector
 
 import atlas
+import cape_surroundings
 import craft_models
 
 GROUND = 9.75                                  # the grade below the datum (spec.PAD_INTERFACE ground_depth)
@@ -50,6 +51,7 @@ def build(col):
         o.hide_render = o.hide_viewport = not CENTAUR
     w = bpy.data.objects["LC41_GeminiWhiteRoom"]
     w.hide_render = w.hide_viewport = True
+    cape_surroundings.add("LC41", root, GROUND)            # the Cape round it (LW_CAPE_SURR), turning with the pad
     bpy.context.view_layer.update()
     return LIFT
 
