@@ -56,8 +56,13 @@ def build(col):
                                pad._noise_mix("wallops-sand", (0.45, 0.42, 0.33), (0.58, 0.54, 0.43), 0.1, 0.95))
     if MODEL:
         pivot = wallops_model.build(col)
-        pad.blockhouse(col, m, (-60.0, -90.0, 0.0), math.radians(70))
-        _reeds(col)
+        if wallops_model.SURROUNDINGS is not None:     # the user's island (cape_surroundings, CC_WI3) in place of ours
+            for o in (s, beach):
+                o.hide_render = o.hide_viewport = True
+            g.hide_render = True                       # (only from the render: the debris' rigid bodies still meet it)
+        else:
+            pad.blockhouse(col, m, (-60.0, -90.0, 0.0), math.radians(70))
+            _reeds(col)
         pad._cleanup()
         return pivot
     common.mesh_object("wallops-pad", common.box((26, 26, 0.5), (0, 0, 0.25)), col, m["concrete"])

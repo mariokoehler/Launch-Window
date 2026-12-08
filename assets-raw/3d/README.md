@@ -353,7 +353,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   which lc12.py hands its build, the service tower's roll and its colliders to (the Titans and the Redstone keep the
   stand-in until their own pads; shots/ranger-3.md).
   The Cape's surroundings (`LW_CAPE_SURR=0` for the bare pads) are the user's, round each Cape pad model as it is
-  integrated (LC-12, LC-17, LC-19, LC-26, LC-37B, LC-39A and LC-41 since 2026-12-08): cape_surroundings.py appends the pad's variant `CC_<pad>` under the
+  integrated (LC-12, LC-17, LC-19, LC-26, LC-37B, LC-39A and LC-41 since 2026-12-08; Wallops LA-3A's `CC_WI3` too, `wallops_model` adding it and `wallops.py`
+  hiding its own sea, beach and marsh (the marsh only from the render: the debris still lands on it), its reeds and blockhouse left out): cape_surroundings.py appends the pad's variant `CC_<pad>` under the
   pad's root (unturned: it turns with the pad, LC-26's quarter turns and LC-39A's 90 included) and cuts the pad's own far ground at the variant's edge (a copy of the model's .blend with its node-built shells
   baked to meshes, plus each pad's edge, `cape_rr.json`: `blender -b --python cape_surroundings.py` refreshes both,
   about 6 min). Bake them: the farm renders frame by frame, each a fresh render that evaluated every node tree again

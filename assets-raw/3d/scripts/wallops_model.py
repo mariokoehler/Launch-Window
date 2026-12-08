@@ -19,6 +19,7 @@ import os
 import bpy
 from mathutils import Vector
 
+import cape_surroundings
 import craft_models
 
 GROUND = 4.30                                  # the ground below the datum (spec.PAD_INTERFACE ground_depth)
@@ -39,6 +40,8 @@ def build(col, pivot_name="wallops-boom"):
         o.animation_data_clear()
     root = bpy.data.objects["LA3A_Root"]
     root.location = (0.0, 0.0, GROUND)
+    global SURROUNDINGS
+    SURROUNDINGS = cape_surroundings.add("WI3", root, GROUND)   # the island round it (LW_CAPE_SURR; wallops.py hides its own)
     b = bpy.data.objects["LA3A_Blockhouse"]              # (wallops.py brings its own)
     b.hide_render = b.hide_viewport = True
     for n in ("LA3A_ShelterDoor_W", "LA3A_ShelterDoor_E"):
