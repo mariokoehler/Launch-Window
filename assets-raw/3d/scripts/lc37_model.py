@@ -20,6 +20,7 @@ import os
 import bpy
 from mathutils import Vector
 
+import cape_surroundings
 import craft_models
 
 MODEL = bool(os.environ.get("LW_LC37_MODEL", "1")) and craft_models.SATURN_ON and     os.environ.get("LW_SAT_PREFIX") != "apollo"   # (Apollo's Saturn V clips: LC-39, and the ascent's ground shot keeps the stand-in)
@@ -37,6 +38,7 @@ def build(col, csm=True):
         o.animation_data_clear()
     root = bpy.data.objects["LC37_Root"]
     root.location.z = GROUND
+    cape_surroundings.add("LC37", root, GROUND)            # the Cape round it (LW_CAPE_SURR): the sea, the MSS's park
     cm = bpy.data.objects["LC37_SwingArm_5"]
     cm.hide_render = cm.hide_viewport = not csm
     for k in range(5):
