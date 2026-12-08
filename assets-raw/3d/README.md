@@ -354,9 +354,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   stand-in until their own pads; shots/ranger-3.md).
   The Cape's surroundings (`LW_CAPE_SURR=0` for the bare pads) are the user's, round each Cape pad model as it is
   integrated (LC-12, LC-17, LC-19, LC-26, LC-37B and LC-39A since 2026-12-08): cape_surroundings.py appends the pad's variant `CC_<pad>` under the
-  pad's root (unturned: it turns with the pad, LC-26's quarter turns and LC-39A's 90 included) and cuts the pad's own far ground at the variant's edge (a plain copy of the model's .blend plus each
-  pad's edge, `cape_rr.json`: `blender -b --python cape_surroundings.py` refreshes both). The pads' lawns are in
-  their own models (their masks in their textures/: regenerate them before make_craft_cache.py). About 0.6 s a frame
+  pad's root (unturned: it turns with the pad, LC-26's quarter turns and LC-39A's 90 included) and cuts the pad's own far ground at the variant's edge (a copy of the model's .blend with its node-built shells
+  baked to meshes, plus each pad's edge, `cape_rr.json`: `blender -b --python cape_surroundings.py` refreshes both,
+  about 6 min). Bake them: the farm renders frame by frame, each a fresh render that evaluated every node tree again
+  (17-19 s a frame on LC-12, 2026-12-08; baked about 1 s more than the bare pad). The pads' lawns are in
+  their own models (their masks in their textures/: regenerate them before make_craft_cache.py). About 1 s a frame more
   and about 1 GB more GPU memory in a launch's smoke on the 4090; `LW_CAPE_PLANTS=0` hides the plant instances
   (about 0.1 GB of it).
   Site 81 (`LW_SITE81_MODEL=` for ours; it needs the Proton-K model on) is the user's pad: site81_model.py, which

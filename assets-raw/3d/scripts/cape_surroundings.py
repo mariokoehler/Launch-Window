@@ -10,8 +10,9 @@ however turned a clip puts it (CAPE_INTERFACE's turns, LC-39A's 90 and LC-41's -
 clips, which the parenting carries). Everything ends inside 5.9 km (the clips' camera clip_end of 6 km is enough). No lights or world: the clean look
 lights it; its haze is the `CC_Haze` group at the end of its materials.
 
-The cache is a plain copy of the model's .blend (its scatter instances plant sources outside the root, which
-make_craft_cache.py's pruning would drop), plus each pad's ground edge (`cape_rr.json`: the variant's per-degree
+The cache is a copy of the model's .blend (its scatter instances plant sources outside the root, which
+make_craft_cache.py's pruning would drop) with every node-built shell baked to a plain mesh (refresh()), plus each pad's
+ground edge (`cape_rr.json`: the variant's per-degree
 radius, from the model's own geo.pad_view): `blender -b --python cape_surroundings.py` refreshes both.
 `LW_CAPE_SURR=0` leaves the pads as they were (for a before/after).
 """
@@ -103,14 +104,40 @@ def show_plants(pad, on):
         o.hide_viewport = not on
 
 
+LIVE = ("_Plants", "_Rim")          # kept as geometry nodes: the plant instances (cheap) and the rim (reads the camera)
+
+
 def refresh():
-    """Copies the model's .blend to the cache and writes each pad's ground edge beside it."""
+    """Copies the model's .blend to the cache, bakes every variant's node-built shells (ground, scrub, wall, water,
+    far canopy, sea, skyline) into plain meshes, and writes each pad's ground edge beside it. The farm renders a clip
+    frame by frame, each a fresh render that evaluated every node tree again (about 27 s a frame on LC-12's variant,
+    2026-12-08); baked, only the plants and the rim evaluate."""
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SOURCE / "blender" / "Cape-Canaveral-Surroundings.blend", CACHE)
     sys.path.insert(0, str(SOURCE / "scripts"))
     import geo
     RR.write_text(json.dumps({pad: [float(r) for r in geo.pad_view(pad).site_rr] for pad in CUT}))
-    print("refreshed", CACHE, "and", RR)
+    bpy.ops.wm.open_mainfile(filepath=str(CACHE))
+    for coll in [c for c in bpy.data.collections if c.name.startswith("CC_LC") and "_" not in c.name[3:]]:
+        if coll.name not in bpy.context.scene.collection.children:
+            bpy.context.scene.collection.children.link(coll)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    baked = 0
+    for o in list(bpy.data.objects):
+        if not o.name.startswith("CC") or o.type != "MESH" or o.name.endswith(LIVE):
+            continue
+        if not any(m.type == "NODES" for m in o.modifiers):
+            continue
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+        old = o.data
+        o.modifiers.clear()
+        o.data = me
+        if old.users == 0:
+            bpy.data.meshes.remove(old)
+        baked += 1
+    bpy.ops.wm.save_mainfile(filepath=str(CACHE), compress=True)
+    print("refreshed", CACHE, f"({baked} shells baked) and", RR)
 
 
 if __name__ == "__main__":
