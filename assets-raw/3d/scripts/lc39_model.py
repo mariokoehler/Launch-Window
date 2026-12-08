@@ -20,6 +20,7 @@ import os
 
 import bpy
 
+import cape_surroundings
 import craft_models
 
 GROUND = 17.5                                  # the hardstand's top below the datum (spec.PAD_INTERFACE ground_depth)
@@ -40,6 +41,7 @@ def build(col):
     root = bpy.data.objects["LC39_Root"]
     root.location = (0.0, 0.0, GROUND)
     root.rotation_euler = (0.0, 0.0, math.radians(TURN))
+    cape_surroundings.add("LC39", root, GROUND)            # the Cape round it (LW_CAPE_SURR), the marsh 12.8 m down
     for k in range(9):
         a = bpy.data.objects[f"LC39_SwingArm_{k + 1}"]
         e = bpy.data.objects.new(f"lc39-arm{k}", None)

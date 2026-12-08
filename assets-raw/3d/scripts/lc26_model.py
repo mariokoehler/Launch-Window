@@ -20,6 +20,7 @@ import os
 import bpy
 from mathutils import Matrix, Vector
 
+import cape_surroundings
 import craft_models
 
 GROUND = 1.60                                  # the slab below the support pads
@@ -60,6 +61,7 @@ def build(col, key, rocket_deg, gantry_deg):
             o.rotation_axis_angle[0] = math.radians(o.get("open_deg", 100.0))
         if show is not None:
             o.hide_render = o.hide_viewport = not show
+    cape_surroundings.add("LC26", root, GROUND)            # the Cape round it (LW_CAPE_SURR), turning with the pad
     bpy.context.view_layer.update()
     return GROUND, root.matrix_world.copy()
 

@@ -353,8 +353,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   which lc12.py hands its build, the service tower's roll and its colliders to (the Titans and the Redstone keep the
   stand-in until their own pads; shots/ranger-3.md).
   The Cape's surroundings (`LW_CAPE_SURR=0` for the bare pads) are the user's, round each Cape pad model as it is
-  integrated (LC-12 and LC-17 since 2026-12-08): cape_surroundings.py appends the pad's variant `CC_<pad>` under the
-  pad's root and cuts the pad's own far ground at the variant's edge (a plain copy of the model's .blend plus each
+  integrated (LC-12, LC-17, LC-19, LC-26 and LC-39A since 2026-12-08): cape_surroundings.py appends the pad's variant `CC_<pad>` under the
+  pad's root (unturned: it turns with the pad, LC-26's quarter turns and LC-39A's 90 included) and cuts the pad's own far ground at the variant's edge (a plain copy of the model's .blend plus each
   pad's edge, `cape_rr.json`: `blender -b --python cape_surroundings.py` refreshes both). The pads' lawns are in
   their own models (their masks in their textures/: regenerate them before make_craft_cache.py). About 0.6 s a frame
   and about 1 GB more GPU memory in a launch's smoke on the 4090; `LW_CAPE_PLANTS=0` hides the plant instances

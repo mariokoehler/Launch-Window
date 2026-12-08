@@ -4,9 +4,10 @@
 `lc17_model`, ...). `add(pad, pad_root, grade)` appends the pad's variant and cuts the pad's own far ground, which
 would otherwise cover it.
 
-The variants are built in each pad model's own frame (unturned for every pad but LC-39A and LC-41, the model's grade
-at their z 0): the root is parented to the pad's root `grade` below it, so it follows the pad wherever a clip puts
-it. Everything ends inside 5.9 km (the clips' camera clip_end of 6 km is enough). No lights or world: the clean look
+The variants are built in each pad model's own frame (the model's grade at their z 0; LC-39A's ground 12.8 m below
+its hardstand): the root is parented to the pad's root `grade` below it, unturned, so it follows the pad wherever and
+however turned a clip puts it (CAPE_INTERFACE's turns, LC-39A's 90 and LC-41's -90, are the pads' own turns in the
+clips, which the parenting carries). Everything ends inside 5.9 km (the clips' camera clip_end of 6 km is enough). No lights or world: the clean look
 lights it; its haze is the `CC_Haze` group at the end of its materials.
 
 The cache is a plain copy of the model's .blend (its scatter instances plant sources outside the root, which
@@ -31,8 +32,7 @@ PLANTS = os.environ.get("LW_CAPE_PLANTS", "1") != "0"     # the plant instances 
 # the pads' ground objects past whose edge the variant takes over (the model's cape_cut.CUT): only these are cut
 CUT = {"LC12": ["LC12_Terrain"], "LC17": ["LC17_Terrain", "LC17_Ditch"], "LC19": ["LC19_Ground"],
        "LC26": ["LC26_Terrain"], "LC37": ["LC37_Terrain"], "LC39": ["LC39_Terrain"], "LC41": ["LC41_Terrain"]}
-TURN = {"LC39": 90.0, "LC41": -90.0}            # the variant's turn against the pad model's frame (CAPE_INTERFACE)
-CLIP_Z = {"LC39": -12.8}
+CLIP_Z = {"LC39": -12.8}                       # the variant's ground against the pad's grade (CAPE_INTERFACE clip_z)
 
 
 def _rr_at(rr, x, y):
@@ -87,7 +87,7 @@ def add(pad, pad_root, grade):
     root.parent = pad_root
     root.matrix_parent_inverse.identity()
     root.location = (0.0, 0.0, CLIP_Z.get(pad, 0.0) - grade)
-    root.rotation_euler = (0.0, 0.0, math.radians(TURN.get(pad, 0.0)))
+    root.rotation_euler = (0.0, 0.0, 0.0)
     if not PLANTS:
         show_plants(pad, False)
     bpy.context.view_layer.update()

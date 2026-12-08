@@ -14,6 +14,7 @@ import math
 
 import bpy
 
+import cape_surroundings
 import common
 import craft_models
 
@@ -29,6 +30,7 @@ def build(col):
     p = craft_models.append(craft_models.LC19, NAMES, "")
     for o in p.values():
         col.objects.link(o)
+    cape_surroundings.add("LC19", p["LC19_Root"], 0.0)     # the Cape round it (LW_CAPE_SURR); the grade at the root
     arms(0, 0.0)
     erector(0, 1.0)
     return LIFT
