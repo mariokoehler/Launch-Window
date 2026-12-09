@@ -35,7 +35,7 @@ FPS = 30
 smooth = launch_clip.smooth
 CRAFT = os.environ.get("LW_EVA_CRAFT", "lok")             # "lk700": the LK-700's spacewalk (lk7e_*.py), from its return stage
 if CRAFT == "apollo":                                       # (Apollo's crews in apollo_moon's CREW_SUIT: voskhod_eva builds them)
-    astronaut.DEFAULT_SUIT = os.environ.get("LW_APOLLO_SUIT", "a7l") or None
+    astronaut.DEFAULT_SUIT = os.environ.get("LW_APOLLO_SUIT", "a7l") or "stick"   # (no such suit: the stick figure)
 PREFIX = {"lok": "soyuz-lok", "lk700": "lk-700", "apollo": "apollo", "ok": "soyuz"}[CRAFT]   # "ok": the 7K-OK's (oke_*.py)   # "apollo": the CSM's (ae_*.py)
 CLIPS = {"out": f"{PREFIX}-eva-out", "rail": f"{PREFIX}-eva-rail", "photo": f"{PREFIX}-eva-photo"}
 RAIL = {}
@@ -115,7 +115,7 @@ def rail_at(u):
 def build_rail(variant, n):
     mouth, axis, side = scene(n)
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     fg = ve.fog(ecol, w)
     tt = ve.tether(common.collection("tether"))
     pcol = common.collection("puffs")
@@ -167,7 +167,7 @@ def build_hatch(variant, n, kind):
     the rim, in at 3.0; failure: it can't get in, waiting outside)."""
     mouth, axis, side = scene(n)
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     tt = ve.tether(common.collection("tether"))
     inside, waist, hull = mouth - axis * 1.0, mouth + axis * 0.35, mouth + axis * 0.9 + side * 0.9
     for f in range(n + 1):

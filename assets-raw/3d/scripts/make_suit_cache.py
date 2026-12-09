@@ -8,6 +8,8 @@ under its armature (weights kept, checked), the textures packed; saved beside th
 `a7l`: the user's rigged Apollo A7L (2026-12-01; models/apollo-suit/): the same 71-bone skeleton (rigged "mitten + thumb",
 the fingers moving together) and mostly the same animations. The one its file lacks that the clips play (`interact_fit`,
 the flag's push) comes from the Gemini suit's file.
+`berkut`: the user's rigged Berkut (2026-12-09; models/berkut-suit/), the cosmonauts' spacewalk suit: the same skeleton, its
+file carrying only `idle_loop_fit`, so every other action comes from the Gemini suit's file.
 """
 import sys
 from pathlib import Path
@@ -23,9 +25,11 @@ SRC, OUT, RATIO = {
     "gemini": (GEMINI, MODELS / "gemini-suit" / "gemini_suit_cache.blend", 0.2),
     "a7l": (MODELS / "apollo-suit" / "Apollo_A7L_space_suit_rigged_w_animations.glb",
             MODELS / "apollo-suit" / "a7l_suit_cache.blend", 0.5),     # (286,000 faces: about the Gemini cache's 140,000)
+    "berkut": (MODELS / "berkut-suit" / "Berkut_Space_Suit.glb",
+               MODELS / "berkut-suit" / "berkut_suit_cache.blend", 0.5),  # (281,000 faces)
 }[SUIT]
 RATIO = float(argv[0]) if argv else RATIO
-BORROW = ["interact_fit"] if SUIT == "a7l" else []      # (animations the clips play that this suit's file lacks)
+BORROW = {"a7l": ["interact_fit"], "berkut": "all"}.get(SUIT, [])   # (animations the clips play that this suit's file lacks)
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
@@ -36,7 +40,7 @@ if BORROW:                                              # (the same bone names, 
     bpy.ops.import_scene.gltf(filepath=str(GEMINI))
     for a in set(bpy.data.actions) - before:
         base = a.name.rsplit(".", 1)[0] if a.name[-4:-3] == "." else a.name
-        if base in BORROW and base not in have:
+        if (BORROW == "all" or base in BORROW) and base not in have:
             a.name = base
             have.add(base)
         else:

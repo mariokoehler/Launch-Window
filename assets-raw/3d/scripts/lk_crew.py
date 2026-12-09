@@ -109,7 +109,7 @@ def build_transfer(variant, n, back=False):
     if back:
         a, b = b, a
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     tt = gs.tether(common.collection("tether"))
     import voskhod_eva as ve
     fg = ve.fog(ecol, w)

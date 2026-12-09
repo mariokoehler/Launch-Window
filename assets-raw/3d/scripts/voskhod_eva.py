@@ -140,7 +140,7 @@ def camera_on(mouth, axis, side, n, back=9.0):
 def build_out(variant, n):
     mouth, axis, side = scene(n)
     ecol = common.collection("eva")                         # (once: a second call empties it)
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     fg = fog(ecol, w)
     tt = tether(common.collection("tether"))
     pcol = common.collection("puffs")
@@ -179,7 +179,7 @@ def build_out(variant, n):
 def build_film(variant, n):
     mouth, axis, side = scene(n)
     ecol = common.collection("eva")
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     tt = tether(common.collection("tether"))
     key_lid(0, 1.0)
     cam_box = common.mesh_object("cine", common.box((0.16, 0.12, 0.14), (0, 0, 0)), ecol,
@@ -204,7 +204,7 @@ def build_film(variant, n):
 def build_in(variant, n):
     mouth, axis, side = scene(n)
     ecol = common.collection("eva")                         # (once: a second call empties it)
-    w = astronaut.build(ecol)
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
     fg = fog(ecol, w)
     tt = tether(common.collection("tether"))
     pcol = common.collection("puffs")
