@@ -22,8 +22,10 @@ import common
 
 SUITS = {"gemini": Path("X:/Video/LaunchWindow/replay-3d/models/gemini-suit/gemini_suit_cache.blend"),
          "a7l": Path("X:/Video/LaunchWindow/replay-3d/models/apollo-suit/a7l_suit_cache.blend"),   # (Apollo's, 2026-12-01)
-         "berkut": Path("X:/Video/LaunchWindow/replay-3d/models/berkut-suit/berkut_suit_cache.blend")}   # (2026-12-09)
+         "berkut": Path("X:/Video/LaunchWindow/replay-3d/models/berkut-suit/berkut_suit_cache.blend"),   # (2026-12-09)
+         "krechet": Path("X:/Video/LaunchWindow/replay-3d/models/krechet94-suit/krechet_suit_cache.blend")}   # (2026-12-09)
 SOVIET_EVA_SUIT = "berkut"           # the cosmonauts' spacewalks (voskhod_eva, lok_eva, lk_crew; the user's, 2026-12-09)
+SOVIET_MOON_SUIT = "krechet"         # the cosmonauts on the Moon (lander_moon: the LK's and the LK-700's; the user's, 2026-12-09)
 SUITS_ON = not os.environ.get("LW_NO_SUITS")       # (the stick figure everywhere with it set)
 SUIT_HEIGHT = 1.8                    # (the stick figure's 1.77 m, feet to helmet)
 FEET = 0.86                          # the suit's soles below the waist (the Moon clips stand the waist 0.85 m up: a cm of dust)

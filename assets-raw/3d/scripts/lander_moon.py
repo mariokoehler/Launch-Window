@@ -85,7 +85,9 @@ def craft_root(col):
 lt.craft_root = craft_root
 rs.SHIP = craft_root
 da_moon.legged = lander_named
-da_moon.CREW_SUIT = None                                    # (cosmonauts: no Gemini suit; the stick figure until theirs exists)
+import astronaut  # noqa: E402
+da_moon.CREW_SUIT = astronaut.SOVIET_MOON_SUIT             # (the cosmonauts in the user's Krechet-94: the flag, the samples and
+apollo_moon.CREW_SUIT = astronaut.SOVIET_MOON_SUIT         # the moonwalk; apollo_moon's own clips had them in its A7L)
 da_moon.SITE = "lk700" if KIND == "lk700" else "lk"
 apollo_moon.lm_named = lander_named                       # (the moonwalk's and the samples' lander behind the figure)
 lg.ENGINES["da-legs"] = ["gd-engine"]

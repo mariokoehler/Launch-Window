@@ -10,6 +10,7 @@ the fingers moving together) and mostly the same animations. The one its file la
 the flag's push) comes from the Gemini suit's file.
 `berkut`: the user's rigged Berkut (2026-12-09; models/berkut-suit/), the cosmonauts' spacewalk suit: the same skeleton, its
 file carrying only `idle_loop_fit`, so every other action comes from the Gemini suit's file.
+`krechet`: the user's rigged Krechet-94 (2026-12-09; models/krechet94-suit/), the cosmonauts' lunar suit: the same again.
 """
 import sys
 from pathlib import Path
@@ -27,9 +28,11 @@ SRC, OUT, RATIO = {
             MODELS / "apollo-suit" / "a7l_suit_cache.blend", 0.5),     # (286,000 faces: about the Gemini cache's 140,000)
     "berkut": (MODELS / "berkut-suit" / "Berkut_Space_Suit.glb",
                MODELS / "berkut-suit" / "berkut_suit_cache.blend", 0.5),  # (281,000 faces)
+    "krechet": (MODELS / "krechet94-suit" / "Krechet-94-Suit.glb",
+                MODELS / "krechet94-suit" / "krechet_suit_cache.blend", 0.5),  # (287,000 faces)
 }[SUIT]
 RATIO = float(argv[0]) if argv else RATIO
-BORROW = {"a7l": ["interact_fit"], "berkut": "all"}.get(SUIT, [])   # (animations the clips play that this suit's file lacks)
+BORROW = {"a7l": ["interact_fit"], "berkut": "all", "krechet": "all"}.get(SUIT, [])   # (animations the clips play that this suit's file lacks)
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
