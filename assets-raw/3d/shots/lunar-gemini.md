@@ -26,6 +26,8 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    (0.6 s) and falls back, the ascent module burns (1.4-2.3 s; glitch: cut at 1.9, relit 2.8-3.2; failure: the relight
    sputters), the camera following it; the radio calls the burn (good, short, failed). From there it flies without the
    landing module: the coast to reentry and the reentry preparations ("da-asc"), which let the ascent module go.
+   Its launch adapter (the model's, on the rocket's payload empty) lets go of it late in the deployment (4.2 s; glitch
+   4.6; none in the failure), falling back (the user, 2026-12-09: it rode on to the end and was gone in the next clip).
    **The lunar-orbit Gemini's reentry preparations** (`gemini-lpm-reentry-preparations`, 3D only, the user's,
    2026-12-09: Gemini's own showed the wrong craft): the capsule on its propulsion module, which it lets go (the
    direct-ascent clip's drawn timings); the 3D look's `clips/rules.json` names it for the program.

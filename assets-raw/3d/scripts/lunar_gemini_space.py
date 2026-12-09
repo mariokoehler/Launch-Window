@@ -385,6 +385,45 @@ if TOP == "da":                                                                 
     ms.SIDECAR_EDIT["trim"] = _asc_burn_sidecar
 
 
+AD_OFF = {"success": 4.2, "glitch": 4.6, "failure": None}      # the direct-ascent craft's launch adapter lets go of it, late in
+#                                                                the deployment (the user, 2026-12-09: it rode on to the clip's end
+#                                                                and was gone in the next); none in the failure (it never parts)
+
+
+def _deploy_adapter_off(variant, n):
+    """mercury_space's deployment, then the craft's adapter (`gd-model-DA_Adapter`, on the rocket's payload empty, riding
+    away with the craft) let go at AD_OFF: it falls back from the craft, turning, a puff at the ring."""
+    _deploy(variant, n)
+    ad = bpy.data.objects.get("gd-model-DA_Adapter")
+    off = AD_OFF[variant]
+    if ad is None or off is None:
+        return
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    a0 = rs.unparent(ad)
+    top = a0 @ Vector((0, 0, 0))
+    for f in range(n + 1):
+        t = f / FPS
+        x = 0.35 * rs.parted(variant, t)                 # (with the craft, as rs.build_deploy's carrier)
+        w = max(0.0, t - off)
+        x -= 0.45 * w + 0.06 * w * w
+        keyed(ad, f, Matrix.Translation((x, 0, -0.05 * w)) @ a0 @ Matrix.Rotation(math.radians(9) * w, 4, "X"))
+    at = Vector((0.35 * rs.parted(variant, off), 0, 0)) + top.to_3d()
+    space_fx.gas(common.collection("puffs"), "adapter-off", at, int(round(off * FPS)), n, count=6, reach=0.8, size=0.18)
+
+
+def _adapter_sidecar(d, v):
+    if AD_OFF[v] is None:
+        return d
+    return dict(d, cues=sorted(d["cues"] + [dict(at=AD_OFF[v], sound="decoupler")], key=lambda c: c["at"]))
+
+
+if TOP in ("da", "da-stack"):
+    _deploy = ms.BUILD["deploy"]
+    ms.BUILD["deploy"] = _deploy_adapter_off
+    ms.SIDECAR_EDIT["deploy"] = _adapter_sidecar
+
+
 def _with_transtage(builder, v, n):
     gs.pair_scene = transtage_pair
     ms.CRAFT = gs.craft
