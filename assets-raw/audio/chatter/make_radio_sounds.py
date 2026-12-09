@@ -30,10 +30,11 @@ SOUNDS = {
         "\"Go for launch.\" / \"All systems go for launch.\" The launch preparations' success, at its reveal."),
     "radio-guidance-internal": (takes("guidance_is_internal", 3),
         "\"Guidance is internal.\" Early in the countdown, in every variant (it tells nothing)."),
-    "radio-pitching-downrange": (["vehicle_pitching_downrange", "vehicle_is_supersonic"],
-        "\"Vehicle pitching downrange.\" / \"Vehicle is supersonic.\" The launch's success, at its reveal."),
-    "radio-max-q": (["vehicle_passing_through_max_q"],
-        "\"Vehicle passing through Max-Q.\" The ascent's opening, in every variant (it tells nothing)."),
+    "radio-pitching-downrange": (["vehicle_pitching_downrange"],
+        "\"Vehicle pitching downrange.\" The launch's success, at its reveal."),
+    "radio-max-q": (["vehicle_passing_through_max_q", "vehicle_is_supersonic"],     # (supersonic moved here from the launch, heard before the
+                                                                                    # tower was cleared; the user, 2026-12-09)
+        "\"Vehicle passing through Max-Q.\" / \"Vehicle is supersonic.\" The ascent's opening, in every variant (it tells nothing)."),
     "radio-staging": (["stage_separation_confirmed", "second_stage_on_nominal_trajectory",
                        "fairing_separation_confirmed"],
         "\"Stage separation confirmed.\" / \"Second stage on nominal trajectory.\" / \"Fairing separation "

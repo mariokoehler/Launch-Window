@@ -258,11 +258,10 @@
       "kind": "RADIO",
       "volume": 0.7,
       "files": [
-        "audio/replay/radio-pitching-downrange-1.mp3",
-        "audio/replay/radio-pitching-downrange-2.mp3"
+        "audio/replay/radio-pitching-downrange.mp3"
       ],
       "credit": true,
-      "description": "\"Vehicle pitching downrange.\" / \"Vehicle is supersonic.\" The launch's success, at its reveal. Radio: a flight controller's call on the loop, VibeVoice in ComfyUI (the user's workflow), brownian noise under it, the Quindar tones at both ends (assets-raw/audio/chatter/). Streamed; it never overlaps another."
+      "description": "\"Vehicle pitching downrange.\" The launch's success, at its reveal. Radio: a flight controller's call on the loop, VibeVoice in ComfyUI (the user's workflow), brownian noise under it, the Quindar tones at both ends (assets-raw/audio/chatter/). Streamed; it never overlaps another."
     },
     {
       "id": "radio-max-q",
@@ -275,18 +274,20 @@
         "audio/replay/radio-max-q-4.mp3",
         "audio/replay/radio-max-q-5.mp3",
         "audio/replay/radio-max-q-6.mp3",
-        "audio/replay/radio-max-q-7.mp3"
+        "audio/replay/radio-max-q-7.mp3",
+        "audio/replay/radio-max-q-8.mp3"
       ],
       "credit": true,
-      "description": "\"Vehicle passing through Max-Q.\" The ascent's opening, in every variant (it tells nothing). Round 2 (2026-10-21): \"We're past Max-Q. Vehicle is stable.\" / \"Max-Q. Everything looks good.\" Radio: a flight controller's call on the loop, VibeVoice in ComfyUI (the user's workflow), brownian noise under it, the Quindar tones at both ends (assets-raw/audio/chatter/). Streamed; it never overlaps another.",
+      "description": "\"Vehicle passing through Max-Q.\" / \"Vehicle is supersonic.\" The ascent's opening, in every variant (it tells nothing). Round 2 (2026-10-21): \"We're past Max-Q. Vehicle is stable.\" / \"Max-Q. Everything looks good.\" Radio: a flight controller's call on the loop, VibeVoice in ComfyUI (the user's workflow), brownian noise under it, the Quindar tones at both ends (assets-raw/audio/chatter/). Streamed; it never overlaps another.",
       "lines": [
         0,
         1,
-        1,
         2,
         2,
-        2,
-        2
+        3,
+        3,
+        3,
+        3
       ]
     },
     {
