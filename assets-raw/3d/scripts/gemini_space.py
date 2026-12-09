@@ -387,24 +387,45 @@ def stand(hatch, u):
     return hatch + UP * (-1.2 + 1.3 * u)
 
 
+SETUP_OUT = 1.0            # (the user, 2026-12-09) the setup: the hatch open by 0.9 s, the walker rising from 1.0 s
+SETUP_FROM, SETUP_TO = -0.85, 0.80     # its waist below the sill: the helmet at it (deeper, the feet poked out under the hull), then the soles at it by the end
+SETUP_EASE = 0.5           # only its start eased (from rest): then a steady drift up, never braked
+
+
+def setup_rise(t, end):
+    """The waist's height over the sill: a steady float up, the soles reaching the sill as the clip ends."""
+    span = end - SETUP_OUT - SETUP_EASE / 2                         # (the ease-in's lost half: distance = v * span)
+    v = (SETUP_TO - SETUP_FROM) / span
+    w = t - SETUP_OUT
+    if w <= 0:
+        return SETUP_FROM
+    if w < SETUP_EASE:
+        return SETUP_FROM + v * w * w / (2 * SETUP_EASE)
+    return SETUP_FROM + v * (w - SETUP_EASE / 2)
+
+
 def build_eva_setup(variant, n):
+    """Out of the hatch: it opens (0.3 to 0.9 s), the walker floats slowly up out of it from 1.0 s, its feet just leaving
+    the sill as the clip ends (the user, 2026-12-09: no shooting out and stopping). Glitch: stuck at the waist (2.9),
+    struggling. Failure: it sinks back in (3.2) and the hatch closes (4.0)."""
     cap = eva_scene()
     h = hatch_at(0)
     w = walker()
+    end = n / FPS
     for f in range(n + 1):
         t = f / FPS
         gemini.key_hatch(0, f, smooth((t - 0.3) / 0.6))
-        u = smooth((t - 2.633) / 0.5)
-        mode = "climb"
-        if variant == "glitch" and t > 2.9:
-            u = min(u, 0.6 + 0.15 * math.sin(2 * math.pi * 1.5 * (t - 2.9)))        # it sticks, struggling
-        if variant == "failure" and t > 3.2:
-            u = max(0.0, 1.0 - smooth((t - 3.2) / 0.8))
+        z = setup_rise(t, rs.D("gemini-eva-setup")["success"])         # (every variant on the success's pace until it forks)
+        if variant == "glitch" and t > 2.9:                          # it sticks, struggling
+            z = setup_rise(2.9, rs.D("gemini-eva-setup")["success"]) + 0.12 * math.sin(2 * math.pi * 1.5 * (t - 2.9))
+        if variant == "failure" and t > 3.2:                         # back in, the hatch shut behind
+            z0 = setup_rise(3.2, rs.D("gemini-eva-setup")["success"])
+            z = z0 + (SETUP_FROM - z0) * smooth((t - 3.2) / 0.8)
             if t > 4.0:
                 gemini.key_hatch(0, f, 1 - smooth((t - 4.0) / 0.6))
-        key_walker(w, f, stand(h, u), face=math.radians(90), mode=mode, t=t)
+        key_walker(w, f, h + UP * z, face=math.radians(90), mode="climb", t=t)
         for o in [w] + list(w.children_recursive):
-            o.hide_render = u < 0.02
+            o.hide_render = t < SETUP_OUT or (variant == "failure" and t > 4.0)
             o.keyframe_insert("hide_render", frame=f)
     eva_camera(cap.matrix_world.translation, n)
 
@@ -445,6 +466,10 @@ def build_eva_out(variant, n, docked=False, start_out=False, pair=False):
     eva_camera(cap.matrix_world.translation, n, offset=Vector((5.0, -10.0, 4.5)), aim_off=Vector((3.0, 0.0, 2.2)))
 
 
+WORK_DRIFT = Vector((0.25, 0.0, 0.0))   # the experiments' slow drift right, toward the hatch the teardown has it at (m/s)
+WORK_PACE = 0.5                          # its working loop at half speed (the user, 2026-12-09)
+
+
 def build_eva_work(variant, n, docked=False, photo=False):
     """At work outside (by the adapter; or, docked, standing in the hatch with a camera). Glitch: it drifts off on the line
     and pulls back. Failure: its tool (camera) floats away."""
@@ -459,11 +484,11 @@ def build_eva_work(variant, n, docked=False, photo=False):
     fork = 1.9 if photo else 1.1
     for f in range(n + 1):
         t = f / FPS
-        base = stand(h, 1.0) if photo else h + Vector((-2.4, -1.4, 0.6))
-        at = base.copy()
+        base = stand(h, 1.0) if photo else h + Vector((-2.4, -1.4, 2.0)) + WORK_DRIFT * t   # (the user, 2026-12-09: up off the
+        at = base.copy()                                                                     # adapter, drifting toward the hatch)
         if variant == "glitch" and t > fork:
             at += Vector((-0.6, -1.5, 0.8)) * smooth((t - fork) / 1.0) * (1 - smooth((t - fork - 1.6) / 1.4))
-        key_walker(w, f, at, face=math.radians(90 if photo else 30), mode="work", t=t)
+        key_walker(w, f, at, face=math.radians(90 if photo else 30), mode="work", t=t * (1.0 if photo else WORK_PACE))
         key_tether(tt, f, h, at + Vector((0, 0, 0.3)))
         hand = at + Vector((0.45, 0.0, 0.35))
         if variant == "failure" and t > fork + 0.2:
@@ -473,21 +498,50 @@ def build_eva_work(variant, n, docked=False, photo=False):
     eva_camera(cap.matrix_world.translation, n, offset=Vector((3.0, -8.5, 4.0)), aim_off=Vector((1.6, 0.0, 1.6)))
 
 
+TEAR_IN, TEAR_SHUT = 1.5, 1.5           # the teardown: down into the cabin over 1.5 s (was 0.5), the hatch from 1.5 s (was 0.5)
+TEAR_SHIFT = TEAR_SHUT - 0.5             # the later events and cues move by this; the clip's lengths stay (its quiet end shorter)
+
+
+def _retime(d, moves):
+    """A drawn sidecar retimed: each (old, new) moves the reveal and the cues at `old` (within 0.06 s) to `new`."""
+    def mv(x):
+        for a, b in moves:
+            if abs(x - a) < 0.06:
+                return round(b + (x - a), 3)
+        return x
+    d = dict(d)
+    if "revealAt" in d:
+        d["revealAt"] = mv(d["revealAt"])
+    d["cues"] = [dict(c, at=mv(c["at"])) for c in d.get("cues", [])]
+    return d
+
+
+def _setup_sidecar(d, v):           # the walker out at SETUP_OUT, not 2.633 (the deploy cue with it)
+    return _retime(d, [(2.633, SETUP_OUT)])
+
+
+def _teardown_sidecar(d, v):        # the servo with the hatch, the reveal and its radio after it, all TEAR_SHIFT later
+    moves = [(0.5, TEAR_SHUT)] + [(x, x + TEAR_SHIFT) for x in (d.get("revealAt"),) if x is not None] + \
+            [(c["at"], c["at"] + TEAR_SHIFT) for c in d.get("cues", []) if c["sound"].startswith("radio")]
+    return _retime(d, moves)
+
+
 def build_eva_teardown(variant, n):
-    """Back in, the hatch closing (0.5 s). Glitch: it jams half way, then closes. Failure: it won't close."""
+    """Back in (the user, 2026-12-09: slower, over TEAR_IN), the hatch closing after (TEAR_SHUT, 0.8 s). Glitch: it jams
+    half way, then closes. Failure: it won't close."""
     cap = eva_scene()
     h = hatch_at(0)
     w = walker()
     for f in range(n + 1):
         t = f / FPS
-        u = 1.0 - smooth(t / 0.5)
+        u = 1.0 - smooth(t / TEAR_IN)
         key_walker(w, f, stand(h, 0.7 * u), face=math.radians(90), mode="climb", t=t)
         for o in [w] + list(w.children_recursive):
             o.hide_render = u < 0.05
             o.keyframe_insert("hide_render", frame=f)
-        c = smooth((t - 0.5) / 0.5)
-        if variant == "glitch":                                       # it jams half shut, then closes (2.6 s)
-            c = min(c, 0.5) if t < 2.6 else 0.5 + 0.5 * smooth((t - 2.6) / 0.8)
+        c = smooth((t - TEAR_SHUT) / 0.8)
+        if variant == "glitch":                                       # it jams half shut, then closes
+            c = min(c, 0.5) if t < 2.6 + TEAR_SHIFT else 0.5 + 0.5 * smooth((t - 2.6 - TEAR_SHIFT) / 0.8)
         if variant == "failure":
             c = min(c, 0.5)
         gemini.key_hatch(0, f, 1 - c)
@@ -529,6 +583,7 @@ CLIPS_OF = {"ascent": "gemini-ascent", "deploy": "gemini-deployment", "suborbita
             "eva_out_docked": "gemini-eva-out-docked", "eva_photo": "gemini-eva-photo-docked"}
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update(CLIPS_OF)
+ms.SIDECAR_EDIT.update({"eva_setup": _setup_sidecar, "eva_teardown": _teardown_sidecar})
 ms.BUILD.update({"suborbital": ms.build_suborbital, "orbit": ms.build_orbit, "duration": ms.build_duration, "trim": build_trim,
                  "prep": build_reentry_prep, "retrofire": ms.build_retrofire, "jettison": ms.build_jettison, "recovery": build_recovery,
                  "rv_approach": build_rv_approach, "rendezvous": build_rendezvous, "target": build_target_approach,

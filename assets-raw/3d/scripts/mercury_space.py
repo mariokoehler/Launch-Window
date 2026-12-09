@@ -446,6 +446,9 @@ def drawn_clip(clip):
     return clip.replace("mercury-atlas-", "mercury-")
 
 
+SIDECAR_EDIT = {}          # which -> f(sidecar, variant): a clip's own timings where its builder moved the drawn ones
+
+
 def write_sidecars():
     import soyuz_return
     rs.CLIPS.mkdir(parents=True, exist_ok=True)
@@ -460,8 +463,10 @@ def write_sidecars():
                 d = soyuz_return.splash_sidecar(v)
             else:
                 d = rs.drawn(drawn_clip(clip), v)
-                if which == "rendezvous":
+                if which == "rendezvous" and BUILD.get("rendezvous") is build_rendezvous:   # (not gemini_space's own)
                     d["duration"] = RV_D[v]                            # (longer than the drawn: the gentle stop)
+            if which in SIDECAR_EDIT:                                  # (a clip retimed from its drawn story: gemini_space's spacewalks)
+                d = SIDECAR_EDIT[which](d, v)
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
@@ -476,7 +481,7 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(rs.D(drawn_clip(clip))[variant] * FPS))
-    if which == "rendezvous":
+    if which == "rendezvous" and BUILD.get("rendezvous") is build_rendezvous:      # (not gemini_space's own: its drawn 6 s)
         n = int(round(RV_D[variant] * FPS))
     if which == "reentry":
         n = int(round(biosat_return.RE_DURATION[variant] * FPS))
