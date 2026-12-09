@@ -84,7 +84,7 @@ def surface_camera(at, n, back=(16.0, -22.0, 3.0), up=None):
     for f in range(n + 1):
         t = f / FPS
         lift = Vector((0, 0, up(t))) if up else Vector()
-        rs.cam_keys(cam, f, at + Vector(back) + lift * 0.4 + Vector((-0.1, 0.05, 0.0)) * t, at + Vector((0, 0, 2.5)) + lift * 0.7)
+        rs.cam_keys(cam, f, at + Vector(back) + lift * 0.85 + Vector((-0.1, 0.05, 0.0)) * t, at + Vector((0, 0, 2.5)) + lift)   # (rises with the craft, the horizon kept)
     rs.blur(0.2)
 
 
@@ -254,7 +254,7 @@ def build_liftoff(variant, n):
         keyed(asc, f, Matrix.Translation((side, 0, climb)) @ a0 @ Matrix.Rotation(math.radians(8) * min(climb, 4.0) / 4.0, 4, "Y"))
         rs.key_flame(ea, f, k, 1.0)
     space_fx.gas(pcol, "pyros", spot + Vector((0, 0, FOOT + lg.LAND_H)), int(round(lit * FPS)), n, count=6, reach=1.2, size=0.3)
-    surface_camera(spot, n, back=(18.0, -24.0, 3.0), up=lambda t: min(hs[min(int(round(t * FPS)), n)], 30.0))
+    surface_camera(spot, n, back=(18.0, -24.0, 3.0), up=lambda t: hs[min(int(round(t * FPS)), n)])   # (the camera follows it up: the user, 2026-12-09)
 
 
 def build_ascent(variant, n):
