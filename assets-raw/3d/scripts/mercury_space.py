@@ -104,6 +104,9 @@ def build_ascent(variant, n, shot):
 def build_deploy(variant, n):
     """Ranger's deployment: the booster falls back, the capsule goes on (its tower long gone)."""
     rs.build_deploy(variant, n)
+    for o in list(bpy.data.objects):                     # (Ranger's stack builds its probe on the Agena's mount: not ours, and
+        if o.name.startswith("ranger"):                  # seen once the direct-ascent craft's adapter lets go; the user, 2026-12-09)
+            o.hide_render = True
     tw = bpy.data.objects.get("mc-tower")
     if tw is not None:
         for o in [tw] + list(tw.children_recursive):
