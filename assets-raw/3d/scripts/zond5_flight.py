@@ -61,6 +61,9 @@ def stack(with_ship=True):
             ship = soyuz.build(common.collection("soyuz"), os.environ.get("LW_SOYUZ", "l1"), bpy.data.objects["proton-payload"])
         finally:
             craft_models.Z5_POSE = pose
+        if os.environ.get("LW_SOYUZ") == "lok":               # its root is its service module's aft end, its engine unit below:
+            ship[0].location.z += craft_models.LOKM_AT if craft_models.L3LK_ON else soyuz.LOK_UNIT   # (on the ring, not 1.58 m
+            #                                                    into the Block D's truss; the user, 2026-12-09)
     elif with_ship and PAYLOAD_BUILD is not None:
         ship = PAYLOAD_BUILD(common.collection("probe"), bpy.data.objects["proton-payload"])
     elif with_ship:                                  # a Luna under the fairing (LW_PROTON)
@@ -275,10 +278,12 @@ def build_deploy(variant, n):
         keyed(s3, f, Matrix.Translation((-0.22 * b, 0, 0)) @ s30)
     space_fx.gas(pcol, "sep", Vector((0.0, 0, 0)), int(round(start * FPS)), n, count=8 if variant != "failure" else 3,
                  reach=1.6 if variant != "failure" else 0.5, size=0.4)
+    lift = 1.6 if os.environ.get("LW_SOYUZ") == "lok" else 0.0    # (the LOK, longer, on the ring: the camera along with it)
     for f in range(n + 1):
         t = f / FPS
         u = smooth((t - 2.0) / (DS_D["success"] - 2.0))
-        cam_keys(cam, f, Vector((4.0, -16.0, 2.0)).lerp(Vector((3.0, -30.0, 5.0)), u), Vector((3.0, 0, 0.4)).lerp(Vector((2.0, 0, -0.6)), u))
+        cam_keys(cam, f, Vector((4.0 + lift, -16.0, 2.0)).lerp(Vector((3.0 + lift, -30.0, 5.0)), u),
+                 Vector((3.0 + lift, 0, 0.4)).lerp(Vector((2.0 + lift, 0, -0.6)), u))
     blur()
 
 

@@ -40,6 +40,8 @@ The LK: shots/lk.md.
    2026-12-09: it climbed out through the closed hull, and along the rail it whirled through it); the photo as Voskhod's
    filming, its beats after this clip's fork. Every spacewalk's tether ends at the suit's waist (`voskhod_eva.waist`), in the
    figure's own frame (it speared the body once the body turned).
+   On a Block D (`zond5_flight.stack`: its deployments, the stage's Earth orbit, the TLI) the LOK stands on the spacecraft
+   ring, lifted by its engine unit's length (`craft_models.LOKM_AT`; it sat 1.58 m deep in the truss; the user, 2026-12-09).
 9. **The LK-700** (#107-116; `lk700.py`, `LW_SOYUZ=lk700`, entry scripts `lk7_*.py`; never built, from the user's art and
    design.md §1.1): the capsule in front (a cone, its heat shield at its base), the return stage, a dark lattice
    interstage and the landing stage aft with its six legs folded along it, its engine at the root. The Earth-orbit tests
