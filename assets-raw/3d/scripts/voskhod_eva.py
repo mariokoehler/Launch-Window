@@ -80,6 +80,15 @@ def key_line(t_obj, f, a, b, hidden=False):
     t_obj.keyframe_insert("hide_render", frame=f)
 
 
+WAIST = Vector((0.18, 0.0, 0.05))   # the tether's clip on the suit: its waist's front, in the walker's frame (its root at the waist)
+
+
+def waist(at, m3, scale=1.0):
+    """The tether's end on the walker at `at` turned `m3`: it follows the body (the user, 2026-12-09: a point a fixed way off
+    the walker's root, along the hatch's axis, speared the body once it lay across or turned)."""
+    return at + (m3.to_3x3() @ WAIST) * scale
+
+
 def body_frame(axis, side, roll=0.0, flip=False):
     """The figure's frame: its +Z (head) along the airlock's axis (or against it, head first in), turned by `roll`."""
     up = -axis if flip else axis
@@ -168,7 +177,7 @@ def build_out(variant, n):
         key_walker(w, f, at, m3, hidden)
         back_in = variant == "failure" and t > 3.6
         astronaut.pose("eva", f, t, "climb", toward="float", mix=smooth((t - 1.7) / 0.6) * (1 - smooth((t - 3.6) / 0.6) if back_in else 1))
-        key_line(tt, f, mouth, at + axis * 0.3, hidden)
+        key_line(tt, f, mouth, waist(at, m3), hidden)
         fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
         fg.keyframe_insert("hide_render", frame=f)
     if variant == "glitch":                                      # it pulls on the line: a jerk of the tether, a little gas
@@ -191,13 +200,14 @@ def build_film(variant, n):
         t = f / FPS
         at = end + Vector((0, 0, 0.1 * math.sin(t * 1.3)))
         roll = math.radians(40) + math.radians(12) * t
-        key_walker(w, f, at, body_frame(axis, side, roll), False)
+        m3 = body_frame(axis, side, roll)
+        key_walker(w, f, at, m3, False)
         astronaut.pose("eva", f, t, "float")
         raised = max([smooth((t - a) / 0.25) * (1 - smooth((t - b) / 0.2)) for a, b in up])
         arm = bpy.data.objects["eva-arm1"]
         arm.rotation_euler = (math.radians(10), math.radians(-25 - 75 * raised), 0)
         arm.keyframe_insert("rotation_euler", frame=f)
-        key_line(tt, f, mouth, at + axis * 0.3)
+        key_line(tt, f, mouth, waist(at, m3))
     camera_on(mouth, axis, side, n, back=7.0)
 
 
@@ -238,7 +248,7 @@ def build_in(variant, n):
         hidden = t > lid_shut - 0.05
         key_walker(w, f, at, m3, hidden, swell)
         astronaut.pose("eva", f, t, "climb")
-        key_line(tt, f, mouth, at + axis * 0.3, hidden)
+        key_line(tt, f, mouth, waist(at, m3, swell), hidden)
         fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
         fg.keyframe_insert("hide_render", frame=f)
     if variant != "success":                                     # the suit's valve, bleeding it down

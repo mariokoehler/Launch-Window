@@ -32,9 +32,14 @@ The LK: shots/lk.md.
    at 3.8). In the modules' separation the orbital module is already gone (the 2D clips let both go at once).
 7. **The LOK's automatic rendezvous:** two LOKs nose to nose; the chaser brakes (1.4 s) and holds a few metres off;
    glitch: it drifts back and down (2.2) and a puff brings it back (3.0); failure: the puff sputters and it drifts on.
-8. **The LOK's spacewalk:** voskhod_eva.py's figure from a hatch on the orbital module's side (no lid drawn); along the
-   handrail to its end by the probe and back (glitch: the hand slips at 1.9, a puff of its gun brings it back at 2.5;
-   failure: the visor fogs at 2.5 and it is hauled in); the photo as Voskhod's filming, its beats after this clip's fork.
+8. **The LOK's spacewalk:** voskhod_eva.py's figure by the hatch on the orbital module's side. The model has no opening
+   behind its lid, so `out` opens with the cosmonaut already out by the open hatch, drifting slowly away on the tether
+   (glitch: a tumble from 2.4, steadied by 3.0; failure: the visor fogs at 3.0 and it is hauled back to the hatch); `rail`
+   is a slow float along the ship toward the nose, where the LK would dock, well off the hull (glitch: it drifts off at 1.9,
+   a puff of its gun brings it back at 2.5; failure: the visor fogs at 2.5 and it is hauled back to the hatch) (the user,
+   2026-12-09: it climbed out through the closed hull, and along the rail it whirled through it); the photo as Voskhod's
+   filming, its beats after this clip's fork. Every spacewalk's tether ends at the suit's waist (`voskhod_eva.waist`), in the
+   figure's own frame (it speared the body once the body turned).
 9. **The LK-700** (#107-116; `lk700.py`, `LW_SOYUZ=lk700`, entry scripts `lk7_*.py`; never built, from the user's art and
    design.md §1.1): the capsule in front (a cone, its heat shield at its base), the return stage, a dark lattice
    interstage and the landing stage aft with its six legs folded along it, its engine at the root. The Earth-orbit tests

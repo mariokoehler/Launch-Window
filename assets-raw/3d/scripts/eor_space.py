@@ -107,9 +107,10 @@ def build_transfer(variant, n, back=False):
                 at = stop.lerp(a, smooth((t - 3.4) / 1.4))
         arrive = {"success": 2.6, "glitch": 4.8, "failure": 99}[variant]
         hidden = (not back and t < 0.6) or (back and t > arrive) or (variant == "failure" and not back and t > 4.8)
-        ve.key_walker(w, f, at, Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ body, hidden)
+        m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ body
+        ve.key_walker(w, f, at, m3, hidden)
         astronaut.pose("eva", f, t, "climb")
-        ve.key_line(tt, f, hatch, at + Vector((0, 0, 0.3)), hidden)
+        ve.key_line(tt, f, hatch, ve.waist(at, m3), hidden)
         fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
         fg.keyframe_insert("hide_render", frame=f)
     camera_on((hatch + seat) / 2, n, back=(1.0, -10.0, 3.0))

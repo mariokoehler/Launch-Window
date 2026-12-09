@@ -151,7 +151,7 @@ def build_rail(variant, n):
         m3 = Matrix.Rotation(tumble, 4, side) @ ve.body_frame(axis, side, 0.0)
         ve.key_walker(w, f, at, m3, hidden)
         astronaut.pose("eva", f, t, "climb", toward="float", mix=smooth((t - 4.0) / 0.6))
-        ve.key_line(tt, f, mouth, at + axis * 0.3, hidden)
+        ve.key_line(tt, f, mouth, ve.waist(at, m3), hidden)
         fg.hide_render = not (variant == "failure" and t >= 2.5) or hidden
         fg.keyframe_insert("hide_render", frame=f)
     if variant == "glitch":
@@ -205,11 +205,114 @@ def build_hatch(variant, n, kind):
         m3 = Matrix.Rotation(lean, 4, side) @ ve.body_frame(axis, side, 0.0)
         ve.key_walker(w, f, at, m3, hidden)
         astronaut.pose("eva", f, t, "climb")
-        ve.key_line(tt, f, mouth, at + axis * 0.3, hidden or kind == "standup")
+        ve.key_line(tt, f, mouth, ve.waist(at, m3), hidden or kind == "standup")
     ve.camera_on(mouth, axis, side, n, back=7.0)
 
 
+OUT_START = 0.9         # the LOK's `out`: how far off the hatch (along its axis) the clip finds the cosmonaut
+
+
+def build_out_lok(variant, n):
+    """The LOK's `out`: its model's orbital module has no opening behind the lid, so the clip opens with the cosmonaut
+    already out by the open hatch, drifting slowly away on the tether to where it floats (the user, 2026-12-09: it climbed
+    out through the closed hull). Glitch: a tumble from 2.4, steadied by 3.0; failure: the visor fogs (3.0) and it is hauled
+    back to the hatch (3.6)."""
+    mouth, axis, side = scene(n)
+    ecol = common.collection("eva")
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
+    fg = ve.fog(ecol, w)
+    tt = ve.tether(common.collection("tether"))
+    pcol = common.collection("puffs")
+    start, end = mouth + axis * OUT_START, ve.float_at(mouth, axis, side)
+    for f in range(n + 1):
+        t = f / FPS
+        v = smooth(t / 5.0)
+        at = start.lerp(end, v)
+        roll = math.radians(40) * v
+        tumble = 0.0
+        if variant != "success" and t > 2.4:
+            tumble = (t - 2.4) * math.radians(110) * (1 - 0.85 * smooth((t - 3.0) / 0.8))
+        if variant == "failure" and t > 3.6:
+            h = smooth((t - 3.6) / 1.6)
+            at = at.lerp(start, h)
+            tumble *= 1 - h
+        m3 = Matrix.Rotation(tumble, 4, axis.cross(side).normalized()) @ ve.body_frame(axis, side, roll)
+        ve.key_walker(w, f, at, m3, False)
+        astronaut.pose("eva", f, t, "float")
+        ve.key_line(tt, f, mouth, ve.waist(at, m3))
+        fg.hide_render = not (variant == "failure" and t >= 3.0)
+        fg.keyframe_insert("hide_render", frame=f)
+    if variant == "glitch":
+        space_fx.gas(pcol, "tug", end, int(round(3.0 * FPS)), n, count=3, reach=0.3, size=0.08)
+    ve.camera_on(mouth, axis, side, n)
+
+
+def nose_x():
+    """The LOK's nose (its probe's tip, the end the LK would dock to) along +X."""
+    pr = bpy.data.objects.get("soyuz-lok-LOK_Probe")
+    if pr is None:
+        return None
+    bpy.context.view_layer.update()
+    return max((pr.matrix_world @ Vector(c)).x for c in pr.bound_box)
+
+
+def build_rail_lok(variant, n):
+    """The LOK's `rail`: from where it floats it drifts slowly along the ship toward the nose, where the LK would dock, well
+    off the hull, turning gently (the user, 2026-12-09: along the rail it whirled and passed through the hull). Glitch: at
+    1.9 s it drifts off, turning, a puff of its gun (2.5) brings it back and it goes on, late; failure: the same, its visor
+    fogs (2.5), and it is hauled back to the hatch."""
+    mouth, axis, side = scene(n)
+    ecol = common.collection("eva")
+    w = astronaut.build(ecol, suit=astronaut.DEFAULT_SUIT or astronaut.SOVIET_EVA_SUIT)
+    fg = ve.fog(ecol, w)
+    tt = ve.tether(common.collection("tether"))
+    pcol = common.collection("puffs")
+    start = ve.float_at(mouth, axis, side)
+    nx = nose_x()
+    goal = start + Vector(((nx - mouth.x) if nx is not None else 3.0, 0, 0)) - axis * 0.6
+    for f in range(n + 1):
+        t = f / FPS
+        te = t
+        if variant == "glitch" and t > 1.9:                       # held while it drifts off and back, then on, late
+            te = 1.9 + max(0.0, t - 3.1)
+        if variant == "failure":
+            te = min(t, 1.9)
+        at = start.lerp(goal, smooth(te / 5.0)) + Vector((0, 0, 0.08 * math.sin(t * 1.1)))
+        roll = math.radians(40) + math.radians(6) * t
+        tumble = 0.0
+        if variant != "success" and t > 1.9:
+            k = smooth((t - 1.9) / 0.6)
+            off = axis * 1.0 * k + side * 0.4 * k
+            tumble = math.radians(60) * k
+            if variant == "glitch":
+                back = smooth((t - 2.5) / 0.6)
+                off, tumble = off * (1 - back), tumble * (1 - back)
+            else:
+                h = smooth((t - 2.7) / 1.6)
+                at = (at + off).lerp(mouth + axis * OUT_START, h)
+                off, tumble = Vector(), tumble * (1 - h)
+            at = at + off
+        m3 = Matrix.Rotation(tumble, 4, side) @ ve.body_frame(axis, side, roll)
+        ve.key_walker(w, f, at, m3, False)
+        astronaut.pose("eva", f, t, "float")
+        ve.key_line(tt, f, mouth, ve.waist(at, m3))
+        fg.hide_render = not (variant == "failure" and t >= 2.5)
+        fg.keyframe_insert("hide_render", frame=f)
+    if variant == "glitch":
+        space_fx.gas(pcol, "gun", start.lerp(goal, smooth(1.9 / 5.0)) + axis * 1.0, int(round(2.5 * FPS)), n, count=4, reach=0.6, size=0.1)
+    ve.camera_on(mouth, axis, side, n, back=11.0)
+
+
 BUILD = {"out": ve.build_out, "rail": build_rail, "photo": ve.build_film}
+if CRAFT == "lok":
+    BUILD.update({"out": build_out_lok, "rail": build_rail_lok})
+
+
+def sidecar(clip, v):
+    d = rs.drawn(clip, v)
+    if CRAFT == "lok" and clip == CLIPS["out"]:                  # (no hatch opening in the clip: it is open already)
+        d["cues"] = [c for c in d["cues"] if c["sound"] != "hatch-open"]
+    return d
 if CRAFT == "ok":                                            # the 7K-OK's (Soyuz 4 and 5's) hatch clips, by their game names
     CLIPS.update({"standup": "soyuz-eva-standup", "standing": "soyuz-eva-out-standing", "egress": "soyuz-transfer-egress",
                   "ingress": "soyuz-transfer-ingress"})
@@ -222,7 +325,7 @@ def write_sidecars():
     for which, clip in CLIPS.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            p.write_text(json.dumps(sidecar(clip, v), indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 

@@ -132,7 +132,7 @@ def build_transfer(variant, n, back=False):
         m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ Matrix.Rotation(math.radians(-90), 4, "Y")
         ve.key_walker(w, f, at, m3, hidden)
         astronaut.pose("eva", f, t, "climb")
-        ve.key_line(tt, f, a, at + Vector((0, 0, 0.3)), hidden)
+        ve.key_line(tt, f, a, ve.waist(at, m3), hidden)
         fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
         fg.keyframe_insert("hide_render", frame=f)
     mid = (a + b) / 2
