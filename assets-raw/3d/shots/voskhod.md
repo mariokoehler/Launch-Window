@@ -9,13 +9,15 @@ shutdown, modules separation, reentry, descent, landing and recovery; the spacew
 `voskhod-eva-out`, `-eva-film`, `-eva-in`.
 
 **Decided alone** *(unconfirmed)*:
-1. **The backup retro is gone from the modules' separation on** (the 2D clips let it go with the instrument module; its
-   real fate unconfirmed).
+1. **The backup retro lets go at the modules' separation** (0.6 s, every variant, a puff and the decoupler; before the
+   instrument module at 1.3), drifting off the sphere's crown, and is gone after (the user, 2026-12-09: it vanished at
+   the cut; it sat over the parachutes' hatch, so it had to go before the descent; its real fate unconfirmed).
 2. **The descent ends in the air** (the Vostok's, with no hatch blown: the crew stayed aboard): the landing is its own clip.
    Its failure (the main fails) still hits the ground, as the Vostok's.
 3. **The landing and recovery** (`vostok_flight.build_soft`, the drawn reveals 1.2 / 1.8 / 1.8): under the full main,
    the braking rocket in the lines fires at 1.0 s and it settles at 1.1; the recovery helicopter (Gemini's) comes in at
-   2.4. Glitch: a gust swings it (0.75), the rocket fires high (0.8), it lands hard (1.1) and tips onto its side.
+   2.4; down, the main collapses and lies over downwind on the ground, its lines slack from the sphere (the user,
+   2026-12-09: it stood upright; Soyuz's and the LK-700's landings share it). Glitch: a gust swings it (0.75), the rocket fires high (0.8), it lands hard (1.1) and tips onto its side.
    Failure: the main tears loose (0.8), it falls and hits (1.05): dust, and it lies dented, no fire.
 4. **The spacewalk** (Gemini's suited figure; Volga a white fabric cylinder 1.2 m across, 2.3 m long, over the hatch,
    its lid hinged): out of the mouth (1.0 s) and away on the tether to where it floats; glitch: it tumbles at the line's

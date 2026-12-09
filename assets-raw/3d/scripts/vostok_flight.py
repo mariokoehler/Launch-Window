@@ -481,8 +481,29 @@ def build_separate(variant, n, shot):
     blur()
 
 
+BK_OFF = 0.6                         # the Voskhod's backup solid retro: let go off the sphere's crown (every variant), unused:
+#                                      the parachutes' hatch is under it *(its fate unconfirmed)*
+
+
+def backup_off(n):
+    """The backup retro (`<ship>-backup`) let go off the sphere's crown at BK_OFF, drifting away and turning, a puff."""
+    bk = next(o for o in bpy.data.objects if o.name.endswith("-backup") and o.type == "EMPTY")
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    bpy.context.view_layer.update()
+    b0 = bk.matrix_world.copy()
+    bk.parent = None
+    bk.matrix_world = b0
+    out = (b0.to_3x3() @ Vector((0, 0, 1))).normalized()
+    for f in range(n + 1):
+        w = max(0.0, f / FPS - BK_OFF)
+        keyed(bk, f, Matrix.Translation(out * (0.45 * w + 0.04 * w * w)) @ b0 @ Matrix.Rotation(math.radians(20) * w, 4, "X"))
+    space_fx.gas(common.collection("puffs"), "backup-off", b0.translation.copy(), int(round(BK_OFF * FPS)), n, count=6, reach=0.5,
+                 size=0.12)
+
+
 def separate_sidecar(v):
-    cues = [dict(at=MS_SEP, sound="decoupler")]
+    cues = [dict(at=MS_SEP, sound="decoupler")] + ([dict(at=BK_OFF, sound="decoupler")] if VOSKHOD else [])
     cues.append(dict(at=MS_R[v] + 0.05, sound={"success": "radio-separation-good", "glitch": "radio-separation-late",
                                                "failure": "radio-separation-failed"}[v]))
     if v == "glitch":
@@ -715,6 +736,9 @@ def _soft_z(variant, t):
     return max(0.0, z)
 
 
+SOFT_LAY = math.radians(88)        # how far the landed canopy lies over (about its lines' foot on the sphere)
+
+
 def build_soft(variant, n, shot):
     """Under the full main, the steppe coming up; the braking rocket in the lines fires just before the touch (1.1 s) and it
     settles; the recovery helicopter comes in (2.4). Glitch: a gust swings it (0.75), the rocket fires high (0.8), it comes
@@ -762,19 +786,25 @@ def build_soft(variant, n, shot):
                 tip = math.radians(25) * smooth(u / 0.15)
             else:
                 tip = math.radians(6) * smooth(u / 0.5)
-        keyed(sphere, f, Matrix.Translation(pos) @ Matrix.Rotation(sway + tip, 4, "Y"))
+        ms_ = Matrix.Translation(pos) @ Matrix.Rotation(sway + tip, 4, "Y")
+        keyed(sphere, f, ms_)
         top = pos + Vector((0, 0, TOP + 0.9))
         fill = 1.0
+        lay = 0.0
         if variant == "failure" and t > SOFT_TEAR:
             u = t - SOFT_TEAR
             main_root.location = (Vector((0, 0, _soft_z(variant, SOFT_TEAR) + R + TOP + 0.9)) + Vector((3.0 * u, 1.0 * u, 2.0 * u)))
             fill = max(0.3, 1.0 - 0.5 * u)
-        elif t >= touch:
-            u = t - touch
-            main_root.location = top + Vector((4.0 * smooth(u / 1.2), 0, -5.5 * smooth(u / 1.2)))
+        elif t >= touch:                                  # down: its lines still on the sphere, the canopy collapses and lies
+            u = t - touch                                 # over downwind (+X) onto the ground (the user, 2026-12-09: it stood)
+            k = smooth(u / 1.8)                           # (its lines' foot down beside the sphere: they lie slack on the ground)
+            main_root.location = (ms_ @ Vector((0, 0, TOP + 0.9))).lerp(Vector((pos.x + 1.2, pos.y, 0.6)), k)
             fill = max(0.05, 1.0 - smooth(u / 1.2))
+            lay = SOFT_LAY * k
         else:
             main_root.location = top
+        main_root.rotation_euler = (0.0, lay, 0.0)
+        main_root.keyframe_insert("rotation_euler", frame=f)
         hem = recovery.key_fill(sim, f, fill)
         lines.scale = (hem, hem, 1.0)
         lines.keyframe_insert("scale", frame=f)
@@ -869,7 +899,9 @@ def main(which):
         craft_models.voskhod_char(1.0, int(n * 0.7))
     elif VOSKHOD and which in ("landing", "soft"):
         __import__("craft_models").voskhod_char(1.0)
-    if VOSKHOD and which in ("separate", "reentry", "landing", "soft"):     # its backup retro gone by then *(its fate unconfirmed)*
+    if VOSKHOD and which == "separate":                                  # its backup retro lets go first (the user, 2026-12-09:
+        backup_off(n)                                                    # it vanished at the cut)
+    if VOSKHOD and which in ("reentry", "landing", "soft"):              # its backup retro gone by then *(its fate unconfirmed)*
         for o in bpy.data.objects:
             if "-backup" in o.name:
                 o.hide_render = True
