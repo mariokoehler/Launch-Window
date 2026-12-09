@@ -669,6 +669,13 @@
    ],
    "vehicle": "transtage",
    "clip": "transtage-saturn-deployment"
+  },
+  {
+   "step": "reentry-preparations",
+   "programs": [
+    "lunar-orbital-gemini-earth-orbit"
+   ],
+   "clip": "gemini-lpm-reentry-preparations"
   }
  ],
  "vehicles": []

@@ -3,8 +3,12 @@
  "revealAt": 2.3,
  "cues": [
   {
+   "at": 0.6,
+   "sound": "decoupler"
+  },
+  {
    "at": 2.35,
-   "sound": "radio-entry-corridor-good"
+   "sound": "radio-burn-good"
   }
  ]
 }

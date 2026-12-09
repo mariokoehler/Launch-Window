@@ -506,6 +506,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   `lunar_trip.MOON_STATIONS` (lunar orbit insertion, lunar orbit, TEI), the LM jettison from the LM's end
   (`apollo_moon._pair_camera`), the soft landings (`vostok_flight.build_soft`), Viking's and Mars 2's surface clips and
   Pegasus's orbit, each opening from another side than the clip before ends on.
+- **A craft model built off the origin** (2026-12-09, the user: the direct-ascent capsule floating over its adapter on the
+  pad): `craft_models._glp_hold` re-parented a part to a new empty before Blender knew where that empty was, so a part
+  built under the rocket took the rocket's height twice (the landing module 30 m up, out of the frame). Update the view
+  layer before reading a world matrix you are about to re-parent under. `X:\...\replay-3d\tools\clipname\
+  hold_probe.py` lists which clips such a fix moves.
 - **Craft meet slowly** (2026-12-09, the user: "comes in way too fast and then brakes unrealisticly hard"): every
   closing-in, target approach and docking draws its gap from `approach.py`: a drift at a walking pace (3 m/s at most),
   braking gently (about 1 m/s^2) to a stop, and dockings from 3 m slowing to 0.3 m/s at contact (3.6 s). Its `RETIME`

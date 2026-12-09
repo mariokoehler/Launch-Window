@@ -4767,7 +4767,8 @@ DA_FOOT = 1.049                 # its pads' soles below the landing module's bas
 def _glp_hold(col, root, o, name):
     import common
     e = common.empty(name, col, root)
-    m = o.matrix_world.copy()
+    bpy.context.view_layer.update()                    # (e's world known: else a part of a craft built on the rocket, off the
+    m = o.matrix_world.copy()                          # origin, took that offset twice: the landing module 30 m up, 2026-12-09)
     o.parent = e
     o.matrix_parent_inverse.identity()
     o.matrix_world = m

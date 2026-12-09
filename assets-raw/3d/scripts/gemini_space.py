@@ -324,9 +324,9 @@ def eva_scene(docked=False):
     return cap
 
 
-def hatch_at(k):
+def hatch_at(k, name="gm"):
     bpy.context.view_layer.update()
-    h = bpy.data.objects[f"gm-hatch{k}"]
+    h = bpy.data.objects[f"{name}-hatch{k}"]
     return h.matrix_world.translation.copy()
 
 
@@ -413,8 +413,54 @@ def build_eva_setup(variant, n):
     eva_camera(cap.matrix_world.translation, n)
 
 
+EP_GAP, EP_AT = 15.0, (2.0, 0.5)     # the pair's spacewalk: the two as the closing in left them (its chaser's root 15 m off
+
+
+def build_eva_pair(variant, n):         # the target's nose, 2 m aside, 0.5 m up)
+    """One walker out of each Gemini, nose to nose as the closing in left them (the user, 2026-12-09: two out of one capsule
+    read wrong after it), the chaser's first (its hatch from 0.3 s), the target's 0.9 s later. Glitch: the first tumbles on
+    its line. Failure: both go back in."""
+    cap, tgt, front = pair_scene("gemini")
+    chaser_at(cap, 0, front - EP_GAP, *EP_AT)
+    bpy.context.view_layer.update()
+    tcol = common.collection("tether")
+    objs = []
+    for i, (craft_name, way, face) in enumerate((("gm", -1.0, 90.0), ("gb", 1.0, -90.0))):
+        k = min((0, 1), key=lambda j: hatch_at(j, craft_name).y)       # (the hatch on the camera's side)
+        nm = ("eva", "evb")[i]
+        objs.append((nm, i, k, craft_name, way, math.radians(face), hatch_at(k, craft_name), walker(nm), tether(tcol, f"tether-{nm}")))
+    fork = 2.2
+    for f in range(n + 1):
+        t = f / FPS
+        for nm, i, k, craft_name, way, face, h, w, tt in objs:
+            gemini.key_hatch(k, f, smooth((t - (0.3 + 0.9 * i)) / 0.6), name=craft_name)
+            t0 = 0.8 + 0.9 * i
+            u = smooth((t - t0) / 1.6)
+            out = UP * (1.0 + 2.2 * u) + Vector((0.8 * way * u, -0.8 * u, 0))        # up, back along its own craft
+            tumble = 0.0
+            if variant == "glitch" and t > fork and i == 0:
+                tumble = math.radians(160) * smooth((t - fork) / 1.5) * (1 - 0.5 * smooth((t - fork - 2.0) / 1.5))
+                out += Vector((-0.6, -0.8, 0.4)) * smooth((t - fork) / 1.0)
+            if variant == "failure" and t > fork + 0.3:
+                out = out.lerp(UP * (-1.1), smooth((t - fork - 0.3) / 1.6))
+            at = h + out
+            key_walker(w, f, at, face=face, tumble=tumble, mode="float", t=t, name=nm)
+            hidden = t < t0 + 0.05 or (variant == "failure" and t > fork + 1.9)
+            for o in [w] + list(w.children_recursive) + [tt]:
+                o.hide_render = hidden
+                o.keyframe_insert("hide_render", frame=f)
+            key_tether(tt, f, h, at + Vector((0, 0, 0.3)))
+    a, b = objs[0][6], objs[1][6]
+    mid = (a + b) / 2 + UP * 1.6
+    span = (a - b).length
+    pair_camera(mid + Vector((0.0, -(0.95 * span + 9.0), 3.5)), mid, n, drift=Vector((-0.05, 0.04, 0.0)))
+
+
 def build_eva_out(variant, n, docked=False, start_out=False, pair=False):
-    """Out of the hatch on the umbilical, floating clear. Glitch: it tumbles on the line. Failure: back in."""
+    """Out of the hatch on the umbilical, floating clear. Glitch: it tumbles on the line. Failure: back in. (`pair`: one out
+    of each of two Geminis, build_eva_pair.)"""
+    if pair:
+        return build_eva_pair(variant, n)
     cap = eva_scene(docked)
     h0 = hatch_at(0)
     tcol = common.collection("tether")

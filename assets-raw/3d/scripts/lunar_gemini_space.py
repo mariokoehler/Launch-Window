@@ -85,6 +85,26 @@ def scene(alt):
 SIDE = Matrix.Rotation(math.radians(90), 4, "Y")        # the stack's nose along +X
 
 
+def middle(root):
+    """The craft's middle along its axis (the root's own frame): its rendered meshes' extent's centre. Turned about it (the
+    user, 2026-12-09: the trim and the reentry preparations turned about a point behind the engine bell)."""
+    from mathutils import Vector as V
+    bpy.context.view_layer.update()
+    inv = root.matrix_world.inverted()
+    zs = []
+    for o in root.children_recursive:
+        if o.type != "MESH" or any(p.hide_render for p in [o] + list(_parents(o))):
+            continue
+        zs += [(inv @ (o.matrix_world @ V(c))).z for c in o.bound_box]
+    return V((0, 0, (min(zs) + max(zs)) / 2)) if zs else V()
+
+
+def _parents(o):
+    while o.parent is not None:
+        o = o.parent
+        yield o
+
+
 HOI = {"success": [(1.0, 2.6)], "glitch": [(1.0, 1.6), (2.2, 3.2)], "failure": [(1.0, 1.6), (2.2, 2.6)]}
 
 
@@ -139,8 +159,13 @@ def FAR_CAM():
 
 
 def build_trim(variant, n):
-    """At the high point: tail first, a burn, nose first again."""
+    """At the high point: tail first, a burn, nose first again (turned about its middle). The direct-ascent craft's is its
+    ascent module's burn (build_asc_burn)."""
+    if TOP == "da":
+        return build_asc_burn(variant, n)
     cap, ga = scene(9.0e6)
+    piv = middle(cap)
+    held = SIDE @ piv
     pcol = common.collection("puffs")
     excol = common.collection("exhaust")
     fl = burn_flames(excol, lg.ENGINES[TOP], 0.8)
@@ -150,7 +175,7 @@ def build_trim(variant, n):
     for f in range(n + 1):
         t = f / FPS
         a = math.pi * smooth((t - 0.6) / 1.2) - math.pi * smooth((t - back[0]) / (back[1] - back[0]))
-        keyed(cap, f, Matrix.Rotation(a, 4, "Z") @ SIDE)
+        keyed(cap, f, Matrix.Translation(held) @ Matrix.Rotation(a, 4, "Z") @ SIDE @ Matrix.Translation(-piv))
         on = any(p <= t < q for p, q in plan)
         k = (1.0 + 0.05 * math.sin(f * 2.9)) if on else 0.0
         if variant == "failure" and t >= 3.0 and on:
@@ -161,6 +186,68 @@ def build_trim(variant, n):
         ms.jets_at(pcol, cap, tp, int(round(tp * FPS)), n, 1 if k % 2 == 0 else -1, 61 + k)
     c0, a0 = FAR_CAM()
     gs.pair_camera(c0 * 1.1, a0, n)
+
+
+AB_SEP = 0.6                                   # the direct-ascent craft's ascent module burn (the user, 2026-12-09): the landing
+AB_BURN = {"success": [(1.4, 2.3)], "glitch": [(1.4, 1.9), (2.8, 3.2)], "failure": [(1.4, 1.9), (2.8, 3.2)]}   # module lets go,
+AB_RADIO = {"success": "radio-burn-good", "glitch": "radio-burn-short", "failure": "radio-burn-failed"}         # then it burns
+
+
+def build_asc_burn(variant, n):
+    """At the high point the landing module lets go (0.6 s) and falls back; the ascent module's engine burns (1.4 to 2.3 s),
+    the craft drawing away. Glitch: it cuts out at 1.9 and relights at 2.8, to 3.2. Failure: the relight only sputters."""
+    cap, ga = scene(9.0e6)
+    pcol = common.collection("puffs")
+    excol = common.collection("exhaust")
+    keyed(cap, 0, SIDE)
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    bpy.context.view_layer.update()
+    land = bpy.data.objects["gd-landing"]
+    l0 = rs.unparent(land)
+    fl = burn_flames(excol, lg.ENGINES["da-asc"], 0.6)
+    plan = AB_BURN[variant]
+    rnd = random.Random(7)
+    x, v, xs = 0.0, 0.0, []
+    for f in range(n + 1):
+        t = f / FPS
+        on = any(p <= t < q for p, q in plan)
+        k = (1.0 + 0.05 * math.sin(f * 2.9)) if on else 0.0
+        if variant == "failure" and t >= 2.8 and on:
+            k *= 0.2 + 0.5 * rnd.random()
+        for e in fl:
+            rs.key_flame(e, f, k, 1.0)
+        keyed(cap, f, Matrix.Translation((x, 0, 0)) @ SIDE)          # (drawn away by its burn: 0.8 m/s^2 lit)
+        xs.append(x)
+        v += 0.8 * k / FPS
+        x += v / FPS
+        w = max(0.0, t - AB_SEP)                                     # the landing module pushed back on its springs, turning
+        keyed(land, f, Matrix.Translation((-(0.35 * w), 0, -0.04 * w)) @ l0 @ Matrix.Rotation(math.radians(6) * w, 4, "X"))
+    space_fx.gas(pcol, "let", l0.translation + SIDE.to_3x3() @ Vector((0, 0, lg.LAND_H)), int(round(AB_SEP * FPS)), n,
+                 count=8, reach=0.8, size=0.2)
+    if variant == "failure":
+        space_fx.gas(pcol, "sputter", Vector((lg.LAND_H - 0.4, 0, 0)), int(round(3.2 * FPS)), n, count=8, reach=1.0, size=0.25,
+                     opacity=0.5)
+    c0, a0 = FAR_CAM()
+    gs.pair_camera(c0 * 1.1, a0, n)
+    fc = next(c for c in bpy.context.scene.camera.animation_data.action.fcurves if c.data_path == "location" and c.array_index == 0)         if hasattr(bpy.context.scene.camera.animation_data.action, "fcurves") else None
+    if fc is None:                                                   # (Blender 5's layered actions: the slot's channelbag)
+        act = bpy.context.scene.camera.animation_data.action
+        fc = next(c for c in act.layers[0].strips[0].channelbags[0].fcurves if c.data_path == "location" and c.array_index == 0)
+    for kp in fc.keyframe_points:                                    # the camera along with the craft: the landing module falls
+        f = int(round(kp.co[0]))                                     # behind out of the frame
+        if 0 <= f < len(xs):
+            kp.co[1] += xs[f]
+            kp.handle_left[1] += xs[f]
+            kp.handle_right[1] += xs[f]
+    fc.update()
+
+
+def _asc_burn_sidecar(d, v):
+    """The drawn trim's timings, its story the ascent module's burn: the landing module let go, the burn's own radio call."""
+    cues = [dict(c, sound=AB_RADIO[v]) if c["sound"].startswith("radio-") else c for c in d["cues"]]
+    cues.append(dict(at=AB_SEP, sound="decoupler"))
+    return dict(d, cues=sorted(cues, key=lambda c: c["at"]))
 
 
 def build_return(variant, n):
@@ -180,7 +267,11 @@ def transtage_pair(target="agena"):
     tgt = lg.transtage(common.collection("tt"), cone=True)
     tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
     bpy.context.view_layer.update()
-    return cap, tgt, -(lg.TT_L + lg.TT_CONE)
+    return cap, tgt, -(lg.TT_L + lg.TT_CONE) + TT_SEAT
+
+
+TT_SEAT = 0.55          # Gemini's nose seated in the Transtage's funnel (its rim 0.9 m wide, 0.6 m deep): docked, it stopped at the
+#                         rim (the user, 2026-12-09: "a small gap remaining"), its 0.45 m nose in where the funnel narrows to it
 
 
 def build_docked_hoi(variant, n):
@@ -256,25 +347,28 @@ def build_insertion(variant, n):
 
 
 def build_reentry_prep(variant, n):
-    """The direct-ascent craft turns for the reentry and lets its modules go (Gemini's equipment section's timing)."""
+    """The craft turns for the reentry (about its middle) and lets its module go (Gemini's equipment section's timing): the
+    direct-ascent craft its ascent module (the landing module gone at the ascent module's burn), the lunar-orbit Gemini its
+    propulsion module."""
+    ms.PIVOT = middle
     def att(v, t):
         u = smooth((t - 0.8) / 1.8)
         m = Matrix.Rotation(math.radians(-34) * u, 4, "Y") @ ms.NOSE_UP
         return ms.hold(m, wob_from=3.0, tumble_from=2.9, settle=4.6)(v, t)
     ms.orbit_clip(variant, n, att, {"success": [0.8], "glitch": [0.8, 3.0, 3.7], "failure": [0.8, 3.3, 4.2]},
-                  jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="gd-landing")
+                  jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="gd-ascent" if TOP == "da" else "lpm")
 
 
 STACK = "-stack" if TOP == "da-stack" else ""          # (the direct-ascent craft on its hydrogen stage: its own clips)
 CLIPS = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment{STACK}", "orbit": f"{PREFIX}-earth-orbit{STACK}", "hoi": f"{PREFIX}-hoi",
          "high": "gemini-high-orbit" if TOP == "gemini-transtage" else f"{PREFIX}-high-orbit",
          "return": "gemini-high-orbit-return" if TOP == "gemini-transtage" else f"{PREFIX}-return",
-         "trim": f"{PREFIX}-trim", "insertion": f"{PREFIX}-insertion", "prep": f"{PREFIX}-reentry-preparations",
+         "trim": f"{PREFIX}-trim", "insertion": f"{PREFIX}-insertion", "prep": f"{PREFIX}-reentry-preparations",   # (lpm's: 3D only)
          "target": "transtage-target-approach", "docking": "transtage-docking", "docked_hoi": "gemini-transtage-docked-hoi",
          "undocking": "transtage-undocking"}
 WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "return"],
          "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking", "orbit"],
-         "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion"],
+         "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion", "prep"],
          "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"],
          "eor": ["ascent", "deploy", "orbit", "insertion"],
          "da-stack": ["deploy", "orbit"], "da-asc": [], "lpm-centaur": ["orbit"]}[TOP]
@@ -284,6 +378,11 @@ ms.BUILD.update({"orbit": ms.build_orbit, "hoi": build_hoi, "high": build_high_o
                  "insertion": build_insertion, "prep": build_reentry_prep, "docked_hoi": build_docked_hoi, "undocking": build_undocking,
                  "target": lambda v, n: _with_transtage(gs.build_target_approach, v, n),
                  "docking": lambda v, n: _with_transtage(gs.build_docking, v, n)})
+
+
+rs.DRAWN_AS["gemini-lpm-reentry-preparations"] = "gemini-da-reentry-preparations"     # (3D only: the game plays Gemini's; the
+if TOP == "da":                                                                         # 3D look's rules.json names it)
+    ms.SIDECAR_EDIT["trim"] = _asc_burn_sidecar
 
 
 def _with_transtage(builder, v, n):
@@ -300,8 +399,8 @@ def main(which):
     if which in ("target", "docking", "docked_hoi", "undocking"):        # Gemini and the Transtage as its target
         gs.pair_scene = transtage_pair
         ms.CRAFT = gs.craft
-    if which == "prep":
-        _gd_modules_together()
+    if TOP == "da" and which in ("return", "prep"):                     # the landing module gone at the ascent module's burn
+        ALONE["craft"] = "da-asc"
     ms.main(which)
 
 

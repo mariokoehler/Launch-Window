@@ -20,11 +20,19 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
 4. **The high orbit:** the Earth far below (9,000 km); glitch: the attitude drifts from 2.0 and the thrusters catch it
    (3.4); failure: a slow tumble (the 2D clip's lost radio, without its rings).
 5. **The trim:** tail first (0.6-1.8 s), the burn (2.0-2.6), nose first again (2.8-4.0); glitch: cut at 2.2, a second
-   burn at 3.0; failure: the second sputters.
+   burn at 3.0; failure: the second sputters. It turns about its middle (the user, 2026-12-09: it turned about a point
+   behind the engine bell; `middle()`, and `mercury_space.PIVOT` for the reentry preparations). **The direct-ascent
+   craft's "Ascent module burn"** (`gemini-da-trim`, the user's, 2026-12-09) is its own story: the landing module lets go
+   (0.6 s) and falls back, the ascent module burns (1.4-2.3 s; glitch: cut at 1.9, relit 2.8-3.2; failure: the relight
+   sputters), the camera following it; the radio calls the burn (good, short, failed). From there it flies without the
+   landing module: the coast to reentry and the reentry preparations ("da-asc"), which let the ascent module go.
+   **The lunar-orbit Gemini's reentry preparations** (`gemini-lpm-reentry-preparations`, 3D only, the user's,
+   2026-12-09: Gemini's own showed the wrong craft): the capsule on its propulsion module, which it lets go (the
+   direct-ascent clip's drawn timings); the 3D look's `clips/rules.json` names it for the program.
 6. **The return:** heat shield first over a big Earth (2,500 km: the moving Earth broke its air's shader, so it holds);
    glitch: drift from 2.0, a puff at 3.0 corrects it; failure: the puff misfires.
-7. **The Transtage test:** Gemini's approach and docking with the Transtage's cone as the target; the docked burn as
-   the Agena's; undocking: the latches let go at 0.8 s (glitch: they hold, a second try at 2.2 works; failure: they hold
+7. **The Transtage test:** Gemini's approach and docking with the Transtage's cone as the target, the nose seated 0.55 m
+   into its funnel (`TT_SEAT`: it stopped at the rim, a gap showing; the user, 2026-12-09); the docked burn as the Agena's; undocking: the latches let go at 0.8 s (glitch: they hold, a second try at 2.2 works; failure: they hold
    again, Gemini jerks and stays).
 8. **Gemini EOR's lander test** (#118; `lunar_gemini.py`'s "eor" and `langley()`, `eor_space.py`, `geo_*.py`; the user's
    art): Gemini (its capsule and retro section) on a white service module, the Langley lander in an open bay behind it,

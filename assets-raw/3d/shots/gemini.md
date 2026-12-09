@@ -33,7 +33,8 @@ parachute into the sea, a flotation collar fitted by swimmers, a helicopter pick
 19. **Spacewalks** (a suited figure, drawn simply; the Gemini lying along its orbit, its hatches up): the hatch opens
     (0.3 s), the astronaut stands up in it (setup; glitch sticks half out, failure goes back in and the hatch closes);
     works by the adapter (glitch drifts off on the umbilical and back, failure lets a tool float away); floats out on the
-    umbilical (glitch tumbles on it, failure goes back in; the pair's two astronauts); back in, the hatch closing (glitch
+    umbilical (glitch tumbles on it, failure goes back in; the pair's two astronauts, one out of each Gemini, nose to nose as the
+    closing in left them: `build_eva_pair`, the user's, 2026-12-09); back in, the hatch closing (glitch
     jams half way then closes, failure won't close: Gemini 4's trouble); docked to the Agena: stands up in the hatch
     (glitch the hatch stiff, failure can't), out along the stack, photographing (failure: the camera floats away).
 

@@ -3,8 +3,12 @@
  "revealAt": 3.2,
  "cues": [
   {
+   "at": 0.6,
+   "sound": "decoupler"
+  },
+  {
    "at": 3.25,
-   "sound": "radio-corridor-glitch"
+   "sound": "radio-burn-short"
   }
  ]
 }

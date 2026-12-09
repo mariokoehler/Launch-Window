@@ -143,9 +143,12 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
             flames.append(e)
     rel = None
     let = jettison(variant) if jettison else None
+    piv = PIVOT(cap) if PIVOT else None                  # (the user, 2026-12-09: turned about its middle, not a point behind it)
+    held = attitude(variant, 0.0) @ piv if piv is not None else None
     for f in range(n + 1):
         t = f / FPS
-        keyed(cap, f, attitude(variant, t))
+        m = attitude(variant, t)
+        keyed(cap, f, m if piv is None else Matrix.Translation(held) @ m.to_3x3().to_4x4() @ Matrix.Translation(-piv))
         if retro:
             for k, e in enumerate(flames):
                 on = any(a <= t < b for a, b in retro(variant)[k])
@@ -447,6 +450,7 @@ def drawn_clip(clip):
 
 
 SIDECAR_EDIT = {}          # which -> f(sidecar, variant): a clip's own timings where its builder moved the drawn ones
+PIVOT = None               # f(craft root) -> the point (the root's own) orbit_clip turns it about, kept where it starts; None: the root
 
 
 def write_sidecars():
