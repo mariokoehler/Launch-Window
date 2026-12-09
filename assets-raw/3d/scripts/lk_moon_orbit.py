@@ -31,7 +31,10 @@ def write_sidecars():
     import ranger_space as rs
     for which, (mod, key, clip) in JOBS.items():
         for v in ("success", "glitch", "failure"):
-            (rs.CLIPS / f"{clip}-{v}.json").write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = rs.drawn(clip, v)
+            if which in ("to_lk", "from_lk"):                 # (the crossings start outside: no hatch opening)
+                d = dict(d, cues=[c for c in d["cues"] if c["sound"] != "hatch-open"])
+            (rs.CLIPS / f"{clip}-{v}.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", clip, v)
 
 

@@ -21,9 +21,13 @@ fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest
 5. **The high orbit:** the ascent stage alone far out (9,000 km drawn; Kosmos 379 reached about 14,000 km).
 6. **The crewed test** (a rehearsal never flown): the LOK docked nose first on the LK's Kontakt plate, upside down above it
    as on the N1; insertion and deployment as the LK's (a Block I standing in for the stage under them). The crossings:
-   out of the orbital module and along the outside to the LK's hatch (the figure on a tether; glitch: it tumbles at 2.2
-   and steadies itself; failure: its visor fogs, 3.0, and it goes back). The first engine test opens docked: the LOK
-   backs off (0.3 s), the Blok E lights all three nozzles (1.0), the backup's shut down (2.3), the main burns to 4.4
+   the cosmonaut already out, drifting slowly along the outside, 3.2 m off the pair's axis, from the LOK's end to the LK's
+   (right to left; back, left to right), never reaching a hatch: the viewer fills in the rest (the user, 2026-12-09: it
+   popped out of one hull and through the other); on a tether, no hatch sound (glitch: it tumbles at 2.2, steadies, and
+   drifts on, late; failure: its visor fogs, 3.0, and it drifts back). The first engine test opens docked: the LOK
+   backs off (0.3 s), the LK drops back from the plate (0.35 m/s) and turns 65 deg away about its middle (0.4 to 1.4 s),
+   so its burn carries it off sideways, clear of the LOK (it burned up through it; the user, 2026-12-09); the camera
+   follows. The Blok E lights all three nozzles (1.0), the backup's shut down (2.3), the main burns to 4.4
    (glitch: it sputters at 2.15, the backup carrying it; failure: both out at 2.7). The check burn: the main alone (0.8
    to 2.2). The docking: Gemini's, the LOK the chaser, the ascent stage's plate the target. The undocking: the latches at
    0.8 (glitch: a second try at 2.2; failure: they hold, and the pair starts to turn).

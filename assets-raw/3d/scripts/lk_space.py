@@ -144,8 +144,9 @@ def lander_scene(n):
     return cap
 
 
-def lander_camera(n, follow=None, back=None):
-    """`follow(t)`: how far up to aim; `back(t)`: how far to draw back (both stages in view)."""
+def lander_camera(n, follow=None, back=None, shift=None):
+    """`follow(t)`: how far up to aim; `back(t)`: how far to draw back (both stages in view); `shift(t)`: a sideways move of
+    both the camera and its aim."""
     c0, a0 = Vector((9.0, -13.0, 3.5)), Vector((0.0, 0.0, 2.6))
     camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
@@ -154,7 +155,8 @@ def lander_camera(n, follow=None, back=None):
         t = f / FPS
         up = Vector((0, 0, follow(t))) if follow else Vector()
         out = away * (back(t) if back else 0.0)
-        rs.cam_keys(camo, f, c0 + up * 0.6 + out + Vector((0.05, 0.05, 0.0)) * t, a0 + up * 0.8)
+        s = shift(t) if shift else Vector()
+        rs.cam_keys(camo, f, c0 + up * 0.6 + out + s + Vector((0.05, 0.05, 0.0)) * t, a0 + up * 0.8 + s)
     rs.blur(0.15)
 
 

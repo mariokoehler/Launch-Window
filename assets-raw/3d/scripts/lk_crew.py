@@ -102,7 +102,15 @@ def crossing_scene(n):
     return cap, lok_hatch, lk_hatch
 
 
+CROSS_OFF = 3.2         # how far off the pair's axis (toward the camera) the cosmonaut drifts (clear of the LK's widest)
+CROSS_SPAN = (0.12, 0.88)   # the stretch of that line the drift covers (it never reaches either hatch)
+
+
 def build_transfer(variant, n, back=False):
+    """A crossing: the cosmonaut already out, drifting slowly along the outside, well off the hull, from the LOK's end to the
+    LK's (right to left; coming back, left to right), the viewer's imagination doing the rest (the user, 2026-12-09: it
+    popped out of the LOK and through the hull into the LK). Glitch: it tumbles at 2.2 s, steadied by 3.0, and drifts on,
+    late; failure: its visor fogs (3.0) and it drifts back the way it came."""
     STATE["lpu"] = not back                                   # (coming back, the ascent stage alone: the landing unit left behind)
     ms.CRAFT = lambda col, name="pair": pair(col, name)
     cap, a, b = crossing_scene(n)
@@ -113,30 +121,42 @@ def build_transfer(variant, n, back=False):
     tt = gs.tether(common.collection("tether"))
     import voskhod_eva as ve
     fg = ve.fog(ecol, w)
-    out = Vector((0, -1.6, 0))
+    bpy.context.view_layer.update()
+    axis = cap.matrix_world.translation                       # (the pair along +X through its root)
+    dur = n / FPS
+    head = Matrix.Rotation(math.radians(90 if back else -90), 4, "Y")      # (head first, the way it drifts)
+
+    def along(x):
+        p = a.lerp(b, CROSS_SPAN[0] + (CROSS_SPAN[1] - CROSS_SPAN[0]) * x)
+        return Vector((p.x, axis.y - CROSS_OFF, axis.z + 0.4))
+
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 1.0) / 1.5)                           # along the outside, a metre or so off the hull
-        at = a.lerp(b, u) + out * math.sin(math.pi * u) + out * 0.4 * smooth((t - 0.6) / 0.4) * (1 - smooth((t - 2.4) / 0.3))
+        te = t
+        if variant == "glitch" and t > 2.2:                   # held while it tumbles, then on, late
+            te = 2.2 + max(0.0, t - 3.4)
+        x = 0.5 * te / dur + 0.5 * smooth(te / dur)
+        at = along(x) + Vector((0, 0, 0.06 * math.sin(t * 1.2)))
         tumble = 0.0
         if variant != "success" and t > 2.2:
-            tumble = math.radians(140) * (t - 2.2) * (1 - 0.9 * smooth((t - 3.0) / 0.8))
-            at = a.lerp(b, smooth((2.2 - 1.0) / 1.5)) + out * math.sin(math.pi * smooth((2.2 - 1.0) / 1.5)) + out * 0.4
-            if variant == "glitch" and t > 3.4:                # steadied, on to the hatch
-                v = smooth((t - 3.4) / 1.2)
-                at = at.lerp(b, v)
-            if variant == "failure" and t > 3.4:               # back the way it came
-                at = at.lerp(a, smooth((t - 3.4) / 1.4))
-        end = {"success": 2.6, "glitch": 4.6, "failure": 4.8}[variant]
-        hidden = t < 0.6 or t > end
-        m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ Matrix.Rotation(math.radians(-90), 4, "Y")
-        ve.key_walker(w, f, at, m3, hidden)
-        astronaut.pose("eva", f, t, "climb")
-        ve.key_line(tt, f, a, ve.waist(at, m3), hidden)
-        fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
+            tumble = math.radians(70) * smooth((t - 2.2) / 0.5) * (1 - smooth((t - 2.8) / 0.6))
+        if variant == "failure" and t > 3.4:                  # back the way it came
+            x0 = 0.5 * 3.4 / dur + 0.5 * smooth(3.4 / dur)
+            at = along(x0 * (1 - 0.8 * smooth((t - 3.4) / (dur - 3.4)))) + Vector((0, 0, 0.06 * math.sin(t * 1.2)))
+        m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ Matrix.Rotation(math.radians(8) * t, 4, "X") @ head
+        ve.key_walker(w, f, at, m3, False)
+        astronaut.pose("eva", f, t, "float")
+        ve.key_line(tt, f, a, ve.waist(at, m3))
+        fg.hide_render = not (variant == "failure" and t >= 3.0)
         fg.keyframe_insert("hide_render", frame=f)
     mid = (a + b) / 2
-    gs.pair_camera(mid + Vector((1.5, -8.5, 2.6)), mid + Vector((0, -0.8, 0)), n)
+    mid = Vector((mid.x, axis.y, axis.z))
+    gs.pair_camera(mid + Vector((1.5, -13.0, 3.0)), mid + Vector((0, -2.0, 0.2)), n)
+
+
+def crossing_sidecar(d):
+    """A crossing's timings with no hatch opening (it starts outside)."""
+    return dict(d, cues=[c for c in d["cues"] if c["sound"] != "hatch-open"])
 
 
 # --- the engine tests --------------------------------------------------------------------------------
@@ -159,6 +179,7 @@ def burn_test(variant, n, light, backup_off, off, sputter, out, undock=False, ba
         lok.matrix_world = l0
     rnd = random.Random(8)
     h, v, hs = 0.0, 0.0, []
+    pos, vel, ps = Vector(), Vector(), []                     # (undocking: the LK's path, turned away from the LOK)
     for f in range(n + 1):
         t = f / FPS
         km = 1.0 if light <= t < off else 0.0
@@ -176,13 +197,33 @@ def burn_test(variant, n, light, backup_off, off, sputter, out, undock=False, ba
         v += (2.0 * km + 0.6 * kb) / FPS
         h += v / FPS
         hs.append(h)
-        keyed(cap, f, Matrix.Translation((0, 0, h)))
+        if undock:                                            # it drops back from the plate, turns away, burns off sideways
+            if t >= 0.3 and not vel.length:
+                vel = Vector((0, 0, -UD_DROP))
+            a = UD_TILT * smooth((t - 0.4) / 1.0)
+            vel += Vector((-math.sin(a), 0, math.cos(a))) * (2.0 * km + 0.6 * kb) / FPS
+            pos += vel / FPS
+            ps.append(pos.copy())
+            c = Vector((0, 0, UD_PIVOT))
+            keyed(cap, f, Matrix.Translation(pos + c) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Translation(-c))
+        else:
+            keyed(cap, f, Matrix.Translation((0, 0, h)))
         if lok is not None:                                   # the LOK backs off and away above it
             w = max(0.0, t - 0.3)
             keyed(lok, f, Matrix.Translation((0.25 * w, 0, 0.9 * w + 0.15 * w * w)) @ l0)
     if lok is not None:
         space_fx.gas(pcol, "release", Vector((0, 0, PLATE)), int(round(0.3 * FPS)), n, count=5, reach=0.6, size=0.15)
-    lk_space.lander_camera(n, lambda t: hs[min(int(round(t * FPS)), n)], (lambda t: 6.0) if undock else None)
+    if undock:                                                # (along with it, drawn back: both in view)
+        at = lambda t: ps[min(int(round(t * FPS)), n)]
+        lk_space.lander_camera(n, lambda t: 0.5 * at(t).z, lambda t: 6.0 + 0.45 * abs(at(t).x),
+                               shift=lambda t: Vector((0.5 * at(t).x, 0, 0)))
+    else:
+        lk_space.lander_camera(n, lambda t: hs[min(int(round(t * FPS)), n)])
+
+
+UD_TILT = math.radians(65)   # the first engine test: the LK turns this far away from the LOK before its burn carries it off
+UD_DROP = 0.35               # (m/s) the release's push back from the LOK's plate
+UD_PIVOT = 2.6               # its turn about this height (the LK's middle): its top swings away from the plate
 
 
 def build_engine_undock(variant, n):
@@ -263,7 +304,8 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = rs.drawn(clip, v)
+            p.write_text(json.dumps(crossing_sidecar(d) if which in ("to_lk", "from_lk") else d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 
