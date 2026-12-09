@@ -5,7 +5,7 @@ Linked from `design.md` §5, M6.
 
 ## The idea
 
-The replay clips' videos leave the repo. Their master copy lives on the NAS, which is backed up. Players get them
+The replay clips' videos leave the repo. Their master copy is the renders on X:, which is on the NAS and backed up. Players get them
 as release assets, separate from the client: a full install is the client zip plus the movie packs. The repo stops
 growing with every re-render, and a client update stays small because the videos rarely change between versions.
 
@@ -28,8 +28,10 @@ growing with every re-render, and a client update stays small because the videos
 - **What's in a pack.** Only the `.webm` files, plus a `movie-pack.json` with its side and version. The sidecars
   (`<clip>-<variant>.json`) stay in the repo and in the client, so `ReplayClipsTest`, the sound cues and
   `check_cues.py` keep working there. The audio (`assets/audio/replay/`, 75 MB) stays in the client too.
-- **Which pack a clip goes in.** The side of the program or rule it belongs to (`replay-clips.json`). Clips both
-  sides use (if any): open, either a copy in each pack or a small shared third pack.
+- **Which pack a clip goes in.** The side whose craft it shows. The sides share no rockets or payloads, so every
+  clip belongs to one (user, 2026-12-09). The pack script works the side out from the programs that reach each clip;
+  `replay-clips.json` has fallback rules with no program named, so the script checks those by where they are
+  actually reached and fails on a clip it can't place, rather than guessing.
 - **Versions.** The client carries the pack versions it was built against, in a small text file next to the jar
   that `update.cmd` can read (e.g. `app/movie-packs.txt`: `nasa=3`, `soviet=3`). The installed pack's
   `movie-pack.json` says what is there. The client compares them at startup, and so does `update.cmd`.
@@ -43,15 +45,9 @@ growing with every re-render, and a client update stays small because the videos
 - **Development.** The dev client, the replayer and `ScreenSnapshot` read the videos from a configurable folder
   (a system property or setting pointing at X: or a local copy). The replayer already reads the 3D renders from X:.
   The startup check is skipped there.
-- **The repo.** `.gitignore` the `.webm` files under `assets/ui/replay/`, and remove the 2D videos from `master` when
-  the 3D clips replace them. CI keeps building the lean client zip and never needs the videos.
-- **Building a pack.** A script (e.g. `assets-raw/replay/make_movie_packs.py`) builds each side's zip from the NAS
-  master copy, checks that every sidecar in the repo has its video and nothing is extra, bumps the version in the
+- **The repo.** `.gitignore` the `.webm` files under `assets/ui/replay/`, and remove the 2D videos from `master`: the 3D
+  clips replace them outright, and the 2D clips never ship as a pack (user, 2026-12-09). CI keeps building the lean client zip and never needs the videos.
+- **Building a pack.** A script (e.g. `assets-raw/replay/make_movie_packs.py`) builds each side's zip from the renders on
+  X: (`replay-3d/clean/`), checks that every sidecar in the repo has its video and nothing is extra, bumps the version in the
   client's file, and uploads with `gh release create movies-<side>-<n> --latest=false`. A new pack version needs a
   client release that names it, or `update.cmd` never fetches it.
-
-## Open
-
-- Shared clips: a copy in each pack, or a third pack.
-- Whether the 2D clips ever ship as a pack, or the 3D clips replace them outright when this lands.
-- Where the NAS master copy lives, and how the renders on X: get there.
