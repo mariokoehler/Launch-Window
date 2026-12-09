@@ -5156,6 +5156,9 @@ def lk700_model(root, name, parent=None, lunar=False):
         _vh_put(["LK7_Adapter"], holder(parent, 0.0, "adapter"), f"{name}-lk7-", LK700)
     for part in ("LK7_Mast", "LK7_Dish"):
         _lk7_set(name, part, 0.0 if on_bd else 1.0)
+        if not LK7_MAST_ON:                                 # (burned off in the re-entry: the descent and the landing)
+            for o in (lambda r: [r] + list(r.children_recursive))(bpy.data.objects[f"{name}-lk7-{part}"]):
+                o.hide_render = True
     if lunar:
         for part in LK7M_LEGS + ["LK7_LadderLow"]:
             _lk7_set(name, part, 1.0)
@@ -5167,6 +5170,9 @@ def lk700_model(root, name, parent=None, lunar=False):
     hp = common.empty(f"{name}-hatchpt", col, ret)
     hp.matrix_world = Matrix.Translation(c)
     bpy.context.view_layer.update()
+
+
+LK7_MAST_ON = True          # the LK-700 model's dish on its mast: off after the re-entry (soyuz_space.py; the user, 2026-12-09)
 
 
 def lk700_hatch(name, u):

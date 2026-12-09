@@ -20,7 +20,8 @@ fairing), the pad and ascent through `lkp_*.py` (sputnik_*.py's clips), the rest
    it sputters and climbs off at 1.6; failure: they don't part, the stack tumbles, the engine stops at 2.8.
 5. **The high orbit:** the ascent stage alone far out (9,000 km drawn; Kosmos 379 reached about 14,000 km).
 6. **The crewed test** (a rehearsal never flown): the LOK docked nose first on the LK's Kontakt plate, upside down above it
-   as on the N1; insertion and deployment as the LK's (a Block I standing in for the stage under them). The crossings:
+   as on the N1; insertion and deployment as the LK's (a Block I standing in for the stage under them: R7-Molniya's model,
+   as the LK's, since 2026-12-09; ours before). The crossings:
    the cosmonaut already out, drifting slowly along the outside, 3.2 m off the pair's axis, from the LOK's end to the LK's
    (right to left; back, left to right), never reaching a hatch: the viewer fills in the rest (the user, 2026-12-09: it
    popped out of one hull and through the other); on a tether, no hatch sound (glitch: it tumbles at 2.2, steadies, and

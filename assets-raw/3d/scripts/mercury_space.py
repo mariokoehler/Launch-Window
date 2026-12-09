@@ -44,6 +44,7 @@ CAM_SCALE = 1.0                                         # the orbit clips' camer
 RETROS = ["mc-retro0", "mc-retro1", "mc-retro2"]        # the retrorockets' nozzles (Gemini's four)
 PACK = "mc-retropack"                                   # what the retro jettison lets go (Gemini's retro section)
 RETRO_SIZE = (0.06, 1.6)                                # a retro's flame: its nozzle's radius and length (the Soyuz's engine bigger)
+JETTISON_SPIN = (40.0, 0.0, 0.6)   # a jettisoned part's turn (deg/s), how long after the let-go it starts, its push (m/s)
 JETTISON_DIR = Vector((0, 0, -1))                       # which way (the craft's) a jettisoned part drifts: aft (the Soyuz's orbital module +Z)
 
 
@@ -174,7 +175,9 @@ def orbit_clip(variant, n, attitude, puffs_at, retro=None, jettison=None, extra=
                 keyed(pack, f, cap.matrix_world @ rel)
             else:
                 w = t - let
-                keyed(pack, f, Matrix.Translation(away * (0.6 * w + 0.1 * w * w)) @ let_m @ Matrix.Rotation(math.radians(40) * w, 4, "X"))
+                rate, delay, push = JETTISON_SPIN
+                spin = math.radians(rate) * (max(0.0, w - delay) ** 2 / (2 * 0.5) if w - delay < 0.5 else w - delay - 0.25) if delay else math.radians(rate) * w
+                keyed(pack, f, Matrix.Translation(away * (push * w + 0.1 * w * w)) @ let_m @ Matrix.Rotation(spin, 4, "X"))
         space_fx.gas(pcol, "let", let_m.translation.copy(), lf, n, count=5, reach=0.4, size=0.1)
     for k, tp in enumerate(puffs_at.get(variant, [])):
         jets_at(pcol, cap, tp, int(round(tp * FPS)), n, 1 if k % 2 == 0 else -1, 41 + k)

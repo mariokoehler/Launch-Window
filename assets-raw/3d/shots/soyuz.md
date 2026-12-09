@@ -48,7 +48,13 @@ The LK: shots/lk.md.
    are BASPM's invention on the 7K-OK's steps, so: the landing stage is the retro pack (its engine burns the retrofire and
    it is let go after), the modules' separation parts the capsule from the return stage, and the capsule comes home as
    the Soyuz's descent module does (biosat_return's re-entry, the descent, the soft landing). Its launch is Zond 5's
-   Proton (the look's rules: the UR-700 was never built), its insertion the LK's (a Block I standing in).
+   Proton (the look's rules: the UR-700 was never built), and so is its insertion: the Proton's third stage burning its
+   four chambers under the Block D and the craft (`build_insertion_proton`; the Block I stood in before, the user,
+   2026-12-09). The landing stage, let go as the retro pack, is pushed off at 1 m/s and only turns once its legs have
+   cleared the return stage (`mercury_space.JETTISON_SPIN` (22, 2.6, 1.0); its legs swung through it, the user,
+   2026-12-09). In the re-entry the dish and its mast tear off at the peak (2.6 s), carried back down the wake, tumbling
+   and shrinking until gone by 3.4; the descent and the landing have none (`craft_models.LK7_MAST_ON`; it rode home, the
+   user, 2026-12-09).
    The spacewalk (#117, `lk7e_*.py`): the LOK's (lok_eva.py, `LW_EVA_CRAFT=lk700`) from a hatch on the return stage, the rail
    along it to the capsule.
 

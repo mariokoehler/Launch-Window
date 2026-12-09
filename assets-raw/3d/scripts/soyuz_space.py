@@ -23,10 +23,11 @@ KIND = os.environ.setdefault("LW_SOYUZ", "l1")
 os.environ.setdefault("LW_PROTON", "lk700" if KIND == "lk700" else "l1")    # (the LK-700 rides a plain fairing's payload hook)
 
 import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
+import exhaust  # noqa: E402
 import launch_clip  # noqa: E402
 import mercury_space as ms  # noqa: E402
 import ranger_space as rs  # noqa: E402
@@ -76,6 +77,8 @@ if KIND == "lk700":
     ms.RETROS = ["lk7-engine"]
     ms.RETRO_SIZE = (0.45, 4.5)
     ms.PACK = "lk7-landing"
+    ms.JETTISON_SPIN = (22.0, 2.6, 1.0)                   # (pushed off, and only turning once its long legs are clear of the
+    #                                                       return stage: the user, 2026-12-09, they swung through it)
     ms.JET_AT = Vector((1.5, 0.0, 6.0))
 
     def _lk7_rv(col, rv):
@@ -340,9 +343,116 @@ if KIND == "lk700":
     VF = {"separate": "lk-700-modules-separation", "landing": "lk-700-descent-chutes", "soft": "lk-700-landing-and-recovery"}
 
 
+MAST_OFF = 2.6              # the LK-700's dish and mast tear off in the re-entry's peak heating, trailing off in the wake
+MAST_GONE = 0.8             # (s) how long it shows after, burning away
+
+
+def build_reentry_lk7(variant, n):
+    """mercury_space's re-entry (biosat_return.py's) with the LK-700's capsule, its dish and mast torn off at MAST_OFF and
+    carried back down the wake, tumbling and shrinking until gone, with a puff where it broke (the user, 2026-12-09: it rode
+    through the re-entry onto the ground)."""
+    ms.build_reentry(variant, n)
+    mast = bpy.data.objects.get("lk7-lk7-LK7_Mast")
+    if mast is None:
+        return
+    rv = mast
+    while rv.parent is not None:
+        rv = rv.parent
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    bpy.context.view_layer.update()
+    rel = rv.matrix_world.inverted() @ mast.matrix_world
+    wake = -(rv.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()   # (biosat_return: the vehicle's +Z along its way)
+    fb = int(round(MAST_OFF * FPS))
+    sc.frame_set(fb)
+    bpy.context.view_layer.update()
+    m_off = rv.matrix_world @ rel
+    keep = [(sc.frame_set(f), (rv.matrix_world @ rel).copy())[1] for f in range(n + 1)]
+    mast.parent = None
+    mast.rotation_mode = "QUATERNION"
+    tumble = Vector((0.4, 1.0, 0.2)).normalized()
+    parts = [mast] + list(mast.children_recursive)
+    for f in range(n + 1):
+        t = f / FPS
+        w = t - MAST_OFF
+        if w < 0:
+            m = keep[f]
+        else:
+            loc, rot, scl = m_off.decompose()
+            s = max(0.05, 1.0 - w / MAST_GONE)
+            m = Matrix.Translation(loc + wake * (0.3 * w + 9.0 * w * w)) @ (Quaternion(tumble, math.radians(540) * w) @ rot).to_matrix().to_4x4() \
+                @ Matrix.Diagonal(scl * s).to_4x4()
+        mast.matrix_world = m
+        for p in ("location", "rotation_quaternion", "scale"):
+            mast.keyframe_insert(p, frame=f)
+        for o in parts:
+            o.hide_render = w >= MAST_GONE
+            o.keyframe_insert("hide_render", frame=f)
+    space_fx.gas(common.collection("puffs"), "mast-off", m_off.translation.copy(), fb, n, count=6, reach=0.5, size=0.12)
+
+
+if KIND == "lk700":
+    BUILD["reentry"] = build_reentry_lk7
+
+
+S3_BURN = {"success": [(1.6, 2.4)], "glitch": [(1.6, 1.95), (2.7, 3.3)], "failure": [(1.6, 1.95), (2.7, 2.85)]}   # (lk_space's)
+S3_CHAMBERS = 4             # the Proton's third stage: its four main chambers (the RD-0210s and the RD-0211) on a ring
+S3_RING = 0.85
+
+
+def build_insertion_proton(variant, n):
+    """The LK-700's insertion: the Proton's third stage, its last burn, with the Block D and the LK-700 on it (zond5_flight's
+    stack in orbit, as the deployment shows it; the user, 2026-12-09: the Block I was a placeholder, and it rode a Proton).
+    The burn's timings as lk_space.py's (its cutoff at 2.4 s; glitch: it stutters and relights at 2.7; failure: it
+    sputters at 2.7 and bursts at 3.27)."""
+    import random
+    import zond5_flight as zf
+    import lk700
+    zf.PAYLOAD_BUILD = lambda col, parent: lk700.build(col, parent, name="lk7")
+    vf.fresh()
+    launch_clip.VOLUME_RANGE = (0.3, 200.0)
+    globe, air = vf.space(1.9e5, (5.0, 85.0))
+    vf.earth_turn(globe, air, n, math.radians(0.065) * 6)
+    zf.orbit_stack()
+    bpy.context.view_layer.update()
+    s3 = bpy.data.objects["proton-s3"]
+    meshes = [o for o in s3.children_recursive if o.type == "MESH" and not o.hide_render and o.name.startswith("proton-s3")]
+    base = min((o.matrix_world @ Vector(c)).x for o in meshes for c in o.bound_box)
+    excol = common.collection("exhaust")
+    pcol = common.collection("puffs")
+    flames = []
+    for k in range(S3_CHAMBERS):
+        a = 2 * math.pi * k / S3_CHAMBERS + math.pi / 4
+        e = common.empty(f"s3-exit{k}", excol, None, (base, S3_RING * math.cos(a), S3_RING * math.sin(a)))
+        e.rotation_euler = (0, math.radians(90), 0)          # (its -Z aft, along -X)
+        e.parent = s3
+        e.matrix_parent_inverse = s3.matrix_world.inverted()
+        exhaust.flame(e, excol, nozzle_r=0.38, length=7.0, name=f"s3-flame{k}")
+        flames.append(e)
+    rnd = random.Random(4)
+    for f in range(n + 1):
+        t = f / FPS
+        on = any(a <= t < b for a, b in S3_BURN[variant])
+        k = (1.0 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t >= 2.7:
+            k *= 0.3 + 0.5 * rnd.random()
+        for e in flames:
+            rs.key_flame(e, f, k, 1.0)
+    if variant == "failure":
+        space_fx.gas(pcol, "burst", Vector((base - 0.6, 0, 0)), int(round(3.267 * FPS)), n, count=10, reach=1.6, size=0.4, opacity=0.6)
+    cam = style_tests.camera(location=(2.0, -32.0, 6.0), target=(1.0, 0, 0.0), lens=30)
+    cam.data.clip_start, cam.data.clip_end = 0.5, 2.0e7
+    for f in range(n + 1):
+        t = f / FPS
+        rs.cam_keys(cam, f, Vector((2.0, -32.0, 6.0)) + Vector((0.25, -0.4, 0.05)) * t, Vector((1.0, 0, 0.0)) + Vector((0.2, 0, 0)) * t)
+    vf.blur()
+
+
 def build_insertion(variant, n):
     """The rocket's last burn with the craft on it (lk_space.py's, the Block I standing in for the stage)."""
     import lk_space
+    if KIND == "lk700":
+        return build_insertion_proton(variant, n)
     ms.CRAFT = craft
     lk_space.STACK_CAM[:] = [Vector((4.0, -30.0, 6.0)), Vector((4.0, 0, 0))]
     lk_space.build_insertion(variant, n)
@@ -386,6 +496,9 @@ def main(which):
         STAGE["sm"] = False
     if which in VF:
         _vf_names()
+        if KIND == "lk700" and which in ("landing", "soft"):   # (its dish burned off in the re-entry)
+            import craft_models
+            craft_models.LK7_MAST_ON = False
         return vf.main(which)
     clip = CLIPS_OF[which]
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
