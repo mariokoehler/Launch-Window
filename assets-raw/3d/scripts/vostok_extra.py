@@ -26,6 +26,7 @@ FPS = 30
 
 
 ms.RV_SIDE = 3.2                                          # (the joint flight's overshoot passes clear: the module 2.4 m across)
+ms.RV_CAM = ((4.0, -20.0, 3.5), (4.5, 0.0, 0.6))         # (drawn back for the bigger craft: the first wholly in frame; the user, 2026-12-09)
 
 
 def craft(col, name="vostok"):
@@ -68,7 +69,10 @@ def write_sidecars():
     for clip in CLIPS_OF.values():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            d = rs.drawn(clip, v)
+            if clip == CLIPS_OF["rendezvous"]:
+                d["duration"] = ms.RV_D[v]                     # (mercury_space's slow approach and gentle stop: longer than drawn)
+            p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 
@@ -79,6 +83,8 @@ def main(which):
     sc = bpy.context.scene
     sc.render.fps = FPS
     n = int(round(rs.D(clip)[variant] * FPS))
+    if which == "rendezvous":
+        n = int(round(ms.RV_D[variant] * FPS))
     sc.frame_start, sc.frame_end = 0, n
     BUILD[which](variant, n)
     sc.frame_start, sc.frame_end = 0, n

@@ -305,6 +305,7 @@ RV_V0, RV_BRAKE, RV_STOP, RV_GAP0, RV_FORK = 2.4, 1.6, 8.0, 16.5, 2.1
 RV_GLITCH_STOP = 10.0      # (glitch) the burn short: it stops farther off, sooner
 RV_FAIL_V = 4.5            # (failure) a jet stuck on after the fork: it speeds up past the first capsule and away
 RV_D = {"success": 8.0, "glitch": 8.0, "failure": 7.0}
+RV_CAM = None              # the joint flight's camera (location, aim) for a bigger craft (vostok_extra.py); None: Mercury's
 
 
 def _rv_gap(variant, t):
@@ -344,7 +345,7 @@ def build_rendezvous(variant, n):
         bpy.context.scene.frame_set(int(round(tp * FPS)))
         at = other.matrix_world.translation + Vector((-0.6, 0, 0))
         vostok_flight.jets(pcol, f"brake{k}", at, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 50 + k)
-    c0, a0 = Vector((4.0, -14.0, 3.0)), Vector((6.0, 0, 0.5))
+    c0, a0 = (Vector(RV_CAM[0]), Vector(RV_CAM[1])) if RV_CAM else (Vector((4.0, -14.0, 3.0)), Vector((6.0, 0, 0.5)))
     camo = style_tests.camera(location=tuple(c0), target=tuple(a0), lens=32)
     camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
     for f in range(n + 1):
