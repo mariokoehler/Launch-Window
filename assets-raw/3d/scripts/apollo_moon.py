@@ -164,21 +164,16 @@ def build_parting(variant, n, ascent_only):
 
 
 def build_docking(variant, n):
-    """gemini_space's docking with the CSM closing on the ascent stage (contact 1.8 s). Glitch: it bounces off and goes in
-    again. Failure: contact, then it backs away (the docking aborted)."""
+    """gemini_space's docking with the CSM closing on the ascent stage (contact 3.6 s: approach.py's crawl). Glitch: it
+    bounces off and goes in again. Failure: contact, then it backs away (the docking aborted)."""
+    import approach
     import gemini_space as gs
     csm, lmr, front = moon_pair(n, True)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        gap = 6.0 * (1 - launch_clip.smooth(t / 1.8))
-        if variant == "glitch" and t > 1.8:
-            gap = 0.7 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
-        if variant == "failure" and t > 1.8:
-            gap = 1.8 * launch_clip.smooth((t - 2.4) / 1.4) + 1.1 * max(0.0, t - 3.2)
-        rs.keyed(csm, f, Matrix.Translation((front - NOSE - gap, 0, 0)) @ ON_X)
-    times = [0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])
-    for k, tp in enumerate(times):
+        rs.keyed(csm, f, Matrix.Translation((front - NOSE - approach.dk_gap(variant, t), 0, 0)) @ ON_X)
+    for k, tp in enumerate(approach.DK_PUFFS[variant]):
         gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
     _pair_camera(front, n)
 
@@ -520,20 +515,15 @@ def build_rover(variant, n):
 def build_rv_approach(variant, n):
     """The CSM's burn closing on the ascent stage (gemini_space.py's rendezvous approach: drawn nearer). Glitch: the burn
     short, it stops farther off. Failure: it drifts away."""
+    import approach
     import gemini_space as gs
     csm, lmr, front = moon_pair(n, True)
     pcol = common.collection("puffs")
-    smooth = launch_clip.smooth
     for f in range(n + 1):
         t = f / FPS
-        gap = 80.0 - 60.0 * smooth(t / 2.6)
-        if variant == "glitch" and t > 2.1:
-            gap = 80.0 - 60.0 * smooth(2.1 / 2.6) - 4.0 * smooth((t - 2.1) / 1.0)
-        if variant == "failure" and t > 2.1:
-            gap = 80.0 - 60.0 * smooth(2.1 / 2.6) + 6.0 * (t - 2.1) ** 1.5
-        rs.keyed(csm, f, Matrix.Translation((front - NOSE - gap, 3.0, 0.8)) @ ON_X)
-    for k, tp in enumerate((0.3, 0.9, 1.5)):
-        gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 60 + k)
+        rs.keyed(csm, f, Matrix.Translation((front - NOSE - approach.rv_gap(variant, t, 20.0), 3.0, 0.8)) @ ON_X)
+    for k, tp in enumerate(approach.RV_PUFFS[variant]):
+        gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((1, 0, 0)), 60 + k)
     gs.pair_camera(Vector((front - 42.0, -50.0, 11.0)), Vector((front - 26.0, 0, 0)), n)
 
 

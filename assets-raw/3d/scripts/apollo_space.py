@@ -360,19 +360,15 @@ def build_transposition(variant, n):
 
 
 def build_dock_sivb(variant, n):
-    """Turned round, the CSM closes on the LM's tunnel in the opened adapter (contact 1.8 s). Glitch: it bounces off and goes
-    in again. Failure: contact, then it backs away (the docking aborted)."""
+    """Turned round, the CSM closes on the LM's tunnel in the opened adapter (contact 3.6 s: approach.py's crawl). Glitch: it
+    bounces off and goes in again. Failure: contact, then it backs away (the docking aborted)."""
+    import approach
     cap, csm_o, csm_at = td_scene(n)
     open_panels(n, 0.0, 0.0, gone=True)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        gap = 6.0 * (1 - launch_clip.smooth(t / 1.8))
-        if variant == "glitch" and t > 1.8:
-            gap = 0.7 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
-        if variant == "failure" and t > 1.8:
-            gap = 1.8 * launch_clip.smooth((t - 2.4) / 1.4) + 1.1 * max(0.0, t - 3.2)
-        csm_at(f, DOCKED_OFF + gap, math.pi)
+        csm_at(f, DOCKED_OFF + approach.dk_gap(variant, t), math.pi)
     gs.pair_camera(Vector((LM_TOP + 4.0, -30.0, 9.0)), Vector((LM_TOP + 2.0, 0, 0.0)), n)
 
 

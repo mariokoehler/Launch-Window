@@ -67,6 +67,7 @@ ms.RETROS = ["soyuz-engine"]
 ms.RETRO_SIZE = (0.4, 4.0)
 ms.PACK = "soyuz-sm"
 ms.RV_SIDE = 3.8                                          # (the joint flight's overshoot passes clear of a 2.9 m craft)
+ms.RV_CAM = ((5.0, -27.0, 4.5), (5.5, 0.0, 0.6))          # (drawn back: the first Soyuz wholly in frame, as Vostok's; 2026-12-09)
 if KIND == "lok":
     ms.CAM_SCALE = 2.6
 if KIND == "lk700":
@@ -158,7 +159,8 @@ def build_om_sep(variant, n):
 
 
 def build_rendezvous(variant, n):
-    """Two LOKs nose to nose (the automatic rendezvous): the chaser comes in, brakes (1.4 s) and holds a few metres off by 2.0.
+    """Two LOKs nose to nose (the automatic rendezvous): the chaser glides in, brakes (1.4 s) and holds 6 m off by 5.2
+    (approach.py).
     Glitch: holding, it drifts back and down (2.2), a puff (3.0) brings it back by 4.0. Failure: the same drift, and the puff
     is a sputter: it drifts on, out of reach."""
     import gemini_space as gs
@@ -169,16 +171,18 @@ def build_rendezvous(variant, n):
     nose = soyuz.SM + 0.05 + soyuz.DM_H + 0.05 + 3.2
     front = -nose
     pcol = common.collection("puffs")
+    import approach                                       # (slowly in: approach.py, the user's 2026-12-09)
     for f in range(n + 1):
         t = f / FPS
-        gap = 6.0 + 40.0 * (1 - smooth(t / 2.0))
+        gap = approach.lr_gap(t, 6.0)
         z = 0.0
-        if variant != "success" and t > 2.2:
-            d = smooth((t - 2.2) / 0.8) * (t - 2.2)
-            if variant == "glitch":
-                d *= 1 - smooth((t - 3.0) / 1.0)
-            else:
-                d = (t - 2.2) * (0.6 + 0.4 * smooth((t - 3.0) / 0.5)) * 1.6
+        if variant != "success" and t > 2.2:                 # (eased: no jerks, the user's 2026-12-09)
+            w = t - 2.2
+            if variant == "glitch":                          # out 0.4 by the puff (3.0), back by 4.6 (smootherstep)
+                q = lambda x: (lambda x: x * x * x * (x * (6 * x - 15) + 10))(max(0.0, min(1.0, x)))
+                d = 0.2 * (q(w / 0.8) if t < 3.0 else 1 - q((t - 3.0) / 1.6))
+            else:                                            # drifting off, the sputter not stopping it
+                d = 0.25 * w * w if w < 1.0 else 0.25 + 0.5 * (w - 1.0) + 0.1 * (w - 1.0) ** 2
             gap += 2.0 * d
             z = -0.8 * d
         gs.chaser_at(cap, f, front - nose - gap, 0.0, z)
@@ -210,37 +214,30 @@ def build_target_approach(variant, n):
     """Closing on the target (40 m to 6 m), braking. Glitch: closing too fast, a hard brake stops it short. Failure: it can't
     brake and slides past."""
     import gemini_space as gs
+    import approach
     cap, front, nose = soyuz_pair()
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        gap = 6.0 + 34.0 * (1 - smooth(t / 3.2))
-        y = 0.0
-        if variant == "glitch" and t > 1.9:
-            gap = max(4.0, 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 14.0 * smooth((t - 1.9) / 0.9))
-        if variant == "failure" and t > 1.9:
-            gap = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 9.0 * (t - 1.9)
-            y = 3.5 * smooth((t - 1.9) / 1.0)
+        gap = approach.ta_gap(variant, t, 6.0)
+        y = 3.5 * smooth((t - approach.TA_FORK) / 1.0) if variant == "failure" else 0.0
         gs.chaser_at(cap, f, front - nose - gap, y, 0.0)
-    for k, tp in enumerate([0.2] + ([2.4] if variant != "success" else [])):
-        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 80 + k)
+    for k, (tp, way) in enumerate(approach.TA_PUFFS[variant]):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((way, 0, 0)), 80 + k)
     gs.pair_camera(Vector((front - 14.0, -30.0, 7.0)), Vector((front - 7.0, 0, 0.0)), n)
 
 
 def build_docking(variant, n):
-    """Probe into drogue (contact 1.8 s). Glitch: it bounces off and goes in again. Failure: contact, then it backs away."""
+    """Probe into drogue (contact 3.6 s: approach.py's crawl). Glitch: it bounces off and goes in again. Failure: contact,
+    then it backs away."""
+    import approach
     import gemini_space as gs
     cap, front, nose = soyuz_pair()
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        gap = 5.0 * (1 - smooth(t / 1.8))
-        if variant == "glitch" and t > 1.8:
-            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
-        if variant == "failure" and t > 1.8:
-            gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
-        gs.chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
-    for k, tp in enumerate([0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])):
+        gs.chaser_at(cap, f, front - nose - approach.dk_gap(variant, t), 0.0, 0.0)
+    for k, tp in enumerate(approach.DK_PUFFS[variant]):
         gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
     gs.pair_camera(Vector((front - 6.0, -18.0, 4.5)), Vector((front - 3.0, 0, 0.0)), n)
 
@@ -273,18 +270,14 @@ def build_rv_approach(variant, n):
     """The chaser's burn closing on the target (drawn nearer). Glitch: the burn short, it stops farther off. Failure: it
     drifts away (gemini_space.py's)."""
     import gemini_space as gs
+    import approach
     cap, front, nose = soyuz_pair()
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        gap = 70.0 - 55.0 * smooth(t / 2.6)
-        if variant == "glitch" and t > 2.1:
-            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) - 4.0 * smooth((t - 2.1) / 1.0)
-        if variant == "failure" and t > 2.1:
-            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) + 6.0 * (t - 2.1) ** 1.5
-        gs.chaser_at(cap, f, front - nose - gap, 3.0, 0.8)
-    for k, tp in enumerate((0.3, 0.9, 1.5)):
-        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 60 + k)
+        gs.chaser_at(cap, f, front - nose - approach.rv_gap(variant, t, 15.0), 3.0, 0.8)
+    for k, tp in enumerate(approach.RV_PUFFS[variant]):
+        gs.puff(pcol, cap, int(round(tp * FPS)), n, Vector((1, 0, 0)), 60 + k)
     gs.pair_camera(Vector((front - 38.0, -44.0, 10.0)), Vector((front - 24.0, 0, 0)), n)
 
 

@@ -55,7 +55,9 @@ DRAWN_AS = {}      # a 3D-only clip (no drawn one): the drawn clip whose timing 
 
 
 def drawn(clip, v):
-    return json.loads((REPLAY / f"{DRAWN_AS.get(clip, clip)}-{v}.json").read_text(encoding="utf-8"))
+    d = json.loads((REPLAY / f"{DRAWN_AS.get(clip, clip)}-{v}.json").read_text(encoding="utf-8"))
+    import approach                                     # (the meetings' own lengths and moved cues: approach.RETIME)
+    return approach.RETIME[clip](d, v) if clip in approach.RETIME else d
 
 
 def D(clip):

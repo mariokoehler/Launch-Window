@@ -1,17 +1,17 @@
 {
  "duration": 6.4,
- "revealAt": 3.4,
+ "revealAt": 5.2,
  "cues": [
   {
    "at": 0.4,
    "sound": "rcs-puff"
   },
   {
-   "at": 2.4,
+   "at": 4.3,
    "sound": "rcs-puff"
   },
   {
-   "at": 3.45,
+   "at": 5.25,
    "sound": "radio-latches"
   }
  ]

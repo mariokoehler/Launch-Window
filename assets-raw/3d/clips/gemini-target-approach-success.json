@@ -7,8 +7,16 @@
    "sound": "rcs-puff"
   },
   {
+   "at": 1.6,
+   "sound": "rcs-puff"
+  },
+  {
    "at": 2.45,
    "sound": "radio-rendezvous-good"
+  },
+  {
+   "at": 3.4,
+   "sound": "rcs-puff"
   }
  ]
 }

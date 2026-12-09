@@ -506,6 +506,11 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   `lunar_trip.MOON_STATIONS` (lunar orbit insertion, lunar orbit, TEI), the LM jettison from the LM's end
   (`apollo_moon._pair_camera`), the soft landings (`vostok_flight.build_soft`), Viking's and Mars 2's surface clips and
   Pegasus's orbit, each opening from another side than the clip before ends on.
+- **Craft meet slowly** (2026-12-09, the user: "comes in way too fast and then brakes unrealisticly hard"): every
+  closing-in, target approach and docking draws its gap from `approach.py`: a drift at a walking pace (3 m/s at most),
+  braking gently (about 1 m/s^2) to a stop, and dockings from 3 m slowing to 0.3 m/s at contact (3.6 s). Its `RETIME`
+  (applied in `ranger_space.drawn`) gives those clips their lengths and moved cues, so every module's main() and sidecar
+  writer agree; the joint flights' slow glide is `mercury_space`'s `RV_*`. Checked by X:\...eplay-3d	ools\clipname  approach_probe.py (`probe_run.py <list> success,glitch,failure`: speed and braking per pair of craft).
 - **Python in a Bash heredoc** mangles backslashes: write patch scripts to a file.
 - **Colour:** emission brighter than the view transform's range bleaches to white, so flames and
   fire stay moderate in strength and saturated in colour; a see-through flame over blue sky turns

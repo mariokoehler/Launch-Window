@@ -132,12 +132,9 @@ def lander_out(variant, n, crew=True, back_in=False):
     away = Vector((0, 0, 1))                                 # out of the bay's top side, across the view
     for f in range(n + 1):
         t = f / FPS
-        if back_in:                                       # the docking: in from 5 m, contact 1.8
-            gap = 5.0 * (1 - smooth(t / 1.8))
-            if variant == "glitch" and t > 1.8:
-                gap = 0.8 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
-            if variant == "failure" and t > 1.8:
-                gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
+        if back_in:                                       # the docking: in at a crawl, contact 3.6 (approach.py)
+            import approach
+            gap = approach.dk_gap(variant, t)
         else:
             go = {"success": 0.9, "glitch": 2.333, "failure": None}[variant]
             gap = 0.0 if go is None or t < go else 0.6 * (t - go) + 0.1 * (t - go) ** 2

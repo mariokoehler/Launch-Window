@@ -205,19 +205,14 @@ def puff(pcol, cap, f, n, toward, seed):
 def build_rv_approach(variant, n):
     """The chaser's burn closing on the other Gemini (200 m to 30 m, drawn nearer). Glitch: the burn short, it stops
     farther off. Failure: it drifts away."""
+    import approach                                                     # (slowly in: approach.py, the user's 2026-12-09)
     cap, tgt, front = pair_scene("gemini")
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
-        u = smooth(t / 2.6)
-        gap = 70.0 - 55.0 * u
-        if variant == "glitch" and t > 2.1:
-            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) - 4.0 * smooth((t - 2.1) / 1.0)
-        if variant == "failure" and t > 2.1:
-            gap = 70.0 - 55.0 * smooth(2.1 / 2.6) + 6.0 * (t - 2.1) ** 1.5
-        chaser_at(cap, f, front - gap, 2.0, 0.5)
-    for k, tp in enumerate((0.3, 0.9, 1.5)):
-        puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1, 0, 0)), 60 + k)
+        chaser_at(cap, f, front - approach.rv_gap(variant, t, 15.0), 2.0, 0.5)
+    for k, tp in enumerate(approach.RV_PUFFS[variant]):                 # (braking: the gas forward)
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((1, 0, 0)), 60 + k)
     pair_camera(Vector((-30.0, -34.0, 8.0)), Vector((-18.0, 0, 0)), n)
 
 
@@ -249,46 +244,34 @@ def build_target_approach(variant, n):
     AGENA_POSE = "approach"
     cap, tgt, front = pair_scene("agena")
     pcol = common.collection("puffs")
+    import approach                                            # (slowly in, braking from the first puff: approach.py)
     nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2              # (the gap is the nose's: a longer chaser ends as far off)
     for f in range(n + 1):
         t = f / FPS
-        gap = 6.0 + 34.0 * (1 - smooth(t / 3.2))
-        y = 0.0
-        if variant == "glitch" and t > 1.9:
-            gap = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2)) - 14.0 * smooth((t - 1.9) / 0.9)
-            gap = max(gap, 4.0)
-        if variant == "failure" and t > 1.9:
-            g0 = 6.0 + 34.0 * (1 - smooth(1.9 / 3.2))
-            gap = g0 - 9.0 * (t - 1.9)
-            y = 2.5 * smooth((t - 1.9) / 1.0)
+        gap = approach.ta_gap(variant, t, 6.0)
+        y = 2.5 * smooth((t - approach.TA_FORK) / 1.0) if variant == "failure" else 0.0
         chaser_at(cap, f, front - nose - gap, y, 0.0)
-    times = [0.2] + ([2.4] if variant != "success" else [])
-    for k, tp in enumerate(times):
-        puff(pcol, cap, int(round(tp * FPS)), n, Vector((1 if k else -1, 0, 0)), 80 + k)
+    for k, (tp, way) in enumerate(approach.TA_PUFFS[variant]):
+        puff(pcol, cap, int(round(tp * FPS)), n, Vector((way, 0, 0)), 80 + k)
     pair_camera(Vector((front - 12.0, -24.0, 6.0)), Vector((front - 6.0, 0, 0.0)), n)
 
 
 def build_docking(variant, n):
-    """Nose into the Agena's docking cone (contact 1.8 s, docked 2.0 s). Glitch: it bounces off and goes in again, the
-    latches at 3.2 s. Failure: contact, then it backs away (the docking aborted)."""
+    """Nose into the Agena's docking cone (contact 3.6 s, docked 3.8 s). Glitch: it bounces off and goes in again, the
+    latches at 5.2 s. Failure: contact, then it backs away (the docking aborted)."""
     import craft_models
     global AGENA_POSE
     AGENA_POSE = "approach"
     cap, tgt, front = pair_scene("agena")
     pcol = common.collection("puffs")
+    import approach                                      # (at a docking crawl, contact at 3.0 s: approach.py)
     nose = gemini.CAPSULE_AT + gemini.CAP_H + 0.2
     for f in range(n + 1):
         t = f / FPS
-        gap = 5.0 * (1 - smooth(t / 1.8))
-        if variant == "glitch" and t > 1.8:                  # off and back in by 2.8 (it jumped 0.6 m there: keycheck.py)
-            gap = 0.6 * math.sin(math.pi * min(1.0, (t - 1.8) / 1.0))
-        if variant == "failure" and t > 1.8:
-            gap = 1.6 * smooth((t - 2.4) / 1.4) + 1.0 * max(0.0, t - 3.2)
+        gap = approach.dk_gap(variant, t)
         chaser_at(cap, f, front - nose - gap, 0.0, 0.0)
-        latched = (variant == "success" and t >= 2.0) or (variant == "glitch" and t >= 3.2)
-        craft_models.gatv_dock(f, gap, latched)                 # (the user's Agena target: nothing without it)
-    times = [0.4] + ([2.4] if variant != "success" else []) + ([3.2] if variant == "failure" else [])
-    for k, tp in enumerate(times):
+        craft_models.gatv_dock(f, gap, approach.dk_latched(variant, t))     # (the user's Agena target: nothing without it)
+    for k, tp in enumerate(approach.DK_PUFFS[variant]):
         puff(pcol, cap, int(round(tp * FPS)), n, Vector((-1 if k == 0 else 1, 0, 0)), 90 + k)
     pair_camera(Vector((front - 4.0, -14.0, 3.5)), Vector((front - 2.0, 0, 0.0)), n)
 
