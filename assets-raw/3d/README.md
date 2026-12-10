@@ -545,7 +545,10 @@ Large or generated models live beside the renders, under `X:/Video/LaunchWindow/
   `Climbing Down Wall.fbx` (121 frames, not in place, the user's slow and careful settings): `climb_down_fit`, a loop
   0.98 m down at the suits' size, its hips moved so the feet that hold stay on their rungs (0.47 m apart: two rungs of a
   real ladder; the hands slide a little, as down a rail); astronaut.py's `climb` plays it, its phase set by the height
-  climbed (`up`: backwards, climbing up), and `play(..., reverse=True)` plays any action backwards. In no clip yet.
+  climbed (`up`: backwards, climbing up), and `play(..., reverse=True)` plays any action backwards. Apollo's flag clip climbs it (da_moon's
+  `_ladder_intro`). **Cuts, not transitions** (the user, 2026-12-10): a clip that chains the suits' animations cuts between
+  camera shots (timeline markers bound to cameras), each shot ending before its animation would have to change, rather than
+  blending one into the next; such clips may run longer (`approach.FLAG_LEAD`). The user names the clips to restructure.
 - `apollo-suit/`: an Apollo A7L-style suit, the user's own generation (2026-12-01) the same way as the Gemini suit below (from their own A-pose reference sheet, gold visor down), rigged with Action Forge on the same 71-bone skeleton (hands as mitten and thumb). `Apollo_A7L_space_suit_rigged_w_animations.glb` (286,000 faces, 18 animations: the Gemini set but `farm_harvest` and `push_loop` for `interact` and `hit_knockback`); `make_suit_cache.py -- a7l` builds `a7l_suit_cache.blend` (halved to 143,000 faces, `interact_fit` borrowed from the Gemini suit's file); astronaut.py's `suit="a7l"`, Apollo's crews' default.
 - `titan-gemini/titan_gemini_cache.blend`: the user's Titan II GLV + Gemini (Launch-Window-3d `Titan-II-Gemini/`, 8fa7d36), built
   by `make_craft_cache.py -- titan`: the two stages, the adapter split at its equipment/retro joint (28.47 m), the capsule and its
