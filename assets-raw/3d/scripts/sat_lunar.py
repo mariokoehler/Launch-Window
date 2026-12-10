@@ -32,6 +32,10 @@ CAM = {"1b-lpm": ((Vector((2.0, -30.0, 5.0)), Vector((2.0, 0, 0))), (Vector((7.0
        "1b-transtage": ((Vector((0.0, -21.0, 4.0)), Vector((0.0, 0, 0))), (Vector((4.0, -25.0, 5.5)), Vector((3.0, 0, 0.2))))}[saturn1.KIND]
 
 
+CLEAR = 1.6     # seconds after parting before the S-IVB turns: the stages 1.6 m apart (the upper stage's engines hang 0.4 m into
+#                 its adapter)
+
+
 def rocket():
     """The S-IVB (its instrument unit and adapter) with the stack on it, along +X, the adapter's top at the origin."""
     root = saturn1.build(common.collection("sat1"))
@@ -65,7 +69,9 @@ def build_deploy(variant, n):
         t = f / FPS
         u = rs.parted(variant, t)
         back = -0.5 * u - 0.15 * u * u                    # its thrusters push the spent S-IVB back
-        turn = Matrix.Translation(mid) @ Quaternion(tumble, math.radians(5) * u).to_matrix().to_4x4() @ Matrix.Translation(-mid)
+        w = max(0.0, u - CLEAR)                           # (straight back first: it turned at once and swung through the
+        #                                                   upper stage's engines; the user, 2026-12-10)
+        turn = Matrix.Translation(mid) @ Quaternion(tumble, math.radians(5) * w * w / (w + 0.5)).to_matrix().to_4x4()             @ Matrix.Translation(-mid)
         rs.keyed(s4, f, Matrix.Translation((back, 0, 0)) @ turn @ c0)
         rs.keyed(st, f, Matrix.Translation((0.35 * u, 0, 0)) @ s0)
     sep = rs.SEPARATE[variant]

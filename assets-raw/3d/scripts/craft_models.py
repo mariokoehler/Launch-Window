@@ -4650,7 +4650,8 @@ def lpm(col, parent=None, name="lpm", holder=None, at=(0, 0, 0), centaur=False):
         _glp_keep(ad, holder, Vector(at) + Vector((0, 0, GLP_CR if centaur else 0.0)))
         if centaur:
             ring.hide_render = ring.hide_viewport = False
-            _glp_keep(ring, holder, Vector(at) + Vector((0, 0, GLP_CR + GLP_AD)))
+            _glp_keep(ring, holder, Vector(at))          # (under the adapter, on the Centaur: it stood on the adapter's top, inside
+            #                                              the module, a 0.3 m gap under the adapter; the user, 2026-12-10)
         else:
             bpy.data.objects.remove(ring, do_unlink=True)
             objs.pop("LPM_CentaurRing")

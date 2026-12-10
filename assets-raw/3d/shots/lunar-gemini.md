@@ -58,7 +58,8 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    Gemini EOR's approach and docking are Gemini's with the stack as the chaser, its nose into the ring; the burn to the
    high orbit is the heat-shield test's, the tug's J-2 burning, then letting go.
 10. **To the Moon** (#120-126; `lunar_trip.py`, `lt_<gt|tt|lpm|da>_*.py`): the injection is the heat-shield test's burn (the
-    same drawn timings; the Transtage lets Gemini go after); the coasts and the flyby are Zond 5's, the lunar approach
+    same drawn timings; the Transtage lets Gemini go after, backing straight off 1.3 s before it turns about its middle, as the
+    Centaur and the hydrogen stage do: they turned about their tails at once, through the craft; the user, 2026-12-10); the coasts and the flyby are Zond 5's, the lunar approach
     Ranger's, each with the craft through its hook; the Earth approach turns heat shield first over a big Earth and lets
     the adapter go (the propulsion module with it; the direct-ascent craft's modules). The re-entry from the Moon plays
     Gemini's re-entry (the look's rules). The direct-ascent craft burns for the Moon on its own engine *(the 2D clips gave it
@@ -163,3 +164,8 @@ frame, boom and 1975 sign when the Centaur flies. Its platforms are drawn back i
 tower is parked north. The shots are turned a quarter turn, so the rocket stands before its tower with the service tower
 aside, and raised with the pad; the tail shot looks over the transporter's railing. At lift-off the umbilical booms
 swing open and the supports drop, both before the rocket rises.
+
+**Clearances (2026-12-10, the user's):** the Titan's core turns only 3.3 s after the Transtage parts (`rs.DP_CLEAR`; its aft 2.7 m
+sit inside the core's top), the Saturn IB's S-IVB 1.6 s after its upper stage (`sat_lunar.CLEAR`); the Centaur's spacer ring
+sits under the propulsion module's adapter (`craft_models.lpm`: it stood on the adapter's top, inside the module, leaving a
+0.3 m gap above the Centaur and a ring afloat in the adapter after the let-go).

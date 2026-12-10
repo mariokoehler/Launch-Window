@@ -105,6 +105,7 @@ def _parents(o):
         yield o
 
 
+LET_CLEAR = 1.3    # a stage let go after its burn backs straight off this long (s, about 0.9 m) before it turns
 HOI = {"success": [(1.0, 2.6)], "glitch": [(1.0, 1.6), (2.2, 3.2)], "failure": [(1.0, 1.6), (2.2, 2.6)]}
 
 
@@ -136,9 +137,14 @@ def build_hoi(variant, n):
         sc.frame_set(0)
         m0 = rs.unparent(tt)
         lf = int(round(let * FPS))
-        for f in range(n + 1):
+        h = {"tt": lg.TT_L, "hs": lg.HS_TOP, "ce": lg.CE_L}[sep]
+        piv = Matrix.Translation((0, 0, h / 2))           # (it turns about its middle, once 1.3 s back: it turned about its tail at
+        for f in range(n + 1):                            # once and swung its top through the adapter; the user, 2026-12-10)
             w = max(0.0, f / FPS - let)
-            keyed(tt, f, Matrix.Translation((-(0.5 * w + 0.15 * w * w), 0, -0.1 * w)) @ m0 @ Matrix.Rotation(math.radians(14) * w, 4, "X"))
+            v = max(0.0, w - LET_CLEAR)
+            ang = math.radians(14) * v * v / (v + 0.5)
+            keyed(tt, f, Matrix.Translation((-(0.5 * w + 0.15 * w * w), 0, -0.1 * w)) @ m0 @ piv @ Matrix.Rotation(ang, 4, "X")
+                  @ piv.inverted())
         space_fx.gas(pcol, "let", Vector((0.0, 0, 0)) + (SIDE.to_3x3() @ Vector((0, 0, {"tt": lg.TT_L, "hs": lg.HS_TOP, "ce": lg.CE_L}[sep]))), lf, n,
                      count=6,
                      reach=0.6, size=0.15)
@@ -463,6 +469,10 @@ def _adapter_sidecar(d, v):
 
 if TOP == "eor":
     ms.BUILD["insertion"] = build_insertion_on_titan
+
+if TOP in ("transtage", "gemini-transtage"):         # the Transtage's aft 2.7 m sit inside the core's top: the core turns only
+    rs.DP_CLEAR = 3.3                                # once it is clear (it turned at 2.5 s and swung through the engine
+#                                                      bells; the user, 2026-12-10)
 
 if TOP in ("da", "da-stack"):
     _deploy = ms.BUILD["deploy"]
