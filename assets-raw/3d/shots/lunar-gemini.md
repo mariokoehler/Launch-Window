@@ -39,11 +39,15 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
 8. **Gemini EOR's lander test** (#118; `lunar_gemini.py`'s "eor" and `langley()`, `eor_space.py`, `geo_*.py`; the user's
    art): Gemini (its capsule and retro section) on a white service module, the Langley lander in an open bay behind it,
    a flared skirt with dark panels and the engine aft; on the Titan IIIC as the others. The lander: a round gold deck on
-   four tanks, a seat with its back and console, the engine under it, four legs folded up. The crossings: out of Gemini's
-   hatch along the outside to the lander (glitch: a tumble at 2.2, steadied; failure: the visor fogs, back). The lander
-   rises out of its bay's top (0.9 s; glitch: a second try at 2.2; failure: the latches hold), flies its engine test (0.8
-   to 3.4 s) and restart (to 2.2) with the pilot standing at the console, comes back in (contact 1.8 s), and is cast off
-   empty; Gemini lets the whole trunk go for the way home (its equipment section's timing). The descent and recovery are
+   four tanks, a seat with its back and console, the engine under it, four legs folded up. Its insertion (before the
+   deployment in every EOR mission) is the stack still on the Titan's core, the core's engine burning (the deployment's
+   scene, nothing parting; the user, 2026-12-10: it showed the craft alone, then on the rocket again). The crossings start
+   outside: the astronaut floats over the bay's open side, tethered to Gemini's hatch, and drifts slowly down toward the
+   lander, upright, feet first; the clip ends before it climbs in (the way back: the same drift up and away; glitch: a
+   tumble at 2.2, steadied, on at 3.4; failure: the visor fogs at 3.0 and it drifts back; no hatch opens; the user,
+   2026-12-10). The lander rises out of its bay's top (0.9 s; glitch: a second try at 2.2; failure: the latches hold),
+   flies its engine test (0.8 to 3.4 s) and restart (to 2.2), comes back in (contact 1.8 s), and is cast off; its pilot
+   is not drawn (`eor_space.PILOT`: the figure stood out through the shut canopy, the user, 2026-12-10); Gemini lets the whole trunk go for the way home (its equipment section's timing). The descent and recovery are
    Gemini's own clips, by the look's rules (`gemini-descent-and-splashdown`, `gemini-recovery`).
 9. **The S-IVB tug** (#119; `saturn1.py`'s "1b-tug" kind, `tug_*.py` through Pegasus's pad and ascent clips at LC-37,
    `tug_space.py`, `tugs_*.py`): the Saturn IB (the Saturn I's first stage, the S-IVB 6.6 m across and 17.8 m long with
@@ -138,7 +142,9 @@ replace ours (`LW_GLP_MODEL=` for ours; `lunar_gemini.LPM_MODEL`).
 - The LPM: the module's own engine exit (`lpm-engine`).
 - The EOR stack is turned 180 deg about its axis (`GLP_YAW`, Gemini with it) so its bay opens where our clips send the
   lander (up in their views); the doors open in eor_space's clips (`eor_doors`); `eor-trunk` holds skirt, bay and
-  service module. The lander rides upright out of the bay (`ll`), its pilot upright on `ll-seat`.
+  service module. The lander rides upright out of the bay (`ll`) (its pilot on `ll-seat` once; not drawn since 2026-12-10).
+  The trunk is moved under `eor-trunk` once that empty's world is known (built on the rocket it took the rocket's offset
+  twice, 25 m up, and the pad, ascent and deployment showed Gemini and the lander without it; 2026-12-10).
 - The Langley lander alone (`craft_models.langley`): legs out, canopy shut, its deck 0.30 m up so its seat sits where ours
   did; eor_moon's Moon clips use it as before.
 - The direct-ascent craft: `gd-landing`, `gd-ascent` (at the model's split, 1.981 m: `lg.LAND_H`), the landing and

@@ -346,6 +346,49 @@ def build_insertion(variant, n):
     gs.pair_camera(Vector((L * 0.2, -L * 2.1, L * 0.55)), Vector((L * 0.3, 0, 0.0)), n)
 
 
+def build_insertion_on_titan(variant, n):
+    """Gemini EOR's insertion: it comes before the deployment in every EOR mission, so the stack still rides the Titan's core
+    and the core's engine burns it into orbit (the deployment's scene, nothing parting; the timings build_insertion's). Was the
+    craft alone on its own engine, then put back on the rocket in the deployment (the user, 2026-12-10)."""
+    sep = dict(rs.SEPARATE)
+    rs.SEPARATE.update({k: 1.0e3 for k in sep})           # (never, within the clip)
+    gas = space_fx.gas
+    space_fx.gas = lambda pcol, name, at, f0, n_, *a, **k: None if f0 > n_ else gas(pcol, name, at, f0, n_, *a, **k)
+    try:
+        ms.build_deploy(variant, n)
+    finally:
+        rs.SEPARATE.update(sep)
+        space_fx.gas = gas
+    excol = common.collection("exhaust")
+    sus = bpy.data.objects["atlas-sustainer"]
+    e = common.empty("ins-exit", excol, sus, (0, 0, 0))
+    exhaust.flame(e, excol, nozzle_r=0.57, length=13.0, name="ins-flame")
+    rnd = random.Random(11)
+    end = 4.6 if variant == "success" else (gs.IN_CUT if variant == "glitch" else gs.IN_BANG)
+    for f in range(n + 1):
+        t = f / FPS
+        on = gs.IN_FIRE <= t < end
+        k = min(1.0, (t - gs.IN_FIRE) / 0.12) * (1 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t > 2.5 and on:
+            k *= 0.4 + 0.6 * rnd.random()
+        rs.key_flame(e, f, k, 1.6)
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    at = sus.matrix_world.to_translation()
+    if variant == "failure":
+        space_fx.gas(common.collection("puffs"), "bang", at, int(round(gs.IN_BANG * FPS)), n, count=12, reach=2.4, size=0.5,
+                     opacity=0.7)
+    cam = bpy.context.scene.camera                       # (the whole stage in view, its engine's flame too: the deployment's
+    cam.animation_data_clear()                           # camera sat on the craft)
+    nose = lg.LENGTH[TOP] + 1.0
+    tail = at.x - 9.0
+    mid, span = (nose + tail) / 2, nose - tail
+    for f in range(n + 1):
+        u = smooth((f / FPS - 0.3) / 5.5)
+        rs.cam_keys(cam, f, Vector((mid - 0.08 * span + 0.10 * span * u, -0.8 * span, 0.2 * span)),
+                    Vector((mid + 0.04 * span * u, 0, 0.0)))
+
+
 def build_reentry_prep(variant, n):
     """The craft turns for the reentry (about its middle) and lets its module go (Gemini's equipment section's timing): the
     direct-ascent craft its ascent module (the landing module gone at the ascent module's burn), the lunar-orbit Gemini its
@@ -417,6 +460,9 @@ def _adapter_sidecar(d, v):
         return d
     return dict(d, cues=sorted(d["cues"] + [dict(at=AD_OFF[v], sound="decoupler")], key=lambda c: c["at"]))
 
+
+if TOP == "eor":
+    ms.BUILD["insertion"] = build_insertion_on_titan
 
 if TOP in ("da", "da-stack"):
     _deploy = ms.BUILD["deploy"]

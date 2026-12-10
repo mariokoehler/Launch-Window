@@ -1,8 +1,8 @@
 """Gemini EOR's lander test in Earth orbit (#118; shots/lunar-gemini.md): the stack (lunar_gemini.py's "eor": Gemini on its service
 module, the Langley lander in its open bay, the flared skirt) after the pad and ascent (geo_*.py):
-- **the crossings** (`gemini-eor-transfer-out`, `-back`): out of Gemini's hatch, along the outside to the lander in its bay (and
-  back); glitch: it tumbles (2.2 s) and steadies itself (3.0), late; failure: its visor fogs (3.0) and it goes back;
-- **the lander out** (`langley-deployment`): the latches at 0.8 s, a puff (0.9), it drifts out of its bay with the pilot aboard;
+- **the crossings** (`gemini-eor-transfer-out`, `-back`): already out, a slow drift down over the bay's open side toward the
+  lander (and back up); glitch: it tumbles (2.2 s) and steadies itself (3.0), late; failure: its visor fogs (3.0) and it goes back;
+- **the lander out** (`langley-deployment`): the latches at 0.8 s, a puff (0.9), it drifts out of its bay (its pilot not drawn);
   glitch: they hold, a second try (2.2) frees it; failure: they hold; **cast off** at the end (`langley-cast-off`), empty;
 - **the engine test and restart** (`langley-engine-test`, `langley-restart`): the lander alone, the Earth below, its engine
   lit 0.8 to 3.4 s (the restart a shorter burn, to 2.2), climbing; glitch: it sputters (0.95) and burns steadily from 1.6;
@@ -43,6 +43,8 @@ smooth = launch_clip.smooth
 keyed = rs.keyed
 SIDE = Matrix.Rotation(math.radians(90), 4, "Y")          # the stack's nose along +X
 STATE = {"lander": True}
+PILOT = False     # the pilot not drawn in the lander (out, its tests, back in): the figure stood out through its shut canopy, and
+                  # the views barely show him (the user, 2026-12-10)
 
 
 def stack_craft(col, name="stack"):
@@ -80,40 +82,59 @@ def camera_on(at, n, back=(2.0, -11.0, 3.5)):
     gs.pair_camera(at + Vector(back), at, n)
 
 
+HOVER = (2.6, 1.0)        # the crossings: from this high over the bay's open side (m) down to this (the waist; its feet at the rim)
+
+
 def build_transfer(variant, n, back=False):
+    """The crossing: already out, the astronaut floats over the lander's open bay and drifts slowly down toward it, upright,
+    its feet first, the tether back to Gemini's hatch; the clip ends before it climbs in (left to the imagination: the user,
+    2026-12-10; it came out of a shut hatch and swept through the hull). `back` is the same drift up and away from the bay.
+    Glitch: it tumbles (2.2 s), steadies itself (3.0) and drifts on (3.4); failure: its visor fogs (3.0), it stops and drifts
+    back (3.4)."""
     cap = stack_scene(n)
     hatch = bpy.data.objects["gm-hatch0"].matrix_world.translation.copy()
-    seat = (bpy.data.objects["ll-seat"].matrix_world @ Vector((0, 0, 0.1))).to_3d()
-    up = (bpy.data.objects["stack"].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()   # the stack's local +X: out of the bay's side
-    a, b = (seat, hatch) if back else (hatch, seat)
+    bay = bpy.data.objects["eor-model-EOR_Bay"]
+    zs = [(bay.matrix_world @ Vector(c)).z for c in bay.bound_box]
+    xs = [(bay.matrix_world @ Vector(c)).x for c in bay.bound_box]
+    rim = Vector(((min(xs) + max(xs)) / 2, 0.0, max(zs)))              # the bay's open side, up in the shot
+    high, low = rim + Vector((0.25, -0.15, HOVER[0])), rim + Vector((0.0, 0.0, HOVER[1]))
+    a, b = (low, high) if back else (high, low)
     w, fg, ve = walker()
     tt = ve.tether(common.collection("tether"))
-    out = Vector((0, -1.0, 0)) * 1.4
-    body = Matrix.Rotation(math.radians(-90), 4, "Y")
+    end = n / FPS - 0.2
+
+    def along(t0, t1, t, p, q):
+        return p.lerp(q, smooth((t - t0) / (t1 - t0)) if t1 > t0 else 1.0)
+
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - 1.0) / 1.6)
-        at = a.lerp(b, u) + out * math.sin(math.pi * u)
         tumble = 0.0
-        if variant != "success" and t > 2.2:
-            u0 = smooth((2.2 - 1.0) / 1.6)
-            stop = a.lerp(b, u0) + out * math.sin(math.pi * u0)
-            tumble = math.radians(140) * (t - 2.2) * (1 - 0.9 * smooth((t - 3.0) / 0.8))
-            at = stop
-            if variant == "glitch" and t > 3.4:
-                v = smooth((t - 3.4) / 1.4)
-                at = stop.lerp(b, v) + out * 0.5 * math.sin(math.pi * v)
-            if variant == "failure" and t > 3.4:
-                at = stop.lerp(a, smooth((t - 3.4) / 1.4))
-        arrive = {"success": 2.6, "glitch": 4.8, "failure": 99}[variant]
-        hidden = (not back and t < 0.6) or (back and t > arrive) or (variant == "failure" and not back and t > 4.8)
-        m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ body
-        ve.key_walker(w, f, at, m3, hidden)
-        astronaut.pose("eva", f, t, "climb")
-        ve.key_line(tt, f, hatch, ve.waist(at, m3), hidden)
-        fg.hide_render = not (variant == "failure" and t >= 3.0) or hidden
+        if variant == "success":
+            at = along(0.0, end, t, a, b)
+        else:
+            stop = along(0.0, end, 2.2, a, b)
+            at = along(0.0, end, t, a, b) if t < 2.2 else stop
+            if variant == "glitch":
+                tumble = math.radians(140) * max(0.0, t - 2.2) * (1 - 0.9 * smooth((t - 3.0) / 0.8)) if t > 2.2 else 0.0
+                if t > 3.4:
+                    at = along(3.4, end, t, stop, b)
+            elif t > 3.4:
+                at = along(3.4, end, t, stop, a)
+        m3 = Matrix.Rotation(tumble, 4, Vector((0.3, 0.2, 1.0)).normalized()) @ Matrix.Rotation(math.radians(90), 4, "Z")
+        ve.key_walker(w, f, at, m3, False)
+        astronaut.pose("eva", f, t, "float")
+        ve.key_line(tt, f, hatch, ve.waist(at, m3), False)
+        fg.hide_render = not (variant == "failure" and t >= 3.0)
         fg.keyframe_insert("hide_render", frame=f)
-    camera_on((hatch + seat) / 2, n, back=(1.0, -10.0, 3.0))
+    camera_on((rim + high) / 2 + Vector((0.6, 0, 0)), n, back=(1.5, -9.0, 2.6))
+
+
+def sidecar(clip, v):
+    """The drawn sidecar; the crossings start outside, so no hatch opens."""
+    d = rs.drawn(clip, v)
+    if "transfer-" in clip:
+        d = dict(d, cues=[c for c in d["cues"] if c["sound"] != "hatch-open"])
+    return d
 
 
 def lander_out(variant, n, crew=True, back_in=False):
@@ -122,7 +143,7 @@ def lander_out(variant, n, crew=True, back_in=False):
     ll = bpy.data.objects["ll"]
     l0 = unparent_keep(ll)
     w = None
-    if crew:
+    if crew and PILOT:
         w, fg, ve = walker()
         seat = (bpy.data.objects["ll-seat"].matrix_world @ Vector((0, 0, 0.1))).to_3d()
         rel = l0.inverted() @ Matrix.Translation(seat) @ Matrix.Rotation(math.radians(-90), 4, "Y")
@@ -155,7 +176,7 @@ def build_burn(variant, n, off):
     from 1.6; failure: it goes out at 1.6."""
     ms.CRAFT = lambda col, name="ll": lg.langley(col)
     cap, globe, air = ms.capsule_scene(2.0e5)
-    w, fg, ve = walker()
+    w, fg, ve = walker() if PILOT else (None, None, None)
     excol = common.collection("exhaust")
     e = common.empty("ll-exit", excol, bpy.data.objects["ll-engine"], (0, 0, 0))
     import exhaust
@@ -173,8 +194,9 @@ def build_burn(variant, n, off):
         h += v / FPS
         hs.append(h)
         keyed(cap, f, Matrix.Translation((0, 0, h)))
-        ve.key_walker(w, f, Vector((0, 0, h + 0.7)), Matrix(), False)
-        astronaut.pose("eva", f, t, "work")
+        if w is not None:
+            ve.key_walker(w, f, Vector((0, 0, h + 0.7)), Matrix(), False)
+            astronaut.pose("eva", f, t, "work")
     c0, a0 = Vector((5.0, -8.0, 2.0)), Vector((0, 0, 1.0))
     camo = __import__("style_tests").camera(location=tuple(c0), target=tuple(a0), lens=32)
     camo.data.clip_start, camo.data.clip_end = 0.05, 2.0e7
@@ -211,7 +233,7 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            p.write_text(json.dumps(sidecar(clip, v), indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 

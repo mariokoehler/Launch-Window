@@ -1887,7 +1887,9 @@ clip-by-clip notes (what each variant shows) are in the 2026-11-12 version of th
 (`git show 5c95135b:ui-spec.md`); the rules below are what the clips follow.
 - **Layout:** the step card keeps its head (step n of m, name, text, components); the result (the
   roll line and the outcome box) sits beside the success chance and the saving roll, and the
-  monitor (the console, below) fills the rest of the card's full width and remaining height.
+  monitor (the console, below) fills the rest of the card's full width and remaining height. The
+  components take the room of the mission's step with the most, so the picture keeps its size from step
+  to step (2026-12-10: a spacewalk's two suits shrank it for those steps alone).
 - **Clips:** `assets/ui/replay/<clip>-<variant>.webm`, rendered at 960 × 540, each with a sidecar
   `<clip>-<variant>.json`: `duration` and `revealAt`, the second from which the variant can't turn
   into another one any more (set by hand per clip), and its sound cues. Variants: `success` (the

@@ -459,6 +459,11 @@ public final class ReplayScreen extends ChromeScreen {
             Label text = ui.paragraph(about, Theme.TextStyle.BODY_SM, Theme.INK_MUTED);
             card.add(text).padTop(-Theme.SPACE_2).padBottom(Theme.SPACE_4).row();
         }
+        // The components, in room for the mission's most: a step with more (a spacewalk's suits) would push the monitor
+        // down and shrink the picture for those steps alone.
+        Table parts = new Table();
+        parts.top();
+        parts.defaults().growX().left();
         for (MissionStepResolved.ComponentFlown component : step.components()) {
             Optional<MissionComponent> spec = session.catalog().missionComponent(component.componentId());
             Table head = new Table();
@@ -472,12 +477,15 @@ public final class ReplayScreen extends ChromeScreen {
             head.add(ui.label(component.percent() + "% of this step · "
                 + String.format(Locale.ROOT, "%.1f%% as flown", component.reliability()), Theme.TextStyle.CAPTION,
                 Theme.INK_MUTED));
-            card.add(head).padBottom(4f).row();
+            parts.add(head).padBottom(4f).row();
             if (spec.isPresent()) {
-                card.add(new ReliabilityBar(ui, component.reliability(), spec.get().maxRdReliability(),
+                parts.add(new ReliabilityBar(ui, component.reliability(), spec.get().maxRdReliability(),
                     spec.get().maxReliability(), 0)).height(10f).padBottom(Theme.SPACE_3).row();
             }
         }
+        int most = steps.stream().mapToInt(s -> s.components().size()).max().orElse(0);
+        int here = step.components().size();
+        card.add(parts).minHeight(here == 0 ? 0f : parts.getPrefHeight() * most / here).row();
 
         // The chances on the left, the result beside them once the clip has made it clear.
         Table chances = new Table();

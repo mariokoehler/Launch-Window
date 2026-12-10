@@ -135,7 +135,7 @@ def write_sidecars():
     for which, clip in CLIPS_OF.items():
         for v in ("success", "glitch", "failure"):
             p = rs.CLIPS / f"{clip}-{v}.json"
-            p.write_text(json.dumps(rs.drawn(clip, v), indent=1) + "\n", encoding="utf-8")
+            p.write_text(json.dumps(eor_space.sidecar(clip, v), indent=1) + "\n", encoding="utf-8")
             print("wrote", p)
 
 

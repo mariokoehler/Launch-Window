@@ -4721,7 +4721,8 @@ def eor(col, parent=None, name="eor", lander=True, holder=None):
     else:
         _glp_keep(ad, holder, (0, 0, 0))
     trunk = common.empty(f"{name}-trunk", col, root)
-    tr = objs["EOR_Trunk"]
+    bpy.context.view_layer.update()                    # (the trunk's world known: built on the rocket, off the origin, the
+    tr = objs["EOR_Trunk"]                             # trunk took that offset twice, 25 m up: 2026-12-10, as _glp_hold's)
     m = tr.matrix_world.copy()
     tr.parent = trunk
     tr.matrix_parent_inverse.identity()
