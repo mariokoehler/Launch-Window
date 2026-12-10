@@ -42,7 +42,7 @@ FPS = 30
 smooth = launch_clip.smooth
 keyed = rs.keyed
 SIDE = Matrix.Rotation(math.radians(90), 4, "Y")          # the stack's nose along +X
-STATE = {"lander": True}
+STATE = {"lander": True, "retro": True}
 PILOT = False     # the pilot not drawn in the lander (out, its tests, back in): the figure stood out through its shut canopy, and
                   # the views barely show him (the user, 2026-12-10)
 
@@ -207,16 +207,28 @@ def build_burn(variant, n, off):
     rs.blur(0.15)
 
 
+SEP_CAM = (Vector((-0.6, -25.0, 0.5)), Vector((-0.9, 0.0, -2.0)))   # side on: the trunk drifts across the view, the capsule
+#                                                                   (and its retro section) left in it (the shared shot sent the
+#                                                                   trunk at the camera, over the capsule; the user, 2026-12-10)
+
+
 def build_modules_sep(variant, n):
     """Gemini turns for the reentry and lets the trunk go (gemini_space's reentry preparations, the trunk its equipment section)."""
     STATE["lander"] = False
-    ms.CRAFT = stack_craft
+    def craft(col, name="stack"):
+        root = stack_craft(col, name)
+        if STATE["retro"]:                                # (Earth orbit: the retrofire comes next, Gemini's retro section with
+            r = bpy.data.objects["gm-retro"]              # it; it rides inside the service module until the trunk goes; the
+            for o in [r] + list(r.children_recursive):    # user, 2026-12-10: the capsule left alone had it back next clip)
+                o.hide_render = False
+        return root
+    ms.CRAFT = craft
     def att(v, t):
         u = smooth((t - 0.8) / 1.8)
         m = Matrix.Rotation(math.radians(-34) * u, 4, "Y") @ ms.NOSE_UP
         return ms.hold(m, wob_from=3.0, tumble_from=2.9, settle=4.6)(v, t)
     ms.orbit_clip(variant, n, att, {"success": [0.8], "glitch": [0.8, 3.0, 3.7], "failure": [0.8, 3.3, 4.2]},
-                  jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="eor-trunk")
+                  jettison=lambda v: gs.EQUIP_OFF[v], jettison_obj="eor-trunk", cam=SEP_CAM)
 
 
 CLIPS_OF = {"to_ll": "gemini-eor-transfer-out", "from_ll": "gemini-eor-transfer-back", "ll_out": "langley-deployment",

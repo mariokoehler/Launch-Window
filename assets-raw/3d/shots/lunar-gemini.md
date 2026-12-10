@@ -47,7 +47,9 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    tumble at 2.2, steadied, on at 3.4; failure: the visor fogs at 3.0 and it drifts back; no hatch opens; the user,
    2026-12-10). The lander rises out of its bay's top (0.9 s; glitch: a second try at 2.2; failure: the latches hold),
    flies its engine test (0.8 to 3.4 s) and restart (to 2.2), comes back in (contact 1.8 s), and is cast off; its pilot
-   is not drawn (`eor_space.PILOT`: the figure stood out through the shut canopy, the user, 2026-12-10); Gemini lets the whole trunk go for the way home (its equipment section's timing). The descent and recovery are
+   is not drawn (`eor_space.PILOT`: the figure stood out through the shut canopy, the user, 2026-12-10); Gemini lets the whole trunk go for the way home (its equipment section's timing), seen side on, the trunk
+   drifting across the view; in Earth orbit Gemini keeps its retro section through it, the retrofire coming next (riding
+   inside the service module until then; at the Moon it goes home bare, the reentry next; the user, 2026-12-10). The descent and recovery are
    Gemini's own clips, by the look's rules (`gemini-descent-and-splashdown`, `gemini-recovery`).
 9. **The S-IVB tug** (#119; `saturn1.py`'s "1b-tug" kind, `tug_*.py` through Pegasus's pad and ascent clips at LC-37,
    `tug_space.py`, `tugs_*.py`): the Saturn IB (the Saturn I's first stage, the S-IVB 6.6 m across and 17.8 m long with

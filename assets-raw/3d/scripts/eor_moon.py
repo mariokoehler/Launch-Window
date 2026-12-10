@@ -117,6 +117,7 @@ def _lander(build, alone):
 
 def _sep_home(v, n):
     eor_space.STATE["lander"] = False
+    eor_space.STATE["retro"] = False                      # (the way home: the reentry comes next, no retrofire)
     eor_space.BUILD["sep"](v, n)
 
 
