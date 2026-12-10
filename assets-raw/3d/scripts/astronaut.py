@@ -224,10 +224,10 @@ def _in_place(action):
     return a
 
 
-def play(name, action, start, end, blend=6, speed=1.0, part=None):
+def play(name, action, start, end, blend=6, speed=1.0, part=None, reverse=False):
     """Play the suit's `action` (e.g. "interact_fit") from frame `start` to `end` (a `_loop` action looped to fill it, any other
     once), blended in over `blend` frames over whatever plays before; its last pose held after; `part` = (first, last) plays
-    only those of the action's frames. Returns the strip (None for the stick figure)."""
+    only those of the action's frames; `reverse` plays it backwards. Returns the strip (None for the stick figure)."""
     rig = bpy.data.objects.get(f"{name}-suit-rig")
     if rig is None:
         return None
@@ -248,6 +248,37 @@ def play(name, action, start, end, blend=6, speed=1.0, part=None):
     s.blend_in = min(blend, (s.frame_end - s.frame_start) / 2)
     s.extrapolation = "HOLD_FORWARD"
     s.blend_type = "REPLACE"
+    s.use_reverse = reverse
+    return s
+
+
+def climb_drop(name="eva", action="climb_down_fit"):
+    """How far (m) the climb's loop takes the walker down (its four careful seconds); 0 for the stick figure."""
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None or action not in bpy.data.actions:
+        return 0.0
+    return bpy.data.actions[action]["drop_hips"] * rig["pelvis"][2] * rig.matrix_basis.to_scale().z
+
+
+def climb(name, start, end, heights, blend=4, up=False, action="climb_down_fit"):
+    """The ladder climb (the user's Mixamo download, 2026-12-10) from frame `start` to `end`, facing the ladder (the walker's
+    +X), its phase set each frame by the height climbed so far (`heights[f]`, metres, for f in start..end): the caller moves
+    the walker down (or up, `up`: the loop played backwards) by that, so hands and feet stay on the rungs whatever the pace.
+    """
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None:
+        return None
+    s = play(name, action, start, end, blend=blend)
+    span = s.action_frame_end - s.action_frame_start
+    per_m = span / climb_drop(name, action)
+    loops = int(max(heights[f] for f in range(int(start), int(end) + 1)) * per_m / span) + 2
+    s.repeat = loops                                      # (its loops, as many as the height takes)
+    s.use_animated_time = True
+    s.use_animated_time_cyclic = True
+    for f in range(int(start), int(end) + 1):
+        d = heights[f] * per_m
+        s.strip_time = s.action_frame_start + (span * loops - d if up else d)
+        s.keyframe_insert("strip_time", frame=f)
     return s
 
 
