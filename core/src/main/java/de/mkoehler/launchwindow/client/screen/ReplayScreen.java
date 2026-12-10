@@ -65,6 +65,7 @@ public final class ReplayScreen extends ChromeScreen {
     private ReplayPlayback playback;
     /** Where leaving goes instead of the report or the hub, or {@code null}: the dev tools' replayer. */
     private Runnable leave;
+    private java.util.function.Consumer<String> picked;
     /** The mission clock at the step's start, and the step's length. */
     private float clockBase;
     private float clockStep;
@@ -130,6 +131,16 @@ public final class ReplayScreen extends ChromeScreen {
      */
     public void onLeave(Runnable leave) {
         this.leave = leave;
+    }
+
+    /**
+     * Where a step picked from the list is told, as one line: the mission, the step's place and name, and its clip (the
+     * dev tools' replayer copies it, for reviews that name the step; user, 2026-12-10). None in the game.
+     *
+     * @param picked told the line
+     */
+    public void onStepPicked(java.util.function.Consumer<String> picked) {
+        this.picked = picked;
     }
 
     /**
@@ -408,7 +419,12 @@ public final class ReplayScreen extends ChromeScreen {
             if (flownStep) {
                 int index = i;
                 row.setTouchable(Touchable.enabled);
-                row.addListener(clicked(() -> show(index)));
+                row.addListener(clicked(() -> {
+                    show(index);
+                    if (picked != null) {
+                        picked.accept(stepLine(configId, index, planned));
+                    }
+                }));
             }
             card.add(row).padBottom(2f).row();
         }
@@ -501,6 +517,16 @@ public final class ReplayScreen extends ChromeScreen {
         monitor.setPlan(index, plannedCount);
         card.add(monitor).expand().fill().minHeight(240f);
         return card;
+    }
+
+    private String stepLine(String configId, int index, List<String> planned) {
+        String mission = session.catalog().missionConfiguration(configId).map(MissionControl::missionName)
+            .orElse(ContentNames.of(configId));
+        String video = clip(steps(), index).video();
+        String name = video == null ? "" : video.substring(Math.max(video.lastIndexOf('/'), video.lastIndexOf('\\')) + 1)
+            .replaceFirst("\\.webm$", "");
+        return mission + " · step " + (index + 1) + " of " + planned.size() + ": "
+            + TurnReportView.stepName(configId, planned.get(index)) + (name.isEmpty() ? "" : " (" + name + ")");
     }
 
     private Table pending() {

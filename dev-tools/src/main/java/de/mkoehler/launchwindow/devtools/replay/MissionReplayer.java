@@ -277,6 +277,10 @@ public final class MissionReplayer extends LaunchWindowGame {
             choice.outcome(), choice.target());
         ReplayScreen replay = new ReplayScreen(this, report, ReviewReport.MISSION_ID);
         replay.onLeave(() -> setScreen(chooser));
+        replay.onStepPicked(line -> {                     // (for the user's reviews: paste it to say which step)
+            Gdx.app.getClipboard().setContents(line);
+            Gdx.graphics.setTitle("Launch Window · Mission replayer · " + lookName() + " · copied: " + line);
+        });
         replay.stage().addListener(new InputListener() {
             @Override
             public boolean keyDown(InputEvent event, int keycode) {
