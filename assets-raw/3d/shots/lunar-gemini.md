@@ -71,8 +71,8 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
     engines), which burns for the Moon and lets go. On the Moon the landing module has four legs. The powered descent
     starts engine first and pitches upright (glitch: it shudders, 1.95 to 3.2; failure: the engine stops at 2.8 and it
     aborts at 3.0, the ascent module and capsule climbing off). The landing touches at 2.6 (glitch: a hover, down at 3.4;
-    failure: the engine dies over the ground and it lands hard, leaning). A figure walks out and plants the flag (glitch:
-    it falls and is planted again; failure: it topples). The ascent module and capsule lift off at 0.6 (glitch: 1.6;
+    failure: the engine dies over the ground and it lands hard, leaning). A figure walks out, plants the flag and salutes it (glitch:
+    it falls and is planted again, then the salute; failure: it topples, no salute; the salute Mixamo's, 2026-12-10). The ascent module and capsule lift off at 0.6 (glitch: 1.6;
     failure: it dies at 2.4 and falls beside), climb to orbit, and fly home as their own craft (`-tei-asc`, `-tec-asc`,
     `-earth-approach-asc`, the ascent module let go before the air). *(Apollo's drawn stories; no legs or flag hardware is
     known for the proposal.)*

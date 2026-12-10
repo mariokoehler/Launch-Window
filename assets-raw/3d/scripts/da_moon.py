@@ -216,6 +216,11 @@ def build_flag(variant, n):
         if variant == "glitch":
             astronaut.play("eva", "interact_fit", int(2.75 * FPS), int(3.7 * FPS))
         astronaut.play("eva", "idle_loop_fit", int((3.8 if variant == "glitch" else 2.7) * FPS), n + 1)
+        if variant != "failure" and "salute_fit" in bpy.data.actions:     # (then salutes the flag, Mixamo's: the user's, 2026-12-10;
+            sal = astronaut.play("eva", "salute_fit", int((3.85 if variant == "glitch" else 2.75) * FPS), n,   # not the one that falls)
+                                 blend=8, speed=1.1 if variant == "glitch" else 1.0)
+            if sal is not None:                           # (the idle again after it)
+                sal.extrapolation, sal.blend_out = "NOTHING", 8
     surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n, back=(6.0, -9.0, 1.6))
 
 

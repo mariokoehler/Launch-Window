@@ -11,12 +11,13 @@ the flag's push) comes from the Gemini suit's file.
 `berkut`: the user's rigged Berkut (2026-12-09; models/berkut-suit/), the cosmonauts' spacewalk suit: the same skeleton, its
 file carrying only `idle_loop_fit`, so every other action comes from the Gemini suit's file.
 `krechet`: the user's rigged Krechet-94 (2026-12-09; models/krechet94-suit/), the cosmonauts' lunar suit: the same again.
+Every suit also gets the user's Mixamo downloads (`MIXAMO_ACTIONS`: `salute_fit`), retargeted (`retarget_mixamo`, 2026-12-10).
 """
 import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 MODELS = Path(r"X:\Video\LaunchWindow\replay-3d\models")
 GEMINI = MODELS / "gemini-suit" / "Gemini_Space_Suit_Rigged_18_Animations.glb"
@@ -33,6 +34,62 @@ SRC, OUT, RATIO = {
 }[SUIT]
 RATIO = float(argv[0]) if argv else RATIO
 BORROW = {"a7l": ["interact_fit"], "berkut": "all", "krechet": "all"}.get(SUIT, [])   # (animations the clips play that this suit's file lacks)
+MIXAMO = Path(r"X:\Video\LaunchWindow\replay-3d\animations")     # (the user's Mixamo downloads, FBX without skin)
+MIXAMO_ACTIONS = {"Salute.fbx": "salute_fit"}
+MIXAMO_BONES = {"pelvis": "Hips", "spine_01": "Spine", "spine_02": "Spine1", "spine_03": "Spine2", "neck_01": "Neck", "Head": "Head"}
+for _s, _S in (("r", "Right"), ("l", "Left")):
+    MIXAMO_BONES.update({f"clavicle_{_s}": f"{_S}Shoulder", f"upperarm_{_s}": f"{_S}Arm", f"lowerarm_{_s}": f"{_S}ForeArm",
+                         f"hand_{_s}": f"{_S}Hand", f"thigh_{_s}": f"{_S}UpLeg", f"calf_{_s}": f"{_S}Leg", f"foot_{_s}": f"{_S}Foot",
+                         f"ball_{_s}": f"{_S}ToeBase"})
+    for _f, _F in (("thumb", "Thumb"), ("index", "Index"), ("middle", "Middle"), ("ring", "Ring"), ("pinky", "Pinky")):
+        for _k in (1, 2, 3):
+            MIXAMO_BONES[f"{_f}_0{_k}_{_s}"] = f"{_S}Hand{_F}{_k}"
+
+
+def retarget_mixamo(rig, fbx, name):
+    """A Mixamo animation (the user's downloads, 2026-12-10: `Salute.fbx`) onto the suit's skeleton as the action `name`, from
+    frame 0: the same bones under other names. Mixamo's rest is a T-pose and the suit's an A-pose, so each bone first turns to
+    point the way Mixamo's points at rest (else its turns, copied, lower the arms twice), then follows Mixamo's bone's turns.
+    Turns only: the walker stays where the clip puts it."""
+    keep, acts = set(bpy.data.objects), set(bpy.data.actions)
+    bpy.ops.import_scene.fbx(filepath=str(fbx))
+    mix = next(o for o in set(bpy.data.objects) - keep if o.type == "ARMATURE")
+    f0, f1 = (int(x) for x in mix.animation_data.action.frame_range)
+    order = [b.name for b in rig.data.bones if b.name in MIXAMO_BONES]          # (parents first)
+
+    def rest(ob, b):
+        return (ob.matrix_world @ ob.data.bones[b].matrix_local).to_quaternion()
+
+    def along(ob, b):
+        bone = ob.data.bones[b]
+        return (ob.matrix_world.to_3x3() @ (bone.tail_local - bone.head_local)).normalized()
+
+    fix = {n: rest(mix, "mixamorig:" + MIXAMO_BONES[n]).inverted()
+           @ along(rig, n).rotation_difference(along(mix, "mixamorig:" + MIXAMO_BONES[n])) @ rest(rig, n) for n in order}
+    ad = rig.animation_data or rig.animation_data_create()
+    ad.action = None
+    sc = bpy.context.scene
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        for n in order:
+            pb = rig.pose.bones[n]
+            q = (mix.matrix_world @ mix.pose.bones["mixamorig:" + MIXAMO_BONES[n]].matrix).to_quaternion() @ fix[n]
+            q = rig.matrix_world.inverted().to_quaternion() @ q
+            pb.matrix = Matrix.Translation(pb.matrix.to_translation()) @ q.to_matrix().to_4x4()
+            bpy.context.view_layer.update()
+            pb.keyframe_insert("rotation_quaternion", frame=f - f0)
+    act = ad.action
+    act.name, act.use_fake_user = name, True
+    ad.action = None
+    for o in set(bpy.data.objects) - keep:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for a in set(bpy.data.actions) - acts - {act}:
+        bpy.data.actions.remove(a)
+    for pb in rig.pose.bones:
+        pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    print(f"retargeted {fbx.name} as {name}: {f1 - f0 + 1} frames, {len(order)} bones")
+
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
@@ -73,6 +130,8 @@ for pb in rig.pose.bones:
     pb.rotation_quaternion = (1, 0, 0, 0)
     pb.scale = (1, 1, 1)
 bpy.context.view_layer.update()
+for fbx, act in MIXAMO_ACTIONS.items():
+    retarget_mixamo(rig, MIXAMO / fbx, act)
 
 before = len(body.data.polygons)
 dec = body.modifiers.new("decimate", "DECIMATE")
