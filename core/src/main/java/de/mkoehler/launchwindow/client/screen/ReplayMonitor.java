@@ -82,7 +82,6 @@ public final class ReplayMonitor extends WidgetGroup {
     private static final Color STEP_RING = mix(Theme.NAVY, Theme.GOLD, 0.6f);
     private static final Color STEP_AHEAD = mix(Theme.NAVY, Color.WHITE, 0.18f);
     private static final Color ROW_TITLE = mix(Theme.NAVY, Theme.ON_PAGE_MUTED, 0.8f);
-    private static final Color ROW_MISSION = mix(Theme.NAVY, Theme.ON_PAGE_MUTED, 0.7f);
 
     static {
         for (int i = 0; i < RANGES.length; i++) {
@@ -101,7 +100,6 @@ public final class ReplayMonitor extends WidgetGroup {
     private final HistoryNote quindar;
     private final Label stepTitle;
     private final Label stepCount;
-    private final Label missionLabel;
     private final Label clockTitle;
     private final Label clock;
     private final Label hold;
@@ -145,7 +143,6 @@ public final class ReplayMonitor extends WidgetGroup {
         addActor(quindar);
         stepTitle = add(ui.label("STEP", Theme.TextStyle.LABEL, ROW_TITLE));
         stepCount = add(ui.label("", Theme.TextStyle.LABEL, Theme.ON_FILL));
-        missionLabel = add(ui.label("", Theme.TextStyle.LABEL, ROW_MISSION));
         clockTitle = add(ui.label("MISSION CLOCK", Theme.TextStyle.LABEL, TITLE));
         clock = add(ui.label("", Theme.TextStyle.HEADING_LG, Color.WHITE));
         hold = add(ui.label("HOLD", Theme.TextStyle.LABEL, Color.WHITE));
@@ -211,17 +208,15 @@ public final class ReplayMonitor extends WidgetGroup {
     }
 
     /**
-     * Sets the step's place in the plan and the mission, for the lamps under the picture.
+     * Sets the step's place in the plan, for the lamps under the picture.
      *
      * @param index   the step, from 0
      * @param count   the steps the plan has
-     * @param mission the mission's name
      */
-    public void setPlan(int index, int count, String mission) {
+    public void setPlan(int index, int count) {
         step = index;
         planned = count;
         stepCount.setText((index + 1) + " OF " + count);
-        missionLabel.setText(mission.toUpperCase(Locale.ROOT));
         invalidate();
     }
 
@@ -284,8 +279,6 @@ public final class ReplayMonitor extends WidgetGroup {
 
         float row = py - LIP - 15f;
         place(stepTitle, px, row);
-        missionLabel.pack();
-        place(missionLabel, px + pw - missionLabel.getWidth(), row);
         place(stepCount, lampX(planned - 1) + 20f, row);
 
         float clockTop = h - STRIP;
@@ -331,7 +324,8 @@ public final class ReplayMonitor extends WidgetGroup {
     }
 
     private float lampX(int index) {
-        float room = pw - 56f - missionLabel.getPrefWidth() - 70f;
+        float room = pw - 56f - 70f;          // (the mission's name no longer beside them: a long one squeezed the lamps
+        //                                      into each other, 2026-12-10; the screen's head names it)
         float pitch = planned <= 1 ? LAMP_PITCH : Math.min(LAMP_PITCH, room / (planned - 1));
         return px + 46f + index * pitch;
     }

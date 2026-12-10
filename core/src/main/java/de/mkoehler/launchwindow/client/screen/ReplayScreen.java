@@ -498,10 +498,7 @@ public final class ReplayScreen extends ChromeScreen {
         // As tall as a result with an Expert's rescue, so the monitor doesn't jump at the reveal.
         chances.add(revealed ? result(step) : pending()).expandX().fillX().top().minHeight(RESULT_HEIGHT);
         card.add(chances).padBottom(Theme.SPACE_4).row();
-        TurnReport.MissionFlown flown = flown();
-        monitor.setPlan(index, plannedCount, flown == null ? "" : session.catalog()
-            .missionConfiguration(flown.missionConfigurationId()).map(MissionControl::missionName)
-            .orElse(ContentNames.of(flown.missionConfigurationId())));
+        monitor.setPlan(index, plannedCount);
         card.add(monitor).expand().fill().minHeight(240f);
         return card;
     }

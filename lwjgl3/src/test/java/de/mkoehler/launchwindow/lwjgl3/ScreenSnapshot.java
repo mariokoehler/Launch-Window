@@ -985,7 +985,7 @@ public final class ScreenSnapshot {
             ReplayMonitor monitor = new ReplayMonitor(game.ui(), shot.live() ? fakeVideoPlayer() : null);
             monitor.play(shot.live() ? launch : ReplayClips.noSignal(), "Launch",
                 ReplayConsole.live(ReplayConsole.seed("m-vostok", 2), shot.outcome(), reveal, shot.arrived()));
-            monitor.setPlan(2, 11, "Vostok · Orbital flight");
+            monitor.setPlan(2, 11);
             monitor.setTime(shot.time(), shot.playing(), 120f + shot.time());
             write(folder, shot.name(), new ConsoleShot(monitor, shot.height()), null);
             monitor.dispose();

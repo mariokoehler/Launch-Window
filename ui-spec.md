@@ -2034,8 +2034,8 @@ clip-by-clip notes (what each variant shows) are in the 2026-11-12 version of th
     "AIR-TO-GROUND" with a history note on the Quindar tones (user's text; the icon in cream on the
     panel), "PAUSED · NEXT STEP WAITS" left of it while paused. The 16:9 picture, in a thin lighter
     lip, takes the width but a 280 px column, capped by the height above a 53 px row of step lamps
-    (the plan's steps: flown cream, current gold with a ring, the rest dark outlines; "3 OF 11"; the
-    mission's name on the right). The column always stacks three panels: the mission clock (with a
+    (the plan's steps: flown cream, current gold with a ring, the rest dark outlines; "3 OF 11"; no
+    mission name: a long one squeezed the lamps together, 2026-12-10; the screen's head names it). The column always stacks three panels: the mission clock (with a
     HOLD lamp), the status gauge (with CAUTION and MASTER ALARM lamps under it) and the telemetry bars
     (PRS, TMP, PWR), the last filling the height left. At 1920 × 1080 the console is about 1086 × 430
     to 520; the picture is never cropped or stretched. On a console too short for all three bars the
