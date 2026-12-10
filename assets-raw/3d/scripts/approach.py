@@ -177,6 +177,21 @@ for _c in ("gemini-rendezvous-target-approach", "apollo-rendezvous-target-approa
 for _c in ("gemini-target-approach", "soyuz-target-approach", "gemini-eor-tug-approach", "gemini-eor-tug-approach-empty",
            "transtage-target-approach"):
     RETIME[_c] = _ta
+FLAG_LEAD = {"apollo-flag": 6.0}    # the flag clips that open on the ladder (da_moon.LADDER_SHOTS): the story that much later
+
+
+def _lead(sec):
+    def shift(d, v):
+        d = dict(d, duration=round(d["duration"] + sec, 3))
+        if "revealAt" in d:
+            d["revealAt"] = round(d["revealAt"] + sec, 3)
+        d["cues"] = [dict(c, at=round(c["at"] + sec, 3)) for c in d.get("cues", [])]
+        return d
+    return shift
+
+
+for _c, _s in FLAG_LEAD.items():
+    RETIME[_c] = _lead(_s)
 for _c in ("gemini-docking", "soyuz-docking", "soyuz-lok-docking-lk", "soyuz-lok-docking-lk-moon", "apollo-docking-asc",
            "apollo-docking-asc-moon", "apollo-docking-sivb", "gemini-eor-tug-docking", "gemini-eor-tug-docking-empty",
            "transtage-docking", "langley-docking", "langley-docking-moon"):

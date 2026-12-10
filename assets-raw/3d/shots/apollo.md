@@ -28,7 +28,11 @@ failure: it lists and settles awash) *(no swimmers or flotation collar yet)*.
 With the lunar module (#135, #136; `apollo_moon.py`, `am_*.py`): the docked CSM and LM to the Moon, the burn into lunar orbit
 and the orbit (lunar_trip.py's, the LM's legs folded until lunar orbit *(the folded legs drawn roughly)*); the LM's powered
 descent, landing, flag, liftoff and lunar ascent (da_moon.py's stories, the direct-ascent Gemini's, with the LM in its place:
-the descent stage the landing module, the ascent stage the ascent module). In lunar orbit (`am_undock`, `am_dock`, `am_jettison`): the CSM
+the descent stage the landing module, the ascent stage the ascent module). The flag clip opens on two shots of its own
+(2026-12-10, the user's: cuts rather than transitions between the suit's animations; da_moon's `_ladder_intro`, 6 s, the
+sidecar's reveal and cues moved with it, approach.FLAG_LEAD): close on the ladder, the astronaut climbing down it (the user's
+Mixamo climb, his body along the ladder, the shot ending as his lower foot reaches the bottom rung), then from low ahead, the
+LM behind, the walk out with the flag; then the story as before (walk up, push, salute). In lunar orbit (`am_undock`, `am_dock`, `am_jettison`): the CSM
 backing off the LM (lunar_gemini_space's undocking: the latches at 0.9 s; glitch: they hold, the second try works; failure:
 they hold), closing on the ascent stage and docking (gemini_space's: contact at 1.8 s; glitch: a bounce; failure: it backs
 away), and backing off the empty ascent stage for its jettison (the undocking's story) *(the CSM backs off rather than the LM

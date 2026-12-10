@@ -85,6 +85,7 @@ da_moon.FOOT = PAD_BOTTOM
 CREW_SUIT = os.environ.get("LW_APOLLO_SUIT", "a7l") or None      # (the crews' suit, astronaut.py's: the user's A7L, 2026-12-01;
 da_moon.CREW_SUIT = CREW_SUIT                               # LW_APOLLO_SUIT=gemini for the Gemini suit, LW_NO_SUITS for the stick figure)
 da_moon.SITE = "apollo"
+da_moon.LADDER = "lm-model-LM_Ladder"                        # (the flag clip opens on the ladder: approach.FLAG_LEAD)
 lg.LAND_H = ASC_AT
 lg.ENGINES["csm-lm"] = ["sat5-sps"]
 lg.LENGTH["csm-lm"] = saturn5.CM[1] - saturn5.SM[0] + TUNNEL_TOP + 1.5

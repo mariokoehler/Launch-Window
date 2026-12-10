@@ -1,9 +1,9 @@
 {
- "duration": 6.6,
- "revealAt": 3.3,
+ "duration": 12.6,
+ "revealAt": 9.3,
  "cues": [
   {
-   "at": 3.35,
+   "at": 9.35,
    "sound": "radio-moonwalk-fall"
   }
  ]
