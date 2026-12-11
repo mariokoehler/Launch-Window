@@ -1,4 +1,6 @@
-"""`gemini-da-launch-preparations`: atlas_pad.py's clip with a lunar Gemini stack (da) on a Titan IIIC (atlas.py's "titan" kind, LW_TITAN_TOP; shots/lunar-gemini.md).
+"""`gemini-da-launch-preparations`: apollo_pad.py's clip with the direct-ascent craft on the Saturn V in Apollo's place (saturn5.py's
+`LW_SAT5_TOP=da`; the user's, 2026-12-11: the Earth-orbit tests on the Saturn V, the lunar missions on the Nova once it's built;
+shots/lunar-gemini.md).
 
     blender -b --python assets-raw/3d/scripts/gda_prep.py -- <variant> [first last] [--still t] | --sidecars
 """
@@ -6,12 +8,9 @@ import os
 import sys
 from pathlib import Path
 
-os.environ["LW_ATLAS"] = "titan"
-os.environ["LW_TITAN_TOP"] = "da"
+os.environ["LW_SAT_PREFIX"] = "gemini-da"
+os.environ["LW_SAT5_TOP"] = "da"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import atlas_pad  # noqa: E402
+import apollo_pad  # noqa: E402
 
-if "--sidecars" in sys.argv:
-    atlas_pad.write_sidecars(prefix="gemini-da")
-else:
-    atlas_pad.main("launch-preparations", prefix="gemini-da")
+apollo_pad.main("prep")

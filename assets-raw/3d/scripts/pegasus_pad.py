@@ -122,7 +122,7 @@ VENT_SHOT = ((Vector((14.0, -18.0, 40.0)), Vector((1.0, -1.5, 35.5)), 40.0),
 WIDE_SHOT = ((WIDE[0], WIDE[1], WIDE[2]), (WIDE[0], WIDE[1], WIDE[2]))
 
 
-if lc37.MODEL and os.environ.get("LW_SAT_PREFIX") != "apollo":   # the user's LC-37B: its tower on phi 315 (the stand-in's
+if lc37.MODEL and os.environ.get("LW_PAD") != "lc39":        # the user's LC-37B: its tower on phi 315 (the stand-in's
     _TURN = Matrix.Rotation(math.radians(lc37.lc37_model.TOWER_PHI - 180.0), 3, "Z")   # at 180): every shot turned with it
     _DZ = Vector((0.0, 0.0, lc37.lc37_model.LIFT - lc37.PEDESTAL_TOP))                # round the rocket, up with the rocket
     _mv = lambda v: _TURN @ v + _DZ

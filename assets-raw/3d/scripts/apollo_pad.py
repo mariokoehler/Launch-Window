@@ -10,7 +10,8 @@ import sys
 import types
 from pathlib import Path
 
-os.environ["LW_SAT_PREFIX"] = "apollo"
+os.environ.setdefault("LW_SAT_PREFIX", "apollo")      # ("gemini-da": the direct ascent's tests, saturn5.TOP)
+os.environ["LW_PAD"] = "lc39"
 
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -72,7 +73,7 @@ sat1_fx.GROUPS = (("tail", ("f1-", "fairing", "fin"), 30000),
                   ("s1", ("s1-body", "s1-roll", "s1-inter", "s1-top"), 60000),
                   ("s2", ("s2-body", "s2-aft", "j2-"), 30000),
                   ("s4", ("s4-cone", "s4-body", "s4-roll", "apm", "s4-j2", "iu"), 15000),
-                  ("nose", ("sla", "lm", "sm", "quad", "sps", "cm", "les"), 8000))
+                  ("nose", ("sla", "lm", "sm", "quad", "sps", "cm", "les", "gd", "gm"), 8000))   # (gd, gm: the direct-ascent craft)
 
 
 def _scaled(shot):

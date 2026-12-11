@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-os.environ["LW_SAT_PREFIX"] = "apollo"
+os.environ.setdefault("LW_SAT_PREFIX", "apollo")      # ("gemini-da": the direct ascent's tests, saturn5.TOP)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import bpy  # noqa: E402
@@ -34,7 +34,7 @@ def _build(col):
 
 apollo_pad.sat5.build = _build
 apollo_pad.sat5.J2 = True
-apollo_pad.sat5.HAS_LES = True
+apollo_pad.sat5.HAS_LES = saturn5.TOP is None         # (the direct-ascent craft has no escape tower)
 
 import pegasus_ascent  # noqa: E402
 

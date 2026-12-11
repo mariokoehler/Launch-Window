@@ -418,7 +418,7 @@ CLIPS = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment{STACK}", 
 WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "return"],
          "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking", "orbit"],
          "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion", "prep"],
-         "da": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "prep"],
+         "da": ["orbit", "hoi", "high", "trim", "return", "prep"],          # (its ascent and deployment: the Saturn V's, gda_*.py)
          "eor": ["ascent", "deploy", "orbit", "insertion"],
          "da-stack": ["deploy", "orbit"], "da-asc": [], "lpm-centaur": ["orbit"]}[TOP]
 ms.CLIPS_OF.clear()

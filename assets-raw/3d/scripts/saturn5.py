@@ -9,12 +9,14 @@ S-IC white with its black roll pattern low and at the intertank, the S-II white,
 `build(col, name="sat5")` returns the root at the F-1s' exits. Children named for the clips: `sat5-s1` (the S-IC with its
 engines and fins), `sat5-s2`, `sat5-s4` (the S-IVB with its interstage cone, the IU), `sat5-sla` (the adapter, the LM inside it:
 `sat5-lm`), `sat5-csm` (service and command modules), `sat5-les` (the escape tower). `lm(col)` builds the lunar module on its own.
+`LW_SAT5_TOP=da` (2026-12-11, the user's: the Gemini direct ascent's Earth-orbit tests on the Saturn V): the direct-ascent
+craft on the IU in the SLA's and the CSM's place (`_da_top`).
 """
 import math
 import os
 
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 import bpy
 
 import common
@@ -31,6 +33,7 @@ SLA = (85.5, 94.0)
 SM = (94.0, 97.9)
 CM = (97.9, 101.1)
 LES = (101.1, 111.2)
+TOP = os.environ.get("LW_SAT5_TOP")     # "da": the direct-ascent craft in Apollo's place
 if craft_models.SATURN5_ON:              # the model's (craft_models.saturn5): the IU, the SLA, and the CSM on its seat
     _up = craft_models.S5_SEAT - SM[0]
     IU = (craft_models.S5_IU, craft_models.S5_SLA)
@@ -161,7 +164,28 @@ def build(col, name="sat5", with_lm=True):
         craft_models.saturn5(name)
     if craft_models.APOLLO_CSM_ON:
         craft_models.apollo_csm(name)
+    if TOP == "da":
+        _da_top(col, name, root)
     return root
+
+
+def _da_top(col, name, root):
+    """The direct-ascent craft (lunar_gemini.py's "da", its launch adapter left out) on the IU in the SLA's and the CSM's
+    place, its landing module (6.58 m across) on the IU's top (6.6 m): the SLA, the LM, the CSM and the tower hidden, the
+    craft (`stack`) under `<name>-csm`, which the clips move as the payload."""
+    import lunar_gemini as lg
+    for k in ("sla", "csm"):
+        top = bpy.data.objects[f"{name}-{k}"]
+        for o in [top] + list(top.children_recursive):
+            if o.type == "MESH":
+                o.hide_render = True
+    st = lg.stack("da", col)
+    csm = bpy.data.objects[f"{name}-csm"]
+    bpy.context.view_layer.update()
+    seat = IU[1] - (craft_models.DA_AD if lg.LPM_MODEL else 0.0)     # (the stack's root: where its adapter's foot was)
+    st.parent = csm
+    st.matrix_parent_inverse = csm.matrix_world.inverted()
+    st.matrix_world = root.matrix_world @ Matrix.Translation((0, 0, seat))
 
 
 def _csm_detail(col, name, csm, m):

@@ -12,6 +12,12 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    Centaur, no shroud), the stack on the core; the Transtage stacks carry their own Transtage. The game lets the player
    pick the rocket; the 2D clips drew a generic one. Storable propellants: no frost, no venting. Lunar-orbit Gemini's
    flights and circumlunar Gemini's Transtage fly the three-stage Saturn IB instead (13).
+   **The direct ascent flies the Saturn V** (the user, 2026-12-11: the game's direct-ascent stack, about 67,400 kg, lifts
+   only on the Saturn V or the Nova to low orbit, and toward the Moon on the Nova alone): its pad clips at LC-39, its ascent and
+   its deployment (`gda_prep`, `gda_countdown`, `gda_launch`, `gda_ascent`: apollo_pad.py's and apollo_ascent.py's with
+   saturn5.py's `LW_SAT5_TOP=da`, the craft's landing module on the IU in the SLA's place, no escape tower; `gda_deploy`:
+   sat5_lunar.py, the craft off the S-IVB), in Apollo's timings. The lunar missions share these clips until the user's Nova
+   model (Launch-Window-3d `Nova/`, fitted to LC-39A) is built: then they get their own on it.
 2. **The propulsion module:** a silver flare 4.6 m across at its open end (gold inside), one big engine; the
    direct-ascent craft: a white ascent module (a frustum) on a wider landing module, dark panels, a small engine, no
    adapter. Sizes from the art.
