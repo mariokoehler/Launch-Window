@@ -32,8 +32,8 @@ the descent stage the landing module, the ascent stage the ascent module). The f
 (2026-12-10, the user's: cuts rather than transitions between the suit's animations; da_moon's `_ladder_intro`, 6 s, the
 sidecar's reveal and cues moved with it, approach.FLAG_LEAD: 8.67 s with the stop below): close on the ladder, the astronaut climbing down it (the user's
 Mixamo climb, his body along the ladder, the shot ending as his lower foot reaches the bottom rung), then from low ahead, the
-LM behind, the walk out with the flag (2026-12-11, the user's: Mixamo's slow briefcase walk at its own pace, the flag upright in
-the right hand, `_in_hand`); then on the story's camera his last steps (Mixamo's slow stop, the right arm still the
+LM behind, the walk out with the flag (2026-12-11, the user's: Mixamo's slow briefcase walk at its own pace, the flag in the
+right hand like a spear, its top ahead (raised, it stands up), its cloth furled until it stands, `_in_hand`); then on the story's camera his last steps (Mixamo's slow stop, the right arm still the
 briefcase walk's, `astronaut.holding`), standing at the flag's place 1.4 s into the story, and the story as before (push, salute). In lunar orbit (`am_undock`, `am_dock`, `am_jettison`): the CSM
 backing off the LM (lunar_gemini_space's undocking: the latches at 0.9 s; glitch: they hold, the second try works; failure:
 they hold), closing on the ascent stage and docking (gemini_space's: contact at 1.8 s; glitch: a bounce; failure: it backs

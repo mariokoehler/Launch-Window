@@ -260,7 +260,7 @@ def build_flag(variant, n):
             if sal is not None:                           # (the idle again after it)
                 sal.extrapolation, sal.blend_out = "NOTHING", 8
     if slow:                                              # (the flag in its right hand, the arm as with a briefcase)
-        _in_hand(w, flag, plant, shots, lead, variant)
+        _in_hand(w, flag, plant, int(round(LADDER_SHOTS[0] * FPS)), lead, variant)
     pre = lead - shots if slow else 0                     # (the pad's camera from the last steps on)
     surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n - lead + pre, back=(6.0, -9.0, 1.6))
     if lead:
@@ -274,7 +274,9 @@ def build_flag(variant, n):
 
 
 STOP_AT = int(1.4 * FPS)              # the slow walk's stop: standing at the flag's place 1.4 s into the story
-GRIP = 0.7                            # the flag's pole held this high up (m)
+GRIP = 1.1                            # the flag's pole held this far from its foot (m), carried like a spear
+CARRY_TILT = 6.0                      # its top raised this much (deg)
+FURLED = 0.06                         # the cloth rolled on the pole while carried (its width's share; Apollo's went out furled)
 
 
 def _stop_frames():
@@ -283,27 +285,39 @@ def _stop_frames():
 
 
 def _in_hand(w, flag, plant, f0, lead, variant):
-    """The flag carried in the suit's right hand (its fist, the arm as with a briefcase), upright, the top a little ahead, the
-    cloth trailing back; from the walk out to the push, where it goes over (1.4 to 1.7 s into the story) to where it's pushed
-    in. Baked from the hand's place each frame (the user's, 2026-12-11: the carry with both hands looked like a box)."""
+    """The flag carried in the suit's right hand (its fist, the arm as with a briefcase) like a spear: the pole along the walk,
+    its top ahead and a little raised (CARRY_TILT), gripped GRIP from its foot, the cloth furled on it (the user's,
+    2026-12-11: upright, the briefcase walk's hand looked wrong; the top ahead, so raising it stands the flag up); from the
+    walk out to the push. From 1.0 s into the story it swings upright about the fist (its top up, its foot down ahead), then goes over (to 1.7 s) to where it's pushed in; the cloth unfurls once it stands
+    (2.2 to 2.8 s). Baked from the hand's place each frame."""
     sc = bpy.context.scene
     rig = bpy.data.objects["eva-suit-rig"]
-    over = (lead + int(1.4 * FPS), lead + int(1.7 * FPS))
+    up_at, over = lead + int(1.0 * FPS), (lead + int(1.4 * FPS), lead + int(1.7 * FPS))
+    flat = Matrix(((0, 0, 1), (-1, 0, 0), (0, -1, 0))).to_4x4()   # (its top ahead, its foot behind, the cloth under it)
     for f in range(f0, over[1] + 1):
         sc.frame_set(f)
         pb = rig.pose.bones["hand_r"]
         fist = rig.matrix_world @ pb.head.lerp(pb.tail, 0.75)
         face = w.matrix_world.to_euler().z
-        rot = (Matrix.Rotation(face, 4, "Z") @ Matrix.Rotation(math.radians(8), 4, "Y")   # (its top ahead, and out from the
-               @ Matrix.Rotation(math.radians(6), 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Z"))   # shoulder)
-        held = Matrix.Translation(fist) @ rot @ Matrix.Translation((0, 0, -GRIP))
+        spin = Matrix.Rotation(face, 4, "Z")
+        carry = spin @ Matrix.Rotation(-math.radians(CARRY_TILT), 4, "Y") @ flat
+        upright = spin @ Matrix.Rotation(math.pi / 2, 4, "Z")
+        g = smooth((f - up_at) / (over[1] - up_at))       # (upright about the fist, held lower down the pole)
+        q = carry.to_quaternion().slerp(upright.to_quaternion(), g)
+        grip = GRIP + (0.7 - GRIP) * g
+        out = spin.to_3x3() @ Vector((0.0, -0.05, 0.0))   # (a little out from the leg)
+        held = Matrix.Translation(fist + out - q.to_matrix() @ Vector((0, 0, grip))) @ q.to_matrix().to_4x4()
         if f > over[0]:                                   # (over to the push's place: the story's own keys from 1.7 s)
             u = smooth((f - over[0]) / (over[1] - over[0]))
             sink = 0.45 * smooth(((f - lead) / FPS - 1.6) / 0.8)
-            q = held.to_quaternion().slerp(Matrix.Identity(3).to_quaternion(), u)
+            q = q.slerp(Matrix.Identity(3).to_quaternion(), u)
             at = held.translation.lerp(plant + Vector((0, 0, -sink)), u)
             held = Matrix.Translation(at) @ q.to_matrix().to_4x4()
         keyed(flag, f, held)
+    cloth = bpy.data.objects["flag-cloth"]
+    for f, w_ in ((f0, FURLED), (lead + int(2.2 * FPS), FURLED), (lead + int(2.8 * FPS), 1.0)):
+        cloth.scale = (1.0, w_, 1.0)
+        cloth.keyframe_insert("scale", frame=f)
 
 
 def _carried(at, face):

@@ -325,7 +325,8 @@ def build_samples(variant, n):
     tongs.hide_render = suit
     bag = common.mesh_object("bag", common.box((0.22, 0.3, 0.3), (0, 0, 0)), tcol,
                              common.material("bag", (0.85, 0.85, 0.8), roughness=0.8), w)
-    bag.location = (0.0, 0.32, -0.05)
+    bag.location = (-0.12, -0.36, -0.05) if suit else (0.0, 0.32, -0.05)  # (the suit's on its right hip, behind the hand that
+                                                                         # holds the rock: on the left it went through him)
     tip = Vector((0.25 + 0.75, -0.2, 0.15 - 0.75))
     held_from = SA_PICK[0] + 0.7
     again = SA_SLIP + (1.2 if suit else 1.1)               # (the glitch's second grab)
