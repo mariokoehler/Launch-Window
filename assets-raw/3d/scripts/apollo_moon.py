@@ -314,7 +314,8 @@ def build_samples(variant, n):
     spot, w = _surface(n)
     suit = astronaut.free("eva")                          # (the suit kneels and takes it up by hand; the tongs are the stick's)
     at = spot + Vector((-1.0, 0.5, 0.0))
-    rock = _rock("sample", at + (Vector((0.5, -0.2, 0.12)) if suit else Vector((0.7, 0.0, 0.12))))
+    rock = _rock("sample", at + (Vector((0.5, -0.2, 0.07)) if suit else Vector((0.7, 0.0, 0.12))),
+                 r=0.1 if suit else 0.18)                 # (the suit holds it in one hand: a fist-sized rock)
     r0 = rock.location.copy()
     tong_mat = common.material("tongs", (0.7, 0.7, 0.7), roughness=0.4, metallic=0.8)
     tb = bmesh.new()
@@ -325,8 +326,9 @@ def build_samples(variant, n):
     tongs.hide_render = suit
     bag = common.mesh_object("bag", common.box((0.22, 0.3, 0.3), (0, 0, 0)), tcol,
                              common.material("bag", (0.85, 0.85, 0.8), roughness=0.8), w)
-    bag.location = (-0.12, -0.36, -0.05) if suit else (0.0, 0.32, -0.05)  # (the suit's on its right hip, behind the hand that
-                                                                         # holds the rock: on the left it went through him)
+    bag.location = (0.0, 0.32, -0.05)
+    bag.hide_render = suit                               # (the suit keeps the rock in its hand: the user's, 2026-12-11, the bag a
+                                                         # box on the hip, the rock going through him or up his arm into it)
     tip = Vector((0.25 + 0.75, -0.2, 0.15 - 0.75))
     held_from = SA_PICK[0] + 0.7
     again = SA_SLIP + (1.2 if suit else 1.1)               # (the glitch's second grab)
@@ -346,7 +348,7 @@ def build_samples(variant, n):
         if not suit:
             astronaut.pose("eva", f, t, "work")
         bpy.context.scene.frame_set(f)
-        if suit:                                          # (in the right hand, under the knuckles; in the bag on the hip)
+        if suit:                                          # (in the right hand, under the knuckles)
             tip_w = hand.matrix_world @ hand.pose.bones["middle_01_r"].head + Vector((0.0, 0.0, -0.06))
             bag_w = bag.matrix_world.translation + Vector((0.0, 0.0, 0.12))
         else:
@@ -361,7 +363,8 @@ def build_samples(variant, n):
             grab = None
         if held:
             ease = 1 - launch_clip.smooth((t - grab[0]) / 0.4)
-            in_bag = launch_clip.smooth((t - max(b, grab[0] + 0.5)) / 0.5)    # (after each grab: the glitch's second too)
+            in_bag = 0.0 if suit else launch_clip.smooth((t - max(b, grab[0] + 0.5)) / 0.5)    # (after each grab: the glitch's
+            #                                                                                      second too)
             pos = (tip_w + grab[1] * ease).lerp(bag_w, in_bag)
         elif t < held_from:
             pos = r0
