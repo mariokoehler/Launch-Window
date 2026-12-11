@@ -1,4 +1,5 @@
-"""`gemini-eor-countdown`: atlas_pad.py's clip with a lunar Gemini stack (eor) on a Titan IIIC (atlas.py's "titan" kind, LW_TITAN_TOP; shots/lunar-gemini.md).
+"""`gemini-eor-countdown`: pegasus_pad.py's clip at LC-37B with Gemini EOR's stack on the Saturn IB (saturn1.py's "1b-eor"; the user's, 2026-12-11: the
+stack, about 18.3 t, is past the Titan IIIC's lift; shots/lunar-gemini.md). Its uncrewed copy (`geoe_*.py`) shows the same.
 
     blender -b --python assets-raw/3d/scripts/geo_countdown.py -- <variant> [first last] [--still t] | --sidecars
 """
@@ -6,12 +7,12 @@ import os
 import sys
 from pathlib import Path
 
-os.environ["LW_ATLAS"] = "titan"
-os.environ["LW_TITAN_TOP"] = "eor"
+os.environ["LW_SATURN"] = "1b-eor"
+os.environ["LW_SAT_PREFIX"] = "gemini-eor"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import atlas_pad  # noqa: E402
+import pegasus_pad  # noqa: E402
 
 if "--sidecars" in sys.argv:
-    atlas_pad.write_sidecars(prefix="gemini-eor")
+    pegasus_pad.write_sidecars()
 else:
-    atlas_pad.main("countdown", prefix="gemini-eor")
+    pegasus_pad.main(pegasus_pad.COUNT)

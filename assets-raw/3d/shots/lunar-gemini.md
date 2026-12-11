@@ -16,8 +16,13 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    only on the Saturn V or the Nova to low orbit, and toward the Moon on the Nova alone): its pad clips at LC-39, its ascent and
    its deployment (`gda_prep`, `gda_countdown`, `gda_launch`, `gda_ascent`: apollo_pad.py's and apollo_ascent.py's with
    saturn5.py's `LW_SAT5_TOP=da`, the craft's landing module on the IU in the SLA's place, no escape tower; `gda_deploy`:
-   sat5_lunar.py, the craft off the S-IVB), in Apollo's timings. The lunar missions share these clips until the user's Nova
-   model (Launch-Window-3d `Nova/`, fitted to LC-39A) is built: then they get their own on it.
+   sat5_lunar.py, the craft off the S-IVB), in Apollo's timings. **The lunar missions fly the Nova** (the user's model,
+   Launch-Window-3d `Nova/`: the Saturn C-8 at its published lengths, fitted to LC-39A; 2026-12-11): `gemini-da-nova-*`
+   (`gdn_*.py`, the look's rules) are the same clips with `LW_SAT5_KIND=nova` (nova.py, saturn5.py's interface): the craft on
+   its retrograde module on the Nova's payload adapter, which stays on the S-IVB; the I/II interstage stays on the S-II
+   *(it dropped on its own)*; LC-39A's arms and tail service masts held open clear of its wider stages (lc39_model.REST, the
+   model's angles; the swing arms' heights left for the user's look, 2026-12-11); in the launch failure its first stage,
+   wider than the launcher's opening, passes through the launcher's deck (sat1_fx.SHY: met, it was thrown out at 300 m/s).
 2. **The propulsion module:** a silver flare 4.6 m across at its open end (gold inside), one big engine; the
    direct-ascent craft: a white ascent module (a frustum) on a wider landing module, dark panels, a small engine, no
    adapter. Sizes from the art.
@@ -44,10 +49,14 @@ direct-ascent craft). Clips built: `gemini-transtage-*`, `gemini-high-orbit`, `g
    again, Gemini jerks and stays).
 8. **Gemini EOR's lander test** (#118; `lunar_gemini.py`'s "eor" and `langley()`, `eor_space.py`, `geo_*.py`; the user's
    art): Gemini (its capsule and retro section) on a white service module, the Langley lander in an open bay behind it,
-   a flared skirt with dark panels and the engine aft; on the Titan IIIC as the others. The lander: a round gold deck on
+   a flared skirt with dark panels and the engine aft. **On the Saturn IB** (the user, 2026-12-11: the stack, about 18.3 t,
+   is past the Titan IIIC's 14.5 t; it was on the Titan IIIC as the others): saturn1.py's "1b-eor", an open cone *(ours,
+   2.6 m)* from the IU to the skirt, the stack's Titan adapter left out; its pad clips at LC-37B and its climb Pegasus's
+   (`geo_prep`, `geo_countdown`, `geo_launch`, `geo_ascent`), its deployment off the S-IVB (`geo_deploy`, sat_lunar.py).
+   The lander: a round gold deck on
    four tanks, a seat with its back and console, the engine under it, four legs folded up. Its insertion (before the
-   deployment in every EOR mission) is the stack still on the Titan's core, the core's engine burning (the deployment's
-   scene, nothing parting; the user, 2026-12-10: it showed the craft alone, then on the rocket again). The crossings start
+   deployment in every EOR mission) is the stack still on the S-IVB, its J-2 burning (sat_lunar.py with `LW_SAT_INSERTION`,
+   the deployment's scene, nothing parting; the user, 2026-12-10: it showed the craft alone, then on the rocket again). The crossings start
    outside: the astronaut floats over the bay's open side, tethered to Gemini's hatch, and drifts slowly down toward the
    lander, upright, feet first; the clip ends before it climbs in (the way back: the same drift up and away; glitch: a
    tumble at 2.2, steadied, on at 3.4; failure: the visor fogs at 3.0 and it drifts back; no hatch opens; the user,

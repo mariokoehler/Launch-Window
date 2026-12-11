@@ -23,7 +23,9 @@ The lunar Gemini stacks on the three-stage Saturn IB (2026-12-03; shots/lunar-ge
 Gemini: the Centaur adapter on the S-IVB, on it lunar_gemini.py's "lpm-centaur" stack, the Centaur with the propulsion
 module and Gemini, no shroud) and "1b-transtage" (circumlunar Gemini's Transtage on the adapter in the Centaur's place,
 under the shroud: `-fairing-a` on -Y and `-fairing-b` on +Y, each half under its hinge at the shroud's base, opening
-about X). The stack hangs from `-payload`, at the adapter's top.
+about X). The stack hangs from `-payload`, at the adapter's top. "1b-eor" (the user's, 2026-12-11: Gemini EOR's stack, about
+18.3 t, is past the Titan IIIC's 14.5): an open cone from the IU (6.6 m) to the stack's skirt (4.6 m), the EOR stack on it
+(lunar_gemini.eor, its Titan adapter left out), no shroud *(its cone's height ours)*.
 """
 import math
 import os
@@ -52,7 +54,8 @@ KIND = os.environ.get("LW_SATURN", "1")   # "1b-tug": the Saturn IB, the S-IVB o
 S4_R = 2.745                              # docking ring), no Apollo, no tower *(the tug's nose a guess)*
 J2 = KIND != "1"
 CENTAUR_KINDS = ("1b-lpm", "1b-transtage")     # the three-stage variant's adapter, a lunar Gemini stack on it
-if KIND in ("1b-tug", "1b-lm") + CENTAUR_KINDS:
+EOR_CONE = 2.6                            # "1b-eor": the open cone's height (the stack's engine hangs 1.0 m below its skirt)
+if KIND in ("1b-tug", "1b-lm", "1b-eor") + CENTAUR_KINDS:
     S4 = (24.5, 42.3)                     # the S-IVB: 6.6 m across, 17.8 m long
     IU = (42.3, 43.2)
     ADAPTER = (43.2, 46.6)
@@ -61,8 +64,11 @@ if KIND in ("1b-tug", "1b-lm") + CENTAUR_KINDS:
     S4_R = 3.3
 if KIND == "1b-lm":                       # Apollo 5's: the adapter with the LM inside (unseen), a nose cone in the CSM's place
     ADAPTER = (43.2, 54.4)                # (the adapter 8.5 m, 6.6 to 3.9 m across; the cone about 2.7 m *(a guess)*)
+if KIND == "1b-eor":
+    ADAPTER = (43.2, 43.2 + EOR_CONE)
 if KIND in CENTAUR_KINDS:
     ADAPTER = (43.2, 43.2 + 2.312)        # (the model's Centaur adapter: a cone 6.5 to 3.1 m across)
+EOR_SKIRT_R = 2.30                        # the EOR stack's skirt's open end (the model's LPM_R_OPEN)
 CENTAUR_RING = 1.564                      # the adapter's top radius (the Centaur's, and the Transtage's, aft ring)
 SHROUD_CYL, SHROUD_OGIVE = 8.865, 8.534   # the shroud: 6.6 m across to its ogive nose (the model's: 260 in to STA 2048, tip 2384)
 SHROUD_HINGE = 3.32                       # its halves' hinges, out from the axis at its base (the model's)
@@ -90,6 +96,8 @@ if MODEL:                                 # the model's stations (craft_models.S
         ADAPTER = (IU[1], IU[1] + 3.4) if KIND == "1b-tug" else (IU[1], top + 2.7)
         if KIND in CENTAUR_KINDS:
             ADAPTER = (IU[1], craft_models.SAT_CEN_SEP)
+        if KIND == "1b-eor":
+            ADAPTER = (IU[1], IU[1] + EOR_CONE)
         SM = CM = LES = (ADAPTER[1], ADAPTER[1])
         LM_CONE = [(0.0, top), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
 
@@ -208,6 +216,8 @@ def _build(col, name):
     prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96 if not J2 else 0.9, ADAPTER[1]), (0.0, ADAPTER[1])]
     if KIND in CENTAUR_KINDS:                                      # an open cone (the stage's engines inside it)
         prof = [(S4_R - 0.07, ADAPTER[0]), (CENTAUR_RING, ADAPTER[1])]
+    if KIND == "1b-eor":                                           # open: the stack's engine inside it
+        prof = [(S4_R - 0.07, ADAPTER[0]), (S4_R - 0.07, ADAPTER[0] + 0.3), (EOR_SKIRT_R, ADAPTER[1])]
     if KIND == "1b-lm":
         top = ADAPTER[0] + 8.5
         prof = [(0.0, ADAPTER[0]), (S4_R, ADAPTER[0]), (1.96, top), (1.5, top + 1.2), (0.7, top + 2.3), (0.0, ADAPTER[1])]
@@ -219,6 +229,13 @@ def _build(col, name):
                            common.empty(f"{name}-payload", col, stage4, (0, 0, ADAPTER[1] - sink)))   # cone's, its engines inside)
         if SHROUD:
             _shroud(col, m, stage4, name)
+        csm = common.empty(f"{name}-csm", col, stage4)
+        common.empty(f"{name}-les", col, csm)
+        return root
+    if KIND == "1b-eor":                                           # the EOR stack on the cone, its Titan adapter left out
+        import lunar_gemini
+        pay = common.empty(f"{name}-payload", col, stage4, (0, 0, ADAPTER[1] - lunar_gemini.LPM_AT))
+        lunar_gemini.eor(col, common.empty("stack", col, pay), holder=None)
         csm = common.empty(f"{name}-csm", col, stage4)
         common.empty(f"{name}-les", col, csm)
         return root

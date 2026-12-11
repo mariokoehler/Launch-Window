@@ -19,6 +19,11 @@
    "loop": true,
    "until": 4.95,
    "fade": 0.4
+  },
+  {
+   "at": 4.37,
+   "sound": "vent",
+   "loop": true
   }
  ]
 }

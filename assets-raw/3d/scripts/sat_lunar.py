@@ -3,12 +3,15 @@
 `transtage-saturn-deployment` ("1b-transtage": the Transtage, its shroud gone in the ascent). Ranger's story
 (ranger_space.build_deploy) in the game's clips' timings (`gemini-lpm-deployment`, `transtage-deployment`): over the Earth,
 the S-IVB with its instrument unit and adapter falls back on its thrusters' push and turns slowly, the stack goes on (from
-1.8 s; glitch: 2.3); failure: the bolts fire and nothing parts.
+1.8 s; glitch: 2.3); failure: the bolts fire and nothing parts. `gemini-eor-deployment` ("1b-eor": Gemini EOR's stack on
+the Saturn IB, the user's, 2026-12-11) the same; with `LW_SAT_INSERTION`, `gemini-eor-insertion`: the scene with nothing
+parting, the S-IVB's J-2 burning the stack into orbit (lunar_gemini_space.py's insertion on the Titan's core, its timings).
 
     blender -b --python assets-raw/3d/scripts/<glsat|ttsat>_deploy.py -- <variant> [first last] [--still t] | --sidecars
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -26,9 +29,13 @@ import style_tests  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
-CLIP = {"1b-lpm": "gemini-lpm-saturn-deployment", "1b-transtage": "transtage-saturn-deployment"}[saturn1.KIND]
-DRAWN = {"1b-lpm": "gemini-lpm-deployment", "1b-transtage": "transtage-deployment"}[saturn1.KIND]   # (the game's: its timings)
+INSERTION = bool(os.environ.get("LW_SAT_INSERTION"))
+CLIP = {"1b-lpm": "gemini-lpm-saturn-deployment", "1b-transtage": "transtage-saturn-deployment",
+        "1b-eor": "gemini-eor-insertion" if INSERTION else "gemini-eor-deployment"}[saturn1.KIND]
+DRAWN = {"1b-lpm": "gemini-lpm-deployment", "1b-transtage": "transtage-deployment",
+         "1b-eor": CLIP}[saturn1.KIND]   # (the game's: its timings)
 CAM = {"1b-lpm": ((Vector((2.0, -30.0, 5.0)), Vector((2.0, 0, 0))), (Vector((7.0, -35.0, 7.0)), Vector((6.0, 0, 0.3)))),
+       "1b-eor": ((Vector((1.0, -24.0, 4.5)), Vector((1.0, 0, 0))), (Vector((5.0, -28.0, 6.0)), Vector((4.5, 0, 0.3)))),
        "1b-transtage": ((Vector((0.0, -21.0, 4.0)), Vector((0.0, 0, 0))), (Vector((4.0, -25.0, 5.5)), Vector((3.0, 0, 0.2))))}[saturn1.KIND]
 
 
@@ -84,7 +91,53 @@ def build_deploy(variant, n):
     rs.blur()
 
 
+def build_insertion(variant, n):
+    """The stack still on the S-IVB, its J-2 burning it into orbit (lit 1.0 s; glitch: cut at 2.6; failure: it sputters and
+    a burst at 3.27): the deployment's scene with nothing parting, the camera drawn back to show the stage's flame."""
+    import exhaust
+    import gemini_space as gs
+    import random
+    sep = dict(rs.SEPARATE)
+    rs.SEPARATE.update({k: 1.0e3 for k in sep})           # (never, within the clip)
+    gas = space_fx.gas
+    space_fx.gas = lambda pcol, name, at, f0, n_, *a, **k: None if f0 > n_ else gas(pcol, name, at, f0, n_, *a, **k)
+    try:
+        build_deploy(variant, n)
+    finally:
+        rs.SEPARATE.update(sep)
+        space_fx.gas = gas
+    excol = common.collection("exhaust")
+    j2 = bpy.data.objects["sat1-s4-chamber0"]
+    e = common.empty("ins-exit", excol, j2, (0, 0, 0))
+    exhaust.flame(e, excol, nozzle_r=0.6, length=9.0, name="ins-flame")
+    rnd = random.Random(11)
+    end = 4.6 if variant == "success" else (gs.IN_CUT if variant == "glitch" else gs.IN_BANG)
+    for f in range(n + 1):
+        t = f / FPS
+        on = gs.IN_FIRE <= t < end
+        k = min(1.0, (t - gs.IN_FIRE) / 0.12) * (1 + 0.05 * math.sin(f * 3.1)) if on else 0.0
+        if variant == "failure" and t > 2.5 and on:
+            k *= 0.4 + 0.6 * rnd.random()
+        rs.key_flame(e, f, k, 1.0)
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    at = j2.matrix_world.to_translation()
+    if variant == "failure":
+        space_fx.gas(common.collection("puffs"), "bang", at, int(round(gs.IN_BANG * FPS)), n, count=12, reach=2.4, size=0.5,
+                     opacity=0.7)
+    cam = bpy.context.scene.camera
+    cam.animation_data_clear()
+    nose, tail = 12.0, at.x - 10.0
+    mid, span = (nose + tail) / 2, nose - tail
+    for f in range(n + 1):
+        u = smooth((f / FPS - 0.3) / 5.5)
+        rs.cam_keys(cam, f, Vector((mid - 0.08 * span + 0.10 * span * u, -0.8 * span, 0.2 * span)),
+                    Vector((mid + 0.04 * span * u, 0, 0.0)))
+
+
 def write_sidecars():
+    if INSERTION:                                        # (the insertion's sidecars are lunar_gemini_space's, its timings kept)
+        return
     rs.CLIPS.mkdir(parents=True, exist_ok=True)
     for v in ("success", "glitch", "failure"):
         p = rs.CLIPS / f"{CLIP}-{v}.json"
@@ -102,7 +155,7 @@ def main():
     sc.render.fps = FPS
     n = int(round(rs.D(DRAWN)[variant] * FPS))
     sc.frame_start, sc.frame_end = 0, n
-    build_deploy(variant, n)
+    (build_insertion if INSERTION else build_deploy)(variant, n)
     sc.frame_start, sc.frame_end = 0, n
     if "--still" in argv:
         t = float(argv[argv.index("--still") + 1])

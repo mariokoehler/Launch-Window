@@ -10,6 +10,11 @@
    "fade": 0.4
   },
   {
+   "at": 2.93,
+   "sound": "vent",
+   "loop": true
+  },
+  {
    "at": 3.75,
    "sound": "radio-go-for-launch"
   }

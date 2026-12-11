@@ -3,8 +3,29 @@
  "revealAt": 5.0,
  "cues": [
   {
+   "at": 0.0,
+   "sound": "vent",
+   "loop": true
+  },
+  {
    "at": 0.15,
    "sound": "radio-guidance-internal"
+  },
+  {
+   "at": 0.4,
+   "sound": "servo"
+  },
+  {
+   "at": 0.9,
+   "sound": "servo"
+  },
+  {
+   "at": 1.4,
+   "sound": "servo"
+  },
+  {
+   "at": 2.6,
+   "sound": "servo"
   }
  ]
 }

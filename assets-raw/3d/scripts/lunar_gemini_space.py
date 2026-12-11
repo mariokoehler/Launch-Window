@@ -419,7 +419,7 @@ WHICH = {"gemini-transtage": ["ascent", "deploy", "orbit", "hoi", "high", "retur
          "transtage": ["ascent", "deploy", "target", "docking", "docked_hoi", "undocking", "orbit"],
          "lpm": ["ascent", "deploy", "orbit", "hoi", "high", "trim", "return", "insertion", "prep"],
          "da": ["orbit", "hoi", "high", "trim", "return", "prep"],          # (its ascent and deployment: the Saturn V's, gda_*.py)
-         "eor": ["ascent", "deploy", "orbit", "insertion"],
+         "eor": ["orbit"],                                                  # (its ascent, insertion, deployment: the Saturn IB's, geo_*.py)
          "da-stack": ["deploy", "orbit"], "da-asc": [], "lpm-centaur": ["orbit"]}[TOP]
 ms.CLIPS_OF.clear()
 ms.CLIPS_OF.update({w: CLIPS[w] for w in WHICH})
