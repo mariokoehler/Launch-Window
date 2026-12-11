@@ -401,10 +401,41 @@ LRV_L, LRV_W, WHEEL_R = 3.1, 1.83, 0.41                    # the Lunar Roving Ve
 WHEELBASE = 2.3                                            # *(the track and wheelbase from memory: check)*
 
 
+LRV_WHEELS = ("FL", "FR", "RL", "RR")                       # (the model's wheels in our order: 0, 1 front, 2, 3 rear)
+LRV_SEAT = {+1: (-0.261, 0.368, 1.198), -1: (-0.259, -0.368, 1.210)}   # (the model's ROVER_INTERFACE crew roots, L and R,
+LRV_SEAT_PITCH = 25.0                                      # the suit leant back 25 deg: the cache's chair poses on its low seats)
+
+
+def lrv_model(col, name="lrv"):
+    """The user's Lunar Roving Vehicle (Apollo 15's LRV-1; craft_models.LRV) under lrv()'s names: `<name>` its root on
+    the ground under the chassis' centre, `<name>-body` the chassis, `<name>-wheel<k>` the wheels (spinning about Y, XYZ
+    Euler), `<name>-steer<k>` their steering (about Z)."""
+    import craft_models
+    root = common.empty(name, col)
+    body = common.empty(f"{name}-body", col, root, (0, 0, 0))
+    with bpy.data.libraries.load(str(craft_models.LRV), link=False) as (src, dst):
+        names = [n for n in src.objects if n.startswith("LRV_")]
+    p = craft_models.append(craft_models.LRV, names, f"{name}-model-")
+    for n, o in p.items():
+        if n != "LRV_Root":
+            col.objects.link(o)
+    craft_models.place(p["LRV_Root"], col, body)
+    for k, w in enumerate(LRV_WHEELS):
+        wl, st = p[f"LRV_Wheel_{w}"], p[f"LRV_Steer_{w}"]
+        wl.name, st.name = f"{name}-wheel{k}", f"{name}-steer{k}"
+        for o in (wl, st):
+            o.rotation_mode = "XYZ"
+            o.rotation_euler = (0, 0, 0)
+    return root
+
+
 def lrv(col, name="lrv"):
     """The Lunar Roving Vehicle, drawn simply: an open frame, four wire-mesh wheels under fenders, two seats, the high-gain
     umbrella antenna on its mast at the front and the TV camera. Its root on the ground under its middle, +X forward;
-    `<name>-wheel<k>` spin about their Y."""
+    `<name>-wheel<k>` spin about their Y. The user's model instead, unless LW_LRV_MODEL is empty (lrv_model)."""
+    import craft_models
+    if craft_models.LRV_ON:
+        return lrv_model(col, name)
     import bmesh
     metal = common.material(f"{name}-metal", (0.62, 0.62, 0.6), roughness=0.45, metallic=0.7)
     mesh = common.material(f"{name}-mesh", (0.3, 0.3, 0.28), roughness=0.6, metallic=0.5)
@@ -465,13 +496,17 @@ def build_rover(variant, n):
     lx, ly = spot.x - 14.0, spot.y + 9.0                   # (on the ground where it stands, not at the spot's height)
     rs.keyed(lm_r, 0, Matrix.Translation((lx, ly, lunar_ground.height(lx, ly) + PAD_BOTTOM)))
     rov = lrv(common.collection("lrv"))
+    model = "lrv-steer0" in bpy.data.objects
     crew = []
     for k, y in enumerate((-0.33, 0.33)):
         a = astronaut.build(common.collection(f"crew{k}"), name=f"crew{k}", suit=CREW_SUIT)
         a.parent = bpy.data.objects["lrv-body"]
         a.location = (-0.2, y, WHEEL_R + 0.12 + 0.75)
         a.rotation_euler = (0, math.radians(-15), 0)
-        if astronaut.free(f"crew{k}"):                    # seated: leant back 10 deg, the seat of its pants on the cushion (its
+        if model:                                          # (the model's seats: its fit check's roots, leant back 25 deg)
+            a.location = LRV_SEAT[1 if y > 0 else -1]
+            a.rotation_euler = (0, math.radians(-LRV_SEAT_PITCH), 0)
+        elif astronaut.free(f"crew{k}"):                  # seated: leant back 10 deg, the seat of its pants on the cushion (its
             a.location = (-0.03, y, WHEEL_R + 0.12 + 0.35 + 0.517)   # actions' 0.47 m under the waist), its soles on the floor
             a.rotation_euler = (0, math.radians(-10), 0)
             astronaut.play(f"crew{k}", "driving_loop_fit" if y > 0 else "sitting_idle_loop_fit", 0, n + 1, blend=0)
@@ -502,6 +537,13 @@ def build_rover(variant, n):
             wl = bpy.data.objects[f"lrv-wheel{k}"]
             wl.rotation_euler = (0, spin, 0)
             wl.keyframe_insert("rotation_euler", frame=f)
+            if model:                                      # (failure: the slew steers it, front and rear opposite ways)
+                st = bpy.data.objects[f"lrv-steer{k}"]
+                turn = 0.0
+                if variant == "failure" and t > RV_STALL:
+                    turn = math.radians(18) * math.sin(math.pi * min(1.0, (t - RV_STALL) / 1.0))
+                st.rotation_euler = (0, 0, turn if k < 2 else -turn)
+                st.keyframe_insert("rotation_euler", frame=f)
         for k, a in enumerate(crew):
             astronaut.pose(f"crew{k}", f, t, "work")
         if v > 0.5 and hop == 0.0 and f % 2 == 0:            # the rooster tails off the rear wheels

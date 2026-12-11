@@ -45,10 +45,10 @@ tunnel in the open adapter (the panels gone) (gemini_space's docking story); dra
 frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (the suit, 2026-12-11: walking off from standing beside it, the
 user's slow Mixamo start and walk at their own pace, `astronaut.stroll`; glitch: a trip at 2.6 s, down on a knee and up;
 failure: down, slow to rise, back toward the LM); a fist-sized rock taken up and kept in the right hand (the suited figure; a bag on the hip read as a white box and the rock slid up the arm into it, the user's, 2026-12-11) (glitch: it slips
-at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. The rover (`am_rover`): a simple Lunar Roving Vehicle
-(frame, wire wheels under fenders, two seats, the umbrella antenna and the TV camera) *(its track and wheelbase from memory:
-check)* with two crew, dust off its rear wheels, the camera following; glitch: a bump throws it up (2.4 s) and it lands hard
-and drives on; failure: a drive goes (2.4 s), it slews and stops.
+at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. The rover (`am_rover`): the user's Lunar Roving Vehicle
+(Apollo 15's LRV-1, `apollo_moon.lrv_model`, the user's 2026-12-11; ours with `LW_LRV_MODEL=`), its wheels spinning, with two
+crew on its seats (the model's fit: leant back 25 deg; the commander drives on the left), dust off its rear wheels, the camera following; glitch: a bump throws it up (2.4 s) and it lands hard
+and drives on; failure: a drive goes (2.4 s), it slews and stops, its wheels steering into the slew.
 
 In Earth orbit (#155-163; `aps_csm_orbit`, `aps_trim`, `aps_duration1`, `aps_duration2`): Mercury's builders with the CSM (the
 same drawn timings). The retrofire and the suborbital flight (`aps_retrofire`,
