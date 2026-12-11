@@ -7,6 +7,7 @@ and turns slowly, the craft goes on (from 1.8 s; glitch: 2.3); failure: the bolt
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -19,12 +20,17 @@ import common  # noqa: E402
 import launch_clip  # noqa: E402
 import ranger_space as rs  # noqa: E402
 import saturn5  # noqa: E402
+
+if os.environ.get("LW_SAT5_KIND") == "nova":            # the Nova's (nova.py): its S-IVB with the payload adapter, the craft
+    import nova as saturn5  # noqa: E402,F811           # on its retrograde module
 import space_fx  # noqa: E402
 import style_tests  # noqa: E402
 
 FPS = 30
 smooth = launch_clip.smooth
 CLIP = DRAWN = "gemini-da-deployment"
+if os.environ.get("LW_SAT5_KIND") == "nova":
+    CLIP, DRAWN = "gemini-da-nova-deployment", "gemini-da-deployment-stack"
 CAM = ((Vector((2.0, -34.0, 5.5)), Vector((2.0, 0, 0))), (Vector((8.0, -40.0, 7.5)), Vector((7.0, 0, 0.3))))
 
 
@@ -39,7 +45,7 @@ def rocket():
         top = bpy.data.objects[f"sat5-{k}"]
         for o in [top] + list(top.children_recursive):
             bpy.data.objects.remove(o, do_unlink=True)
-    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -saturn5.IU[1]))
+    root.matrix_world = Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -getattr(saturn5, "SEP", saturn5.IU[1])))
     bpy.context.view_layer.update()
     return root
 
@@ -56,7 +62,7 @@ def build_deploy(variant, n):
     st = bpy.data.objects["stack"]
     s0 = rs.unparent(st)
     c0 = s4.matrix_world.copy()
-    mid = Vector((-(saturn5.IU[1] - (saturn5.S4[0] + saturn5.S4_CONE + saturn5.IU[0]) / 2), 0, 0))     # the S-IVB's middle
+    mid = Vector((-(getattr(saturn5, "SEP", saturn5.IU[1]) - (saturn5.S4[0] + saturn5.S4_CONE + saturn5.IU[0]) / 2), 0, 0))     # the S-IVB's middle
     tumble = Vector((0.2, 1.0, 0.3)).normalized()
     for f in range(n + 1):
         t = f / FPS

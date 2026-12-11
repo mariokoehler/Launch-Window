@@ -133,8 +133,11 @@ GROUPS = (("tail", ("s1-tail", "s1-chamber", "s1-shroud", "s1-fin"), 6000),
           ("inter", ("s1-interstage", "s1-spider"), 1500),
           ("s4", ("s4", "iu"), 5000),
           ("nose", ("adapter", "sm", "cm", "les", "pegasus",
-                    "fairing", "ce-", "lpm-", "gm-", "tt-"), 3000))   # (the lunar Gemini stacks on the three-stage Saturn IB:
+                    "fairing", "ce-", "lpm-", "gm-", "tt-", "eor", "ll-"), 3000))   # (the lunar Gemini stacks on the three-stage Saturn IB:
 # the adapter, the stack and the shroud go together, as Pegasus's nose does)
+
+
+SHY = {}       # a group's piece: the colliders it passes through (its hull starts inside them: apollo_pad.py's Nova)
 
 
 def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=18.0, rise=0.35, fps=30, seed=5):
@@ -187,7 +190,8 @@ def break_up(root, flight_matrix, fb, n, col, pcol, smoke, fire, blast_z=18.0, r
             o.hide_render = hide
             o.keyframe_insert("hide_render", frame=f)
     colliders = [bpy.data.objects[c] for c in lc37.COLLIDERS if bpy.data.objects.get(c)]
-    track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders, self_collide=False)   # (the lox and fuel
+    shy = {f"frag-{g}": [bpy.data.objects[c] for c in cs if bpy.data.objects.get(c)] for g, cs in SHY.items()}
+    track = physics.simulate([(o, m) for o, m, _ in pieces], fb, n, colliders, self_collide=False, shy=shy)   # (the lox and fuel
     # groups' hulls each enclose the other's tanks, and the shards start inside them: colliding, they flew apart at 300 m/s)
     wreck = {}
     for k, (obj, mass, _) in enumerate(pieces):

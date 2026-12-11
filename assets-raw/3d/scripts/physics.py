@@ -111,11 +111,12 @@ def _rigid(obj, kind, **props):
     return rb
 
 
-def simulate(pieces, release, last, colliders, fps=30, gravity=True, self_collide=True):
+def simulate(pieces, release, last, colliders, fps=30, gravity=True, self_collide=True, shy=None):
     """`pieces`: (object, mass) already keyed (location and rotation) up to `release`. Runs Bullet
     from a little before `release` to `last` and bakes the result to keyframes. `self_collide=False`: the pieces pass
     through each other (each in its own collision collection), meeting only the colliders: for pieces whose convex hulls
-    start inside one another (the Saturn I's interleaved tanks), which Bullet would push apart at hundreds of m/s."""
+    start inside one another (the Saturn I's interleaved tanks), which Bullet would push apart at hundreds of m/s. `shy`
+    (with `self_collide=False`): {piece's name: colliders it passes through} (a hull that starts inside one)."""
     sc = bpy.context.scene
     if sc.rigidbody_world is None:
         bpy.ops.rigidbody.world_add()
@@ -138,6 +139,8 @@ def simulate(pieces, release, last, colliders, fps=30, gravity=True, self_collid
                     restitution=0.08, linear_damping=0.04, angular_damping=0.25)     # dead landings: heavy metal, not toys
         if not self_collide:
             rb.collision_collections = [k == 1 + i % 19 for k in range(20)]
+            for c in (shy or {}).get(obj.name, ()):
+                c.rigid_body.collision_collections[1 + i % 19] = False
         for f, kin in ((start, True), (release - 1, True), (release, False)):
             rb.kinematic = kin
             rb.keyframe_insert("kinematic", frame=f)

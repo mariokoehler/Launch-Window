@@ -15,7 +15,7 @@ import bpy  # noqa: E402
 
 import apollo_pad  # noqa: E402  (its stand-ins installed in sat1_fx and pegasus_pad)
 import common  # noqa: E402
-import saturn5  # noqa: E402
+saturn5 = apollo_pad.saturn5                          # (the Nova's with LW_SAT5_KIND=nova)
 
 
 def _build(col):
@@ -27,7 +27,7 @@ def _build(col):
     j2 = bpy.data.objects["sat1-j2-0"]
     j2.name = "sat1-s4-chamber0"
     j2.hide_render = False
-    if saturn5.craft_models.SATURN5_ON:                   # (the model's own J-2: ours only the flame's anchor)
+    if saturn5.craft_models.SATURN5_ON and j2.type == "MESH":   # (the model's own J-2: ours only the flame's anchor)
         j2.data = bpy.data.meshes.new("sat1-s4-chamber0-none")
     return root
 
@@ -39,6 +39,6 @@ apollo_pad.sat5.HAS_LES = saturn5.TOP is None         # (the direct-ascent craft
 import pegasus_ascent  # noqa: E402
 
 pegasus_ascent.saturn1 = apollo_pad.sat5
-pegasus_ascent.MID = 66.0
-pegasus_ascent.CAM = tuple(v * 2.0 if hasattr(v, "length") else v for v in pegasus_ascent.CAM)
+pegasus_ascent.MID = 66.0 if apollo_pad.S == 2.0 else 86.0        # (the upper stages' middle: the Nova's further up)
+pegasus_ascent.CAM = tuple(v * apollo_pad.S if hasattr(v, "length") else v for v in pegasus_ascent.CAM)
 pegasus_ascent.main()

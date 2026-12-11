@@ -338,6 +338,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   pad clips: lc39_model.py, which apollo_pad.py builds in lc39.py's place; the clips' arm keys drive its nine swing arms
   (by drivers, each to its own swing), and at lift-off the hold-downs, the tail service masts and the four lowest arms let
   go (shots/apollo.md).
+  The Nova (`nova.py`, the user's model, the Saturn C-8; 2026-12-11) stands on it too, by `LW_SAT5_KIND=nova` in the Saturn V's
+  clips: saturn5.py's interface, the arms and masts resting at the model's clear angles (lc39_model.REST; shots/lunar-gemini.md).
   LC-26 (`LW_LC26_MODEL=` for ours) is the user's pad for the Juno I, the Juno II and the Mercury-Redstone: lc26_model.py,
   built by style_tests.build_scene in pad.py's place and by lc26.py as atlas_fx.PAD for the "redstone" kind. The pad turns
   round the rocket in quarter turns (the tail coupling stays between two fins), its gantry parked behind the rocket in

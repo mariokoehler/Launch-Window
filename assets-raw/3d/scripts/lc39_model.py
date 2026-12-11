@@ -29,6 +29,8 @@ LIFT = GROUND - ROCKET_Z                       # the rocket's root above our gro
 TURN = 90.0                                    # the model's +Y (its tower) onto our -X
 STAND_ARM_DEG = 80.0                           # the clips' arms swung away (pegasus_pad, lc37.swing_arms)
 MODEL = bool(os.environ.get("LW_LC39_MODEL", "1")) and craft_models.SATURN5_ON
+REST = {}                                      # an arm's or mast's rest (degrees, AXIS_ANGLE) clear of a wider rocket
+#                                                (nova.LC39_CLEAR_DEG, set by apollo_pad.py), its swing scaled from there
 COLLIDERS = ("LC39_Terrain", "LC39_Hardstand", "LC39_LauncherBase", "LC39_Mounts", "LC39_UmbilicalTower")
 
 
@@ -54,7 +56,11 @@ def build(col):
         v.targets[0].id_type = "OBJECT"
         v.targets[0].id = e
         v.targets[0].data_path = "rotation_euler[2]"
-        d.expression = f"r * {a.get('open_deg', -60.0) / -STAND_ARM_DEG:.5f}"
+        rest = REST.get(a.name, 0.0)
+        d.expression = f"{math.radians(rest):.6f} + r * {(a.get('open_deg', -60.0) - rest) / -STAND_ARM_DEG:.5f}"
+    for o in root.children_recursive:                   # (the masts held back from the start)
+        if o.name in REST and not o.name.startswith("LC39_SwingArm_"):
+            o.rotation_axis_angle[0] = math.radians(REST[o.name])
     bpy.context.view_layer.update()
     return LIFT
 
@@ -74,7 +80,8 @@ def release(n, rel, fps=30):
         x = max(0.0, min(1.0, (t - rel + 0.05) / 0.5))
         x = x * x * (3 - 2 * x)
         for o in holds + tsms:
-            o.rotation_axis_angle[0] = math.radians(o.get("open_deg", 0.0)) * x
+            rest = REST.get(o.name, 0.0)
+            o.rotation_axis_angle[0] = math.radians(rest + (o.get("open_deg", 0.0) - rest) * x)
             o.keyframe_insert("rotation_axis_angle", index=0, frame=f)
         u = max(0.0, min(1.0, (t - rel) / 0.9))
         for p in low:

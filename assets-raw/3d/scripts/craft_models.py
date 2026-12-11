@@ -208,6 +208,7 @@ LUNA15 = MODELS / "luna-15" / "luna15_cache.blend"
 TITAN3E = MODELS / "titan-3e" / "titan3e_cache.blend"
 TITAN3C = MODELS / "titan-3c" / "titan3c_cache.blend"
 SATURN5 = MODELS / "saturn-5" / "saturn5_cache.blend"
+NOVA = MODELS / "nova" / "nova_cache.blend"                  # (nova.py loads it)
 SOYUZ7K = MODELS / "soyuz-7k" / "soyuz7k_cache.blend"
 LUNA17 = MODELS / "luna-17" / "luna17_cache.blend"
 VIKING = MODELS / "viking" / "viking_cache.blend"

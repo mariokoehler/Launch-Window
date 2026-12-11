@@ -589,6 +589,49 @@
    "clip": "gemini-reentry"
   },
   {
+   "step": "ascent",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "after": "lunar-liftoff",
+   "clip": "gemini-da-lunar-ascent"
+  },
+  {
+   "step": "launch-preparations",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-da-nova-launch-preparations"
+  },
+  {
+   "step": "countdown",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-da-nova-countdown"
+  },
+  {
+   "step": "launch",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-da-nova-launch"
+  },
+  {
+   "step": "ascent",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-da-nova-ascent"
+  },
+  {
+   "step": "deployment",
+   "programs": [
+    "gemini-direct-ascent"
+   ],
+   "clip": "gemini-da-nova-deployment"
+  },
+  {
    "step": "launch-preparations",
    "programs": [
     "lunar-orbital-gemini"

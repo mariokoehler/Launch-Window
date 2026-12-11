@@ -26,13 +26,17 @@ import sat1_fx  # noqa: E402
 import saturn5  # noqa: E402
 
 S = 2.0                                                   # the cameras' scale (111 m against the Saturn I's 57)
+if os.environ.get("LW_SAT5_KIND") == "nova":              # the Nova (nova.py, saturn5's interface): about 127 m with its craft,
+    import nova as saturn5  # noqa: E402,F811             # LC-39A's arms and masts held clear of its wider stages
+    lc39_model.REST.update(saturn5.LC39_CLEAR_DEG)
+    S = 2.3
 
 sat5 = types.SimpleNamespace(
     build=lambda col: saturn5.build(col, name="sat1"),
     lox_levels=lambda: [],
     first_stage_exits=lambda: [o for o in bpy.data.objects if o.name.startswith("sat1-f1-")],
     s4_exits=lambda: [bpy.data.objects["sat1-s4-j2"]],
-    TANKS=(3.0, 40.0), S4=(saturn5.S4[0] + saturn5.S4_CONE, saturn5.S4[1]), S1_TOP=saturn5.S1[1], CG=40.0, CM=saturn5.CM,
+    TANKS=(3.0, saturn5.S1[1] - 2.0), S4=(saturn5.S4[0] + saturn5.S4_CONE, saturn5.S4[1]), S1_TOP=saturn5.S1[1], CG=40.0, CM=saturn5.CM,
 )
 
 
@@ -69,6 +73,8 @@ def _flames(col, length=14.0):
 
 
 sat1_fx.flames = _flames
+if S != 2.0:                                              # (the Nova's first stage, wider than the launcher's opening, starts its
+    sat1_fx.SHY = {"s1": ("LC39_LauncherBase",)}           # fall in the deck: met, it was thrown out at 300 m/s)
 sat1_fx.GROUPS = (("tail", ("f1-", "fairing", "fin"), 30000),
                   ("s1", ("s1-body", "s1-roll", "s1-inter", "s1-top"), 60000),
                   ("s2", ("s2-body", "s2-aft", "j2-"), 30000),
@@ -96,8 +102,9 @@ def _vent_points(rest):
     """The S-IVB's vents near its top, two on the S-IC's oxygen tank (sat1_fx's, at the Saturn V's radii)."""
     import math
     pts = []
-    for a, r, z, size in ((math.radians(-60), 3.4, saturn5.S4[1] - 1.5, 1.6), (math.radians(120), 3.4, saturn5.S4[1] - 1.5, 1.6),
-                          (math.radians(-100), 5.15, 30.0, 1.2), (math.radians(10), 5.15, 30.0, 1.2)):
+    r4, r1, z1 = getattr(saturn5, "R4", 3.3) + 0.1, getattr(saturn5, "R1", 5.05) + 0.1, saturn5.S1[1] * 0.714
+    for a, r, z, size in ((math.radians(-60), r4, saturn5.S4[1] - 1.5, 1.6), (math.radians(120), r4, saturn5.S4[1] - 1.5, 1.6),
+                          (math.radians(-100), r1, z1, 1.2), (math.radians(10), r1, z1, 1.2)):
         out = Vector((math.cos(a), math.sin(a), 0.0))
         pts.append((rest @ Vector((r * math.cos(a), r * math.sin(a), z)), (rest.to_3x3() @ out).normalized(), size))
     return pts
@@ -110,7 +117,8 @@ _skin = sat1_fx.skin_vapour
 def _skin_vapour(rest, col, mat, n, level, toward, fps=30, seed=21, name="sat1-skin"):
     """sat1_fx's skin vapour off the S-IVB (6.6 m across, not the S-IV's 5.5): its emitter scaled out."""
     from mathutils import Matrix
-    return _skin(rest @ Matrix.Scale(3.35 / 2.78, 4, Vector((1, 0, 0))) @ Matrix.Scale(3.35 / 2.78, 4, Vector((0, 1, 0))),
+    k = (getattr(saturn5, "R4", 3.3) + 0.05) / 2.78
+    return _skin(rest @ Matrix.Scale(k, 4, Vector((1, 0, 0))) @ Matrix.Scale(k, 4, Vector((0, 1, 0))),
                  col, mat, n, level, toward, fps, seed, name)
 
 

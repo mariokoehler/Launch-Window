@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3|nova
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -87,6 +87,8 @@ version the user called ready.
 - `voskhod`: Voskhod 2 with Volga, and Voskhod 1 (Voskhod/: `VH_Root`; its adapter and fairing onto R7-Molniya's Block I).
   Every object shown in the viewport before saving, so the variant's hidden parts carry their places; the char and
   Volga's drivers kept.
+- `nova`: the Nova, the Saturn C-8 (Nova/: `NV_Root`), as it is: its payload adapter on the IU, the direct-ascent
+  stack ours (the Gemini-Lunar-Proposals model's).
 - `l3`: the L3: the LK, its Soyuz-L adapter and fairing, the LOK (Soyuz-7K-L3-LK/: `LK_Root`, `LK_FairingRoot`,
   `LOK_Root`; saved as the T2K under its fairing). Each hinge's deployed angle is recorded in its `lw_deploy_deg` (the
   LK's legs, braces and dishes from the model's `poses.lunar`, the LOK's booms from `poses.lok_orbit`), the probe's
@@ -188,6 +190,7 @@ SOURCE, CACHE, ROOT = {
     "mars2": (SRC / "Mars-2" / "blender" / "Mars-2.blend", OUT / "mars-2" / "mars2_cache.blend", "M2_Root"),
     "voskhod": (SRC / "Voskhod" / "blender" / "Voskhod.blend", OUT / "voskhod" / "voskhod_cache.blend", "VH_Root"),
     "l3": (SRC / "Soyuz-7K-L3-LK" / "blender" / "Soyuz-7K-L3-LK.blend", OUT / "l3" / "l3_cache.blend", "LK_Root"),
+    "nova": (SRC / "Nova" / "blender" / "Nova.blend", OUT / "nova" / "nova_cache.blend", "NV_Root"),
     "glp": (SRC / "Gemini-Lunar-Proposals" / "blender" / "Gemini-Lunar-Proposals.blend", OUT / "gemini-lunar" / "glp_cache.blend", "LPM_Root"),
     "gatv": (SRC / "Gemini-Agena-Target" / "blender" / "Gemini-Agena-Target.blend", OUT / "gemini-agena-target" / "gatv_cache.blend", "GT_Root"),
     "e154": (SRC / "MiG-E-154" / "blender" / "MiG-E-154.blend", OUT / "mig-e-154" / "e154_cache.blend", "E154_Root"),
@@ -209,7 +212,7 @@ SOURCE, CACHE, ROOT = {
     "la3": (SRC / "Wallops-Launch-Area-3" / "blender" / "Wallops-Launch-Area-3.blend", OUT / "la3" / "la3_cache.blend", "LA3A_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k", "nova")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
