@@ -509,6 +509,7 @@ def build_rover(variant, n):
         elif astronaut.free(f"crew{k}"):                  # seated: leant back 10 deg, the seat of its pants on the cushion (its
             a.location = (-0.03, y, WHEEL_R + 0.12 + 0.35 + 0.517)   # actions' 0.47 m under the waist), its soles on the floor
             a.rotation_euler = (0, math.radians(-10), 0)
+        if astronaut.free(f"crew{k}"):                    # (sitting: the commander drives, the other rides)
             astronaut.play(f"crew{k}", "driving_loop_fit" if y > 0 else "sitting_idle_loop_fit", 0, n + 1, blend=0)
         crew.append(a)
     pcol = common.collection("puffs")
