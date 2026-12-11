@@ -30,9 +30,11 @@ and the orbit (lunar_trip.py's, the LM's legs folded until lunar orbit *(the fol
 descent, landing, flag, liftoff and lunar ascent (da_moon.py's stories, the direct-ascent Gemini's, with the LM in its place:
 the descent stage the landing module, the ascent stage the ascent module). The flag clip opens on two shots of its own
 (2026-12-10, the user's: cuts rather than transitions between the suit's animations; da_moon's `_ladder_intro`, 6 s, the
-sidecar's reveal and cues moved with it, approach.FLAG_LEAD): close on the ladder, the astronaut climbing down it (the user's
+sidecar's reveal and cues moved with it, approach.FLAG_LEAD: 8.67 s with the stop below): close on the ladder, the astronaut climbing down it (the user's
 Mixamo climb, his body along the ladder, the shot ending as his lower foot reaches the bottom rung), then from low ahead, the
-LM behind, the walk out with the flag; then the story as before (walk up, push, salute). In lunar orbit (`am_undock`, `am_dock`, `am_jettison`): the CSM
+LM behind, the walk out with the flag (2026-12-11, the user's: Mixamo's slow briefcase walk at its own pace, the flag upright in
+the right hand, `_in_hand`); then on the story's camera his last steps (Mixamo's slow stop, the right arm still the
+briefcase walk's, `astronaut.holding`), standing at the flag's place 1.4 s into the story, and the story as before (push, salute). In lunar orbit (`am_undock`, `am_dock`, `am_jettison`): the CSM
 backing off the LM (lunar_gemini_space's undocking: the latches at 0.9 s; glitch: they hold, the second try works; failure:
 they hold), closing on the ascent stage and docking (gemini_space's: contact at 1.8 s; glitch: a bounce; failure: it backs
 away), and backing off the empty ascent stage for its jettison (the undocking's story) *(the CSM backs off rather than the LM
@@ -40,7 +42,8 @@ flying away, for both partings)*. The transposition, docking and extraction (`ap
 (0.4 s), the adapter's panels swing out and are thrown off (from Apollo 8 on; Apollo 7's stayed hinged at 45 deg: NASA SP-4029), it draws ahead and
 turns round (1.0 to 3.0 s; glitch: it overshoots and is brought back; failure: the turn won't stop); docks on the LM's
 tunnel in the open adapter (the panels gone) (gemini_space's docking story); draws the LM out (springs at 0.75 s; glitch: it holds, the second pull
-frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (glitch: a trip at 2.6 s, down on a knee and up;
+frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (the suit, 2026-12-11: walking off from standing beside it, the
+user's slow Mixamo start and walk at their own pace, `astronaut.stroll`; glitch: a trip at 2.6 s, down on a knee and up;
 failure: down, slow to rise, back toward the LM); a rock taken up with the tongs into the bag at the hip (glitch: it slips
 at 4.1 s and is taken up again; failure: it slips and rolls away) *(the figure is astronaut.py's, no backpack)*. The rover (`am_rover`): a simple Lunar Roving Vehicle
 (frame, wire wheels under fenders, two seats, the umbrella antenna and the TV camera) *(its track and wheelbase from memory:

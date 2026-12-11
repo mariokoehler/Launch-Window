@@ -11,7 +11,8 @@ the flag's push) comes from the Gemini suit's file.
 `berkut`: the user's rigged Berkut (2026-12-09; models/berkut-suit/), the cosmonauts' spacewalk suit: the same skeleton, its
 file carrying only `idle_loop_fit`, so every other action comes from the Gemini suit's file.
 `krechet`: the user's rigged Krechet-94 (2026-12-09; models/krechet94-suit/), the cosmonauts' lunar suit: the same again.
-Every suit also gets the user's Mixamo downloads (`MIXAMO_ACTIONS`: `salute_fit`, `climb_down_fit`), retargeted (`retarget_mixamo`, 2026-12-10).
+Every suit also gets the user's Mixamo downloads (`MIXAMO_ACTIONS`: the salute, the climb, the slow walks), retargeted
+(`retarget_mixamo`, 2026-12-10).
 """
 import sys
 from pathlib import Path
@@ -35,8 +36,12 @@ SRC, OUT, RATIO = {
 RATIO = float(argv[0]) if argv else RATIO
 BORROW = {"a7l": ["interact_fit"], "berkut": "all", "krechet": "all"}.get(SUIT, [])   # (animations the clips play that this suit's file lacks)
 MIXAMO = Path(r"X:\Video\LaunchWindow\replay-3d\animations")     # (the user's Mixamo downloads, FBX without skin)
-MIXAMO_ACTIONS = {"Salute.fbx": ("salute_fit", False),
-                  "Climbing Down Wall.fbx": ("climb_down_fit", True)}   # (name, travels: astronaut.climb)
+MIXAMO_ACTIONS = {"Salute.fbx": ("salute_fit", None),
+                  "Climbing Down Wall.fbx": ("climb_down_fit", "climb"),     # (name, travel: astronaut.climb)
+                  "Walk With Briefcase.fbx": ("walk_briefcase_loop_fit", "walk"),  # (astronaut.walk, astronaut.stroll:
+                  "Start Walking.fbx": ("walk_start_fit", "walk"),                # the user's, 2026-12-11, Mixamo's
+                  "Standard Walk Loop.fbx": ("walk_slow_loop_fit", "walk"),       # Overdrive at its lowest: slow, for
+                  "Stop Walking.fbx": ("walk_stop_fit", "walk")}                  # the Moon)
 MIXAMO_BONES = {"pelvis": "Hips", "spine_01": "Spine", "spine_02": "Spine1", "spine_03": "Spine2", "neck_01": "Neck", "Head": "Head"}
 for _s, _S in (("r", "Right"), ("l", "Left")):
     MIXAMO_BONES.update({f"clavicle_{_s}": f"{_S}Shoulder", f"upperarm_{_s}": f"{_S}Arm", f"lowerarm_{_s}": f"{_S}ForeArm",
@@ -47,18 +52,21 @@ for _s, _S in (("r", "Right"), ("l", "Left")):
             MIXAMO_BONES[f"{_f}_0{_k}_{_s}"] = f"{_S}Hand{_F}{_k}"
 
 
-CONTACTS = (("hand_l", "LeftHand"), ("hand_r", "RightHand"), ("ball_l", "LeftToeBase"), ("ball_r", "RightToeBase"))
+CONTACTS = {"climb": (("hand_l", "LeftHand"), ("hand_r", "RightHand"), ("ball_l", "LeftToeBase"), ("ball_r", "RightToeBase")),
+            "walk": (("foot_l", "LeftFoot"), ("foot_r", "RightFoot"), ("ball_l", "LeftToeBase"), ("ball_r", "RightToeBase"))}
 HOLD = 0.004                         # a hand or foot moving less than this a frame (m, Mixamo's) holds on
 
 
-def retarget_mixamo(rig, fbx, name, travel=False):
+def retarget_mixamo(rig, fbx, name, travel=None):
     """A Mixamo animation (the user's downloads, 2026-12-10: `Salute.fbx`) onto the suit's skeleton as the action `name`, from
     frame 0: the same bones under other names. Mixamo's rest is a T-pose and the suit's an A-pose, so each bone first turns to
     point the way Mixamo's points at rest (else its turns, copied, lower the arms twice), then follows Mixamo's bone's turns.
-    Turns only: the walker stays where the clip puts it. `travel` (a loop that travels, the climb: 2026-12-10): the hips' path
-    too, moved so the hands and feet that hold on (still in Mixamo's) stay put, less its steady part (the loop's drop, from
-    its first frame to its last, the same pose lower); the drop goes on the action as `drop_hips` (in the suit's hips'
-    heights) for the clip to move the walker by."""
+    Turns only: the walker stays where the clip puts it. `travel` "climb" (a loop that travels, the climb: 2026-12-10): the
+    hips' path too, moved so the hands and feet that hold on (still in Mixamo's) stay put, less its steady part (the loop's
+    drop, from its first frame to its last, the same pose lower); the drop goes on the action as `drop_hips` (in the suit's
+    hips' heights) for the clip to move the walker by. "walk" (2026-12-11): the same with the feet alone; a loop's steady
+    part forward goes on it as `stride_hips`, a walk that starts or stops loses all its travel forward, which goes on it
+    frame by frame as `travel_hips` (the clip moves the walker by it: astronaut.stroll)."""
     keep, acts = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.fbx(filepath=str(fbx))
     mix = next(o for o in set(bpy.data.objects) - keep if o.type == "ARMATURE")
@@ -92,27 +100,36 @@ def retarget_mixamo(rig, fbx, name, travel=False):
             bpy.context.view_layer.update()
             pb.keyframe_insert("rotation_quaternion", frame=f - f0)
         if travel:                                        # (where the hands and feet are, the hips held still; and Mixamo's)
-            near[f] = [rig.pose.bones[c].head.copy() for c, _ in CONTACTS]
-            held[f] = [mix.matrix_world @ mix.pose.bones["mixamorig:" + m].head for _, m in CONTACTS]
+            near[f] = [rig.pose.bones[c].head.copy() for c, _ in CONTACTS[travel]]
+            held[f] = [mix.matrix_world @ mix.pose.bones["mixamorig:" + m].head for _, m in CONTACTS[travel]]
             sway[f] = mix.matrix_world @ mix.pose.bones[hips].head
     act = ad.action
     act.name, act.use_fake_user = name, True
     if travel:                                            # the hips moved so the hands and feet that hold stay put (Mixamo's
         at = {f0: Vector()}                               # hips scaled leave them sliding: the suit's torso and limbs aren't
         for f in range(f0 + 1, f1 + 1):                   # in its proportions), Mixamo's own path scaled while none hold
-            still = [i for i in range(len(CONTACTS)) if (held[f][i] - held[f - 1][i]).length < HOLD]
+            still = [i for i in range(len(CONTACTS[travel])) if (held[f][i] - held[f - 1][i]).length < HOLD]
             if still:
                 at[f] = at[f - 1] - sum((near[f][i] - near[f - 1][i] for i in still), Vector()) / len(still)
             else:
                 at[f] = at[f - 1] + to_rig @ ((sway[f] - sway[f - 1]) * k)
         loop = at[f1] - at[f0]                            # (a loop's travel: the clip's; the rest the hips' own sway)
+        hip = rig.data.bones["pelvis"].head_local.z
+        ahead = Vector((loop.x, loop.y, 0.0)).normalized()
+        once = travel == "walk" and "_loop" not in name   # (a start or a stop: all its travel forward the clip's)
         for f in range(f0, f1 + 1):
             sc.frame_set(f)
             pb = rig.pose.bones["pelvis"]
-            pb.matrix = Matrix.Translation(rig.data.bones["pelvis"].head_local + at[f] - loop * (f - f0) / (f1 - f0))                 @ pb.matrix.to_3x3().to_4x4()
+            off = at[f] - ahead * (at[f] - at[f0]).dot(ahead) if once else at[f] - loop * (f - f0) / (f1 - f0)
+            pb.matrix = Matrix.Translation(rig.data.bones["pelvis"].head_local + off) @ pb.matrix.to_3x3().to_4x4()
             bpy.context.view_layer.update()
             pb.keyframe_insert("location", frame=f - f0)
-        act["drop_hips"] = -loop.z / rig.data.bones["pelvis"].head_local.z
+        if travel == "climb":
+            act["drop_hips"] = -loop.z / hip
+        elif once:
+            act["travel_hips"] = [(at[f] - at[f0]).dot(ahead) / hip for f in range(f0, f1 + 1)]
+        else:
+            act["stride_hips"] = Vector((loop.x, loop.y)).length / hip
     ad.action = None
     for o in set(bpy.data.objects) - keep:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -123,7 +140,9 @@ def retarget_mixamo(rig, fbx, name, travel=False):
         pb.location = (0, 0, 0)
     bpy.context.view_layer.update()
     print(f"retargeted {fbx.name} as {name}: {f1 - f0 + 1} frames, {len(order)} bones"
-          + (f", drop {act['drop_hips']:.3f} hips' heights a loop" if travel else ""))
+          + (f", drop {act['drop_hips']:.3f} hips' heights a loop" if "drop_hips" in act else "")
+          + (f", stride {act['stride_hips']:.3f} hips' heights a loop" if "stride_hips" in act else "")
+          + (f", travel {act['travel_hips'][-1]:.3f} hips' heights" if "travel_hips" in act else ""))
 
 
 for o in list(bpy.data.objects):

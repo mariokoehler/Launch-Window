@@ -177,7 +177,8 @@ for _c in ("gemini-rendezvous-target-approach", "apollo-rendezvous-target-approa
 for _c in ("gemini-target-approach", "soyuz-target-approach", "gemini-eor-tug-approach", "gemini-eor-tug-approach-empty",
            "transtage-target-approach"):
     RETIME[_c] = _ta
-FLAG_LEAD = {"apollo-flag": 6.0}    # the flag clips that open on the ladder (da_moon.LADDER_SHOTS): the story that much later
+FLAG_LEAD = {"apollo-flag": 8.667}  # the flag clips that open on the ladder (da_moon.LADDER_SHOTS, then the slow walk's stop:
+                                    # 260 frames in all): the story that much later
 
 
 def _lead(sec):

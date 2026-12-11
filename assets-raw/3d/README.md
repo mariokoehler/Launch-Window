@@ -549,6 +549,12 @@ Large or generated models live beside the renders, under `X:/Video/LaunchWindow/
   `_ladder_intro`). **Cuts, not transitions** (the user, 2026-12-10): a clip that chains the suits' animations cuts between
   camera shots (timeline markers bound to cameras), each shot ending before its animation would have to change, rather than
   blending one into the next; such clips may run longer (`approach.FLAG_LEAD`). The user names the clips to restructure.
+  The slow walks (2026-12-11; Mixamo's *Overdrive* at its lowest, the user's: slower, for the Moon): `Walk With Briefcase.fbx`
+  (`walk_briefcase_loop_fit`, a hand steady at its side: the flag's carry), `Start Walking.fbx`, `Standard Walk Loop.fbx`,
+  `Stop Walking.fbx` (`walk_start_fit`, `walk_slow_loop_fit`, `walk_stop_fit`), retargeted with their travel on the feet (a loop's
+  stride on the action as `stride_hips`, a start's or stop's distance frame by frame as `travel_hips`). astronaut.py's `walk`
+  plays a loop by the distance walked, `stroll` plays start, loop and stop at their own pace (about 0.75 m/s) and returns the
+  distances for the clip to move the walker by, `holding` lays one arm of another action over whatever plays (the flag's arm).
 - `apollo-suit/`: an Apollo A7L-style suit, the user's own generation (2026-12-01) the same way as the Gemini suit below (from their own A-pose reference sheet, gold visor down), rigged with Action Forge on the same 71-bone skeleton (hands as mitten and thumb). `Apollo_A7L_space_suit_rigged_w_animations.glb` (286,000 faces, 18 animations: the Gemini set but `farm_harvest` and `push_loop` for `interact` and `hit_knockback`); `make_suit_cache.py -- a7l` builds `a7l_suit_cache.blend` (halved to 143,000 faces, `interact_fit` borrowed from the Gemini suit's file); astronaut.py's `suit="a7l"`, Apollo's crews' default.
 - `titan-gemini/titan_gemini_cache.blend`: the user's Titan II GLV + Gemini (Launch-Window-3d `Titan-II-Gemini/`, 8fa7d36), built
   by `make_craft_cache.py -- titan`: the two stages, the adapter split at its equipment/retro joint (28.47 m), the capsule and its

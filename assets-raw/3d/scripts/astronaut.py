@@ -282,19 +282,115 @@ def climb(name, start, end, heights, blend=4, up=False, action="climb_down_fit")
     return s
 
 
-def walk(name, start, end, distances, blend=4, action="walk_loop_fit"):
+def walk(name, start, end, distances, blend=4, action="walk_loop_fit", phase=0.0):
     """The walk cycle from frame `start` to `end`, its phase set each frame by the distance walked so far (`distances[f]`,
     metres, for f in start..end): a step per ~0.59 m at 1.8 m tall, whatever the pace. `action`: "walk_carry_loop_fit" walks
-    with both hands in front (carrying), the same stride."""
+    with both hands in front (carrying), the same stride; the user's Mixamo walks (2026-12-11: "walk_slow_loop_fit",
+    "walk_briefcase_loop_fit", a hand at its side as if with a briefcase) their own stride. `phase`: where in its loop (0
+    to 1) it is at distance 0."""
     rig = bpy.data.objects.get(f"{name}-suit-rig")
     if rig is None:
         return None
     s = play(name, action, start, end, blend=blend)
     span = s.action_frame_end - s.action_frame_start
-    per_m = span / (STRIDE * rig.matrix_basis.to_scale().x)
+    per_m = span / stride(name, action)
+    if phase:
+        distances = {f: d + phase * stride(name, action) for f, d in distances.items()}
     s.use_animated_time = True
     s.use_animated_time_cyclic = True
     for f in range(int(start), int(end) + 1):
         s.strip_time = s.action_frame_start + distances[f] * per_m
         s.keyframe_insert("strip_time", frame=f)
+    return s
+
+
+def stride(name, action="walk_loop_fit"):
+    """How far (m) one loop of the walk `action` takes the walker."""
+    rig = bpy.data.objects[f"{name}-suit-rig"]
+    a = bpy.data.actions[action]
+    if "stride_hips" in a:                                # (the Mixamo walks': their hips' heights)
+        return a["stride_hips"] * rig["pelvis"][2] * rig.matrix_basis.to_scale().z
+    return STRIDE * rig.matrix_basis.to_scale().x
+
+
+def pace(name, action):
+    """The walk `action`'s own speed (m a frame): the user's Mixamo walks are slow (Overdrive at its lowest), for the Moon."""
+    a = bpy.data.actions[action]
+    return stride(name, action) / (a.frame_range[1] - a.frame_range[0])
+
+
+def _travel(name, action):
+    """How far (m) a walk that starts or stops has gone at each of its frames, and the frames it moves in (a little either
+    side: its standing still before or after left out)."""
+    rig = bpy.data.objects[f"{name}-suit-rig"]
+    d = [x * rig["pelvis"][2] * rig.matrix_basis.to_scale().z for x in bpy.data.actions[action]["travel_hips"]]
+    moving = [i for i in range(1, len(d)) if abs(d[i] - d[i - 1]) > 0.002]
+    return d, (max(0, moving[0] - 10), min(len(d) - 1, moving[-1] + 10))
+
+
+def stroll(name, start, end, begin="walk_start_fit", loop="walk_slow_loop_fit", stop="walk_stop_fit", blend=8):
+    """The user's slow Mixamo walk (2026-12-11) from frame `start` to `end` at its own pace: `begin` (its first steps from
+    standing, if given) from `start`, then `loop`, then `stop` (its last steps, if given) ending, standing, at `end`.
+    Returns {f: metres walked} for start..end, for the caller to move the walker by (the feet then hold the ground)."""
+    walked = {}
+    f, gone = int(start), 0.0
+    if begin:
+        d, (a, b) = _travel(name, begin)
+        play(name, begin, f, f + b - a, blend=0, part=(a, b))
+        for i in range(a, b + 1):
+            walked[f + i - a] = d[i] - d[a]
+        f, gone = f + b - a, d[b] - d[a]
+    tail = []
+    if stop:
+        d, (a, b) = _travel(name, stop)
+        tail = [d[i] - d[a] for i in range(a, b + 1)]
+    f2 = int(end) - (len(tail) - 1 if tail else 0)
+    v = pace(name, loop)
+    loop_at = {}
+    for g in range(f, max(f, f2) + 1):
+        loop_at[g] = (g - f) * v
+        walked[g] = gone + loop_at[g]
+    if f2 > f:                                            # (ending its loops where the stop's first steps go on)
+        whole = stride(name, loop)
+        phase = (-loop_at[f2] / whole) % 1.0
+        walk(name, f, f2, loop_at, blend=blend if begin else 0, action=loop, phase=phase)
+    if tail:
+        d, (a, b) = _travel(name, stop)
+        play(name, stop, f2, int(end), blend=blend, part=(a, b))
+        base = walked[f2]
+        for i, x in enumerate(tail):
+            walked[f2 + i] = base + x
+    return walked
+
+
+def holding(name, start, end, action="walk_briefcase_loop_fit", side="r", blend=6):
+    """Over whatever it plays, one arm (`side`) carried as in `action` (the briefcase walk's: steady at its side, the flag in
+    its hand) from `start` to `end`, eased in and out. Returns the strip (None for the stick figure)."""
+    rig = bpy.data.objects.get(f"{name}-suit-rig")
+    if rig is None:
+        return None
+    arm = {b.name for b in rig.data.bones if b.name.endswith(f"_{side}")
+           and not b.name.startswith(("thigh", "calf", "foot", "ball"))}
+    src = bpy.data.actions[action]
+    key = f"{action}-{side}-arm"
+    a = bpy.data.actions.get(key)
+    if a is None:
+        a = src.copy()
+        a.name = key
+        for layer in a.layers:
+            for st in layer.strips:
+                for bag in st.channelbags:
+                    for fc in [fc for fc in bag.fcurves
+                               if not (fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] in arm)]:
+                        bag.fcurves.remove(fc)
+    ad = rig.animation_data or rig.animation_data_create()
+    track = ad.nla_tracks.new()
+    track.name = f"{name}-{key}-{int(start)}"
+    s = track.strips.new(track.name, int(start), a)
+    if hasattr(s, "action_slot") and s.action_slot is None and len(a.slots):
+        s.action_slot = a.slots[0]
+    s.repeat = max(1.0, (end - start) / max(s.action_frame_end - s.action_frame_start, 1.0))
+    s.blend_in = s.blend_out = min(blend, (s.frame_end - s.frame_start) / 2)
+    s.extrapolation = "NOTHING"
+    s.blend_type = "REPLACE"
     return s

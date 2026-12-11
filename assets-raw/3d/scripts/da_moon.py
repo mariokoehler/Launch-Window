@@ -191,17 +191,42 @@ def build_flag(variant, n):
     suit = astronaut.free("eva")                          # (the suit walks up on its own legs: astronaut.py's animations)
     start = spot + (Vector((-2.4, 1.1, 0.0)) if suit else Vector((-4.5, 2.4, 0.0)))
     lead = 0
+    slow = suit and all(a in bpy.data.actions for a in ("walk_briefcase_loop_fit", "walk_stop_fit"))
     if suit and LADDER and bpy.data.objects.get(LADDER) and "climb_down_fit" in bpy.data.actions:
         lead = int(round(sum(LADDER_SHOTS) * FPS))        # (the shots before the story: the ladder, the walk out)
-        start = _ladder_intro(w, flag, craft, spot, plant, lead)
+        shots = lead
+        if slow:                                          # (and the last steps on the pad's camera, the story's first 1.4 s
+            lead += _stop_frames() - STOP_AT              # their end: the user's slow walks, 2026-12-11)
+        start = _ladder_intro(w, flag, craft, spot, plant, shots, slow)
+    else:
+        slow = False
+    target = plant + Vector((-0.6, 0, 0))
+    arrive = {}
+    if slow:                                              # the walker stops at the flag's place, its feet on the ground,
+        stop_end = lead + STOP_AT                         # the place straight ahead (where the push puts it), coming the
+        heading = target - (spot + Vector((-2.4, 1.1, 0.0)))   # story's own way (the flag beside it on the camera)
+        heading.z = 0
+        heading.normalize()
+        target = plant - heading * 0.6
+        gone = astronaut.stroll("eva", shots, stop_end, begin=None)
+        for f in range(shots, stop_end + 1):
+            arrive[f] = target - heading * (gone[stop_end] - gone[f])
+        face0 = math.atan2(heading.y, heading.x)
+        for f in range(shots, lead):
+            keyed(w, f, Matrix.Translation(arrive[f] + Vector((0, 0, 0.85))) @ Matrix.Rotation(face0, 4, "Z"))
+        astronaut.holding("eva", shots, stop_end + int(0.3 * FPS))
     walked = {}
     for f in range(n - lead + 1):
         t = f / FPS
         u = smooth(t / 1.5)
-        at = start.lerp(plant + Vector((-0.6, 0, 0)), u)
+        at = start.lerp(target, u)
+        if slow:
+            at = arrive.get(f + lead, target)
         walked[f + lead] = (at - start).length
         hop = 0.0 if suit else 0.12 * abs(math.sin(math.pi * 2.0 * t)) * (1 - u if u < 1 else 0)
         face = math.atan2((plant - start).y, (plant - start).x) if suit else math.radians(-10)
+        if slow:
+            face = face0
         keyed(w, f + lead, Matrix.Translation(at + Vector((0, 0, 0.85 + hop))) @ Matrix.Rotation(face, 4, "Z"))
         if not suit:
             astronaut.pose("eva", f, t, "work")
@@ -223,7 +248,8 @@ def build_flag(variant, n):
         keyed(flag, f + lead, Matrix.Translation(base + Vector((0, 0, -sink))) @ Matrix.Rotation(tilt, 4, "X"))
     if suit:                                              # walk up, push the flag in, stand; the glitch: push it in again
         L = lead
-        astronaut.walk("eva", L, L + int(1.6 * FPS), walked, action="walk_carry_loop_fit")
+        if not slow:
+            astronaut.walk("eva", L, L + int(1.6 * FPS), walked, action="walk_carry_loop_fit")
         astronaut.play("eva", "interact_fit", L + int(1.45 * FPS), L + int(2.6 * FPS))
         if variant == "glitch":
             astronaut.play("eva", "interact_fit", L + int(2.75 * FPS), L + int(3.7 * FPS))
@@ -233,15 +259,51 @@ def build_flag(variant, n):
                                  blend=8, speed=1.1 if variant == "glitch" else 1.0)                            # that falls)
             if sal is not None:                           # (the idle again after it)
                 sal.extrapolation, sal.blend_out = "NOTHING", 8
-    surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n - lead, back=(6.0, -9.0, 1.6))
+    if slow:                                              # (the flag in its right hand, the arm as with a briefcase)
+        _in_hand(w, flag, plant, shots, lead, variant)
+    pre = lead - shots if slow else 0                     # (the pad's camera from the last steps on)
+    surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n - lead + pre, back=(6.0, -9.0, 1.6))
     if lead:
         cam = bpy.context.scene.camera
         for fc in _fcurves(cam):
             for k in fc.keyframe_points:
-                k.co.x += lead
-                k.handle_left.x += lead
-                k.handle_right.x += lead
-        bpy.context.scene.timeline_markers.new("story", frame=lead).camera = cam
+                k.co.x += lead - pre
+                k.handle_left.x += lead - pre
+                k.handle_right.x += lead - pre
+        bpy.context.scene.timeline_markers.new("story", frame=lead - pre).camera = cam
+
+
+STOP_AT = int(1.4 * FPS)              # the slow walk's stop: standing at the flag's place 1.4 s into the story
+GRIP = 0.7                            # the flag's pole held this high up (m)
+
+
+def _stop_frames():
+    _, (a, b) = astronaut._travel("eva", "walk_stop_fit")
+    return b - a
+
+
+def _in_hand(w, flag, plant, f0, lead, variant):
+    """The flag carried in the suit's right hand (its fist, the arm as with a briefcase), upright, the top a little ahead, the
+    cloth trailing back; from the walk out to the push, where it goes over (1.4 to 1.7 s into the story) to where it's pushed
+    in. Baked from the hand's place each frame (the user's, 2026-12-11: the carry with both hands looked like a box)."""
+    sc = bpy.context.scene
+    rig = bpy.data.objects["eva-suit-rig"]
+    over = (lead + int(1.4 * FPS), lead + int(1.7 * FPS))
+    for f in range(f0, over[1] + 1):
+        sc.frame_set(f)
+        pb = rig.pose.bones["hand_r"]
+        fist = rig.matrix_world @ pb.head.lerp(pb.tail, 0.75)
+        face = w.matrix_world.to_euler().z
+        rot = (Matrix.Rotation(face, 4, "Z") @ Matrix.Rotation(math.radians(8), 4, "Y")   # (its top ahead, and out from the
+               @ Matrix.Rotation(math.radians(6), 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Z"))   # shoulder)
+        held = Matrix.Translation(fist) @ rot @ Matrix.Translation((0, 0, -GRIP))
+        if f > over[0]:                                   # (over to the push's place: the story's own keys from 1.7 s)
+            u = smooth((f - over[0]) / (over[1] - over[0]))
+            sink = 0.45 * smooth(((f - lead) / FPS - 1.6) / 0.8)
+            q = held.to_quaternion().slerp(Matrix.Identity(3).to_quaternion(), u)
+            at = held.translation.lerp(plant + Vector((0, 0, -sink)), u)
+            held = Matrix.Translation(at) @ q.to_matrix().to_4x4()
+        keyed(flag, f, held)
 
 
 def _carried(at, face):
@@ -290,11 +352,12 @@ def _rungs(lad):
     return sorted(out, key=lambda c: c.z)
 
 
-def _ladder_intro(w, flag, craft, spot, plant, lead):
+def _ladder_intro(w, flag, craft, spot, plant, lead, slow=False):
     """The flag clip's opening shots (the user's, 2026-12-10: cuts instead of transitions between the suit's animations):
     close on the lander's ladder, the walker climbing down it (its body along the ladder, the climb's phase by the height
     climbed, so its feet hold the rungs), the shot ending as its lower foot reaches the bottom rung; then, from low ahead,
-    it walks out from the ladder's foot with the flag, the lander behind. Returns where the story's walk to the flag starts."""
+    it walks out from the ladder's foot with the flag, the lander behind (`slow`: the user's slow briefcase walk at its own
+    pace, 2026-12-11, the flag then baked into its hand by _in_hand). Returns where the story's walk to the flag starts."""
     sc = bpy.context.scene
     sc.frame_set(0)
     bpy.context.view_layer.update()
@@ -321,6 +384,8 @@ def _ladder_intro(w, flag, craft, spot, plant, lead):
     toward = (plant + Vector((-0.6, 0, 0))) - foot
     toward.z = 0
     start = foot + toward.normalized() * min(1.5, toward.length * 0.4)
+    if slow:
+        start = foot + toward.normalized() * astronaut.pace("eva", "walk_briefcase_loop_fit") * (lead - f1)
     face = math.atan2((start - foot).y, (start - foot).x)
     walked = {}
     for f in range(f1, lead + 1):
@@ -329,7 +394,8 @@ def _ladder_intro(w, flag, craft, spot, plant, lead):
         walked[f] = (at - foot).length
         keyed(w, f, Matrix.Translation(at + Vector((0, 0, 0.85))) @ Matrix.Rotation(face, 4, "Z"))
         keyed(flag, f, Matrix.Translation(_carried(at, face)))
-    astronaut.walk("eva", f1, lead, walked, blend=0, action="walk_carry_loop_fit")
+    astronaut.walk("eva", f1, lead, walked, blend=0,
+                   action="walk_briefcase_loop_fit" if slow else "walk_carry_loop_fit")
     for f, hidden in ((0, True), (f1, False)):            # (no flag on the ladder: it was stowed on the lander)
         for o in [flag] + list(flag.children_recursive):
             o.hide_render = hidden
