@@ -717,8 +717,11 @@ def landing_sidecar(v):
 SOFT_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}
 SOFT_FALL, SOFT_DOWN = 7.0, 1.1                              # metres a second under the main; the touch (the drawn reveal 1.2)
 SOFT_FIRE = {"success": 1.0, "glitch": 0.8, "failure": None}  # the braking rocket in the lines; the glitch's fires high
-SOFT_GUST, SOFT_TEAR, SOFT_HELI = 0.75, 0.8, 2.433
-SOFT_HELI_FROM, SOFT_HELI_AT = (-160.0, -20.0, 45.0), (-22.0, 16.0, 10.0)   # the helicopter's way in, in the camera's view
+SOFT_GUST, SOFT_TEAR = 0.75, 0.8
+SOFT_HELI = __import__("approach").SOFT_HELI                 # the helicopter shows (its cue moved there: approach.RETIME)
+SOFT_HELI_FROM, SOFT_HELI_AT = (-320.0, -40.0, 75.0), (-22.0, 16.0, 10.0)   # the helicopter's way in, in the camera's view: far
+#                                                           off, slowing all the way, just arriving at the clip's end (the
+#                                                           user's, 2026-12-13: it swooped in from -160 m in 2.4 s)
 SOFT_TOUCH = {"success": SOFT_DOWN, "glitch": SOFT_DOWN,
               "failure": SOFT_TEAR + (-SOFT_FALL + math.sqrt(SOFT_FALL ** 2 + 4 * 4.9 * SOFT_FALL * (SOFT_DOWN - SOFT_TEAR))) / 9.8}
 
@@ -832,8 +835,10 @@ def build_soft(variant, n, shot):
     heli = helicopter(common.collection("heli"), kind="mi4")
     for f in range(n + 1):
         t = f / FPS
-        u = smooth((t - SOFT_HELI) / 2.4)
-        du = smooth((t - SOFT_HELI + 0.1) / 2.4) - u                   # (in from the frame's left, behind the capsule; it
+        span = n / FPS - SOFT_HELI
+        glide = lambda x: 1 - (1 - min(1.0, max(0.0, x))) ** 2           # (slowing all the way in)
+        u = glide((t - SOFT_HELI) / span)
+        du = glide((t - SOFT_HELI + 0.1) / span) - u                    # (in from the frame's left, behind the capsule; it
         keyed(heli, f, Matrix.Translation(Vector(SOFT_HELI_FROM).lerp(Vector(SOFT_HELI_AT), u)   # slows, turns to face it,
                                           + Vector((0, 0, 0.4 * math.sin(t * 1.7))))          # its nose down while it flies)
               @ Matrix.Rotation(math.radians(15.0 - 51.0 * u), 4, "Z") @ Matrix.Rotation(min(0.14, 1.2 * du), 4, "Y"))

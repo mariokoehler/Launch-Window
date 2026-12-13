@@ -76,13 +76,17 @@ docking probe), the same builders as the L1's and the LOK's. Its pad clips and a
 and the escape tower; its panels hidden under the fairing (ours is the ship's own width: the real one was wider, the panels
 folded inside). Its docking set (`ok_target`, `ok_docking`, `ok_undocking`,
 `ok_rv_approach`): gemini_space.py's approach, docking and rendezvous approach and lunar_gemini_space.py's undocking with two
-7K-OKs (the same drawn timings); the nose measured from the model; the target ("sb") carries the drogue.
+7K-OKs (the same drawn timings); docked, the collars' rims meet (`soyuz_space._dock_face`: the model's orbital module
+0.56 to 0.66 m off the axis; the probe's dome and the antennas' knobs stand higher, and measured to them the pair kept a
+gap); the target ("sb") carries the drogue.
 Soyuz 4 and 5's crossing (`ok_cross.py`) is lk_crew.py's
-crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked nose to nose, hatch to hatch on the same side;
-the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. The stand-up, the exit onto the hull, the standing
-there and the way in (`oke_standup`, `oke_egress`, `oke_standing`, `oke_ingress`; lok_eva.py's `build_hatch`): at the orbital
-module's side hatch; glitch: the hatch stiff (up late), a foot slipping, the suit snagging at the rim; failure: it can't get
-up, goes back in, or can't get in and waits outside. Its deployment (`ok_deploy.py`) is lk_space.py's (the LK off
+crossing (the LOK to the LK: the same drawn timings) between two 7K-OKs docked nose to nose (rim to rim, as the docking's),
+hatch to hatch on the same side;
+the spacewalk's photo (`oke_photo.py`) is lok_eva.py's with the 7K-OK. The stand-up and the standing there (`oke_standup`,
+`oke_standing`) are the LOK's out and rail: outside already, drifting off on the tether, then slowly along the ship (the
+model's hatch doesn't open: the figure came up through the wall, and the next clip did it again). The exit onto the hull
+and the way in (`oke_egress`, `oke_ingress`; lok_eva.py's `build_hatch`): at the orbital module's side hatch; glitch: a foot
+slipping, the suit snagging at the rim; failure: it goes back in, or can't get in and waits outside. Its deployment (`ok_deploy.py`) is lk_space.py's (the LK off
 its Block I: the same drawn timings) with the 7K-OK, its panels unfolding once clear (folded along the Block I before).
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).

@@ -3,7 +3,7 @@
  "revealAt": 1.8,
  "cues": [
   {
-   "at": 2.433,
+   "at": 1.0,
    "sound": "helicopter",
    "loop": true
   },

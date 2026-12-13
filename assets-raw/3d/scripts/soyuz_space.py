@@ -200,6 +200,21 @@ def build_rendezvous(variant, n):
 
 # --- two of them docking (the 7K-OK's Kosmos 186/188 and Soyuz 4/5): gemini_space.py's stories, the same drawn timings ---
 
+def _dock_face(root):
+    """How far along its root's +Z the craft's docking face stands: the 7K-OK model's collar rim (its orbital module's
+    vertices 0.56 to 0.66 m off the axis; inside, the probe's dome and rod stand higher, outside the antennas' knobs), else
+    its farthest point."""
+    inv = root.matrix_world.inverted()
+    ring = [o for o in root.children_recursive if o.type == "MESH" and not o.hide_render and o.name.endswith("SZ_OM")]
+    best = None
+    for o in ring or [o for o in root.children_recursive if o.type == "MESH" and not o.hide_render]:
+        for v in o.data.vertices:
+            q = inv @ o.matrix_world @ v.co
+            if not ring or 0.56 < math.hypot(q.x, q.y) < 0.66:
+                best = q.z if best is None else max(best, q.z)
+    return best
+
+
 def soyuz_pair():
     """The target at the origin, its docking drogue toward -X; the chaser (`craft`) keyed by the clip, nose along +X.
     Returns (chaser, front, nose): `front` the target's docking face, `nose` the chaser's from its root."""
@@ -207,10 +222,10 @@ def soyuz_pair():
     cap, globe, air = ms.capsule_scene(1.6e5)
     tgt = soyuz.build(common.collection("sb"), KIND, name="sb")[0]
     bpy.context.view_layer.update()
-    nose = max((o.matrix_world @ Vector(c)).z for o in tgt.children_recursive         # (measured: the probe's tip)
-               if o.type == "MESH" and not o.hide_render for c in o.bound_box) - tgt.matrix_world.translation.z
+    nose, own = _dock_face(tgt), _dock_face(cap)          # (the docking collars' rims: the pair stood about 0.3 m apart,
+    #                                                       measured to the antennas' knobs; the user's, 2026-12-13)
     tgt.matrix_world = Matrix.Rotation(math.radians(-90), 4, "Y")
-    return cap, -nose, nose
+    return cap, -nose, own
 
 
 def build_target_approach(variant, n):
