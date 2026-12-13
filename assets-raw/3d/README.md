@@ -476,6 +476,20 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   the `closed` key, so `key_fill` and every call site work unchanged, in each clip's own colours. `LW_VIKING_CHUTE=`
   brings the cloth back. Mercury's splash hangs its own model's ring-sail main instead (`recovery.model_canopy`,
   `CANOPY = "mercury"`: its gores in their orange and white, a gathered `closed` key made from it).
+  **Since 2026-12-14 the mains are real cloth** (`real_chute.py`; the user approved the private Realistic-Parachute and
+  Realistic-Triple-Parachute models: "integrate the new parachutes in all our clips that use parachutes"). It runs
+  their simulation (`chute_sim.py`, read from `R:\LaunchWindow\3d-models\Realistic-Parachute\scripts`, so building
+  these clips needs that repo): canopy, lines and riser in one cloth mesh, the riser's foot pinned, pressure and a
+  wind from below holding it open. `cloth_canopy` hands one out while `recovery.REAL_CHUTE` is on (`LW_REAL_CHUTE=0`
+  gives the Viking canopy back); Apollo's descent sets `recovery.TRIPLE` for the cluster of three, kept apart by
+  repelling fields. The clips are unchanged: `key_fill` only records the fill, and `preroll` turns the fills into the
+  cloth's keys and bakes it (the .blend carries the cache to the farm). From the fills: the deployment (bag, streaming
+  lines, the canopy opening), a partial fill held partly streamed, a streamer, and a collapse in the air (the fill
+  below 0.6 of its most: pressure off, back to streaming). A landing clip names its touch (`real_chute.ground`);
+  there the air stops and a downward breeze lays the canopy over in the clips' last 2 s. The shown canopy follows the
+  root's place, not its tilts (the old slump keys no longer apply). Simulated at 8 m (6 m for the triple) and scaled to
+  the clip's radius. Findings: 60 km down, single floats made the cloth sag (1 km now); self-collision crumpled it
+  in the air; a 3D clip's still build takes 1 to 10 minutes for the bake.
   Not changed (to review): every drogue (`recovery.parachute`'s rigid dome), Biosatellite's rigid main in
   `biosat_return._chutes`, and `planets.py`'s canopies over the Venus and Mars descents (Mars 2's is Viking's
   closest cousin).

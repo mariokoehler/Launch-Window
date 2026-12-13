@@ -452,11 +452,25 @@ def build_descent(variant, n, shot):
     old_fill = soyuz_return._fill
     if variant == "glitch":                                # (all three fill; then one folds: _three_mains)
         soyuz_return._fill = lambda v, t, f: old_fill("success", t, f)
+    real = recovery.REAL_CHUTE                             # the cloth cluster (real_chute): three canopies of their own
+    recovery.TRIPLE = real
     try:
+        if real and variant == "glitch":                   # (one loses its air: its own cloth folds up)
+            import real_chute
+            old_preroll = recovery.preroll
+
+            def preroll(n_):
+                real_chute.collapse(bpy.data.objects["main-sim0"], 2, MAIN_COLLAPSE)
+                old_preroll(n_)
+            recovery.preroll = preroll
         ms.build_splash(variant, n, shot)
     finally:
         soyuz_return._fill = old_fill
-    _three_mains(variant, n)
+        recovery.TRIPLE = False
+        if real and variant == "glitch":
+            recovery.preroll = old_preroll
+    if not real:
+        _three_mains(variant, n)
 
 
 RC_D = {"success": 6.0, "glitch": 6.0, "failure": 6.0}

@@ -547,7 +547,8 @@ def build_descent(variant, n):
             fill = 0.1 + 0.04 * math.sin(f * 1.7)
         if t >= land:
             fill = max(0.04, fill * (1 - smooth((t - land) / 1.0)))
-            main_root.location = Vector((2.0 * smooth((t - land) / 1.0), 0, 0.5 + 4.0 * (1 - smooth((t - land) / 1.0))))
+            main_root.location = Vector((0, 0, 0.5)) if recovery.REAL_CHUTE else \
+                Vector((2.0 * smooth((t - land) / 1.0), 0, 0.5 + 4.0 * (1 - smooth((t - land) / 1.0))))   # (the cloth lies down itself)
         else:
             main_root.location = Vector((0, 0, z + 0.25))
         hem = recovery.key_fill(sim, f, fill)
@@ -557,6 +558,9 @@ def build_descent(variant, n):
         for ob in [main_root] + list(main_root.children_recursive):
             ob.hide_render = t < DS_MAIN
             ob.keyframe_insert("hide_render", frame=f)
+    if land * FPS <= n:
+        import real_chute
+        real_chute.ground(sim, land, 0.0)                  # (the cloth lies down on the ground)
     dust = puffs.material("puff-dust", density=3.0, white=(0.55, 0.48, 0.36), dark=(0.3, 0.26, 0.2))
     fl = int(round(land * FPS))
     big = {"success": 0.5, "glitch": 0.9, "failure": 1.3}[variant]

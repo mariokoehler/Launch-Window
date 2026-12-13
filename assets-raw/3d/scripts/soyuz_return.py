@@ -23,6 +23,7 @@ import biosat_return  # noqa: E402
 import common  # noqa: E402
 import launch_clip  # noqa: E402
 import puffs  # noqa: E402
+import real_chute  # noqa: E402
 import recovery  # noqa: E402
 import soyuz  # noqa: E402
 import style_tests  # noqa: E402
@@ -197,6 +198,8 @@ def build_splash(variant, n, shot):
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = not on
             obj.keyframe_insert("hide_render", frame=f)
+    if shot == "low" and variant != "failure":
+        real_chute.ground(sim, SPLASH[variant], 0.0)                          # (the cloth lies down on the sea)
     if shot == "low":
         spray = puffs.material("puff-spray", density=4.0, white=(0.95, 0.97, 1.0))
         rnd = random.Random(5)

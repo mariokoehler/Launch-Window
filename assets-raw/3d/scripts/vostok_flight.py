@@ -644,7 +644,8 @@ def build_landing(variant, n, shot):
             fill = 0.2 + 0.8 * smooth((t - (LD_LATE if variant == "glitch" else LD_MAIN + 0.15)) / 0.6)
         if t >= land_t:
             fill = max(0.05, fill * (1 - smooth((t - land_t) / 1.0)))     # the canopy collapses on the ground
-            main_root.location = top + Vector((4.0 * smooth((t - land_t) / 1.0), 0, -6.0 * smooth((t - land_t) / 1.0)))
+            main_root.location = top if recovery.REAL_CHUTE else \
+                top + Vector((4.0 * smooth((t - land_t) / 1.0), 0, -6.0 * smooth((t - land_t) / 1.0)))   # (the cloth lies down itself)
         else:
             main_root.location = top
         hem = recovery.key_fill(sim, f, fill)
@@ -654,6 +655,9 @@ def build_landing(variant, n, shot):
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = t < LD_MAIN
             obj.keyframe_insert("hide_render", frame=f)
+    if land_t * FPS <= n:
+        import real_chute
+        real_chute.ground(sim, land_t, 0.0)                # (the cloth lies down on the steppe)
     # the hatch cover blown off as the drogue comes out
     if hatch is None:                                      # (the Soyuz's: no hatch to blow; an empty takes its keys)
         hatch = common.empty("no-hatch", common.collection("chutes", clear=False))
@@ -801,7 +805,7 @@ def build_soft(variant, n, shot):
         elif t >= touch:                                  # down: its lines still on the sphere, the canopy collapses and lies
             u = t - touch                                 # over downwind (+X) onto the ground (the user, 2026-12-09: it stood)
             k = smooth(u / 1.8)                           # (its lines' foot down beside the sphere: they lie slack on the ground)
-            main_root.location = (ms_ @ Vector((0, 0, TOP + 0.9))).lerp(Vector((pos.x + 1.2, pos.y, 0.6)), k)
+            main_root.location = (ms_ @ Vector((0, 0, TOP + 0.9))).lerp(Vector((pos.x + 1.2, pos.y, 0.6)), 0.0 if recovery.REAL_CHUTE else k)
             fill = max(0.05, 1.0 - smooth(u / 1.2))
             lay = SOFT_LAY * k
         else:
@@ -813,6 +817,9 @@ def build_soft(variant, n, shot):
         lines.keyframe_insert("scale", frame=f)
         main_root.keyframe_insert("location", frame=f)
     fire = SOFT_FIRE[variant]
+    if variant != "failure" and touch * FPS <= n:
+        import real_chute
+        real_chute.ground(sim, touch, 0.0)                 # (the cloth lies down on the steppe)
     fire_mat = puffs.material("puff-fire", density=4.0, white=(0.2, 0.18, 0.16), dark=(0.04, 0.035, 0.03), heat=9.0, heat_color=(1.0, 0.45, 0.1))
     dust = puffs.material("puff-dust", density=3.0, white=(0.55, 0.48, 0.36), dark=(0.3, 0.26, 0.2))
     rnd = random.Random(12)

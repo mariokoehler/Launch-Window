@@ -142,6 +142,8 @@ CLOSED = 0.12                # the gathered hem's radius, of the full one
 VIKING_CHUTE = bool(os.environ.get("LW_VIKING_CHUTE", "1"))   # the user's Viking parachute's canopy (empty: the cloth)
 VK_CANOPY = "lw-viking-canopy"
 MC_CANOPY = "lw-mercury-canopy"
+REAL_CHUTE = os.environ.get("LW_REAL_CHUTE", "1") == "1"   # the mains as real cloth (real_chute.py; user, 2026-12-13)
+TRIPLE = False                 # cloth_canopy makes a cluster of three (Apollo's mains), with REAL_CHUTE
 CANOPY = None                  # "mercury": the Mercury model's own main instead (mercury_space's splash sets it)
 
 
@@ -289,6 +291,9 @@ def cloth_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), 
     model's canopy instead (`viking_canopy`)."""
     if CANOPY == "mercury":
         return model_canopy(col, name, radius, lines_down)
+    if REAL_CHUTE:
+        import real_chute
+        return real_chute.make(col, name, radius, colors, count=3 if TRIPLE else 1)
     if VIKING_CHUTE:
         return viking_canopy(col, name, radius, lines_down, colors)
     lines_down = lines_down if lines_down is not None else 1.3 * radius
@@ -373,6 +378,11 @@ def cloth_canopy(col, name, radius, lines_down=None, colors=((0.95, 0.4, 0.08), 
 def key_fill(sim, f, fill):
     """The canopy `fill` open (0 gathered, 1 full) at frame f; returns the hem's radius as a share of the full
     one (scale the rigging's lines by it)."""
+    import real_chute
+    ch = real_chute.of(sim)
+    if ch:                                                     # (recorded: preroll turns the fills into the cloth's controls)
+        ch.fills[f] = fill
+        return 1.0
     k = sim.data.shape_keys.key_blocks["closed"]
     k.value = max(0.0, min(1.0, 1.0 - fill))
     k.keyframe_insert("value", frame=f)
@@ -382,6 +392,9 @@ def key_fill(sim, f, fill):
 
 def preroll(n):
     """Steps the clip's frames in order, so every cloth cache holds them (call it last)."""
+    import real_chute
+    if real_chute.bake(n):
+        return
     sc = bpy.context.scene
     for f in range(0, n + 1):
         sc.frame_set(f)

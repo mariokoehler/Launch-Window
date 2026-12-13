@@ -537,6 +537,9 @@ def build_descent(variant, n, shot):
         for obj in [main_root] + list(main_root.children_recursive):
             obj.hide_render = not main_on
             obj.keyframe_insert("hide_render", frame=f)
+    if shot == "low" and variant != "failure":
+        import real_chute
+        real_chute.ground(sim, SPLASH[variant], 0.0)          # (the cloth lies down on the sea)
     if plane is not None:
         # the pass: the catch loop meets the canopy's top at CATCH (or passes beside it: the miss)
         bpy.context.scene.frame_set(fc)
