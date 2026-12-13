@@ -223,6 +223,8 @@ def build_modules_sep(variant, n):
                 o.hide_render = False
         return root
     ms.CRAFT = craft
+    ms.JETTISON_SPIN = (15.0, 1.4, 1.2)                     # (straight back off the retro section nested in it first, the
+    #                                                       tumble later: at once it swung through the capsule; the user, 2026-12-13)
     def att(v, t):
         u = smooth((t - 0.8) / 1.8)
         m = Matrix.Rotation(math.radians(-34) * u, 4, "Y") @ ms.NOSE_UP
