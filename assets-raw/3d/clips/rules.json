@@ -1,6 +1,15 @@
 {
  "rules": [
   {
+   "step": "lunar-ascent",
+   "programs": [
+    "apollo",
+    "apollo-earth-orbit"
+   ],
+   "after": "powered-descent",
+   "clip": "apollo-lunar-ascent-staging"
+  },
+  {
    "step": "earth-jupiter-transit",
    "programs": [
     "pioneer-11"

@@ -134,8 +134,18 @@ def build_landing(variant, n):
     surface_camera(spot, n)
 
 
+DESCENT_DROP = 6.0                                         # how far the descent sinks in the frame once it turns upright (m:
+#                                                           the user's, 2026-12-13: it only turned in place)
+
+
+def descent_drop(t):
+    """How far the descent has sunk at t (s): slowly from the turn's start (2.0 s), on to the clip's end; as far for a smaller
+    craft's nearer camera (DESCENT_VIEW)."""
+    return DESCENT_DROP * DESCENT_VIEW / 15.0 * smooth((t - 2.0) / 4.4)
+
+
 def build_descent(variant, n):
-    """Engine first over the Moon, braking, pitching upright."""
+    """Engine first over the Moon, braking, pitching upright and sinking slowly toward the frame's foot (descent_drop)."""
     lt.ALONE = "da-legs"
     lg.LENGTH["da-legs"] = DESCENT_VIEW                     # (the camera drawn back: it stands up 8 m tall, and aborts upward)
     craft = lt.moon_scene(n)
@@ -161,9 +171,10 @@ def build_descent(variant, n):
         if variant == "glitch" and 1.95 < t < 3.2:
             base = Matrix.Rotation(math.radians(4) * math.sin(14 * t), 4, Vector((1, 0.3, 0)).normalized()) @ base
         on = not (variant == "failure" and t >= 2.8)
-        keyed(land, f, base @ l0 if t < 3.0 or variant != "failure" else
-              Matrix.Translation((-0.6 * (t - 3.0), 0, -1.2 * (t - 3.0) ** 2)) @ base @ l0 @ Matrix.Rotation(math.radians(20) * (t - 3.0), 4, "X"))
-        up = Vector((0, 0, 0))
+        sunk = Matrix.Translation((0, 0, -descent_drop(t)))
+        keyed(land, f, sunk @ base @ l0 if t < 3.0 or variant != "failure" else
+              sunk @ Matrix.Translation((-0.6 * (t - 3.0), 0, -1.2 * (t - 3.0) ** 2)) @ base @ l0 @ Matrix.Rotation(math.radians(20) * (t - 3.0), 4, "X"))
+        up = Vector((0, 0, -descent_drop(min(t, 3.0) if variant == "failure" else t)))
         if variant == "failure" and t > 3.0:                               # the abort: the ascent module climbs off
             w = t - 3.0
             up = Vector((0.4 * w, 0, 1.6 * w * w + 0.8 * w))
@@ -201,6 +212,10 @@ def build_flag(variant, n):
     else:
         slow = False
     target = plant + Vector((-0.6, 0, 0))
+    brief = suit and not slow and "walk_briefcase_loop_fit" in bpy.data.actions
+    if brief:                                             # (no ladder: the briefcase walk at its own pace for the story's 1.5 s
+        way = (target - start).normalized()               # walk-up, the flag in its right hand as Apollo's; its stop's 4 s
+        start = target - way * astronaut.pace("eva", "walk_briefcase_loop_fit") * 1.5 * FPS   # don't fit: the push follows
     arrive = {}
     if slow:                                              # the walker stops at the flag's place, its feet on the ground,
         stop_end = lead + STOP_AT                         # the place straight ahead (where the push puts it), coming the
@@ -218,7 +233,7 @@ def build_flag(variant, n):
     walked = {}
     for f in range(n - lead + 1):
         t = f / FPS
-        u = smooth(t / 1.5)
+        u = min(1.0, t / 1.5) if brief else smooth(t / 1.5)    # (the briefcase walk at its own steady pace)
         at = start.lerp(target, u)
         if slow:
             at = arrive.get(f + lead, target)
@@ -249,7 +264,8 @@ def build_flag(variant, n):
     if suit:                                              # walk up, push the flag in, stand; the glitch: push it in again
         L = lead
         if not slow:
-            astronaut.walk("eva", L, L + int(1.6 * FPS), walked, action="walk_carry_loop_fit")
+            astronaut.walk("eva", L, L + int(1.6 * FPS), walked,
+                           action="walk_briefcase_loop_fit" if brief else "walk_carry_loop_fit")
         astronaut.play("eva", "interact_fit", L + int(1.45 * FPS), L + int(2.6 * FPS))
         if variant == "glitch":
             astronaut.play("eva", "interact_fit", L + int(2.75 * FPS), L + int(3.7 * FPS))
@@ -261,6 +277,8 @@ def build_flag(variant, n):
                 sal.extrapolation, sal.blend_out = "NOTHING", 8
     if slow:                                              # (the flag in its right hand, the arm as with a briefcase)
         _in_hand(w, flag, plant, int(round(LADDER_SHOTS[0] * FPS)), lead, variant)
+    elif brief:
+        _in_hand(w, flag, plant, 0, 0, variant)
     pre = lead - shots if slow else 0                     # (the pad's camera from the last steps on)
     surface_camera(spot + Vector((-2.0, 1.0, 0.0)), n - lead + pre, back=(6.0, -9.0, 1.6))
     if lead:
@@ -489,6 +507,57 @@ def build_ascent(variant, n):
         nose = math.radians(70) * (1 - smooth((t - 0.4) / 2.4))            # nose up at first, over onto its way
         keyed(craft, f, Matrix.Translation((0, 0, climb)) @ Matrix.Rotation(-nose, 4, "Y") @ p0)
         rs.key_flame(ea, f, (1.0 + 0.05 * math.sin(f * 2.5)) if on else 0.0, 1.0)
+
+
+def build_staging(variant, n):
+    """The ascent straight after the powered descent (the lander tests in lunar orbit): the whole lander upright, low in the
+    frame where the descent left it, the camera looking down on it; the ascent stage fires off the descent stage (the ascent's
+    burns: 0.4 s) and climbs, the camera following it up; the descent stage drifts on down (the user's, 2026-12-13: the
+    ascent stage was alone from the start)."""
+    lt.ALONE = "da-legs"
+    lg.LENGTH["da-legs"] = DESCENT_VIEW
+    craft = lt.moon_scene(n)
+    cam = bpy.context.scene.camera
+    gm, asc, land = bpy.data.objects["gm"], bpy.data.objects["gd-ascent"], bpy.data.objects["gd-landing"]
+    bpy.context.view_layer.update()
+    m = gm.matrix_world.copy()
+    gm.parent = asc
+    gm.matrix_world = m
+    excol = common.collection("exhaust")
+    ea = flame(excol, "gd-asc-engine", 0.22, 3.0, "gd-asc-flame")
+    a0, l0 = asc.matrix_world.copy(), land.matrix_world.copy()
+    for o in (asc, land):
+        mm = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mm
+    plan = {"success": [(0.4, 2.4)], "glitch": [(0.4, 1.4), (2.2, 3.0)], "failure": [(0.4, 1.4), (2.2, 2.4)]}[variant]
+    upright = Matrix.Rotation(math.radians(-90), 4, "Y")   # (the descent's last pose: its pitch done)
+    low = Vector((0, 0, -descent_drop(99.0)))
+    go = plan[0][0]
+    climb, v = 0.0, 0.0
+    tops = {}
+    for f in range(n + 1):
+        t = f / FPS
+        on = any(a <= t < b for a, b in plan)
+        if t >= go:
+            v += (2.5 if on else -1.0) / FPS
+            climb += v / FPS
+        w = max(0.0, t - go)
+        keyed(land, f, Matrix.Translation(low + Vector((0, 0, -0.25 * w - 0.05 * w * w))) @ upright @ l0)
+        keyed(asc, f, Matrix.Translation(low + Vector((0, 0, climb))) @ upright @ a0)
+        rs.key_flame(ea, f, (1.0 + 0.05 * math.sin(f * 2.5)) if on else 0.0, 1.0)
+        tops[f] = climb
+    sc = bpy.context.scene
+    sc.frame_set(0)
+    c0 = cam.matrix_world.translation.copy()
+    sc.frame_set(0)
+    mid = (asc.matrix_world.translation + land.matrix_world.translation) / 2
+    lag = 0.0
+    for f in range(n + 1):                                 # (down on the pair, then up after the ascent stage, smoothed)
+        lag += (tops[f] - lag) * 0.08
+        t = f / FPS
+        aim = mid + Vector((0, 0, 0.5 + lag + 2.5 * (1 - smooth((t - go) / 2.5))))   # (the pair low in the frame at first)
+        rs.cam_keys(cam, f, c0 + Vector((0, 0, 0.6 * lag)), aim)
 
 
 CLIPS_OF = {"descent": "gemini-da-powered-descent", "landing": "gemini-da-lunar-landing", "flag": "gemini-da-flag",

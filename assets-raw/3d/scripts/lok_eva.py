@@ -270,6 +270,8 @@ def build_rail_lok(variant, n):
     start = ve.float_at(mouth, axis, side)
     nx = nose_x()
     goal = start + Vector(((nx - mouth.x) if nx is not None else 3.0, 0, 0)) - axis * 0.6
+    if CRAFT == "apollo":                                     # (aft along the service module, its old rail's way)
+        goal = start + Vector((RAIL["path"][-1].x - mouth.x, 0, 0)) - axis * 0.6
     for f in range(n + 1):
         t = f / FPS
         te = t
@@ -304,20 +306,23 @@ def build_rail_lok(variant, n):
 
 
 BUILD = {"out": ve.build_out, "rail": build_rail, "photo": ve.build_film}
-if CRAFT == "lok":
-    BUILD.update({"out": build_out_lok, "rail": build_rail_lok})
+if CRAFT in ("lok", "apollo"):                               # (Apollo's: the command module's hatch doesn't open, and it climbed
+    BUILD.update({"out": build_out_lok, "rail": build_rail_lok})   # out through the wall, its rail erratic; the user's, 2026-12-13)
 
 
 def sidecar(clip, v):
     d = rs.drawn(clip, v)
-    if CRAFT == "lok" and clip == CLIPS["out"]:                  # (no hatch opening in the clip: it is open already)
+    if clip in (CLIPS["out"], CLIPS.get("standup")) and CRAFT in ("lok", "apollo", "ok"):   # (no hatch opens in the clip)
         d["cues"] = [c for c in d["cues"] if c["sound"] != "hatch-open"]
     return d
 if CRAFT == "ok":                                            # the 7K-OK's (Soyuz 4 and 5's) hatch clips, by their game names
     CLIPS.update({"standup": "soyuz-eva-standup", "standing": "soyuz-eva-out-standing", "egress": "soyuz-transfer-egress",
                   "ingress": "soyuz-transfer-ingress"})
-    for _k in ("standup", "standing", "egress", "ingress"):
+    for _k in ("egress", "ingress"):
         BUILD[_k] = (lambda k: (lambda v, n: build_hatch(v, n, k)))(_k)
+    BUILD["standup"] = build_out_lok                         # (out already, drifting off on the line; then along the ship: it came
+    BUILD["standing"] = build_rail_lok                       # up through the capsule's wall, and the next clip did it again; the
+    #                                                         user's, 2026-12-13)
 
 
 def write_sidecars():

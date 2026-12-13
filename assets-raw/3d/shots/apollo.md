@@ -28,7 +28,11 @@ failure: it lists and settles awash) *(no swimmers or flotation collar yet)*.
 With the lunar module (#135, #136; `apollo_moon.py`, `am_*.py`): the docked CSM and LM to the Moon, the burn into lunar orbit
 and the orbit (lunar_trip.py's, the LM's legs folded until lunar orbit *(the folded legs drawn roughly)*); the LM's powered
 descent, landing, flag, liftoff and lunar ascent (da_moon.py's stories, the direct-ascent Gemini's, with the LM in its place:
-the descent stage the landing module, the ascent stage the ascent module). The flag clip opens on two shots of its own
+the descent stage the landing module, the ascent stage the ascent module). The powered descent sinks slowly toward the
+frame's foot once it turns upright (da_moon.descent_drop, the same in every lander's; the user's, 2026-12-13: it turned in place).
+An ascent straight after the descent (the lander test in lunar orbit) is `apollo-lunar-ascent-staging` (`am_staging`,
+da_moon.build_staging, the rules' `after`): the whole LM low in the frame, the camera looking down on it, the ascent stage firing
+off the descent stage and climbing, the camera following it up (the user's, 2026-12-13: it was alone from the start). The flag clip opens on two shots of its own
 (2026-12-10, the user's: cuts rather than transitions between the suit's animations; da_moon's `_ladder_intro`, 6 s, the
 sidecar's reveal and cues moved with it, approach.FLAG_LEAD: 8.67 s with the stop below): close on the ladder, the astronaut climbing down it (the user's
 Mixamo climb, his body along the ladder, the shot ending as his lower foot reaches the bottom rung), then from low ahead, the
@@ -40,7 +44,8 @@ they hold), closing on the ascent stage and docking (gemini_space's: contact at 
 away), and backing off the empty ascent stage for its jettison (the undocking's story) *(the CSM backs off rather than the LM
 flying away, for both partings)*. The transposition, docking and extraction (`aps_transposition`, `aps_dock_sivb`, `aps_extraction`): the CSM lets go
 (0.4 s), the adapter's panels swing out and are thrown off (from Apollo 8 on; Apollo 7's stayed hinged at 45 deg: NASA SP-4029), it draws ahead and
-turns round (1.0 to 3.0 s; glitch: it overshoots and is brought back; failure: the turn won't stop); docks on the LM's
+turns round (1.0 to 3.0 s in the drawn story, played at half speed: 4 s, the clip that much longer, its cues moved;
+the user's, 2026-12-13: it whipped round; approach.SLOWED; glitch: it overshoots and is brought back; failure: the turn won't stop); docks on the LM's
 tunnel in the open adapter (the panels gone) (gemini_space's docking story); draws the LM out (springs at 0.75 s; glitch: it holds, the second pull
 frees it; failure: it holds twice and the CSM's latches give at 2.6 s). On foot (`am_moonwalk`, `am_samples`): loping out from the LM (the suit, 2026-12-11: walking off from standing beside it, the
 user's slow Mixamo start and walk at their own pace, `astronaut.stroll`; glitch: a trip at 2.6 s, down on a knee and up;
@@ -57,8 +62,10 @@ deployment off the Saturn IB, the insertion, the modules' separation (its own ti
 spacewalk and the rendezvous.
 
 Apollo 9's tests in Earth orbit (#160, #170; `am_undock_e`, `am_dock_e`, `am_jettison_e`, `am_rv_approach`, `am_rendezvous`):
-the lunar-orbit partings and docking with the Earth below; the rendezvous approach and station keeping with the ascent stage
-as the target (gemini_space.py's stories) *(Apollo 9's rendezvous; Apollo 7 practised on its S-IVB instead)*.
+the lunar-orbit partings and docking with the Earth below. The rendezvous approach and station keeping (`apollo-rendezvous`,
+steps 15 and 16) close on a second CSM (`apollo_moon.csm_pair`: a copy of the chaser, nose to nose), since the mission
+launches two CSMs on two rockets and brings both home (gemini_space.py's stories) *(no Apollo flew two CSMs; the game's
+mission is Gemini 6A and 7's, in Apollos)*.
 
 The LM's tests (#159, #160; `apollo_lm.py`, `alm_*.py`): lk_space.py's engine test, staging and orbit with the LM in the
 LK's place (the same drawn timings): the descent engine's burn (Apollo 5's and Apollo 9's), the ascent stage lifting off the
@@ -75,13 +82,15 @@ hinged at 45 deg (as on Apollo 7); the bolts at 1.0 s in every variant, the succ
 at 2.3 s, the failure holding *(the S-IVB drawn is the Saturn V's: the Saturn IB's looked much the same)*.
 The modules' separation (#155; `aps_sep.py`): vostok_flight.py's (the Soyuz family's story and timings) with the command module
 in front and the service module behind, the camera drawn back for the CSM.
-The spacewalk (#166; `ae_*.py`, lok_eva.py's `LW_EVA_CRAFT=apollo`): the LOK's (out of the hatch on the tether, along the rail,
-the photo) from the command module's side hatch, the rail aft along the service module *(the deep-space spacewalks' route
-to its bay; Apollo 9's was from the LM's porch)*.
+The spacewalk (#166; `ae_*.py`, lok_eva.py's `LW_EVA_CRAFT=apollo`): the LOK's (out on the tether, along the rail, the photo)
+by the command module's side hatch: outside already, drifting off on the line (the model's hatch doesn't open: the figure
+climbed out through the wall), then slowly aft along the service module *(the deep-space spacewalks' route to its bay;
+Apollo 9's was from the LM's porch)*.
 The insertions (#157, #159; `aps_insertion`, `aps_lm_insertion`): the S-IVB's burn into orbit with the CSM, or with Apollo 5's
 LM under a nose cap (gemini_space.py's docked-burn story and timings). Apollo 5's LM deployment (`aps_lm_deploy`): the cap and
 the adapter's panels thrown off (1.0 s), the LM drawn out at the fork (1.8 s); glitch: a second try (2.3 s); failure: it holds
-*(the S-IVB drawn is the Saturn V's)*.
+*(the S-IVB drawn is the Saturn V's)*. The cap turns about its own middle as it drifts ahead (it swooped in from off screen,
+turned about the stack's).
 The spacewalk to the LM (#160; `ae_lm.py`): lk_crew.py's crossing with the docked CSM and LM, from the command module's side
 hatch to the LM's front hatch *(Apollo 9's spacewalk was out of the LM's hatch onto its porch; the game's clip is a crossing)*.
 

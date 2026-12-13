@@ -305,7 +305,9 @@ def build_lm_deploy(variant, n):
     for o in [csm_o] + list(csm_o.children_recursive):
         o.hide_render = True
     nose = _lm_payload(variant)
+    bpy.context.view_layer.update()                      # (its place on the adapter: read before, it came in from off the frame)
     n0 = nose.matrix_world.copy()
+    mid = Vector((0, 0, saturn5.SLA[1] - STACK_AT + 1.0))
     nose.parent = None
     nose.matrix_world = n0
     open_panels(n, 0.8, 1.8)
@@ -318,7 +320,8 @@ def build_lm_deploy(variant, n):
     for f in range(n + 1):
         t = f / FPS
         w = max(0.0, t - 1.0)
-        keyed(nose, f, Matrix.Translation((3.0 * w, 0, 0.6 * w)) @ n0 @ Matrix.Rotation(math.radians(30) * w, 4, "Y"))
+        keyed(nose, f, Matrix.Translation((3.0 * w, 0, 0.6 * w)) @ n0 @ Matrix.Translation(mid) @ Matrix.Rotation(math.radians(30) * w, 4, "Y")
+              @ Matrix.Translation(-mid))                 # (turning about its own middle: about the stack's root it swung wide)
         u = 0.0 if go is None else max(0.0, t - go)
         keyed(lm_o, f, Matrix.Translation((1.2 * u + 0.2 * u * u, 0, 0)) @ l0)
     pcol = common.collection("puffs")
@@ -335,12 +338,14 @@ def build_transposition(variant, n):
     """The CSM lets go of the adapter (0.4 s), the panels swing out and are thrown off, it draws ahead and turns round (1.0 to 3.0 s) to face
     the LM. Glitch: the turn overshoots and is brought back (to 4.6 s). Failure: the turn won't stop: it keeps turning,
     drifting off."""
+    import approach
     cap, csm_o, csm_at = td_scene(n)
     open_panels(n, TP_SEP, TP_SEP + 1.0)
     pcol = common.collection("puffs")
     a, b = TP_TURN
+    story = lambda t: approach.slowed_story("apollo-transposition", variant, t)   # (its turn played slower: approach.SLOWED)
     for f in range(n + 1):
-        t = f / FPS
+        t = story(f / FPS)
         off = 14.0 * launch_clip.smooth((t - TP_SEP) / 2.4)
         turn = math.pi * launch_clip.smooth((t - a) / (b - a))
         side = 0.0
@@ -353,6 +358,7 @@ def build_transposition(variant, n):
         csm_at(f, off, turn, side)
     space_fx.gas(pcol, "sla-pyros", Vector((LM_TOP + 3.0, 0, 0)), int(round(TP_SEP * FPS)), n, count=10, reach=3.0, size=0.7)
     for k, tp in enumerate([1.0] + ([3.1, 4.2] if variant == "glitch" else [2.9, 3.6] if variant == "failure" else [2.9])):
+        tp = approach.slowed_new("apollo-transposition", variant, tp)
         bpy.context.scene.frame_set(int(round(tp * FPS)))
         at = csm_o.matrix_world @ Vector((0, 0, saturn5.SM[0] + 2.0))
         space_fx.gas(pcol, f"rcs{k}", at.to_3d(), int(round(tp * FPS)), n, count=4, reach=1.2, size=0.25)

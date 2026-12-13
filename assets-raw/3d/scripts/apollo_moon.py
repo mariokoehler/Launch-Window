@@ -129,6 +129,32 @@ def moon_pair(n, ascent_only):
     return csm, lmr, -(TUNNEL_TOP - (ASC_AT if ascent_only else 0.0))
 
 
+def csm_pair(n):
+    """moon_pair's frame over the Earth with a second CSM as the target (Apollo's Earth-orbit rendezvous: two CSMs, each on
+    its own rocket; the user's, 2026-12-13: the target was an ascent stage): a copy of the chaser, its nose at the origin
+    toward -X. Returns (csm, target, front)."""
+    EARTH["on"] = True
+    csm, lmr, _ = moon_pair(n, True)
+    for o in [lmr] + list(lmr.children_recursive):
+        bpy.data.objects.remove(o, do_unlink=True)
+    col = common.collection("target")
+    copies = {}
+    for o in [csm] + list(csm.children_recursive):
+        c = o.copy()
+        if c.animation_data is not None:
+            c.animation_data_clear()
+        col.objects.link(c)
+        copies[o] = c
+    for o, c in copies.items():
+        if o.parent in copies:
+            c.parent = copies[o.parent]
+    tgt = copies[csm]
+    tgt.parent = None
+    tgt.matrix_world = Matrix.Translation((NOSE, 0, 0)) @ Matrix.Rotation(math.radians(-90), 4, "Y")
+    bpy.context.view_layer.update()
+    return csm, tgt, 0.0
+
+
 def _pair_camera(front, n, lm_end=False):
     """`lm_end`: the LM jettison's, from beyond the LM and a little below, so the cut from the docking (on the CSM's side)
     reads as a cut (the user, 2026-12-07)."""
@@ -577,21 +603,21 @@ def build_rv_approach(variant, n):
     short, it stops farther off. Failure: it drifts away."""
     import approach
     import gemini_space as gs
-    csm, lmr, front = moon_pair(n, True)
+    csm, lmr, front = csm_pair(n)
     pcol = common.collection("puffs")
     for f in range(n + 1):
         t = f / FPS
         rs.keyed(csm, f, Matrix.Translation((front - NOSE - approach.rv_gap(variant, t, 20.0), 3.0, 0.8)) @ ON_X)
     for k, tp in enumerate(approach.RV_PUFFS[variant]):
         gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((1, 0, 0)), 60 + k)
-    gs.pair_camera(Vector((front - 42.0, -50.0, 11.0)), Vector((front - 26.0, 0, 0)), n)
+    gs.pair_camera(Vector((front - 38.0, -54.0, 11.0)), Vector((front - 21.0, 0, 0)), n)   # (the target CSM in the frame)
 
 
 def build_station(variant, n):
     """Station keeping 12 m off the ascent stage, puffing (0.2, 1.4 s) (gemini_space.py's rendezvous). Glitch: it drifts and
     is brought back. Failure: it drifts off and is lost."""
     import gemini_space as gs
-    csm, lmr, front = moon_pair(n, True)
+    csm, lmr, front = csm_pair(n)
     pcol = common.collection("puffs")
     smooth = launch_clip.smooth
     for f in range(n + 1):
@@ -606,7 +632,7 @@ def build_station(variant, n):
         rs.keyed(csm, f, Matrix.Translation((x, y, 0.0)) @ ON_X)
     for k, tp in enumerate([0.2, 1.4] + ([3.0] if variant == "glitch" else [])):
         gs.puff(pcol, csm, int(round(tp * FPS)), n, Vector((0, -1 if k == 2 else 1, 0)), 40 + k)
-    _pair_camera(front - 6.0, n)
+    _pair_camera(front - 2.0, n)                         # (the target CSM in the frame)
 
 
 def build_hoi(variant, n):
@@ -654,7 +680,8 @@ CLIPS_OF = {"tlc": "apollo-tlc", "loi": "apollo-loi", "lorbit": "apollo-lunar-or
             "moonwalk": "apollo-moonwalk", "samples": "apollo-samples", "rover": "apollo-rover-drive",
             "undock_e": "apollo-undocking", "dock_e": "apollo-docking-asc", "jettison_e": "apollo-lem-jettison",
             "rv_approach": "apollo-rendezvous-target-approach", "rendezvous": "apollo-rendezvous",
-            "hoi": "apollo-hoi", "high": "apollo-high-orbit"}
+            "hoi": "apollo-hoi", "high": "apollo-high-orbit", "staging": "apollo-lunar-ascent-staging"}
+rs.DRAWN_AS["apollo-lunar-ascent-staging"] = "apollo-lunar-ascent"   # (the ascent right after the descent: the ascent's timing)
 BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=True, cam=1.7),
          "loi": with_alone("csm-lm", lambda v, n: lt.build_moon_burn(v, n, "loi"), folded=True),
          "lorbit": with_alone("csm-lm", lt.build_moon_orbit),
@@ -664,7 +691,8 @@ BUILD = {"tlc": with_alone("csm-lm", lambda v, n: zf.build_coast(v, n), folded=T
          "moonwalk": build_moonwalk, "samples": build_samples, "rover": build_rover,
          "undock_e": _earth(lambda v, n: build_parting(v, n, False)), "dock_e": _earth(build_docking),
          "jettison_e": _earth(lambda v, n: build_parting(v, n, True)), "rv_approach": _earth(build_rv_approach),
-         "rendezvous": _earth(build_station), "hoi": build_hoi, "high": build_high}
+         "rendezvous": _earth(build_station), "hoi": build_hoi, "high": build_high,
+         "staging": da_moon.build_staging}
 SIDECAR = {"tlc": zf.coast_sidecar}
 DURATION = {"tlc": zf.CO_D}
 

@@ -193,6 +193,46 @@ def _lead(sec):
 
 for _c, _s in FLAG_LEAD.items():
     RETIME[_c] = _lead(_s)
+SLOWED = {"apollo-transposition": (2.0, {"success": (1.0, 3.2), "glitch": (1.0, 4.7), "failure": (1.0, 4.7)})}
+# a stretch of a clip played slower (factor, {variant: (from, to)} in the drawn timing): the CSM's turn round (the user's,
+# 2026-12-13: it whipped round): `slowed_new` maps a drawn time to the clip's, `slowed_story` a clip time back
+
+
+def slowed_new(clip, v, x):
+    k, w = SLOWED[clip][0], SLOWED[clip][1][v]
+    return x if x <= w[0] else w[0] + k * (x - w[0]) if x <= w[1] else x + (k - 1) * (w[1] - w[0])
+
+
+def slowed_story(clip, v, t):
+    k, w = SLOWED[clip][0], SLOWED[clip][1][v]
+    e = w[0] + k * (w[1] - w[0])
+    return t if t <= w[0] else w[0] + (t - w[0]) / k if t <= e else t - (k - 1) * (w[1] - w[0])
+
+
+def _slowed(clip):
+    def stretch(d, v):
+        m = lambda x: round(slowed_new(clip, v, x), 3)
+        d = dict(d, duration=m(d["duration"]))
+        if "revealAt" in d:
+            d["revealAt"] = m(d["revealAt"])
+        d["cues"] = [dict(c, at=m(c["at"])) for c in d.get("cues", [])]
+        return d
+    return stretch
+
+
+SOFT_HELI = 1.0    # the soft landings' recovery helicopter shows from here (vostok_flight.build_soft), its rotors heard (the user's,
+#                    2026-12-13: it swooped in from 2.433 s, the drawn cue)
+
+
+def _heli(d, v):
+    return dict(d, cues=sorted((dict(c, at=SOFT_HELI) if c["sound"] == "helicopter" else c for c in d.get("cues", [])),
+                               key=lambda c: c["at"]))
+
+
+for _c in ("soyuz-landing-and-recovery", "voskhod-landing-and-recovery", "lk-700-landing-and-recovery"):
+    RETIME[_c] = _heli
+for _c in SLOWED:
+    RETIME[_c] = _slowed(_c)
 for _c in ("gemini-docking", "soyuz-docking", "soyuz-lok-docking-lk", "soyuz-lok-docking-lk-moon", "apollo-docking-asc",
            "apollo-docking-asc-moon", "apollo-docking-sivb", "gemini-eor-tug-docking", "gemini-eor-tug-docking-empty",
            "transtage-docking", "langley-docking", "langley-docking-moon"):

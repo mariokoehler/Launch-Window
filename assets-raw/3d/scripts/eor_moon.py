@@ -76,7 +76,8 @@ def _foot():
     col = common.collection("probe")
     r = langley_named(col)
     bpy.context.view_layer.update()
-    low = min((o.matrix_world @ Vector(c)).z for o in r.children_recursive if o.type == "MESH" for c in o.bound_box)
+    low = min((o.matrix_world @ v.co).z for o in r.children_recursive if o.type == "MESH" for v in o.data.vertices)   # (the
+    #   pads' own points: the tilted legs' boxes reached 0.19 m lower, and it stood that high above the ground; the user's, 2026-12-13)
     for o in [r] + list(r.children_recursive):
         bpy.data.objects.remove(o, do_unlink=True)
     return -low

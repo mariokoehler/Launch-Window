@@ -70,8 +70,9 @@ def _foot():
     r = lander_named(col)
     bpy.context.view_layer.update()
     land = bpy.data.objects["gd-landing"]
-    low = min((o.matrix_world @ Vector(c)).z for o in [land] + list(land.children_recursive) if o.type == "MESH"
-              and (KIND != "lk700" or not o.hide_render) for c in o.bound_box)
+    low = min((o.matrix_world @ v.co).z for o in [land] + list(land.children_recursive) if o.type == "MESH"
+              and (KIND != "lk700" or not o.hide_render) for v in o.data.vertices)   # (the pads' own points: the tilted legs'
+    #                                                   boxes reach lower, and it stood that high above the ground; the user's, 2026-12-13)
     hi = bpy.data.objects["gd-ascent"].matrix_world.translation.z
     for o in [r] + list(r.children_recursive):
         bpy.data.objects.remove(o, do_unlink=True)
