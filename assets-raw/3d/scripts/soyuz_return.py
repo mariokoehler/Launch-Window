@@ -88,6 +88,7 @@ SP_R = {"success": 2.4, "glitch": 3.4, "failure": 2.6}
 SPLASH = {"success": 4.433, "glitch": 4.733, "failure": 3.633}
 CUT = {"success": 3.2, "glitch": 3.7, "failure": 3.0}
 DROGUE, MAIN, FILLED = 0.3, 1.9, 2.6       # the main from 0.5 s before the first reveal (2.4 s): the variants part there
+OPEN = DROGUE                # the main out at the release cue when there is no drogue (user, 2026-12-14)
 MAIN_R = 11.0
 HIGH_Z = 900.0
 
@@ -113,7 +114,20 @@ def _fall(variant, t, z0=HIGH_Z):
 
 
 def _fill(variant, t, f):
-    """The main's (fill, length): streaming at MAIN, filled by FILLED; part way in the glitch, never in the failure."""
+    """The main's (fill, length): streaming at MAIN, filled by FILLED; part way in the glitch, never in the failure.
+    Without the drogue (recovery.DROGUE off) it comes out at the cue (OPEN) and fills half way alike in every variant
+    until MAIN, where they part (user, 2026-12-14: the release sound matched the drogue)."""
+    if not recovery.DROGUE:
+        if t < OPEN:
+            return 0.0, 0.0
+        shared = 0.1 + 0.45 * smooth((t - OPEN) / 1.2)
+        if t < MAIN:
+            return shared, 1.0
+        if variant == "failure":
+            return 0.1 + 0.45 * (1 - smooth((t - MAIN) / 0.4)) + 0.04 * math.sin(f * 1.7), 1.0
+        if variant == "glitch":
+            return shared + 0.06 * math.sin(f * 0.9) * smooth((t - MAIN) / 0.5), 1.0
+        return shared + 0.45 * smooth((t - MAIN) / (FILLED - MAIN)), 1.0
     if t < MAIN:
         return 0.0, 0.0
     if variant == "failure":

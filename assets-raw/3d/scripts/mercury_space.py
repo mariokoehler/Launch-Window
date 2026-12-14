@@ -424,7 +424,7 @@ def build_splash(variant, n, shot):
             sh.keyframe_insert("location", index=2, frame=f)
         gone = [bpy.data.objects[k] for k in ("mc-model-MC_AntennaCanister", "mc-model-MC_Main_Packed") if k in bpy.data.objects]
         for o in [c for g in gone for c in [g] + list(g.children_recursive)]:   # the main pulls the canister away
-            for f in (0, int(round(soyuz_return.MAIN * FPS))):
+            for f in (0, int(round((soyuz_return.MAIN if recovery.DROGUE else soyuz_return.OPEN) * FPS))):
                 o.hide_render = f > 0
                 o.keyframe_insert("hide_render", frame=f)
     bag = bpy.data.objects.get("mc-bag")                           # the landing bag let down under the main (Mercury's)
