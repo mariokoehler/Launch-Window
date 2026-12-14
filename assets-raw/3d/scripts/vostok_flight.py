@@ -632,7 +632,7 @@ def build_landing(variant, n, shot):
         drogue_root.keyframe_insert("location", frame=f)
         drogue.keyframe_insert("scale", frame=f)
         for obj in [drogue_root] + list(drogue_root.children_recursive):
-            obj.hide_render = not (LD_DROGUE <= t < LD_MAIN + 0.3)
+            obj.hide_render = not (recovery.DROGUE and LD_DROGUE <= t < LD_MAIN + 0.3)
             obj.keyframe_insert("hide_render", frame=f)
         if t < LD_MAIN:
             fill = 0.0

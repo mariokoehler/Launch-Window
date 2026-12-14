@@ -495,7 +495,7 @@ def build_descent(variant, n, shot):
         rv.keyframe_insert("rotation_quaternion", frame=f)
         # the chutes: the drogue out and pulling, then the main; their roots on the capsule's back
         top = (m @ Vector((0, 0, -0.5))).to_3d()
-        drogue_on = DROGUE <= t < MAIN + 0.3
+        drogue_on = recovery.DROGUE and DROGUE <= t < MAIN + 0.3
         dk = smooth((t - DROGUE) / 0.3) * (1 - smooth((t - MAIN) / 0.3))
         drogue_root.location = top
         drogue.scale = (max(dk, 0.01),) * 2 + (1.0,)

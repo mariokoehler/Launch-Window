@@ -407,7 +407,7 @@ def build_splash(variant, n, shot):
     soyuz_return.descent_module = capsule_rv
     soyuz.DM_H = RV_TOP
     if RV_CRAFT is rv_craft:                                       # Mercury's own (not Gemini's or Apollo's, which borrow it)
-        if craft_models.MERCURY_ON:
+        if craft_models.MERCURY_ON and not recovery.REAL_CHUTE:   # (the cloth main since 2026-12-14: user)
             recovery.CANOPY = "mercury"                            # the model's ring-sail main
         else:
             recovery.VIKING_CHUTE = False                          # ours: the cloth, as before the model

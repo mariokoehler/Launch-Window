@@ -144,6 +144,7 @@ VK_CANOPY = "lw-viking-canopy"
 MC_CANOPY = "lw-mercury-canopy"
 REAL_CHUTE = os.environ.get("LW_REAL_CHUTE", "1") == "1"   # the mains as real cloth (real_chute.py; user, 2026-12-13)
 TRIPLE = False                 # cloth_canopy makes a cluster of three (Apollo's mains), with REAL_CHUTE
+DROGUE = False                 # no drogues: the cloth main alone (user, 2026-12-14)
 CANOPY = None                  # "mercury": the Mercury model's own main instead (mercury_space's splash sets it)
 
 

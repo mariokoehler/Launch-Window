@@ -164,7 +164,7 @@ def build_splash(variant, n, shot):
         rv.keyframe_insert("location", frame=f)
         rv.keyframe_insert("rotation_quaternion", frame=f)
         top = (m @ Vector((0, 0, 1.3 - soyuz.DM_H - 0.4))).to_3d()
-        d_on = DROGUE <= t < MAIN + 0.25
+        d_on = recovery.DROGUE and DROGUE <= t < MAIN + 0.25
         dk = smooth((t - DROGUE) / 0.25) * (1 - smooth((t - MAIN) / 0.25))
         drogue_root.location = top
         drogue.scale = (max(dk, 0.01),) * 2 + (1.0,)
