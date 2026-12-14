@@ -1,13 +1,13 @@
 {
- "duration": 6.4,
+ "duration": 6.6,
  "revealAt": 3.4,
  "cues": [
   {
-   "at": 3.45,
+   "at": 3.4499999999999997,
    "sound": "radio-chute-partial"
   },
   {
-   "at": 4.733,
+   "at": 4.9,
    "sound": "splash"
   }
  ]

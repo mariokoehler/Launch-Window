@@ -21,7 +21,7 @@ from statistics import median
 
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 HERE = Path(__file__).resolve().parent
-CLIPS = HERE.parent / "clips"
+CLIPS = HERE.parents[2] / "assets" / "ui" / "replay"   # (the 3D clips' sidecars, the game's since the movie pack)
 GAME = HERE.parents[2] / "assets" / "ui" / "replay"
 
 

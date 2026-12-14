@@ -7,10 +7,10 @@
    "sound": "radio-blackout"
   },
   {
-   "at": 0.833,
+   "at": 0.8,
    "sound": "reentry-plasma",
    "loop": true,
-   "until": 3.4,
+   "until": 3.433,
    "fade": 0.6
   },
   {

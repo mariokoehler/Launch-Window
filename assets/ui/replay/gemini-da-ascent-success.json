@@ -1,33 +1,35 @@
 {
- "duration": 6.5,
- "revealAt": 3.6,
+ "duration": 7.0,
+ "revealAt": 5.4,
  "cues": [
   {
-   "at": 0,
+   "at": 0.0,
    "sound": "rocket-roar",
    "loop": true,
-   "carry": true,
-   "until": 2.8,
-   "fade": 0.1
+   "until": 3.4,
+   "fade": 0.25
   },
   {
-   "at": 0.2,
+   "at": 0.3,
    "sound": "radio-max-q"
   },
   {
-   "at": 2.9,
+   "at": 3.7,
    "sound": "decoupler"
   },
   {
-   "at": 3.2,
+   "at": 4.2,
    "sound": "rocket-roar",
-   "volume": 0.3,
    "loop": true,
-   "until": 6.1,
-   "fade": 0.4
+   "until": 7.0,
+   "fade": 0.6
   },
   {
-   "at": 4.25,
+   "at": 5.0,
+   "sound": "decoupler"
+  },
+  {
+   "at": 5.45,
    "sound": "radio-staging"
   }
  ]

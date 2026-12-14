@@ -7,16 +7,16 @@
    "sound": "rcs-puff"
   },
   {
-   "at": 3.0,
+   "at": 2.3000000000000003,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 3.1,
    "sound": "rcs-puff"
   },
   {
    "at": 3.65,
    "sound": "radio-attitude-drift"
-  },
-  {
-   "at": 3.7,
-   "sound": "rcs-puff"
   }
  ]
 }

@@ -3,12 +3,14 @@
  "revealAt": 3.4,
  "cues": [
   {
-   "at": 3.033,
-   "sound": "rcs-puff",
-   "volume": 0.25
+   "at": 0.3,
+   "sound": "telemetry-blip",
+   "loop": true,
+   "until": 2.9,
+   "fade": 0.4
   },
   {
-   "at": 3.45,
+   "at": 3.4499999999999997,
    "sound": "radio-off-trajectory"
   }
  ]

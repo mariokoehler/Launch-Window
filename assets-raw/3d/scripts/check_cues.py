@@ -1,4 +1,4 @@
-"""Checks the 3D clips' own sidecars (assets-raw/3d/clips/): every cue's sound is one the game has
+"""Checks the 3D clips' sidecars (assets/ui/replay/): every cue's sound is one the game has
 (assets/content/replay-sounds.json), and every cue lies inside its clip. No test in the game guards
 these sidecars (they aren't in the repo's assets), so run this after writing them.
 
@@ -16,7 +16,7 @@ def main():
     prefix = sys.argv[1] if len(sys.argv) > 1 else ""
     sounds = {s["id"] for s in json.loads((REPO / "assets/content/replay-sounds.json").read_text(encoding="utf-8"))["sounds"]}
     bad = 0
-    files = sorted(p for p in (HERE.parent / "clips").glob(f"{prefix}*.json") if p.name != "rules.json")
+    files = sorted(p for p in (REPO / "assets" / "ui" / "replay").glob(f"{prefix}*.json"))
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
         for c in d.get("cues", []):

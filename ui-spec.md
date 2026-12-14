@@ -1346,6 +1346,11 @@ field on each press: the one after the server the field shows, or this machine
 (`localhost:45825`) if it shows neither, so every press changes the field; then the public server
 (`nas5714.myqnapcloud.com:45825`), round and round (`ClientSettings.SERVER_PRESETS`). With nothing
 saved yet, the field starts on the public server (`ClientSettings.defaults()`).
+**Replay movies needed (2026-12-14, `ideas/movie-pack.md`):** the installed client whose movie pack is missing or of
+another version shows, instead of Connect, the logo over a card: eyebrow "Replay movies needed", what's wrong ("The
+replay movies aren't installed." or "…installed are version 1; this version of the game needs version 2.") and that
+`update.cmd` in the game's folder fetches them, and one primary button, "Close the game" (`MissingMoviesScreen`,
+`ScreenSnapshot -Dshots=movies`). Outside the installed client nothing is checked.
 
 ### 4.2 Join game (first visit to a game only)
 **Purpose:** join the game (`client.screen.JoinScreen`). **Shows:** an archetype choice between
@@ -1890,8 +1895,9 @@ clip-by-clip notes (what each variant shows) are in the 2026-11-12 version of th
   monitor (the console, below) fills the rest of the card's full width and remaining height. The
   components take the room of the mission's step with the most, so the picture keeps its size from step
   to step (2026-12-10: a spacewalk's two suits shrank it for those steps alone).
-- **Clips:** `assets/ui/replay/<clip>-<variant>.webm`, rendered at 960 × 540, each with a sidecar
-  `<clip>-<variant>.json`: `duration` and `revealAt`, the second from which the variant can't turn
+- **Clips:** `<clip>-<variant>.webm`, the 3D renders at 960 × 540, from the movie pack (`<install>/movies/`, a release
+  of its own since 2026-12-14: `ideas/movie-pack.md`; the dev tools read the renders on X:), each with a sidecar
+  `assets/ui/replay/<clip>-<variant>.json`: `duration` and `revealAt`, the second from which the variant can't turn
   into another one any more (set by hand per clip), and its sound cues. Variants: `success` (the
   first roll passed), `glitch` (a glitch, solved or not: the mission goes on) and `failure`
   (failure; also catastrophic, until a step has its own `catastrophic` clip). No lettering (digits
@@ -2091,10 +2097,10 @@ clip-by-clip notes (what each variant shows) are in the 2026-11-12 version of th
     "engine-roar", "volume": 0.8, "loop": true, "until": 5.8, "fade": 0.8, "carry": true}]` (all but
     `at` and `sound` optional). A loop stops at `until` (or the clip's end) after its fade; `carry` on
     a loop at 0 keeps the same sound running from the clip before instead of starting it again. A
-    clip's variants have the same cues before the earliest reveal (`ReplayClipsTest`); what counts is
-    what's heard, so a loop whose `until` is at or after the reveal is the same as one that plays on.
-    The cues are kept in `assets-raw/replay/cues.json` and written into the sidecars by `cues.py`
-    beside it, which the clip builders run on publish. `rocket-roar` plays under the launch from
+    clip's variants have the same cues until they part, 0.5 s before the earliest reveal (the 3D clips' fork, which
+    the picture shows; `ReplayClipsTest`); what counts is what's heard, so a loop whose `until` is at or after that
+    is the same as one that plays on. The 3D clips' scripts write their cues into the sidecars (the 2D clips' were
+    kept in `assets-raw/replay/cues.json` and written by `cues.py`, retired with them). `rocket-roar` plays under the launch from
     ignition, the ascent's two stages (the upper stage quieter) and the retrofire, each cut with its
     engine in a failure. **Effects** (the user's finds, `assets-raw/replay/sounds/make_effect_sounds.py`):
     `rcs-puff`, `hatch-open`, `fueling`, `vent`, `reentry-plasma`, `splash`, `helicopter`,

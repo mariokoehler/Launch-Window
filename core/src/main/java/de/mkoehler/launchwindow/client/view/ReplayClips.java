@@ -31,7 +31,8 @@ import java.util.function.Function;
  * mission, and only when the season is known (a long cruise's later seasons nearer its planet); it goes first
  * the same way. Nothing else borrows a clip: {@code lunar-ascent} isn't {@code ascent}. The step's outcome picks the
  * variant, and each variant's sidecar ({@code assets/ui/replay/<clip>-<variant>.json}) gives its length
- * and the second its result may show. A step with no clip, or a variant missing, gets the no-signal
+ * and the second its result may show; the videos are the movie pack's ({@link MoviePack}, {@link #useMovies}).
+ * A step with no clip, or a variant missing, gets the no-signal
  * clip.
  *
  * @author Mario Koehler
@@ -52,6 +53,7 @@ public final class ReplayClips {
     private static final ObjectMapper JSON = new ObjectMapper()
         .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private static ReplayClips standard;
+    private static volatile Path movies;
 
     /**
      * One rule: the steps it matches and the clip they play.
@@ -163,7 +165,24 @@ public final class ReplayClips {
     private final Function<String, String> videos;
 
     private ReplayClips(Rules file, Function<String, Optional<Sidecar>> sidecars) {
-        this(file, sidecars, name -> FOLDER + name + ".webm");
+        this(file, sidecars, ReplayClips::video);
+    }
+
+    /**
+     * Plays the clips' videos from a folder (the movie pack's, {@link MoviePack#folder()}) from now on; the
+     * no-signal clip stays on the classpath. Until it's set (tests), a video is named under {@value #FOLDER}.
+     *
+     * @param folder the folder, or {@code null} for the classpath
+     */
+    public static void useMovies(Path folder) {
+        movies = folder;
+    }
+
+    /** A clip's video: in the movie folder (an absolute path) when there is one, else under {@value #FOLDER}. */
+    private static String video(String name) {
+        Path folder = movies;
+        return folder == null ? FOLDER + name + ".webm"
+            : folder.resolve(name + ".webm").toAbsolutePath().toString();
     }
 
     private ReplayClips(Rules file, Function<String, Optional<Sidecar>> sidecars, Function<String, String> videos) {
@@ -258,7 +277,7 @@ public final class ReplayClips {
                     throw new UncheckedIOException(e);
                 }
             }, name -> replaced.apply(name) ? override.resolve(name + ".webm").toAbsolutePath().toString()
-                : FOLDER + name + ".webm");
+                : video(name));
         }
         try {
             Rules file = JSON.readValue(Files.readString(assets.resolve("content").resolve(FILE)), Rules.class);

@@ -1,29 +1,22 @@
 {
- "duration": 6.4,
- "revealAt": 3.5,
+ "duration": 7.6,
+ "revealAt": 3.2,
  "cues": [
   {
-   "at": 0.6,
-   "sound": "fueling",
-   "loop": true,
-   "until": 2.6,
-   "fade": 0.4
+   "at": 0.2,
+   "sound": "servo"
   },
   {
-   "at": 3.55,
+   "at": 1.6,
+   "sound": "servo"
+  },
+  {
+   "at": 3.25,
    "sound": "radio-pad-glitch"
   },
   {
-   "at": 3.6,
-   "sound": "fueling",
-   "loop": true,
-   "until": 5.2,
-   "fade": 0.4
-  },
-  {
-   "at": 5.2,
-   "sound": "vent",
-   "loop": true
+   "at": 3.9,
+   "sound": "servo"
   }
  ]
 }

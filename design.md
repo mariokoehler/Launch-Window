@@ -3617,10 +3617,10 @@ release-branch plan (§5, M6) it can ship during a live game. Durations and coun
   **For the live game** (plan, not built; user, 2026-11-20): a release branch takes the fixes that need no
   data reset and merges into `master`; reset-needing work stays on `master` for a later game
   (`ideas/live-release-branch.md`).
-  **The movie packs** (plan, not built; user, 2026-12-09; before the 3D replay clips go into the game): the
-  replay videos leave the repo (no history rewrite), their master copy on the NAS; players get them as two release
-  assets of their own, NASA and Soviet, which `update.cmd` installs, and the client refuses to start without the
-  right ones (`ideas/movie-pack.md`).
+  **The movie pack** (built 2026-12-14, not published yet; user, 2026-12-09 and 2026-12-14): the replay's videos
+  (the 3D clips, the game's only set) left the repo (no history rewrite), their master copy the renders on X:; players
+  get them as one release asset of its own (`movies-<n>`, 1.3 GiB), which `update.cmd` installs, and the installed
+  client starts only with exactly the version it was built for (`ideas/movie-pack.md`).
 - **M7+ (order open):** a game-host role and UI (§4); validating the `WEEKDAYS` profile with the
   colleagues' group; more Museum encyclopedia entries as content calls for them (§1.1). People,
   interaction, the full content tree and E-01 to E-31 are built (§2.2(d), §2.9, §5 M3, §1.1).

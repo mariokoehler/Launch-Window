@@ -5,7 +5,7 @@
 EEVEE draws on the GPU, but Blender prepares every frame (animation, scene sync, saving the image)
 on one CPU thread, so one process leaves the GPU waiting about half the time. Several processes,
 each with its own thread, keep it busy. The frame count comes from the game's sidecar
-(its own in assets-raw/3d/clips/, else the game's: duration x 30 fps, plus the frame at 0).
+(the game's, assets/ui/replay/: duration x 30 fps, plus the frame at 0).
 """
 import argparse
 import json
@@ -22,10 +22,8 @@ FPS = 30
 
 
 def sidecar(name):
-    """A clip's sidecar: its own (assets-raw/3d/clips/, when the 3D clip's story has its own
-    timing), else the game's."""
-    own = HERE.parent / "clips" / f"{name}.json"
-    return own if own.exists() else REPO / "assets" / "ui" / "replay" / f"{name}.json"
+    """A clip's sidecar: the game's (assets/ui/replay/; the 3D clips' own since the movie pack, 2026-12-14)."""
+    return REPO / "assets" / "ui" / "replay" / f"{name}.json"
 
 
 def main():

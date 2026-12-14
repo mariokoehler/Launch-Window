@@ -98,13 +98,15 @@ address.
 
 1. Download `LaunchWindow-Client.zip` from the [latest release](https://github.com/mariokoehler/Launch-Window/releases/latest)
    and unzip it anywhere. It is a Windows build with its own Java runtime; nothing else to install.
-2. Run `LaunchWindow.exe`, enter the server's address, and the login and password you want. The first
+2. Run `update.cmd` in that folder once: it fetches the replay movies (about 1.3 GB, a download of their own).
+3. Run `LaunchWindow.exe`, enter the server's address, and the login and password you want. The first
    time, the game offers to create the account.
-3. Found your agency: pick a side's style, name it and its director.
-4. Read the advisor's card on the hub for your first steps, and press **F1** on any screen for the rules.
+4. Found your agency: pick a side's style, name it and its director.
+5. Read the advisor's card on the hub for your first steps, and press **F1** on any screen for the rules.
 
 The client and server must be the same release: the server refuses an older client. Run `update.cmd`
-in the client's folder to fetch the latest release.
+in the client's folder to fetch the latest release; it also updates the replay movies when the new release needs
+newer ones.
 
 Releases lag behind `master` while the game is in play testing. To play the current state, build the
 client from source (below).

@@ -1,5 +1,5 @@
 {
- "duration": 6.4,
+ "duration": 11.0,
  "revealAt": 3.6,
  "cues": [
   {
@@ -11,7 +11,7 @@
    "sound": "radio-signal-good"
   },
   {
-   "at": 4.6,
+   "at": 4.0,
    "sound": "deploy"
   }
  ]

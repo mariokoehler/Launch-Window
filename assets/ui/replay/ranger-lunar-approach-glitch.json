@@ -1,14 +1,14 @@
 {
- "duration": 6.0,
- "revealAt": 3.6,
+ "duration": 8.0,
+ "revealAt": 5.6,
  "cues": [
   {
-   "at": 3.033,
+   "at": 5.033,
    "sound": "rcs-puff",
    "volume": 0.25
   },
   {
-   "at": 3.65,
+   "at": 5.65,
    "sound": "radio-course-corrected"
   }
  ]

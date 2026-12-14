@@ -13,7 +13,7 @@ the last minutes are told by what the rocket does. Three shots, cut:
   still pluming; the spin starts again, and the wide shot.
 - failure: in the wide shot, the engine lights early on the stand: it sputters, a puff of cloud
   round the stand, and a hard start blows the tail out: the pad explosion (`break_up`).
-Sidecars (length, reveal, cues) are written by `--sidecars` to assets-raw/3d/clips/.
+Sidecars (length, reveal, cues) are written by `--sidecars` to assets/ui/replay/.
 """
 import json
 import math

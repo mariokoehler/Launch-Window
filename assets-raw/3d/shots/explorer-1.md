@@ -148,7 +148,7 @@ told by light and the radio: Explorer 1 ran on batteries *(check)*.
 
 The plan as drafted, and:
 1. **Timing follows the story:** a clip may be longer or shorter than the drawn one; its sidecar
-   (length, reveal, sound cues) is written for it (`assets-raw/3d/clips/<clip>-<variant>.json`).
+   (length, reveal, sound cues) is written for it (`assets/ui/replay/<clip>-<variant>.json`).
 2. **Ground-station cutaways** in the orbit steps, instead of radio rings: try them.
 3. **No countdown numbers** on screen: the console and the call-outs carry the count.
 4. **Deployment as Explorer 1 did it** (antennas, no separation): Explorer's shape needs its own

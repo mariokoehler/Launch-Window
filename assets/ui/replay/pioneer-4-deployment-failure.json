@@ -1,17 +1,17 @@
 {
  "duration": 6.5,
- "revealAt": 2.3,
+ "revealAt": 2.8,
  "cues": [
   {
    "at": 0.2,
    "sound": "radio-watching"
   },
   {
-   "at": 1.0,
+   "at": 2.1,
    "sound": "decoupler"
   },
   {
-   "at": 2.35,
+   "at": 2.8499999999999996,
    "sound": "radio-collision"
   }
  ]

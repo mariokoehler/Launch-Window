@@ -52,9 +52,8 @@ def api(path, body=None):
 
 
 def sidecar(name):
-    """As render_parallel.py: the 3D clip's own timing, else the game's."""
-    own = HERE.parent / "clips" / f"{name}.json"
-    return own if own.exists() else REPO / "assets" / "ui" / "replay" / f"{name}.json"
+    """As render_parallel.py: the game's sidecar (assets/ui/replay/, the 3D clips' since the movie pack)."""
+    return REPO / "assets" / "ui" / "replay" / f"{name}.json"
 
 
 def run(args, **kw):

@@ -152,6 +152,7 @@ public final class MissionReplayer extends LaunchWindowGame {
         String pack = args.length > 0 && !args[0].isBlank() ? args[0] : "standard";
         List<Path> looks = looks(args.length > 1 ? args[1] : null);
         Path assets = findAssets();
+        ReplayClips.useMovies(de.mkoehler.launchwindow.client.view.MoviePack.folder());   // (the movie pack's: X:)
         Lwjgl3ApplicationConfiguration configuration = new Lwjgl3ApplicationConfiguration();
         configuration.setTitle("Launch Window · Mission replayer");
         configuration.useVsync(true);

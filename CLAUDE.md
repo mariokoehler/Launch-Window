@@ -182,6 +182,9 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
     It skips a clip whose project is newer than its render; a rebuild without a publish does that. To clear one, compare
     the render's frames with the project's (`render-frame`; a `"mirror"` step's render is the project flipped by ffmpeg),
     and touch the WebMs only if they match.
+  - **Retired with the movie pack (2026-12-14):** the 2D clips' pipeline (EffectCraft's `assets-raw/replay/` builds,
+    `publish.py`, `effects.py`, `cues.py`) made the clips the 3D set replaced. Don't run it: it writes the sidecars in
+    `assets/ui/replay/`, which are the 3D clips' now.
   - **Sound effects:** Stable Audio 3 was tried for the replay's sounds and almost nothing was usable:
     the user curates clips (Pixabay) instead. Every sound is credited; a new sound plays a synthesized
     `placeholder-*` take until it has its own (`assets-raw/replay/sounds/make_placeholder_sounds.py`).
@@ -195,7 +198,7 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   checks a frame, `render --format webm` makes a clip. No vector export, and an SVG imports flat:
   split it into layers first (`assets-raw/splash/split_logo.py`). A null used as a parent needs its
   anchor and position at the comp centre, or its children land offset.
-  The replay clips are built by `assets-raw/replay/` (`build.py`: a step's `"skin"` draws `<prefix>-<part>`,
+  The 2D replay clips (retired, 2026-12-14) were built by `assets-raw/replay/` (`build.py`: a step's `"skin"` draws `<prefix>-<part>`,
   an `"alias"` alone draws without a skin; `launch-storyboard/build.py <variant> <skin>`). Publish a batch with
   `assets-raw/replay/publish.py [-j 3] <clip> ... launch:<skin>`: three at a time (one render keeps about three
   cores busy, user), a log each, the sound cues applied once at the end. `only:failure` (or another variant)
@@ -217,7 +220,8 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   `blender_mcp` add-on, which starts its socket on localhost:9876 when Blender opens: the user keeps Blender open. Use
   the MCP to explore; build anything shipped headless (`blender -b <file> --python <script>`) so it rebuilds. Every
   downloaded model is licence-checked and credited; nothing from BASPM. Scripts, looks and findings:
-  `assets-raw/3d/README.md`; renders stay on `X:` (the multimedia drive, O: until 2026-12-03) until every clip exists in 3D (user); the replayer shows them
+  `assets-raw/3d/README.md`; the renders on `X:` (the multimedia drive, O: until 2026-12-03) are the master copy of the
+  game's clips, shipped as the movie pack (below, Releasing); the sidecars are in `assets/ui/replay/`; the replayer shows them
   (`start_replayer.cmd`, L switches looks). Batches of clips go to the user's Flamenco render farm (four PCs, since
   2026-12-03) with `assets-raw/3d/scripts/farm_batch.py` (the 3D README): never change its Manager, variables or other
   workers. Stills and modelling renders may run beside farm jobs (the user's experiment since 2026-12-05, on 64 GB);
@@ -288,7 +292,13 @@ mvn -pl dev-tools compile exec:exec@handson         # any hands-on level's puzzl
     `runtime/`, `update.cmd`). jpackage refuses an existing destination: delete
     `lwjgl3/target/jpackage` (or `clean`) before re-running. The runtime has no `java.exe`; to
     see startup errors run the jar in `app/` with the system JDK from outside `assets/`.
-    The client jar carries the replay clips; the server jar only `assets/content/`.
+    The client jar carries the replay's sidecars, not its videos; the server jar only `assets/content/`.
+  - **The movie pack** (`ideas/movie-pack.md`): the replay's videos are a release of their own, `movies-<n>`, which
+    `update.cmd` installs into `<install>/movies/`; the installed client starts only with exactly the version in
+    `assets/movie-pack.txt`. After clips change: `python assets-raw/replay/make_movie_pack.py --bump` (checks every
+    sidecar's render and its length), commit `assets/movie-pack.txt`, and with the user's go-ahead publish the pack
+    (`--publish`) and tag the client release that names it, together. The dev client, the replayer and `ScreenSnapshot`
+    play the renders on X: (`-Dlaunchwindow.movies=<folder>` for another).
   - **DPI:** the exe's manifest declares it DPI-unaware, so Windows bitmap-scales it
     (`lwjgl3/src/main/jpackage-resources/LaunchWindow.manifest`). A player can override it per
     exe (Properties > Compatibility > Change high DPI settings > Application).
@@ -404,7 +414,7 @@ cd assets && java --enable-native-access=ALL-UNNAMED -cp "../lwjgl3/target/class
   (`ExplainersTest`), `help.json` (`HelpTest`), `investigation-causes.json` (`InvestigationCausesTest`: every group and
   phase a failing step can land on has causes, none blames a crew), `replay-sounds.json` (`ReplaySoundsTest`: every take listed
   and credited; loops OGG or WAV, never MP3) and `replay-clips.json` (`ReplayClipsTest`: every rule to its
-  three clips and sidecars).
+  three sidecars, the variants sounding alike until they part; the videos are the movie pack's).
 - **Ids in saved state are never renamed or reused:** turn reports store story ids, printed pages their
   story, reaction, theory and memorial line ids, saved state decision, press-story and client ids, and
   investigation cause, factor and board-story ids.

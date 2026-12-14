@@ -7,19 +7,18 @@
    "sound": "rcs-puff"
   },
   {
-   "at": 1.6,
+   "at": 2.4,
    "sound": "rcs-puff"
   },
   {
-   "at": 2.2,
+   "at": 3.3,
    "sound": "rocket-roar",
-   "volume": 0.35,
    "loop": true,
-   "until": 4.8,
-   "fade": 0.3
+   "until": 4.699999999999999,
+   "fade": 0.2
   },
   {
-   "at": 3.85,
+   "at": 3.8499999999999996,
    "sound": "radio-retro-good"
   }
  ]

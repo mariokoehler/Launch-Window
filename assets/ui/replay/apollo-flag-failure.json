@@ -1,9 +1,9 @@
 {
- "duration": 6.4,
- "revealAt": 3.0,
+ "duration": 15.067,
+ "revealAt": 11.667,
  "cues": [
   {
-   "at": 3.5,
+   "at": 12.167,
    "sound": "radio-crew-back-in"
   }
  ]

@@ -28,10 +28,18 @@ class ReplayClipsTest {
 
     private static final Path ASSETS = Path.of("..", "assets");
     private static final ReplayClips CLIPS = ReplayClips.load(ASSETS);
+    /**
+     * The matching's own fixture: the rules and the {@code launch} sidecars as they were before the movie pack (the
+     * 2D clips' generic rules, which the 3D clips' own replaced), so the tests of how rules match don't follow the
+     * content.
+     */
+    private static final Path MATCHING_ASSETS = Path.of("src", "test", "resources", "replay-matching");
+    private static final ReplayClips MATCHING = ReplayClips.load(MATCHING_ASSETS);
 
     /**
-     * Every rule's clip has a success, a glitch and a failure, each a video with a sidecar whose
-     * result shows within its length; the no-signal clip and its still are there.
+     * Every rule's clip has a success, a glitch and a failure, each with a sidecar whose result shows within its
+     * length (the videos are the movie pack's: make_movie_pack.py checks them); the no-signal clip and its still
+     * are there.
      */
     @Test
     void everyRuleHasItsThreeVariants() {
@@ -41,7 +49,8 @@ class ReplayClipsTest {
                 ReplayClips.Clip clip = CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule),
                     season(rule), outcome);
                 assertTrue(clip.signal(), rule.clip() + " has no " + ReplayClips.variant(outcome));
-                assertTrue(Files.exists(ASSETS.resolve(clip.video())), clip.video());
+                String own = rule.clip() + "-" + ReplayClips.variant(outcome);
+                assertTrue(Files.exists(ASSETS.resolve(ReplayClips.FOLDER + own + ".json")), own + " has no sidecar");
                 assertTrue(clip.revealAt() > 0 && clip.revealAt() <= clip.duration(), clip.video());
             }
         }
@@ -55,54 +64,54 @@ class ReplayClipsTest {
      */
     @Test
     void matchesStepsByKind() {
-        assertEquals("launch", CLIPS.clipName("03-launch").orElseThrow());
-        assertEquals("launch", CLIPS.clipName("09-gemini-b-launch").orElseThrow());
-        assertEquals("launch", CLIPS.clipName("03-atv-launch").orElseThrow());
-        assertEquals("launch-preparations", CLIPS.clipName("01-launch-preparations").orElseThrow());
-        assertEquals("launch-preparations", CLIPS.clipName("01-atv-launch-preparations").orElseThrow());
-        assertEquals("deployment", CLIPS.clipName("05-soyuz-7k-ok-deployment").orElseThrow());
-        assertEquals("deployment", CLIPS.clipName("05-spc-b-deployment").orElseThrow());
-        assertEquals("earth-orbit", CLIPS.clipName("06-earth-orbit-a").orElseThrow());
-        assertEquals("air-drop", CLIPS.clipName("03-launch-from-drop-plane").orElseThrow());
-        assertEquals("air-cruise", CLIPS.clipName("02-pre-launch").orElseThrow());
+        assertEquals("launch", MATCHING.clipName("03-launch").orElseThrow());
+        assertEquals("launch", MATCHING.clipName("09-gemini-b-launch").orElseThrow());
+        assertEquals("launch", MATCHING.clipName("03-atv-launch").orElseThrow());
+        assertEquals("launch-preparations", MATCHING.clipName("01-launch-preparations").orElseThrow());
+        assertEquals("launch-preparations", MATCHING.clipName("01-atv-launch-preparations").orElseThrow());
+        assertEquals("deployment", MATCHING.clipName("05-soyuz-7k-ok-deployment").orElseThrow());
+        assertEquals("deployment", MATCHING.clipName("05-spc-b-deployment").orElseThrow());
+        assertEquals("earth-orbit", MATCHING.clipName("06-earth-orbit-a").orElseThrow());
+        assertEquals("air-drop", MATCHING.clipName("03-launch-from-drop-plane").orElseThrow());
+        assertEquals("air-cruise", MATCHING.clipName("02-pre-launch").orElseThrow());
         // The step before picks among a step's rules: a landing after the powered descent is on the
         // Moon (a robot's after its approach too), after a descent on a runway; with no rule for what came
         // before, no clip.
-        assertEquals("lunar-landing", CLIPS.clipName("12-landing", "11-powered-descent").orElseThrow());
-        assertEquals("lunar-landing", CLIPS.clipName("09-landing", "08-lunar-approach").orElseThrow());
-        assertEquals("runway-landing", CLIPS.clipName("06-landing", "05-descent").orElseThrow());
-        assertEquals("probe-landing", CLIPS.clipName("14-landing", "13-lander-descent").orElseThrow());
-        assertTrue(CLIPS.clipName("14-landing", "13-no-such-step").isEmpty());
+        assertEquals("lunar-landing", MATCHING.clipName("12-landing", "11-powered-descent").orElseThrow());
+        assertEquals("lunar-landing", MATCHING.clipName("09-landing", "08-lunar-approach").orElseThrow());
+        assertEquals("runway-landing", MATCHING.clipName("06-landing", "05-descent").orElseThrow());
+        assertEquals("probe-landing", MATCHING.clipName("14-landing", "13-lander-descent").orElseThrow());
+        assertTrue(MATCHING.clipName("14-landing", "13-no-such-step").isEmpty());
         // A step further back can pick too: the step before a lander's descent is its entry at either
         // planet, but only at Mars did the season start with the approach to Mars.
-        assertEquals("mars-descent", CLIPS.clipName("05-lander-descent",
+        assertEquals("mars-descent", MATCHING.clipName("05-lander-descent",
             java.util.List.of("01-earth-mars-transit", "02-mars-approach", "03-lander-detachment", "04-lander-entry")).orElseThrow());
-        assertEquals("venus-descent", CLIPS.clipName("12-lander-descent",
+        assertEquals("venus-descent", MATCHING.clipName("12-lander-descent",
             java.util.List.of("09-venus-approach", "10-lander-release", "11-lander-entry")).orElseThrow());
-        assertEquals("venus-descent", CLIPS.clipName("12-lander-descent", "11-lander-entry").orElseThrow());
+        assertEquals("venus-descent", MATCHING.clipName("12-lander-descent", "11-lander-entry").orElseThrow());
         // So does its landing: Viking's at Mars, Venera's at Venus. Work on Mars's surface is Viking's.
-        assertEquals("mars-surface", CLIPS.clipName("07-mars-surface").orElseThrow());
-        assertEquals("mars-landing", CLIPS.clipName("06-landing", java.util.List.of("01-earth-mars-transit",
+        assertEquals("mars-surface", MATCHING.clipName("07-mars-surface").orElseThrow());
+        assertEquals("mars-landing", MATCHING.clipName("06-landing", java.util.List.of("01-earth-mars-transit",
             "02-mars-approach", "03-lander-deployment-and-de-orbit", "04-lander-entry", "05-lander-descent")).orElseThrow());
-        assertEquals("probe-landing", CLIPS.clipName("13-landing",
+        assertEquals("probe-landing", MATCHING.clipName("13-landing",
             java.util.List.of("10-venus-approach", "11-lander-entry", "12-lander-descent")).orElseThrow());
-        assertTrue(CLIPS.clipName("12-landing").isEmpty());
+        assertTrue(MATCHING.clipName("12-landing").isEmpty());
         // lunar-ascent plays its own clip, never ascent's; ascent plays it only after a lunar liftoff.
-        assertEquals("lunar-ascent", CLIPS.clipName("12-lunar-ascent").orElseThrow());
-        assertEquals("lunar-ascent", CLIPS.clipName("15-ascent", "14-lunar-liftoff").orElseThrow());
-        assertEquals("ascent", CLIPS.clipName("04-ascent", "03-launch").orElseThrow());
-        assertEquals("rocket-climb", CLIPS.clipName("04-powered-ascent").orElseThrow());
-        assertEquals("undocking", CLIPS.clipName("07-lk-deployment").orElseThrow());
-        assertEquals("x15-peak", CLIPS.clipName("05-peak-altitude").orElseThrow());
-        assertEquals("lander-engine-test", CLIPS.clipName("05-lem-tests-earth-orbit").orElseThrow());
+        assertEquals("lunar-ascent", MATCHING.clipName("12-lunar-ascent").orElseThrow());
+        assertEquals("lunar-ascent", MATCHING.clipName("15-ascent", "14-lunar-liftoff").orElseThrow());
+        assertEquals("ascent", MATCHING.clipName("04-ascent", "03-launch").orElseThrow());
+        assertEquals("rocket-climb", MATCHING.clipName("04-powered-ascent").orElseThrow());
+        assertEquals("undocking", MATCHING.clipName("07-lk-deployment").orElseThrow());
+        assertEquals("x15-peak", MATCHING.clipName("05-peak-altitude").orElseThrow());
+        assertEquals("lander-engine-test", MATCHING.clipName("05-lem-tests-earth-orbit").orElseThrow());
         // A rule can name the vehicle in front: a Gemini docking flight's Agena launches as itself, its Gemini as
         // Gemini; with no rule for the vehicle, a step behind one plays the step's clip.
         java.util.List<String> none = java.util.List.of();
-        assertEquals("agena-launch", CLIPS.clipName("03-atv-launch", none, none, "gemini").orElseThrow());
-        assertEquals("gemini-launch", CLIPS.clipName("08-launch", none, none, "gemini").orElseThrow());
-        assertEquals("gemini-launch", CLIPS.clipName("09-gemini-b-launch", none, none, "gemini").orElseThrow());
-        assertEquals("tug-launch", CLIPS.clipName("03-atv-launch", none, none, "gemini-eor").orElseThrow());
-        assertEquals("launch", CLIPS.clipName("03-atv-launch", none, none, "no-such-program").orElseThrow());
+        assertEquals("agena-launch", MATCHING.clipName("03-atv-launch", none, none, "gemini").orElseThrow());
+        assertEquals("gemini-launch", MATCHING.clipName("08-launch", none, none, "gemini").orElseThrow());
+        assertEquals("gemini-launch", MATCHING.clipName("09-gemini-b-launch", none, none, "gemini").orElseThrow());
+        assertEquals("tug-launch", MATCHING.clipName("03-atv-launch", none, none, "gemini-eor").orElseThrow());
+        assertEquals("launch", MATCHING.clipName("03-atv-launch", none, none, "no-such-program").orElseThrow());
     }
 
     /**
@@ -145,17 +154,27 @@ class ReplayClipsTest {
      */
     @Test
     void picksTheVariant() {
-        assertTrue(CLIPS.clipFor("03-launch", MissionStepOutcome.MINOR_GLITCH_SOLVED).video().endsWith("launch-glitch.webm"));
-        assertTrue(CLIPS.clipFor("03-launch", MissionStepOutcome.CATASTROPHIC).video().endsWith("launch-failure.webm"));
-        ReplayClips.Clip none = CLIPS.clipFor("07-no-such-step", MissionStepOutcome.SUCCESSFUL);
+        assertTrue(MATCHING.clipFor("03-launch", MissionStepOutcome.MINOR_GLITCH_SOLVED).video().endsWith("launch-glitch.webm"));
+        assertTrue(MATCHING.clipFor("03-launch", MissionStepOutcome.CATASTROPHIC).video().endsWith("launch-failure.webm"));
+        ReplayClips.Clip none = MATCHING.clipFor("07-no-such-step", MissionStepOutcome.SUCCESSFUL);
         assertFalse(none.signal());
         assertTrue(none.loop());
         assertEquals(ReplayClips.NO_SIGNAL_REVEAL, none.revealAt());
     }
 
     /**
+     * How long before the earliest reveal the 3D clips' variants part (the clip scripts' forks: "the variants
+     * part 0.5 s before the first reveal"); the picture shows the parting, so the sound may follow it.
+     */
+    private static final float FORK_LEAD = 0.5f;
+    /** The clips whose failure is a shot of its own from the start (an orbit decaying): no fork to keep. */
+    private static final Set<String> PARTS_FROM_START = Set.of("biosatellite-earth-orbit", "explorer-1-earth-orbit",
+        "pegasus-earth-orbit", "sputnik-1-earth-orbit", "sputnik-2-earth-orbit");
+
+    /**
      * Every cue names a sound in the pool and fits its clip, and a clip's variants sound the same
-     * until the earliest of their reveals: the sound tells nothing the picture doesn't.
+     * until they part (FORK_LEAD before the earliest of their reveals): the sound tells nothing the picture
+     * doesn't.
      */
     @Test
     void cuesNameKnownSoundsAndSpoilNothing() {
@@ -165,7 +184,10 @@ class ReplayClipsTest {
                 MissionStepOutcome.MINOR_GLITCH, MissionStepOutcome.FAILURE, MissionStepOutcome.CATASTROPHIC)
                 .map(outcome -> CLIPS.clipFor(stepId(rule), before(rule), later(rule), program(rule), season(rule),
                     outcome)).toList();
-            float reveal = (float) variants.stream().mapToDouble(ReplayClips.Clip::revealAt).min().orElse(0);
+            if (PARTS_FROM_START.contains(rule.clip())) {
+                continue;
+            }
+            float reveal = (float) variants.stream().mapToDouble(ReplayClips.Clip::revealAt).min().orElse(0) - FORK_LEAD;
             java.util.List<ReplayClips.Cue> before = null;
             for (ReplayClips.Clip clip : variants) {
                 for (ReplayClips.Cue cue : clip.cues()) {
@@ -232,7 +254,7 @@ class ReplayClipsTest {
         Files.writeString(looks.resolve("launch-success.webm"), "");
         Files.writeString(looks.resolve("launch-success.json"), "{\"duration\": 9.5, \"revealAt\": 4.0}");
         Files.writeString(looks.resolve("launch-glitch.webm"), "");
-        ReplayClips clips = ReplayClips.load(ASSETS, looks);
+        ReplayClips clips = ReplayClips.load(MATCHING_ASSETS, looks);
 
         ReplayClips.Clip success = clips.clipFor("03-launch", List.of(), null, MissionStepOutcome.SUCCESSFUL);
         assertEquals(looks.resolve("launch-success.webm").toAbsolutePath().toString(), success.video());
@@ -241,7 +263,7 @@ class ReplayClipsTest {
 
         ReplayClips.Clip glitch = clips.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH);
         assertEquals(ReplayClips.FOLDER + "launch-glitch.webm", glitch.video());
-        assertEquals(CLIPS.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH), glitch);
+        assertEquals(MATCHING.clipFor("03-launch", List.of(), null, MissionStepOutcome.MINOR_GLITCH), glitch);
     }
 
     /**
@@ -255,12 +277,12 @@ class ReplayClipsTest {
                 + " \"vehicles\": []}");
         Files.writeString(looks.resolve("pegasus-launch-success.webm"), "");
         Files.writeString(looks.resolve("pegasus-launch-success.json"), "{\"duration\": 8.0}");
-        ReplayClips clips = ReplayClips.load(ASSETS, looks);
+        ReplayClips clips = ReplayClips.load(MATCHING_ASSETS, looks);
 
         assertEquals(java.util.Optional.of("pegasus-launch"), clips.clipName("03-launch", List.of(), List.of(), "pegasus"));
         ReplayClips.Clip own = clips.clipFor("03-launch", List.of(), List.of(), "pegasus", MissionStepOutcome.SUCCESSFUL);
         assertEquals(looks.resolve("pegasus-launch-success.webm").toAbsolutePath().toString(), own.video());
-        assertEquals(CLIPS.clipName("03-launch", List.of(), List.of(), "apollo"),
+        assertEquals(MATCHING.clipName("03-launch", List.of(), List.of(), "apollo"),
             clips.clipName("03-launch", List.of(), List.of(), "apollo"));
     }
 
@@ -273,8 +295,8 @@ class ReplayClipsTest {
         Files.writeString(looks.resolve("rules.json"),
             "{\"rules\": [{\"step\": \"launch\", \"programs\": [\"pegasus\"], \"seasons\": [3, 5],"
                 + " \"clip\": \"pegasus-late\"}], \"vehicles\": []}");
-        ReplayClips clips = ReplayClips.load(ASSETS, looks);
-        java.util.Optional<String> game = CLIPS.clipName("03-launch", List.of(), List.of(), "pegasus");
+        ReplayClips clips = ReplayClips.load(MATCHING_ASSETS, looks);
+        java.util.Optional<String> game = MATCHING.clipName("03-launch", List.of(), List.of(), "pegasus");
 
         assertEquals(java.util.Optional.of("pegasus-late"), clips.clipName("03-launch", List.of(), List.of(), "pegasus", 2));
         assertEquals(java.util.Optional.of("pegasus-late"), clips.clipName("03-launch", List.of(), List.of(), "pegasus", 4));

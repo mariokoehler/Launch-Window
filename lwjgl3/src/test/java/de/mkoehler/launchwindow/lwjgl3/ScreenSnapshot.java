@@ -278,6 +278,14 @@ public final class ScreenSnapshot {
         }, configuration);
     }
 
+    /** The installed client without its movie pack, and with another version of it (MoviePack). */
+    private static void movieShots(File folder, LaunchWindowGame game) {
+        write(folder, "movies-missing.png", new de.mkoehler.launchwindow.client.screen.MissingMoviesScreen(game,
+            de.mkoehler.launchwindow.client.view.MoviePack.problem(2, -1)), null);
+        write(folder, "movies-old.png", new de.mkoehler.launchwindow.client.screen.MissingMoviesScreen(game,
+            de.mkoehler.launchwindow.client.view.MoviePack.problem(2, 1)), null);
+    }
+
     private static void renderAll(LaunchWindowGame game, File folder) {
         // Explainers' read marks in memory, never this machine's: every explainer starts unread.
         game.useExplainerReadMarksInMemory(new java.util.HashSet<>());
@@ -285,6 +293,10 @@ public final class ScreenSnapshot {
         // The idle tip done: only its own shots show it (groundingShots).
         game.useAdvisorMarksInMemory(new java.util.HashSet<>(java.util.Set.of("idleTipDone", "explainerTipDone", "closeTipDone")));
         // -Dshots=contracts renders only one group, for a quick look at the screens being worked on.
+        if ("movies".equals(System.getProperty("shots"))) {
+            movieShots(folder, game);
+            return;
+        }
         if ("juice".equals(System.getProperty("shots"))) {
             juiceShots(folder, game);
             return;
@@ -460,6 +472,7 @@ public final class ScreenSnapshot {
             return;
         }
         write(folder, "connect-default.png", new ConnectScreen(game), null);
+        movieShots(folder, game);
         write(folder, "connect-connecting.png", filledConnect(game), screen -> screen.setBusy(true));
         write(folder, "connect-wrong-password.png", filledConnect(game), screen -> screen.applyLoginResult(
             CREDENTIALS, LoginResult.failure(LoginResult.Kind.REJECTED, "Incorrect password for 'mario'.")));

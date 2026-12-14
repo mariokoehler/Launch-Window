@@ -3,9 +3,11 @@
  "revealAt": 4.4,
  "cues": [
   {
-   "at": 4.033,
-   "sound": "rcs-puff",
-   "volume": 0.25
+   "at": 0.3,
+   "sound": "telemetry-blip",
+   "loop": true,
+   "until": 6.4,
+   "fade": 0.4
   },
   {
    "at": 4.45,

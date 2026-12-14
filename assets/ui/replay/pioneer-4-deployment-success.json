@@ -7,12 +7,12 @@
    "sound": "radio-watching"
   },
   {
-   "at": 1.0,
+   "at": 2.1,
    "sound": "decoupler"
   },
   {
    "at": 2.65,
-   "sound": "radio-payload-separation"
+   "sound": "radio-separation-good"
   }
  ]
 }

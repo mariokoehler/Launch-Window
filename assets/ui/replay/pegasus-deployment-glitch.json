@@ -1,25 +1,25 @@
 {
- "duration": 6.0,
- "revealAt": 2.6,
+ "duration": 7.6,
+ "revealAt": 3.6,
  "cues": [
   {
    "at": 0.2,
    "sound": "radio-watching"
   },
   {
-   "at": 1.0,
+   "at": 0.6,
    "sound": "decoupler"
   },
   {
-   "at": 2.3,
-   "sound": "decoupler"
+   "at": 2.0,
+   "sound": "deploy"
   },
   {
-   "at": 2.65,
+   "at": 3.65,
    "sound": "radio-separation-late"
   },
   {
-   "at": 3.0,
+   "at": 4.3,
    "sound": "deploy"
   }
  ]

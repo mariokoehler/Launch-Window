@@ -194,6 +194,14 @@
                         <include>${appName}-${project.version}.jar</include>
                       </includes>
                     </resource>
+                    <!-- The movie pack version this client needs, beside the jar (app/ in the
+                         install) for update.cmd; the jar carries the same file (ideas/movie-pack.md). -->
+                    <resource>
+                      <directory>${project.basedir}/../assets</directory>
+                      <includes>
+                        <include>movie-pack.txt</include>
+                      </includes>
+                    </resource>
                   </resources>
                 </configuration>
               </execution>

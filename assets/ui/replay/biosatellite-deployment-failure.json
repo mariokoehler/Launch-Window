@@ -1,18 +1,25 @@
 {
- "duration": 6.5,
- "revealAt": 2.3,
+ "duration": 7.0,
+ "revealAt": 3.5,
  "cues": [
   {
-   "at": 0.2,
+   "at": 0.0,
+   "sound": "rocket-roar",
+   "loop": true,
+   "until": 0.7,
+   "fade": 0.3
+  },
+  {
+   "at": 0.3,
    "sound": "radio-watching"
   },
   {
-   "at": 1.0,
-   "sound": "decoupler"
+   "at": 2.3,
+   "sound": "deploy"
   },
   {
-   "at": 2.35,
-   "sound": "radio-collision"
+   "at": 3.55,
+   "sound": "radio-separation-failed"
   }
  ]
 }

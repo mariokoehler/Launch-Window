@@ -1,15 +1,9 @@
 {
- "duration": 6.4,
- "revealAt": 4.8,
+ "duration": 7.0,
+ "revealAt": 5.0,
  "cues": [
   {
-   "at": 0.0,
-   "sound": "vent",
-   "loop": true,
-   "carry": true
-  },
-  {
-   "at": 0.1,
+   "at": 0.15,
    "sound": "radio-guidance-internal"
   }
  ]

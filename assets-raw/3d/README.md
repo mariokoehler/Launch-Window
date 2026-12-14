@@ -171,9 +171,10 @@ Manager's task timeout (10 minutes) counts silence, not a task's length: a rende
   quick clip.
 
 **A program's own clip where the game shares another's** (Pegasus's pad clips, which the game takes
-from Apollo's): `../clips/rules.json` holds rules in `replay-clips.json`'s form; `publish_clip.py`
-copies it into the look's folder, and the replayer puts them before the game's
-(`ReplayClips.load(assets, override)`). They join `replay-clips.json` when the 3D clips ship.
+from Apollo's): a rule in `assets/content/replay-clips.json`, before the shared one. The 3D look's own rules
+(`../clips/rules.json`) and sidecars joined the game's when the 3D clips shipped as the movie pack (2026-12-14,
+`ideas/movie-pack.md`): sidecars are written to and read from `assets/ui/replay/`, and the clean renders here are the
+pack's master copy (`assets-raw/replay/make_movie_pack.py`).
 
 **Playing a look in the replayer, unattended** (the smoke test, a frame of a success and a failure):
 from `assets/`, `java --enable-native-access=ALL-UNNAMED -Dreplayer.smoke=<folder>

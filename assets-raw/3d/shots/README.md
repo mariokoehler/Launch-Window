@@ -23,16 +23,16 @@ whoever builds them first writes one, choosing reasonable defaults, and the user
   capable rocket.
 - **Cuts** between clips and within one are fine: story continuity, not framing continuity.
 - **Timing follows the story:** a clip may run longer or shorter than the drawn one; its sidecar
-  (`assets-raw/3d/clips/<clip>-<variant>.json`) carries length, reveal and cues. Every variant
-  stays identical until just before its earliest reveal.
+  (`assets/ui/replay/<clip>-<variant>.json`) carries length, reveal and cues. Every variant
+  stays identical until just before its earliest reveal (they part 0.5 s before it; the sound may follow then).
 - **No 2D devices** (dashed paths, radio rings, gauges, clocks on signs): what they said is told
   by real things (frost, light, a ground station turning) and by the console and the call-outs.
 - **Daytime launches only** (user, 2026-11-29), even where the real launch was at night: pad,
   countdown, launch and ascent clips are always in daylight.
 - **Show what really happened** where history has it (Explorer 1's whips, its flat spin).
 - **Shared assets get real effort:** they pay off in many clips (the library below).
-- **Shipping:** no 3D clip goes into the repo until every clip has a 3D version; until then
-  they live in `X:\Video\LaunchWindow\replay-3d` and the replayer shows them.
+- **Shipping:** the clean renders in `X:\Video\LaunchWindow\replay-3d` ship as the movie pack, a release of their
+  own (`ideas/movie-pack.md`); the videos never go into the repo.
 
 ## How a mission file is laid out
 

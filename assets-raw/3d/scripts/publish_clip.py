@@ -7,8 +7,8 @@ Reads X:\\Video\\LaunchWindow\\replay-3d\\frames\\<clip>-<variant>\\*.png (1920 
   replay-3d\\archival\\<clip>-<variant>.webm  graded (grade_archival.py, no grain), then scaled
 as VP9 at the game's 800 kbps, 30 fps, and copies the game's sidecar (assets/ui/replay/<name>.json:
 length, reveal, sound cues) beside each, so the replayer plays them with the game's timing and
-sounds. The rendered clip must be exactly the sidecar's length; it says so if not. Copies
-assets-raw/3d/clips/rules.json there too, when it exists.
+sounds. The rendered clip must be exactly the sidecar's length; it says so if not. A new clip's rule
+goes in assets/content/replay-clips.json (the 3D look's own rules joined it with the movie pack).
 """
 import argparse
 import json
@@ -57,8 +57,7 @@ def main():
     frames = sorted(src.glob("*.png"))
     if not frames:
         sys.exit(f"no frames in {src}")
-    own = HERE.parent / "clips" / f"{args.name}.json"           # the 3D clip's own timing
-    sidecar = own if own.exists() else REPO / "assets" / "ui" / "replay" / f"{args.name}.json"
+    sidecar = REPO / "assets" / "ui" / "replay" / f"{args.name}.json"     # (the 3D clips' own since the movie pack)
     meta = json.loads(sidecar.read_text(encoding="utf-8"))
     length = (len(frames) - 1) / FPS
     if abs(length - meta["duration"]) > 0.5 / FPS:
@@ -79,12 +78,6 @@ def main():
             out = ROOT / look / f"{args.name}.webm"
             encode(d, out, args.kbps)
             shutil.copyfile(sidecar, out.with_suffix(".json"))
-            # the 3D clips' own rules (a program's own clip the game doesn't name yet): the replayer
-            # reads them from the look's folder (ReplayClips.load); they join replay-clips.json when
-            # the 3D clips ship
-            rules = HERE.parent / "clips" / "rules.json"
-            if rules.exists():
-                shutil.copyfile(rules, ROOT / look / "rules.json")
             print(f"{look}: {out} ({out.stat().st_size // 1024} KB)")
     # a draft render (launch_clip.render_frames' DRAFT mark) listed for the final pass; a full one taken off the list
     drafts = ROOT / "draft-clips.txt"

@@ -13,7 +13,7 @@ rocket, the mast, the oxygen trailer and its hose) and cranes in and up the body
 - failure: the same leak, but the spill catches fire under the tail; the fire climbs, black smoke,
   the camera backs off; the tank bursts: the pad explosion (the launch failure's breakup, on the
   stand, Bullet for the pieces).
-Sidecars (length, reveal, sound cues) are written by `--sidecars` to assets-raw/3d/clips/.
+Sidecars (length, reveal, sound cues) are written by `--sidecars` to assets/ui/replay/.
 """
 import json
 import math
@@ -35,7 +35,7 @@ import style_tests  # noqa: E402
 
 CLIP = os.environ.get("LW_CLIP", "explorer-1-launch-preparations")      # another Juno mission's: juno2_*.py
 FRAMES = launch_clip.FRAMES
-CLIPS = Path(__file__).resolve().parents[1] / "clips"
+CLIPS = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay"   # (the game's sidecars)
 FPS = 30
 DURATION = {"success": 7.0, "glitch": 7.6, "failure": 7.8}
 REVEAL = {"success": 3.7, "glitch": 3.2, "failure": 3.6}

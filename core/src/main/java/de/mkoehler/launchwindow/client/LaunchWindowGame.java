@@ -69,7 +69,10 @@ public class LaunchWindowGame extends Game {
         gateway = createGateway();
         settingsStore = createSettingsStore();
         settings = settingsStore.load();
-        setScreen(new ConnectScreen(this));
+        de.mkoehler.launchwindow.client.view.ReplayClips.useMovies(
+            de.mkoehler.launchwindow.client.view.MoviePack.folder());
+        String movies = de.mkoehler.launchwindow.client.view.MoviePack.problem();
+        setScreen(movies != null ? new de.mkoehler.launchwindow.client.screen.MissingMoviesScreen(this, movies) : new ConnectScreen(this));
     }
 
     /**

@@ -1,53 +1,58 @@
-# The movie packs: replay clips outside the repo
+# The movie pack: replay clips outside the repo
 
-**Status: plan, not built** (user, 2026-12-09). To be built before the 3D replay clips go into the game.
-Linked from `design.md` §5, M6.
+**Status: built 2026-12-14, not published yet** (the user's plan of 2026-12-09, decided again 2026-12-14). The first
+pack and the client release that names it go out together, with the user's go-ahead. Linked from `design.md` §5, M6.
 
 ## The idea
 
-The replay clips' videos leave the repo. Their master copy is the renders on X:, which is on the NAS and backed up. Players get them
-as release assets, separate from the client: a full install is the client zip plus the movie packs. The repo stops
-growing with every re-render, and a client update stays small because the videos rarely change between versions.
+The replay clips' videos left the repo. Their master copy is the 3D renders on X: (`replay-3d/clean/`), which is on the
+NAS and backed up. Players get them as a release asset of their own: a full install is the client zip plus the movie
+pack. The repo stops growing with every re-render, and a client update stays small because the videos rarely change.
 
-## Decisions (user, 2026-12-09)
+## Decisions (user)
 
-1. **No history rewrite.** The clips already in git stay in its history; they only stop being added. The repo's
-   history was 2.66 GiB on 2026-12-09, most of it the 2D clips. A `git filter-repo` would change every hash, drop
-   the commits' GPG signatures and orphan the `v*` tags, so it is not worth it for now.
-2. **Two packs, NASA and Soviet.** The whole 3D set was 1.4 GB (4,369 files) on 2026-12-09, so each side stays well
-   under GitHub's 2 GiB per-file limit, and a re-rendered program only updates its own side's pack.
-3. **`update.cmd` installs them, and the game needs them.** The updater fetches a pack when it is missing or out of
-   date. A client that finds a pack missing or of the wrong version refuses to start and says to run `update.cmd`.
+1. **No history rewrite** (2026-12-09). The 2D clips stay in git's history; they only left `master`. The history was
+   2.66 GiB on 2026-12-09. A `git filter-repo` would change every hash, drop the commits' GPG signatures and orphan the
+   `v*` tags, so it is not worth it.
+2. **One pack, not NASA and Soviet** (2026-12-14). Measured: the whole 3D set is 1.31 GiB (2,190 clips; about 0.55
+   Soviet, 0.75 NASA). Splitting would save a player about half a GiB once, and `update.cmd` can't know which agency
+   they'll play; one pack is far simpler. Past about 1.8 GiB it would reach GitHub's 2 GiB per-asset limit: then split it
+   by side (`make_movie_pack.py` stops there).
+3. **`update.cmd` installs it, and the game needs it.** The client starts only with exactly the pack version it was
+   built for (2026-12-14: exact, not "or newer"); otherwise it says to run `update.cmd`.
+4. **A new player** unzips the client and runs `update.cmd` once, which fetches the pack (2026-12-14).
+5. **The 3D set is the game's only set** (2026-12-14): the 3D look's own rules joined `replay-clips.json`, its sidecars
+   replaced the game's, and the 2D videos and sidecars left `master`.
+6. **The live release branch** (`ideas/live-release-branch.md`): a new pack version ships with a client release, so
+   from the first live game it comes from the release branch.
 
-## How it would work (proposed, unconfirmed)
+## How it works
 
-- **Releases.** Each pack is its own GitHub Release with its own tag (e.g. `movies-nasa-3`, `movies-soviet-3`),
-  independent of the game's `vX.Y.Z`. Movie releases are published with `--latest=false`, so
-  `releases/latest/download/LaunchWindow-Client.zip` (what `update.cmd` downloads) keeps pointing at the client.
-  Check this against the live release branch's pre-release tags (`ideas/live-release-branch.md`).
-- **What's in a pack.** Only the `.webm` files, plus a `movie-pack.json` with its side and version. The sidecars
-  (`<clip>-<variant>.json`) stay in the repo and in the client, so `ReplayClipsTest`, the sound cues and
-  `check_cues.py` keep working there. The audio (`assets/audio/replay/`, 75 MB) stays in the client too.
-- **Which pack a clip goes in.** The side whose craft it shows. The sides share no rockets or payloads, so every
-  clip belongs to one (user, 2026-12-09). The pack script works the side out from the programs that reach each clip;
-  `replay-clips.json` has fallback rules with no program named, so the script checks those by where they are
-  actually reached and fails on a clip it can't place, rather than guessing.
-- **Versions.** The client carries the pack versions it was built against, in a small text file next to the jar
-  that `update.cmd` can read (e.g. `app/movie-packs.txt`: `nasa=3`, `soviet=3`). The installed pack's
-  `movie-pack.json` says what is there. The client compares them at startup, and so does `update.cmd`.
-- **The install.** Packs unpack to `<install>/movies/nasa/` and `<install>/movies/soviet/`. `update.cmd` replaces
-  only what it owns at the top level, so it must leave `movies/` alone when it swaps the client, then fetch each pack
-  whose version differs from the client's file (download and unpack to a stage first, swap only when complete,
-  as it does for the client).
-- **The client.** `ReplayClips` (`ui/replay/` on the classpath today; the jar carries the clips) reads the videos
-  from the install's `movies/` folder instead. The startup check refuses to start, with a plain message naming
-  `update.cmd`, when a pack is missing or its version doesn't match.
-- **Development.** The dev client, the replayer and `ScreenSnapshot` read the videos from a configurable folder
-  (a system property or setting pointing at X: or a local copy). The replayer already reads the 3D renders from X:.
-  The startup check is skipped there.
-- **The repo.** `.gitignore` the `.webm` files under `assets/ui/replay/`, and remove the 2D videos from `master`: the 3D
-  clips replace them outright, and the 2D clips never ship as a pack (user, 2026-12-09). CI keeps building the lean client zip and never needs the videos.
-- **Building a pack.** A script (e.g. `assets-raw/replay/make_movie_packs.py`) builds each side's zip from the renders on
-  X: (`replay-3d/clean/`), checks that every sidecar in the repo has its video and nothing is extra, bumps the version in the
-  client's file, and uploads with `gh release create movies-<side>-<n> --latest=false`. A new pack version needs a
-  client release that names it, or `update.cmd` never fetches it.
+- **Releases.** The pack is the GitHub Release `movies-<n>` (asset `LaunchWindow-Movies.zip`), never marked latest, so
+  `releases/latest/download/LaunchWindow-Client.zip` (what `update.cmd` downloads) stays the client. Its tag doesn't
+  match `v*`, so no workflow runs.
+- **What's in it.** The `.webm` of every sidecar in `assets/ui/replay/` (all but no-signal's) and a `movie-pack.json`
+  (`version`, `clips`), stored, not deflated. The sidecars (length, reveal, sound cues), the rules and the audio stay in
+  the repo and the client, so `ReplayClipsTest` checks them there.
+- **The version.** `assets/movie-pack.txt` (the number alone). The jar carries it (`MoviePack.expectedVersion`), and the
+  release build copies it beside the jar (`app/movie-pack.txt`, `lwjgl3/pom.xml`) for `update.cmd`.
+- **The install.** The pack unpacks to `<install>/movies/`. `update.cmd` swaps only what it owns, so `movies/` survives a
+  client update; after the swap it reads the new client's `app/movie-pack.txt` and the installed `movies/movie-pack.json`
+  and, if they differ, downloads `releases/download/movies-<n>/LaunchWindow-Movies.zip` with `curl.exe`, unpacks it with
+  `tar.exe` (both in Windows 10 and 11) into `movies.new` beside it and swaps it in. `LW_UPDATE_BASE` points both
+  downloads at another server (testing). A player's old `update.cmd` installs the new client and starts it; the client
+  then asks for `update.cmd` once more, which is the new one and fetches the pack.
+- **The client.** `MoviePack` finds the folder: the system property `launchwindow.movies`; else `movies/` beside the exe
+  in the installed client (jpackage's `jpackage.app-path`); else the renders on X: (the dev client, the replayer,
+  `ScreenSnapshot`). `ReplayClips.useMovies` plays the videos from there; no-signal stays in the jar. Only the installed
+  client checks the version, showing `MissingMoviesScreen` instead of Connect when it's wrong.
+- **The repo.** `.gitignore` keeps `assets/ui/replay/*.webm` out but no-signal's. The 3D pipeline writes its sidecars
+  to `assets/ui/replay/` directly (they were in `assets-raw/3d/clips/`); a new clip's rule goes in `replay-clips.json`.
+- **Building it.** `python assets-raw/replay/make_movie_pack.py [--bump] [--publish]` checks that every sidecar has its
+  render of the right length, lists the renders no sidecar names, writes
+  `X:\Video\LaunchWindow\movie-pack\LaunchWindow-Movies-<n>.zip`, and with `--publish` creates the release. After a
+  re-render: `--bump`, commit `assets/movie-pack.txt`, release the client with it, then `--publish` (ask the user
+  first, as for the client's tag).
+- **Sound and the fork.** The 3D clips' variants part 0.5 s before the first reveal and the picture shows it, so
+  `ReplayClipsTest` wants the variants to sound alike only until then (the 2D clips: until the reveal). The orbit
+  clips whose failure is a shot of its own from the start are exempt.
