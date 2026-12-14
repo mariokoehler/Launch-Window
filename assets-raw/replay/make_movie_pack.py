@@ -83,7 +83,11 @@ def main():
         tag = f"movies-{version}"
         upload = out.with_name(ASSET)
         upload.unlink(missing_ok=True)
-        upload.hardlink_to(out)
+        try:
+            upload.hardlink_to(out)
+        except OSError:                                 # (a share without hard links: a copy)
+            import shutil
+            shutil.copyfile(out, upload)
         subprocess.run(["gh", "release", "create", tag, f"{upload}#{ASSET}", "--latest=false",
                         "--title", f"Replay movies {version}",
                         "--notes", f"The replay's movie pack, version {version}. update.cmd installs it; "
