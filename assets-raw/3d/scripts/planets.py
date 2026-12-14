@@ -1034,9 +1034,20 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
         import real_chute
         ff, fk = int(round(free * FPS)), int(round(fork * FPS))
         held = {}
+        riser = bpy.data.objects.get(c.name + "_Riser") if c_off is not None else None
+        if riser is not None:                                       # the model's static riser hidden: the cloth's lines
+            for x in [riser] + list(riser.children_recursive):      # run to the lander itself (user, 2026-12-14)
+                x.hide_render = x.hide_viewport = True
+            ff = n + 1                                              # (on the lander to the end: laid down at the landing)
+            sc.frame_set(min(n, int(round(free * FPS)) + 2))         # (measured once down: the riser sits there)
+            lo, hi = real_chute._bbox([riser])
+            held["eye"] = root.matrix_world.inverted() @ Vector((0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), lo.z))
+            free = min(free, (down or LD_DOWN)[variant])
         def foot(f):                                                # the riser's foot; held where it was let go
             if f > ff and "p" in held:
                 return held["p"]
+            if riser is not None:                                   # (its bottom, carried in the lander root's frame)
+                return root.matrix_world @ held["eye"]
             if c_off is None:
                 p_ = c.matrix_world @ Vector((0, 0, -2.55 * chute))
             else:
@@ -1044,7 +1055,7 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
                 p_ = Vector((0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), lo.z))
             held["p"] = p_
             return p_
-        real_chute.swap([c], n, radius=chute if c_off is None else None, foot=foot,
+        real_chute.swap([c], n, radius=chute if (c_off is None or riser is not None) else None, foot=foot,
                         touch=(free, g0) if free < n / FPS else None,
                         fill=(lambda f: 0.4 if f > fk else 1.0) if variant != "success" else None)
 
