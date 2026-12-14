@@ -1,0 +1,14 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.4,
+ "cues": [
+  {
+   "at": 2.45,
+   "sound": "radio-main-good"
+  },
+  {
+   "at": 4.433,
+   "sound": "splash"
+  }
+ ]
+}

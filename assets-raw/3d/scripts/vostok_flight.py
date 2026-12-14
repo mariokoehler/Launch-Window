@@ -298,7 +298,8 @@ def orb_sidecar(v):
         cues += [dict(at=0.2, sound="telemetry-blip", loop=True, until=ORB_D[v], fade=0.3), dict(at=ORB_R[v] + 0.05, sound="radio-attitude-drift"),
                  dict(at=ROLL[1] - 0.3, sound="rcs-puff")]
     if v == "failure":
-        cues += [dict(at=HEAT0, sound="reentry-plasma", loop=True, until=ORB_D[v], fade=0.6), dict(at=ORB_R[v] + 0.05, sound="radio-data-lost"),
+        cues += [dict(at=0.2, sound="telemetry-blip", loop=True, until=HEAT0, fade=0.3),    # (as the others till it parts)
+                 dict(at=HEAT0, sound="reentry-plasma", loop=True, until=ORB_D[v], fade=0.6), dict(at=ORB_R[v] + 0.05, sound="radio-data-lost"),
                  dict(at=ORB_BREAK, sound="explosion")]
     return dict(duration=ORB_D[v], revealAt=ORB_R[v], cues=sorted(cues, key=lambda c: c["at"]))
 

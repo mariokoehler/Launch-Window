@@ -44,7 +44,7 @@ import vostok_flight  # noqa: E402
 
 FPS = 30
 CLIPS = biosat_return.CLIPS
-REPLAY = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay"
+REPLAY = Path(__file__).resolve().parents[2] / "replay" / "drawn-sidecars"   # (the drawn clips' timing: the base, kept)
 SUN = Vector((0.35, -0.5, 0.78))
 MOON_SCALE = 0.05
 smooth = launch_clip.smooth

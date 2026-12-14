@@ -59,6 +59,32 @@ class ReplayClipsTest {
     }
 
     /**
+     * Every step of every mission in both packs plays a clip of its own, never no-signal: the 3D set covers the game
+     * (the movie pack, 2026-12-14).
+     */
+    @Test
+    void everyStepPlaysAClip() throws IOException {
+        for (String pack : List.of("standard", "early-era")) {
+            JsonNode configurations = new ObjectMapper().readTree(
+                Files.readString(ASSETS.resolve("content/" + pack + "/mission-configurations.json")));
+            for (JsonNode configuration : configurations) {
+                String program = configuration.get("programId").asText();
+                int index = 0;
+                for (JsonNode season : configuration.get("seasons")) {
+                    List<String> ids = new java.util.ArrayList<>();
+                    season.get("steps").forEach(step -> ids.add(step.get("id").asText()));
+                    for (int i = 0; i < ids.size(); i++) {
+                        ReplayClips.Clip clip = CLIPS.clipFor(ids.get(i), ids.subList(0, i), ids.subList(i + 1, ids.size()),
+                            program, index, MissionStepOutcome.SUCCESSFUL);
+                        assertTrue(clip.signal(), pack + " " + configuration.get("id").asText() + " " + ids.get(i));
+                    }
+                    index++;
+                }
+            }
+        }
+    }
+
+    /**
      * A step matches by its kind, its number, any vehicle in front and a craft's letter dropped;
      * nothing else matches, so a step that only ends like another doesn't borrow its clip.
      */

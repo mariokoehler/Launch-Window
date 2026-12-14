@@ -1,0 +1,14 @@
+{
+ "duration": 4.6,
+ "revealAt": 1.0,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "hatch-open"
+  },
+  {
+   "at": 1.05,
+   "sound": "radio-egress-good"
+  }
+ ]
+}

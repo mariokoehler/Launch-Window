@@ -306,7 +306,7 @@ def write_sidecars():
     for v in ("success", "glitch", "failure"):
         out = {PREP: launch_prep_clip.sidecar(v), COUNT: countdown_sidecar(v)}
         # the launch keeps the drawn clip's timing: Apollo's launch sidecar, as Pegasus plays it today
-        out[LAUNCH] = json.loads((repo / "assets" / "ui" / "replay" / f"apollo-launch-{v}.json").read_text(encoding="utf-8"))
+        out[LAUNCH] = json.loads((repo / "assets-raw" / "replay" / "drawn-sidecars" / f"apollo-launch-{v}.json").read_text(encoding="utf-8"))
         for name, d in out.items():
             p = CLIPS / f"{name}-{v}.json"
             p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")

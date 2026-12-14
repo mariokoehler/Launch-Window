@@ -40,6 +40,7 @@ class MoviePackTest {
     @Test
     void needsExactlyItsVersion() {
         assertNull(MoviePack.problem(2, 2));
+        assertTrue(MoviePack.problem(-1, -1).contains("update.cmd"));
         assertTrue(MoviePack.problem(2, -1).contains("update.cmd"));
         assertTrue(MoviePack.problem(2, 1).contains("version 1"));
         assertTrue(MoviePack.problem(2, 3).contains("needs version 2"));

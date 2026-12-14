@@ -1,0 +1,26 @@
+{
+ "duration": 6.4,
+ "revealAt": 2.8,
+ "cues": [
+  {
+   "at": 0.633,
+   "sound": "rcs-puff"
+  },
+  {
+   "at": 1.2,
+   "sound": "deploy"
+  },
+  {
+   "at": 2.5,
+   "sound": "deploy"
+  },
+  {
+   "at": 2.85,
+   "sound": "radio-problem"
+  },
+  {
+   "at": 3.1,
+   "sound": "servo"
+  }
+ ]
+}

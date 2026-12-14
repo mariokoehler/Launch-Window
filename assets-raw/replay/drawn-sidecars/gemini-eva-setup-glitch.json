@@ -1,0 +1,18 @@
+{
+ "duration": 5.4,
+ "revealAt": 3.6,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "hatch-open"
+  },
+  {
+   "at": 2.633,
+   "sound": "deploy"
+  },
+  {
+   "at": 3.65,
+   "sound": "radio-eva-trouble"
+  }
+ ]
+}

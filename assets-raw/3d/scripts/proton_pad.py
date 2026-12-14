@@ -318,9 +318,9 @@ def write_sidecars(prefix=PREFIX):
     repo = Path(__file__).resolve().parents[3]
     for v in ("success", "glitch", "failure"):
         out = {f"{prefix}-launch-preparations": prep_sidecar(v), f"{prefix}-countdown": countdown_sidecar(v)}
-        game = repo / "assets" / "ui" / "replay" / f"{prefix}-launch-{v}.json"
+        game = repo / "assets-raw" / "replay" / "drawn-sidecars" / f"{prefix}-launch-{v}.json"
         if not game.exists():
-            game = repo / "assets" / "ui" / "replay" / f"launch-{v}.json"
+            game = repo / "assets-raw" / "replay" / "drawn-sidecars" / f"launch-{v}.json"
         out[f"{prefix}-launch"] = json.loads(game.read_text(encoding="utf-8"))
         for name, d in out.items():
             p = CLIPS / f"{name}-{v}.json"

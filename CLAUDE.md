@@ -297,7 +297,7 @@ mvn -pl dev-tools compile exec:exec@handson         # any hands-on level's puzzl
     `update.cmd` installs into `<install>/movies/`; the installed client starts only with exactly the version in
     `assets/movie-pack.txt`. After clips change: `python assets-raw/replay/make_movie_pack.py --bump` (checks every
     sidecar's render and its length), commit `assets/movie-pack.txt`, and with the user's go-ahead publish the pack
-    (`--publish`) and tag the client release that names it, together. The dev client, the replayer and `ScreenSnapshot`
+    (`--publish`) first, then tag the client release that names it (the other way round, `update.cmd` finds no pack). The dev client, the replayer and `ScreenSnapshot`
     play the renders on X: (`-Dlaunchwindow.movies=<folder>` for another).
   - **DPI:** the exe's manifest declares it DPI-unaware, so Windows bitmap-scales it
     (`lwjgl3/src/main/jpackage-resources/LaunchWindow.manifest`). A player can override it per

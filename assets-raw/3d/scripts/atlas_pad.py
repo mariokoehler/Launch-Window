@@ -360,7 +360,7 @@ def write_sidecars(prefix=PREFIX):
         if STORABLE:                                              # (nothing vents)
             prep = dict(prep, cues=[c for c in prep["cues"] if c["sound"] != "vent"])
         out = {f"{prefix}-launch-preparations": prep, f"{prefix}-countdown": countdown_sidecar(v)}
-        generic = Path(__file__).resolve().parents[3] / "assets" / "ui" / "replay" / f"launch-{v}.json"     # the launch: the game's own timing
+        generic = Path(__file__).resolve().parents[2] / "replay" / "drawn-sidecars" / f"launch-{v}.json"     # the launch: the game's own timing
         out[f"{prefix}-launch"] = json.loads(generic.read_text(encoding="utf-8"))
         for name, d in out.items():
             p = CLIPS / f"{name}-{v}.json"

@@ -132,6 +132,10 @@ public final class MoviePack {
      * @return the problem, or {@code null}
      */
     public static String problem(int expected, int installed) {
+        if (expected < 0) {
+            return "This copy of the game is incomplete (it doesn't say which replay movies it needs). Close it and "
+                + "run update.cmd in the game's folder.";
+        }
         if (installed == expected) {
             return null;
         }

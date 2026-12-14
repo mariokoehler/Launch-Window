@@ -1,0 +1,14 @@
+{
+ "duration": 6.0,
+ "revealAt": 2.4,
+ "cues": [
+  {
+   "at": 0.3,
+   "sound": "hatch-open"
+  },
+  {
+   "at": 2.45,
+   "sound": "radio-eva-good"
+  }
+ ]
+}

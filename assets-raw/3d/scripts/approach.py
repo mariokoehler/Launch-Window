@@ -162,7 +162,9 @@ def _rv(d, v):
 
 def _ta(d, v):                                  # its braking puffs heard (the drawn had the first and the fork's only)
     have = {round(c["at"], 2) for c in d.get("cues", [])}
-    cues = list(d.get("cues", [])) + [dict(at=tp, sound="rcs-puff") for tp, _ in TA_PUFFS[v] if round(tp, 2) not in have]
+    heard = TA_PUFFS[v] + [p for p in TA_PUFFS["success"] if p[0] < TA_FORK and p not in TA_PUFFS[v]]   # (alike before
+    #   the fork in every variant, ReplayClipsTest: the success's small puff at 1.6 heard in all three, user 2026-12-14)
+    cues = list(d.get("cues", [])) + [dict(at=tp, sound="rcs-puff") for tp, _ in heard if round(tp, 2) not in have]
     return dict(d, cues=sorted(cues, key=lambda c: c["at"]))
 
 

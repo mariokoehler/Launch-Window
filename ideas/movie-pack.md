@@ -48,11 +48,14 @@ pack. The repo stops growing with every re-render, and a client update stays sma
   client checks the version, showing `MissingMoviesScreen` instead of Connect when it's wrong.
 - **The repo.** `.gitignore` keeps `assets/ui/replay/*.webm` out but no-signal's. The 3D pipeline writes its sidecars
   to `assets/ui/replay/` directly (they were in `assets-raw/3d/clips/`); a new clip's rule goes in `replay-clips.json`.
+  The scripts that build a 3D sidecar from a drawn clip's timing read the 2D sidecars kept in
+  `assets-raw/replay/drawn-sidecars/` (only the videos left).
 - **Building it.** `python assets-raw/replay/make_movie_pack.py [--bump] [--publish]` checks that every sidecar has its
   render of the right length, lists the renders no sidecar names, writes
   `X:\Video\LaunchWindow\movie-pack\LaunchWindow-Movies-<n>.zip`, and with `--publish` creates the release. After a
-  re-render: `--bump`, commit `assets/movie-pack.txt`, release the client with it, then `--publish` (ask the user
-  first, as for the client's tag).
+  re-render: `--bump`, commit `assets/movie-pack.txt`, then (with the user's go-ahead) `--publish` the pack first and
+  only then tag the client release that names it: a client naming a pack not yet published makes `update.cmd` fail
+  and the game refuse to start.
 - **Sound and the fork.** The 3D clips' variants part 0.5 s before the first reveal and the picture shows it, so
   `ReplayClipsTest` wants the variants to sound alike only until then (the 2D clips: until the reveal). The orbit
   clips whose failure is a shot of its own from the start are exempt.

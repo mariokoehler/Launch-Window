@@ -1,0 +1,10 @@
+{
+ "duration": 6.4,
+ "revealAt": 3.6,
+ "cues": [
+  {
+   "at": 5.85,
+   "sound": "radio-probe-silent"
+  }
+ ]
+}
