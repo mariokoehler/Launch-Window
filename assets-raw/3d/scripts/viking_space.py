@@ -161,6 +161,11 @@ def build_descent(variant, n):
             lens = 24.0 + 11.0 * u
         cam_keys(cam, f, loc + Vector((0, 0, -12.0 * t)), aim + Vector((0, 0, -12.0 * t)), lens)
     rs.blur(0.2)
+    import recovery
+    if recovery.REAL_CHUTE:                                        # the cloth instead (user, 2026-12-14)
+        import real_chute
+        real_chute.swap([bpy.data.objects["vl-model-VK_Parachute"]] if M else [chute, bpy.data.objects["chute-lines"]], n,
+                        radius=None if M else 8.0)
 
 
 # --- on the ground ----------------------------------------------------------------------------------

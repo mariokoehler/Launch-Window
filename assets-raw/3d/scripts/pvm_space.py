@@ -179,6 +179,16 @@ def build_release(variant, n, which):
     rs.blur(0.2)
 
 
+def _large_descent(v, n):
+    planets.build_cloud_descent(v, n, lambda c: large_probe(c, "descent"), **LP_DESCENT)
+    import recovery
+    c = bpy.data.objects.get("lp-model-PVM_LP_MainChute")
+    if c is not None and recovery.REAL_CHUTE:                      # the model's main as cloth (user, 2026-12-14)
+        import real_chute
+        fk = int(round(planets.DS_FORK * planets.FPS))
+        real_chute.swap([c], n, fill=(lambda f: 0.2 if f > fk else 1.0) if v == "failure" else None)
+
+
 CLIPS_OF = {"ascent": f"{PREFIX}-ascent", "deploy": f"{PREFIX}-deployment", "tpi": f"{PREFIX}-tpi",
             "departure": f"{PREFIX}-earth-departure", "approach": f"{PREFIX}-venus-approach",
             "large_release": "multiprobe-large-release", "small_release": "multiprobe-small-release",
@@ -193,7 +203,7 @@ surveyor_space.BUILD.update({
     "small_release": lambda v, n: build_release(v, n, "small"),
     "large_entry": lambda v, n: planets.build_venus_entry(v, n, large_probe, *LP_ENTRY, view=1.4),
     "small_entry": lambda v, n: planets.build_venus_entry(v, n, small_probe, *SP_ENTRY, view=0.9),
-    "large_descent": lambda v, n: planets.build_cloud_descent(v, n, lambda c: large_probe(c, "descent"), **LP_DESCENT),
+    "large_descent": lambda v, n: _large_descent(v, n),
     "small_descent": lambda v, n: planets.build_cloud_descent(v, n, lambda c: small_probe(c, "descent"), chute=None, size=0.6)})
 
 

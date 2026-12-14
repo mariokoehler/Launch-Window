@@ -678,6 +678,11 @@ def clouds_world(colour=(0.78, 0.6, 0.32), strength=1.2, name="venus-clouds"):
     return world
 
 
+def _real():
+    import recovery
+    return recovery.REAL_CHUTE
+
+
 def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, world="venus", fork=None, draw_chute=True, look=None):
     """Down through Venus's clouds with the probe (`probe(col)`, its top +Z), under a canopy (`chute`: its radius, or
     None for a probe that falls free), cloud wisps streaming up past it. Glitch: it swings hard (2.85 s) and the
@@ -751,6 +756,12 @@ def build_cloud_descent(variant, n, probe, chute=None, size=1.0, flip=True, worl
         t = f / FPS
         cam_keys(cam, f, c0 + Vector((-0.1, 0.06, 0.0)) * t * size * reach, a0)
     rs.blur(0.2)
+    if chute and draw_chute and _real():                            # the cloth instead (user, 2026-12-14)
+        import real_chute
+        fk = int(round(fork * FPS))
+        real_chute.swap([c, bpy.data.objects["chute-lines"]], n, radius=chute,
+                        foot=lambda f: root.matrix_world @ Vector((0, 0, 0.5 * size)),
+                        fill=(lambda f: 0.2 if f > fk else 1.0) if variant == "failure" else None)
 
 
 # --- a lander let go of its bus, and on the ground ----------------------------------------------------
@@ -1019,6 +1030,23 @@ def build_venus_landing(variant, n, lander, chute=1.2, size=1.0, rest=0.5, down=
         t = f / FPS
         cam_keys(cam, f, c0 + Vector((-0.08, 0.05, 0.0)) * t * size, a0 - Vector((0, 0, 0.12 * size)) * min(t, 3.0))
     rs.blur(0.2)
+    if c is not None and _real():                                   # the cloth instead (user, 2026-12-14)
+        import real_chute
+        ff, fk = int(round(free * FPS)), int(round(fork * FPS))
+        held = {}
+        def foot(f):                                                # the riser's foot; held where it was let go
+            if f > ff and "p" in held:
+                return held["p"]
+            if c_off is None:
+                p_ = c.matrix_world @ Vector((0, 0, -2.55 * chute))
+            else:
+                lo, hi = real_chute._bbox([c] + [x for x in c.children_recursive])
+                p_ = Vector((0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), lo.z))
+            held["p"] = p_
+            return p_
+        real_chute.swap([c], n, radius=chute if c_off is None else None, foot=foot,
+                        touch=(free, g0) if free < n / FPS else None,
+                        fill=(lambda f: 0.4 if f > fk else 1.0) if variant != "success" else None)
 
 
 def build_mars_approach(variant, n):

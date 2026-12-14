@@ -267,6 +267,21 @@ def build_descent(variant, n):
     # starts; the model turned it over, 2026-12-07)
     sc.frame_set(fs)
     space_fx.gas(common.collection("puffs"), "shed", sh.matrix_world.translation.copy(), fs, n, count=6, reach=0.8, size=0.2)
+    _cloth(n)
+
+
+def _cloth(n, touch=None):
+    """The model's main swapped for the cloth (user, 2026-12-14), its riser's foot on the model's riser eye, carried in
+    the canopy's own frame (so it drifts off with it)."""
+    import recovery
+    if not recovery.REAL_CHUTE:
+        return
+    import real_chute
+    sc = bpy.context.scene
+    chute, eye = bpy.data.objects["m2c-model-M2_Chute_Main"], bpy.data.objects["m2c-model-M2_RiserEye"]
+    sc.frame_set(0)
+    local = chute.matrix_world.inverted() @ eye.matrix_world.translation
+    real_chute.swap([chute], n, radius=5.0, foot=lambda f: chute.matrix_world @ local, touch=touch)
 
 
 # Mars 2's and 3's landing with the model (Mars 3's order, Perminov's, design.md §1.1): the station under the
@@ -427,6 +442,7 @@ def build_landing_model(variant, n):
         u = smooth((t - 0.5) / 1.9)
         cam_keys(cam, f, c0.lerp(c1, u) + Vector((-0.06, 0.04, 0.0)) * t, a0.lerp(a1, u), 24.0 + 11.0 * u)
     rs.blur(0.2)
+    _cloth(n, touch=(down_v, 0.0) if variant == "failure" else None)
 
 
 LANDING = dict(down={"success": 3.2, "glitch": 2.8, "failure": 3.3}, lets={"success": 2.667, "glitch": 2.667, "failure": 2.667}, fork=2.3)

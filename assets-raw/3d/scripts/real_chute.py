@@ -334,3 +334,58 @@ def bake(n):
     print("real_chute: baked", [ch.name for ch in CHUTES], "from", first, "to", n)
     CHUTES.clear()
     return True
+
+
+def _bbox(objs):
+    pts = [o.matrix_world @ Vector(c) for o in objs if o.type == "MESH" for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def swap(objs, n, name="pchute", radius=None, colors=((0.9, 0.88, 0.84), (0.9, 0.88, 0.84)), fill=None, touch=None,
+         foot=None):
+    """An already keyed rigid canopy (`objs`: the canopy first, then its lines; the planets' own and the models') swapped for
+    the cloth (user, 2026-12-14: "also convert the planet parachutes to cloth"), then baked. The riser's foot each frame is
+    `foot(f)` or the bottom middle of the objects' bounds; `radius` the canopy's (half its width, if None); `fill(f)` its
+    opening (1.0, open from the start, if None); `touch` (t, ground z) a landing; the canopy's hiding follows the first
+    object's. Call it after the clip has keyed everything."""
+    import common
+    sc = bpy.context.scene
+    objs = [o for o in objs if o is not None]
+    sc.frame_set(0)
+    if radius is None:
+        lo, hi = _bbox(objs[:1])
+        radius = 0.5 * max(hi.x - lo.x, hi.y - lo.y)
+    col = common.collection(f"{name}-cloth")
+    root, _canopy, sim = make(col, name, radius, colors)
+    ch = of(sim)
+    shown = []
+    for f in range(n + 1):
+        sc.frame_set(f)
+        if foot is not None:
+            p = foot(f)
+        else:
+            lo, hi = _bbox(objs)
+            p = Vector((0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), lo.z))
+        root.location = p
+        root.keyframe_insert("location", frame=f)
+        root.hide_render = objs[0].hide_render
+        root.keyframe_insert("hide_render", frame=f)
+        ch.fills[f] = 1.0 if fill is None else fill(f)
+    for o in objs:
+        for x in [o] + list(o.children_recursive):
+            if x.type == "MESH" and x not in shown:
+                shown.append(x)
+    for x in shown:                                   # the rigid canopy hidden for good
+        import puffs
+        for fc in puffs._fcurves(x):
+            if fc.data_path == "hide_render":
+                fc.mute = True
+        x.hide_render = True
+        x.hide_viewport = True
+    if touch is not None:
+        ground(sim, touch[0], touch[1])
+    sc.frame_set(0)
+    bake(n)
+    return root, sim
