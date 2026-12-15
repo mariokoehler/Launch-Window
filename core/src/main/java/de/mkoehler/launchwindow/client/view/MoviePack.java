@@ -15,7 +15,8 @@ import java.nio.file.Path;
  * the classpath, the same file beside the jar for {@code update.cmd}); the installed pack's {@value #PACK_FILE}
  * says which is there, in {@code <install>/movies/}. An installed client starts only with exactly that version.
  *
- * <p>The folder is the system property {@value #PROPERTY} when set; else, in the installed client (jpackage sets
+ * <p>The folder is the system property {@value #PROPERTY} when set; else the environment variable {@value #ENV} (an
+ * installed game's folder, or its {@code movies/}: for the dev client away from X:); else, in the installed client (jpackage sets
  * {@code jpackage.app-path} to the exe), {@code movies/} beside the exe; else (the dev client, the replayer, the
  * screenshot tool) the renders on X: ({@value #DEV_FOLDER}). Only the installed client checks the pack.</p>
  *
@@ -29,6 +30,8 @@ public final class MoviePack {
     public static final String PACK_FILE = "movie-pack.json";
     /** The system property naming the folder. */
     public static final String PROPERTY = "launchwindow.movies";
+    /** The environment variable naming the folder (an installed game's, or its movies/ itself). */
+    public static final String ENV = "LW_MOVIES";
     /** The folder outside the installed client: the clean look's renders. */
     public static final String DEV_FOLDER = "X:\\Video\\LaunchWindow\\replay-3d\\clean";
 
@@ -61,6 +64,10 @@ public final class MoviePack {
         if (set != null && !set.isBlank()) {
             return Path.of(set);
         }
+        String env = System.getenv(ENV);
+        if (env != null && !env.isBlank()) {
+            return pointedAt(Path.of(env.strip().replace("\"", "")));
+        }
         Path install = installFolder();
         return install != null ? install.resolve("movies") : Path.of(DEV_FOLDER);
     }
@@ -90,6 +97,12 @@ public final class MoviePack {
         } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    /** Returns the movies a path points at: an installed game's {@code movies/} when it is that game's folder. */
+    static Path pointedAt(Path path) {
+        Path inside = path.resolve("movies");
+        return Files.isRegularFile(inside.resolve(PACK_FILE)) ? inside : path;
     }
 
     /**

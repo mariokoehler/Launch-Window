@@ -27,6 +27,16 @@ class MoviePackTest {
     }
 
     /** An installed pack's version is read from its file; no file, or a broken one, is none. */
+    /** LW_MOVIES may name an installed game's folder or its movies/ itself. */
+    @Test
+    void findsTheMoviesOfAnInstalledGame(@TempDir Path game) throws IOException {
+        Path movies = Files.createDirectories(game.resolve("movies"));
+        assertEquals(game, MoviePack.pointedAt(game));
+        Files.writeString(movies.resolve(MoviePack.PACK_FILE), "{\"version\": 1}");
+        assertEquals(movies, MoviePack.pointedAt(game));
+        assertEquals(movies, MoviePack.pointedAt(movies));
+    }
+
     @Test
     void readsTheInstalledVersion(@TempDir Path folder) throws IOException {
         assertEquals(-1, MoviePack.installedVersion(folder));

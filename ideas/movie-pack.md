@@ -42,7 +42,8 @@ pack. The repo stops growing with every re-render, and a client update stays sma
   `tar.exe` (both in Windows 10 and 11) into `movies.new` beside it and swaps it in. `LW_UPDATE_BASE` points both
   downloads at another server (testing). A player's old `update.cmd` installs the new client and starts it; the client
   then asks for `update.cmd` once more, which is the new one and fetches the pack.
-- **The client.** `MoviePack` finds the folder: the system property `launchwindow.movies`; else `movies/` beside the exe
+- **The client.** `MoviePack` finds the folder: the system property `launchwindow.movies`; else the environment variable `LW_MOVIES` (an installed
+  game's folder or its `movies/`, for the dev client away from X:, user 2026-12-15); else `movies/` beside the exe
   in the installed client (jpackage's `jpackage.app-path`); else the renders on X: (the dev client, the replayer,
   `ScreenSnapshot`). `ReplayClips.useMovies` plays the videos from there; no-signal stays in the jar. Only the installed
   client checks the version, showing `MissingMoviesScreen` instead of Connect when it's wrong.
