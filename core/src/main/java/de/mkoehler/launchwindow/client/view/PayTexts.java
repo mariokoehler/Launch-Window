@@ -119,14 +119,15 @@ public final class PayTexts {
      * The report's line for one person's rise, after their name.
      *
      * @param rose the event
-     * @return "expects 15 % more: a First, the Expert trait."
+     * @return "expects 15 % more: a console shift, two Firsts and the Expert trait." (a reason that came more than
+     *     once counted, user 2026-12-15: "a First, a First, a First" read badly)
      */
     public static String riseLine(ExpectationRose rose) {
-        List<String> causes = new ArrayList<>();
+        java.util.Map<String, Integer> counted = new java.util.LinkedHashMap<>();
         for (String reason : rose.reasons()) {
             String[] parts = reason.split(":", 2);
             String detail = parts.length > 1 ? parts[1] : "";
-            causes.add(switch (parts[0]) {
+            counted.merge(switch (parts[0]) {
                 case "FLIGHT" -> switch (detail) {
                     case "CAPCOM" -> "a CAPCOM shift";
                     case "CONTROLLER" -> "a console shift";
@@ -137,9 +138,30 @@ public final class PayTexts {
                 case "AMBITION" -> "an ambition come true";
                 case "RD_STINT" -> "R&D on the " + ContentNames.of(detail);
                 default -> parts[0].toLowerCase(Locale.ROOT);
-            });
+            }, 1, Integer::sum);
         }
-        return "expects " + rose.percent() + " % more" + (causes.isEmpty() ? "." : ": " + String.join(", ", causes)
-            + ".");
+        List<String> causes = new ArrayList<>();
+        counted.forEach((cause, times) -> causes.add(times == 1 ? cause : counted(cause, times)));
+        return "expects " + rose.percent() + " % more" + (causes.isEmpty() ? "." : ": " + listed(causes) + ".");
+    }
+
+    private static final List<String> NUMBERS = List.of("two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten");
+
+    /** "a First" twice: "two Firsts"; "an ambition come true" three times: "three ambitions come true". */
+    private static String counted(String cause, int times) {
+        String number = times - 2 < NUMBERS.size() ? NUMBERS.get(times - 2) : String.valueOf(times);
+        if (!cause.startsWith("a ") && !cause.startsWith("an ")) {
+            return cause + " (" + times + " times)";
+        }
+        String noun = cause.substring(cause.indexOf(' ') + 1);
+        int words = noun.indexOf(" come true");
+        return number + " " + (words < 0 ? noun + "s" : noun.substring(0, words) + "s" + noun.substring(words));
+    }
+
+    /** "a, b and c". */
+    private static String listed(List<String> items) {
+        return items.size() == 1 ? items.get(0)
+            : String.join(", ", items.subList(0, items.size() - 1)) + " and " + items.get(items.size() - 1);
     }
 }

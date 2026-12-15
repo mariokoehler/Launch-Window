@@ -3245,7 +3245,8 @@ every number unconfirmed, read from its constants, G7). Built on existing screen
   the department header's line gains "N underpaid".
 - **Turn report, People:** at a review, "Pay expectations rose 10 % with the funding review: 23 people now
   underpaid." with a link to each department; each performance rise as a line in the person's name with its causes
-  (`ExpectationRose.reasons`: "Alma Reyes expects 15 % more: a First, the Expert trait."), grouped like the ambition
+  (`ExpectationRose.reasons`: "Alma Reyes expects 15 % more: a console shift, two Firsts and the Expert trait.", a reason that came more
+  than once counted, user 2026-12-15), grouped like the ambition
   lines. The person page shows only where pay stands now; the report is where the causes are told.
 - **Advisor (component 24):** a hint when anyone's morale has fallen to their pay's ceiling below 60: "N people
   are underpaid enough to hurt their work."
