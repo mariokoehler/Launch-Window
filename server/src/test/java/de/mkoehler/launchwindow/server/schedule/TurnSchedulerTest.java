@@ -117,6 +117,26 @@ class TurnSchedulerTest {
     }
 
     /**
+     * Verifies every player's report carries the same fact or quote of the day, a new one each turn
+     * ({@code design.md} &sect;1.1).
+     */
+    @Test
+    void everyPlayerReadsTheSameFactOfTheDay(@TempDir Path dataRoot) throws IOException {
+        List<Path> players = List.of(createPlayer(dataRoot, "acct-one"), createPlayer(dataRoot, "acct-two"));
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        // The first check starts the clock; the first turn resolves the day after.
+        scheduler(dataRoot, Clock.fixed(Instant.parse("2026-09-28T08:00:00Z"), ZONE)).checkAndResolveIfDue();
+        for (int day = 1; day <= 5; day++) {
+            scheduler(dataRoot, Clock.fixed(Instant.parse("2026-09-28T08:00:00Z").plus(java.time.Duration.ofDays(day)),
+                ZONE)).checkAndResolveIfDue();
+            String first = new TurnReportStore(players.get(0), mapper).load(day).orElseThrow().dailyFactId();
+            assertTrue(de.mkoehler.launchwindow.content.DailyFacts.standard().byId(first).isPresent(), first);
+            assertEquals(first, new TurnReportStore(players.get(1), mapper).load(day).orElseThrow().dailyFactId());
+            assertTrue(shown.add(first), "shown twice: " + first);
+        }
+    }
+
+    /**
      * Verifies a turn's intelligence is settled once for every player, from the actions queued that
      * turn, kept on disk, and applied to the spying player's own state under the rival's opaque key
      * ({@code design.md} &sect;2.9).
@@ -178,7 +198,7 @@ class TurnSchedulerTest {
             List.of(new MissionStepResolved.ComponentFlown("r7-vostok", 90, 70)), 70, false, 30.0, 30.0, false, -10));
         reports.save(new TurnReport(flown.version(), flown.gameTurn(), flown.prestigeBefore(), flown.prestigeAfter(),
             flown.fundsBefore(), flown.fundsAfter(), flown.components(), flown.missions(), events,
-            flown.newsStoryId()));
+            flown.newsStoryId(), flown.dailyFactId()));
 
         scheduler(dataRoot, Clock.fixed(Instant.parse("2026-09-30T08:00:00Z"), ZONE)).checkAndResolveIfDue();
 

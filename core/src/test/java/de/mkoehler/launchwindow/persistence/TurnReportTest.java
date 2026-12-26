@@ -100,7 +100,7 @@ class TurnReportTest {
         TurnReport report = new TurnReport(TurnReport.VERSION, 23, 1_940, 2_140, 12_410, 14_820,
             List.of(new TurnReport.ComponentChange("vostok-capsule", 77.8, 79.0)),
             List.of(new TurnReport.MissionFlown("m1", "vostok-orbital", 0, 1, true, List.of("Pavel Orlov"))), events)
-            .withNewsStory("1960-summer-echo");
+            .withNewsStory("1960-summer-echo").withDailyFact("mercury-walk");
         String json = mapper.writeValueAsString(report);
         TurnReport copy = mapper.readValue(json, TurnReport.class);
         assertEquals(report, copy);
@@ -110,6 +110,10 @@ class TurnReportTest {
         TurnReport older = mapper.readValue(json.replace(",\"newsStoryId\":\"1960-summer-echo\"", ""),
             TurnReport.class);
         assertEquals(null, older.newsStoryId());
+        // As does one saved before the fact of the day (2026-12-26).
+        assertTrue(json.contains(",\"dailyFactId\":\"mercury-walk\""), json);
+        assertEquals(null, mapper.readValue(json.replace(",\"dailyFactId\":\"mercury-walk\"", ""), TurnReport.class)
+            .dailyFactId());
         assertEquals(report.events(), older.events());
         // A PR season saved before press effects existed loads with none.
         assertTrue(json.contains(",\"pressEffects\":[]"), json);

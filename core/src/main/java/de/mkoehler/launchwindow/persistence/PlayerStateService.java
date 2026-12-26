@@ -197,6 +197,30 @@ public class PlayerStateService {
     public List<ResolutionEvent> resolveTurn(long gameTurn, GoalTally goalTally, RandomEventRoster roster,
             long seasonSeed, List<IntelFinding> intelligence, Contracts.Turn contracts, List<String> rivalFirsts,
             List<FindingPublications.News> findings) throws IOException {
+        return resolveTurn(gameTurn, goalTally, roster, seasonSeed, intelligence, contracts, rivalFirsts, findings,
+            null);
+    }
+
+    /**
+     * As {@link #resolveTurn(long, GoalTally, RandomEventRoster, long, List, Contracts.Turn, List, List)}, also
+     * putting the turn's fact or quote of the day in the report ({@code design.md} &sect;1.1, the same for every
+     * player).
+     *
+     * @param gameTurn     the turn to resolve
+     * @param goalTally    the game-wide goal counts as of the start of the turn
+     * @param roster       the random events
+     * @param seasonSeed   the seed of this player's season pass
+     * @param intelligence this player's intelligence findings
+     * @param contracts    this player's part of the contract market
+     * @param rivalFirsts  the goals settled first in the game last turn, by anyone
+     * @param findings     this player's part of the turn's publications
+     * @param dailyFactId  the turn's entry from {@code DailyFacts}, or {@code null}
+     * @return the season's events, or none if the turn was already resolved
+     * @throws IOException if the player's files can't be read or written
+     */
+    public List<ResolutionEvent> resolveTurn(long gameTurn, GoalTally goalTally, RandomEventRoster roster,
+            long seasonSeed, List<IntelFinding> intelligence, Contracts.Turn contracts, List<String> rivalFirsts,
+            List<FindingPublications.News> findings, String dailyFactId) throws IOException {
         OptionalLong latestTurn = snapshotStore.latestTurnNumber();
         if (latestTurn.isPresent() && latestTurn.getAsLong() >= gameTurn) {
             finishArchivingUpToCutoff(gameTurn);
@@ -217,7 +241,8 @@ public class PlayerStateService {
         // One real space-race story from the season this turn played out in, picked from the season seed
         // so a redone turn picks the same one (design.md section 1.1).
         String story = SpaceRaceNews.standard().pick(GameDate.ofTurn(gameTurn), seasonSeed);
-        reportStore.save(TurnReport.build(before, resolved, events, gameTurn, context.catalog()).withNewsStory(story));
+        reportStore.save(TurnReport.build(before, resolved, events, gameTurn, context.catalog()).withNewsStory(story)
+            .withDailyFact(dailyFactId));
         snapshotStore.save(gameTurn, resolved, cutoff);
         journal.archive(pending, gameTurn);
         return events;

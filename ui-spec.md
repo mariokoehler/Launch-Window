@@ -1536,7 +1536,13 @@ any report.
   season." (or "ran N front pages") and a secondary "Read the paper" button, which reopens them
   all in order (`FrontPageScreen.ofTurn`: "Next front page", then "Close", back to the report;
   user, 2026-11-11; shot `theories-report.png`);
-- building upgrades finished.
+- building upgrades finished;
+- the turn's fact or quote of the day (`design.md` §1.1, user, 2026-12-26), a card of its own at the
+  end of the right-hand column, under Budget: "Fact of the day" or "Quote of the day", the caption "The
+  real world · <theme>", and the text in the body style. A quote stands in curly quotation marks, with
+  the speaker and who they were under it in bold, then the occasion and date as a caption. The same
+  for every player; an earlier turn's report keeps its own, and one from before the feature has no
+  card. Shots `daily-*.png` (`-Dshots=daily`).
 
 *News placement (the user's request, 2026-10-10):* the blueprints make the R&D section tall, so
 when it shows more than one component the News card and the Intelligence card move to the left

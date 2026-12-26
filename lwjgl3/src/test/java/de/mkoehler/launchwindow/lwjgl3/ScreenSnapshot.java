@@ -381,6 +381,10 @@ public final class ScreenSnapshot {
             rivalFirstsShots(folder, game);
             return;
         }
+        if ("daily".equals(System.getProperty("shots"))) {
+            dailyShots(folder, game);
+            return;
+        }
         if ("raise".equals(System.getProperty("shots"))) {
             raiseShots(folder, game);
             return;
@@ -670,6 +674,7 @@ public final class ScreenSnapshot {
         frontPageShots(folder, game);
         groundingShots(folder, game);
         rivalFirstsShots(folder, game);
+        dailyShots(folder, game);
         raiseShots(folder, game);
         consoleShots(folder, game);
         archiveShots(folder, game);
@@ -1073,6 +1078,34 @@ public final class ScreenSnapshot {
         });
         write(folder, "join-randomize-tooltip.png", new JoinScreen(game, CREDENTIALS),
             screen -> showTooltip(screen.stage().getRoot(), "Suggest a name"));
+    }
+
+    /** The report's fact or quote of the day (design.md 1.1): a fact, a quote, and the longest of each. */
+    private static void dailyShots(File folder, LaunchWindowGame game) {
+        String hash = ContentPackHash.ofClasspath("content/early-era", ScreenSnapshot.class.getClassLoader());
+        GameInfoResponse info = GameInfoResponse.success("early-era", hash, List.of(), 1, true,
+            6 * 3_600_000L + 12 * 60_000L + 30_000L, 0L, null, List.of(), List.of(), 0);
+        PlayerSnapshot state = planningState(11, 25_000);
+        state.setSeason(21);
+        startSession(game, state, info);
+        TurnReport quiet = fundsMoved(TurnReport.build(state, state, List.of(
+            new de.mkoehler.launchwindow.rules.SeasonFundsSettled(5_100, 6_020, 25_000, null)), 21,
+            game.session().catalog()));
+        de.mkoehler.launchwindow.content.DailyFacts facts = de.mkoehler.launchwindow.content.DailyFacts.standard();
+        for (de.mkoehler.launchwindow.content.DailyFacts.Kind kind
+                : de.mkoehler.launchwindow.content.DailyFacts.Kind.values()) {
+            String longest = facts.entries().stream().filter(entry -> entry.kind() == kind)
+                .max(java.util.Comparator.comparingInt(entry -> entry.text().length()
+                    + (entry.role() == null ? 0 : entry.role().length() + entry.occasion().length())))
+                .orElseThrow().id();
+            String name = kind.name().toLowerCase(java.util.Locale.ROOT);
+            write(folder, "daily-" + name + "-longest.png", new TurnReportScreen(game, quiet.withDailyFact(longest)),
+                null);
+        }
+        write(folder, "daily-quote.png", new TurnReportScreen(game, quiet.withDailyFact("lovell-santa")), null);
+        PassedTurn passed = passedTurn();
+        startSession(game, passed.after(), info);
+        write(folder, "daily-busy.png", new TurnReportScreen(game, passed.report()), null);
     }
 
     private static void raiseShots(File folder, LaunchWindowGame game) {
@@ -3530,7 +3563,7 @@ public final class ScreenSnapshot {
             PlayerStateService service = new PlayerStateService(playerRoot, mapper, context);
             service.resolveTurn(23, new GoalTally(), new RandomEventRoster(100, 100,
                 RandomEventRoster.baspmClose().events()), REPORT_SEED);
-            report = service.turnReport(23).orElseThrow();
+            report = service.turnReport(23).orElseThrow().withDailyFact("mercury-walk");
             after = service.currentState();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -3556,7 +3589,7 @@ public final class ScreenSnapshot {
         }
         TurnReport longFlight = new TurnReport(report.version(), report.gameTurn(), report.prestigeBefore(),
             report.prestigeAfter(), report.fundsBefore(), report.fundsAfter(), report.components(), report.missions(),
-            longEvents, report.newsStoryId());
+            longEvents, report.newsStoryId(), report.dailyFactId());
         write(folder, "report-long-flight.png", new TurnReportScreen(game, longFlight), null);
         // The news, with each random event's story (2026-10-10): every column scrolled to its end.
         write(folder, "report-news.png", new TurnReportScreen(game, report), screen -> scrollToEnd(screen.stage()

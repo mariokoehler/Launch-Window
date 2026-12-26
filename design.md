@@ -67,6 +67,22 @@ engineering problem or tidbit, note it here the same session.
   - **Writing rules:** our own words from checked facts (§1.2). A side's view is paraphrased
     framing that's documented, never an invented quote. When the game runs past 1963, add stories
     for the later seasons.
+- **Fact or quote of the day (user's idea, 2026-12-25):** one real tidbit from astronomy or space
+  exploration in every turn report, in a card of its own (`ui-spec.md` §4.4): a surprising fact in our
+  words, or something somebody really said. A separate thing from the history notes, whose moratorium
+  (below) stands. From any year, the present included (user, 2026-12-26). It changes nothing in play.
+  - **The entries:** 88 facts and 43 quotes (the user kept them all) in
+    `assets/content/daily-facts.json`, outside the frozen pack, so corrections and additions reach
+    running games. The file is made by `assets-raw/daily/make_daily.py` from `candidates.json` beside it,
+    which holds every entry's sources, rights and notes, and 39 weaker ones in reserve.
+    `CANDIDATES.md` there is the reading copy. Never rename or reuse an id: reports store it.
+  - **The pick** (`content.DailyFacts`): the same entry for everyone in the game, so players can talk
+    about it. At each resolution the server draws from those the game has shown least often (read from
+    the earlier turns' reports), so nothing repeats until everything has been shown, whatever is
+    added while the game runs, and stores the id as `TurnReport.dailyFactId`. A redone turn picks the same one.
+  - **Writing rules:** checked facts in our own words, each with a source; wording that stays true for
+    years. Quotes only with a known occasion and date, never a disputed one; those still in
+    copyright stay a line or two, with the speaker named.
 - **Explainers (user's idea, 2026-10-06; E-01 to E-31 built; triggers unconfirmed):** short
   full-screen "infographic" series that explain *how and why* an aerospace idea works, offered (never
   forced) when it first comes up in play through concept chips, and kept in the Museum's Encyclopedia

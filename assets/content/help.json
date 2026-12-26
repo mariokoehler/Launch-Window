@@ -72,7 +72,8 @@
         "- buildings finished;",
         "- a crew lost: crewed flights grounded, the goals not credited, and the press waiting for your statement; or a rival's loss in the news, with Send condolences;",
         "- random events;",
-        "- and, in the news, a real event from the same season of the real space race.",
+        "- in the news, a real event from the same season of the real space race;",
+        "- and a fact or quote of the day from the real world of space and astronomy, the same one for every player in the game.",
         "Each mission flown can be replayed: it plays like a short film, step by step, each step's result showing once its film makes it clear. Pause it, or step through by hand. When a turn has missions flown, the game offers to play them first, so their endings stay a surprise (Settings: ask, always or never), then shows any new pages of the newspaper, then the report. A person's name opens their page."
       ],
       "related": ["turns", "mission-steps", "the-race", "the-paper"]

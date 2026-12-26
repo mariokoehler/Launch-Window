@@ -1,6 +1,7 @@
 package de.mkoehler.launchwindow.server.schedule;
 
 import java.util.Set;
+import de.mkoehler.launchwindow.content.DailyFacts;
 import de.mkoehler.launchwindow.content.FrontPageReactions;
 import de.mkoehler.launchwindow.rules.ReactionPrinter;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -262,15 +263,41 @@ public class TurnScheduler {
         Map<String, List<IntelFinding>> intelligence = intelligence(gameTurn, meta, withActions, services);
         ContractMarket.Settlement market = market(gameTurn, meta, withActions, startByKey);
         FindingPublications.Settlement publications = publications(gameTurn, withActions);
+        String dailyFact = dailyFact(gameTurn, meta, services);
         for (Map.Entry<String, PlayerStateService> player : services.entrySet()) {
             String key = GameSeeds.rivalKey(meta.getGameSeed(), player.getKey());
             player.getValue().resolveTurn(gameTurn, tally, roster,
                 GameSeeds.forSeason(meta.getGameSeed(), gameTurn, player.getKey()),
                 intelligence.getOrDefault(key, List.of()), market.turnFor(key), rivalFirsts,
-                publications.turnFor(key));
+                publications.turnFor(key), dailyFact);
         }
         printFrontPages(gameTurn, meta, services);
         recordResultIfDecided(gameTurn, meta, services);
+    }
+
+    /**
+     * Picks the turn's fact or quote of the day ({@code design.md} &sect;1.1), one for the whole game. What the game
+     * has shown is read from the earlier turns' reports, any player's, so a retry picks the same one.
+     *
+     * @param gameTurn the turn being resolved
+     * @param meta     the game's configuration, for its seed
+     * @param services every player's state service
+     * @return the entry's id, or {@code null} if there are none
+     * @throws IOException if a report can't be read
+     */
+    private static String dailyFact(long gameTurn, GameMeta meta, Map<String, PlayerStateService> services)
+            throws IOException {
+        List<String> shown = new ArrayList<>();
+        for (long turn = 1; turn < gameTurn; turn++) {
+            for (PlayerStateService service : services.values()) {
+                TurnReport report = service.turnReport(turn).orElse(null);
+                if (report != null && report.dailyFactId() != null) {
+                    shown.add(report.dailyFactId());
+                    break;
+                }
+            }
+        }
+        return DailyFacts.standard().pick(meta.getGameSeed(), gameTurn, shown);
     }
 
     /**

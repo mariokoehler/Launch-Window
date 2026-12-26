@@ -21,6 +21,7 @@ import de.mkoehler.launchwindow.client.ui.FullWidthPicture;
 import de.mkoehler.launchwindow.client.ui.HistoryNote;
 import de.mkoehler.launchwindow.client.view.FrontPageView;
 import de.mkoehler.launchwindow.model.FrontPage;
+import de.mkoehler.launchwindow.content.DailyFacts;
 import de.mkoehler.launchwindow.content.SpaceRaceNews;
 import de.mkoehler.launchwindow.client.LaunchWindowGame;
 import de.mkoehler.launchwindow.client.ui.MilestoneLabels;
@@ -201,6 +202,7 @@ public final class TurnReportScreen extends ChromeScreen {
         Table third = column();
         third.add(people(catalog)).row();
         third.add(budget()).row();
+        DailyFacts.standard().byId(report.dailyFactId()).ifPresent(entry -> third.add(dailyFact(entry)).row());
         // The cards fade in as a wave from the top left (J2); the press's own card stays still.
         Table[] all = {first, second, third};
         for (int column = 0; column < all.length; column++) {
@@ -1014,6 +1016,19 @@ public final class TurnReportScreen extends ChromeScreen {
                 () -> new TurnReportScreen(game, report)))));
         }
         return row;
+    }
+
+    /** The turn's fact or quote of the day (design.md 1.1), about the real world: the same for the whole game. */
+    private Table dailyFact(DailyFacts.Entry entry) {
+        boolean quote = entry.kind() == DailyFacts.Kind.QUOTE;
+        Table card = section(quote ? "Quote of the day" : "Fact of the day", "The real world · " + entry.theme());
+        card.add(ui.paragraph(quote ? "“" + entry.text() + "”" : entry.text(), Theme.TextStyle.BODY, Theme.INK)).row();
+        if (quote) {
+            card.add(ui.paragraph(entry.speaker() + ", " + entry.role(), Theme.TextStyle.BODY_STRONG, Theme.INK))
+                .padTop(Theme.SPACE_2).row();
+            card.add(ui.paragraph(TurnReportView.quoteSource(entry), Theme.TextStyle.CAPTION, Theme.INK_MUTED)).row();
+        }
+        return card;
     }
 
     private Table budget() {

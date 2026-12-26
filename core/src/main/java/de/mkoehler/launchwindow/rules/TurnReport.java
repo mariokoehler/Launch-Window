@@ -34,11 +34,13 @@ import java.util.stream.Stream;
  * @param components     every component whose reliability changed, before and after
  * @param missions       every mission that flew a season, in launch order
  * @param events         the season pass's events, in the order they happened
+ * @param newsStoryId    the season's real space-race story ({@code SpaceRaceNews}), or {@code null}
+ * @param dailyFactId    the turn's fact or quote of the day ({@code DailyFacts}), or {@code null}
  * @author Mario Koehler
  */
 public record TurnReport(int version, long gameTurn, long prestigeBefore, long prestigeAfter, long fundsBefore,
                          long fundsAfter, List<ComponentChange> components, List<MissionFlown> missions,
-                         List<ResolutionEvent> events, String newsStoryId) {
+                         List<ResolutionEvent> events, String newsStoryId, String dailyFactId) {
 
     /** The current format. */
     public static final int VERSION = 1;
@@ -69,7 +71,28 @@ public record TurnReport(int version, long gameTurn, long prestigeBefore, long p
                       long fundsAfter, List<ComponentChange> components, List<MissionFlown> missions,
                       List<ResolutionEvent> events) {
         this(version, gameTurn, prestigeBefore, prestigeAfter, fundsBefore, fundsAfter, components, missions, events,
-            null);
+            null, null);
+    }
+
+    /**
+     * A report without a fact of the day, as every report was before 2026-12-26.
+     *
+     * @param version        the format version
+     * @param gameTurn       the turn resolved
+     * @param prestigeBefore prestige before the pass
+     * @param prestigeAfter  prestige after it
+     * @param fundsBefore    funds before the pass
+     * @param fundsAfter     funds after it
+     * @param components     the components' reliability changes
+     * @param missions       the missions flown
+     * @param events         the pass's events
+     * @param newsStoryId    the season's real space-race story, or {@code null}
+     */
+    public TurnReport(int version, long gameTurn, long prestigeBefore, long prestigeAfter, long fundsBefore,
+                      long fundsAfter, List<ComponentChange> components, List<MissionFlown> missions,
+                      List<ResolutionEvent> events, String newsStoryId) {
+        this(version, gameTurn, prestigeBefore, prestigeAfter, fundsBefore, fundsAfter, components, missions, events,
+            newsStoryId, null);
     }
 
     /**
@@ -80,7 +103,18 @@ public record TurnReport(int version, long gameTurn, long prestigeBefore, long p
      */
     public TurnReport withNewsStory(String storyId) {
         return new TurnReport(version, gameTurn, prestigeBefore, prestigeAfter, fundsBefore, fundsAfter, components,
-            missions, events, storyId);
+            missions, events, storyId, dailyFactId);
+    }
+
+    /**
+     * Returns this report with the turn's fact or quote of the day ({@code design.md} &sect;1.1).
+     *
+     * @param factId the entry's id from {@link de.mkoehler.launchwindow.content.DailyFacts}, or {@code null}
+     * @return the report with it
+     */
+    public TurnReport withDailyFact(String factId) {
+        return new TurnReport(version, gameTurn, prestigeBefore, prestigeAfter, fundsBefore, fundsAfter, components,
+            missions, events, newsStoryId, factId);
     }
 
     /**

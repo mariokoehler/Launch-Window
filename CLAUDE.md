@@ -66,6 +66,7 @@ first live game starts in January 2027. Many numbers are still unconfirmed: the 
   how well people work; raise one person or a whole department (`design.md` §2.2(c), `ui-spec.md` §4.23).
 - Incident investigations: a failure's own investigation, led by an engineer, may win back part of the lost
   reliability; a lost crew's independent board reports on the paper (`design.md` §2.14, `ui-spec.md` §4.24).
+- The turn report's fact or quote of the day, one for the whole game (`design.md` §1.1).
 - Juice: small effects behind one switch (`client.ui.Juice`), their sounds in `client.ui.UiSounds`; J1 to J3 built
   (`design.md` §5, Backlog).
 
@@ -406,7 +407,8 @@ cd assets && java --enable-native-access=ALL-UNNAMED -cp "../lwjgl3/target/class
   and with the decisions only when asked (`ContentPackPlayouts`' constructor).
 - **Text files outside the pack** (not hashed, not frozen; never add them to `ContentPackLoader.FILES`),
   each held by its test until every id has text: `strings.json` (`ContentStringsTest`) and, in
-  `assets/content/`, `space-race-news.json` (`SpaceRaceNewsTest`), `event-stories.json` (`EventStoriesTest`,
+  `assets/content/`, `space-race-news.json` (`SpaceRaceNewsTest`), `daily-facts.json` (`DailyFactsTest`; written by `assets-raw/daily/make_daily.py`:
+  edit `candidates.json` there), `event-stories.json` (`EventStoriesTest`,
   each event to its sized count), `agency-names.json` (`AgencyNamesTest`), `front-pages.json`
   (`FrontPagesTest`, every article to its columns), `front-page-reactions.json` (`FrontPageReactionsTest`),
   `theories.json` (`TheoriesTest`), `memorial-pages.json` (`MemorialPagesTest`), `foreign-hardware.json`

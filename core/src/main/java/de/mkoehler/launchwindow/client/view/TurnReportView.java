@@ -3,6 +3,7 @@ package de.mkoehler.launchwindow.client.view;
 import de.mkoehler.launchwindow.content.EventStories;
 import de.mkoehler.launchwindow.content.PrPress;
 import de.mkoehler.launchwindow.rules.PrDutyPerformed;
+import de.mkoehler.launchwindow.content.DailyFacts;
 import de.mkoehler.launchwindow.content.SpaceRaceNews;
 import de.mkoehler.launchwindow.model.Archetype;
 import de.mkoehler.launchwindow.content.ContentCatalog;
@@ -432,6 +433,17 @@ public final class TurnReportView {
     public static Optional<Line> realNews(TurnReport report, SpaceRaceNews news, Archetype archetype) {
         return news.byId(report.newsStoryId()).map(story -> new Line(story.headline(), story.text(),
             story.viewFor(archetype).orElse(""), 0));
+    }
+
+    /**
+     * Returns where a quote of the day comes from: its occasion as a sentence, with the date.
+     *
+     * @param quote the quote
+     * @return the line under its speaker
+     */
+    public static String quoteSource(DailyFacts.Entry quote) {
+        return Character.toUpperCase(quote.occasion().charAt(0)) + quote.occasion().substring(1) + ", "
+            + quote.date() + ".";
     }
 
     public static List<Line> news(TurnReport report, ContentCatalog catalog) {
