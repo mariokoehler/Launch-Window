@@ -1,5 +1,5 @@
 {
-  "_comment": "Candidates for a fact or quote of the day in the turn report (research of 2026-12-25). Nothing here is in the game yet. knownSince: the year it became known or happened.",
+  "_comment": "The turn report's facts and quotes of the day with their sources (research of 2026-12-25). \"entries\" are in the game, \"reserve\" isn't. knownSince: the year it became known or happened.",
   "entries": [
     {
       "id": "mercury-walk",
@@ -2994,9 +2994,7 @@
         "date": "2026-12-26",
         "source": "https://www.gutenberg.org/files/2988/2988-h/2988-h.htm"
       }
-    }
-  ],
-  "reserve": [
+    },
     {
       "id": "uranus-winter",
       "kind": "fact",
@@ -3570,26 +3568,6 @@
       }
     },
     {
-      "id": "columbia-worms",
-      "kind": "fact",
-      "theme": "animals",
-      "text": "When the shuttle Columbia broke up in 2003, canisters with tiny roundworms fell to the ground with the wreckage. When they were opened almost three months later, there were living worms inside.",
-      "knownSince": 2003,
-      "sources": [
-        {
-          "url": "https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster",
-          "confirms": "the worms survived re-entry and impact, recovered weeks later"
-        }
-      ],
-      "confidence": "high",
-      "note": "A fact beside a disaster: the user's call. Corrected in the check: Found alive on 28 April 2003, 86 days after the accident; \"weeks\" is when the canisters were found.",
-      "favourite": false,
-      "checked": {
-        "date": "2026-12-26",
-        "source": "https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster"
-      }
-    },
-    {
       "id": "six-thousand-worlds",
       "kind": "fact",
       "theme": "today",
@@ -3837,6 +3815,28 @@
       "checked": {
         "date": "2026-12-26",
         "source": "https://www.gutenberg.org/files/790/790-h/790-h.htm"
+      }
+    }
+  ],
+  "reserve": [
+    {
+      "id": "columbia-worms",
+      "kind": "fact",
+      "theme": "animals",
+      "text": "When the shuttle Columbia broke up in 2003, canisters with tiny roundworms fell to the ground with the wreckage. When they were opened almost three months later, there were living worms inside.",
+      "knownSince": 2003,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster",
+          "confirms": "the worms survived re-entry and impact, recovered weeks later"
+        }
+      ],
+      "confidence": "high",
+      "note": "A fact beside a disaster: the user's call. Corrected in the check: Found alive on 28 April 2003, 86 days after the accident; \"weeks\" is when the canisters were found. Left out by the user, 2026-12-26: seven people died in that accident.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster"
       }
     }
   ]

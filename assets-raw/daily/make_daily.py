@@ -38,7 +38,7 @@ comment = ("The turn report's fact or quote of the day (design.md 1.1), one a tu
 facts = sum(e["kind"] == "fact" for e in entries)
 md = ["# Fact or quote of the day", "",
       f"{facts} facts and {len(entries) - facts} quotes, all in the game. Written by `make_daily.py` from `candidates.json`; "
-      f"{len(data['reserve'])} more are under \"reserve\" there and not in the game. The year in brackets is when it "
+      f"those under \"reserve\" there ({len(data['reserve'])}) are not. The year in brackets is when it "
       "happened or became known.", ""]
 n = 0
 groups = [(title, [e for e in entries if e["theme"] == theme]) for theme, title in THEMES.items()]

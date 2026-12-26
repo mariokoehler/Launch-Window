@@ -958,6 +958,262 @@
       "role": "writer",
       "occasion": "in conversation; he died in April 1910, a day after the comet had passed closest to the Sun",
       "date": "1909"
+    },
+    {
+      "id": "uranus-winter",
+      "kind": "FACT",
+      "theme": "The Solar System",
+      "text": "Uranus rolls around the Sun lying on its side. For nearly a quarter of its year the Sun shines straight at one pole, and the other half of the planet has a dark winter 21 years long."
+    },
+    {
+      "id": "io-lava-fountains",
+      "kind": "FACT",
+      "theme": "The Solar System",
+      "text": "Jupiter and its other moons knead the moon Io so hard that rock melts inside it. It has hundreds of volcanoes, and some throw lava fountains dozens of kilometres high."
+    },
+    {
+      "id": "mercury-ice",
+      "kind": "FACT",
+      "theme": "The Solar System",
+      "text": "Mercury is the planet closest to the Sun and reaches 430 °C by day. Even so, there may be water ice at its poles, in deep craters where the Sun never shines."
+    },
+    {
+      "id": "moon-thirty-earths",
+      "kind": "FACT",
+      "theme": "The Solar System",
+      "text": "Most drawings put the Moon far too close. About thirty Earths would fit side by side into the gap between here and there."
+    },
+    {
+      "id": "neutron-sugar-cube",
+      "kind": "FACT",
+      "theme": "Stars and galaxies",
+      "text": "A sugar cube cut from a neutron star would weigh about a billion tonnes, as much as a mountain. The whole star is only about 20 km across."
+    },
+    {
+      "id": "pulsar-716",
+      "kind": "FACT",
+      "theme": "Stars and galaxies",
+      "text": "The fastest pulsar known is a dead star the size of a city that spins 716 times a second. Its equator may move at almost a quarter of the speed of light."
+    },
+    {
+      "id": "diamond-star",
+      "kind": "FACT",
+      "theme": "Stars and galaxies",
+      "text": "The burnt-out star BPM 37093 is smaller than the Earth but heavier than the Sun. Much of it has turned to crystal, something like a giant diamond. It's nicknamed Lucy, after the Beatles song."
+    },
+    {
+      "id": "universe-wider-than-old",
+      "kind": "FACT",
+      "theme": "Scale and time",
+      "text": "The universe is 13.8 billion years old, yet we can see things that are now 46 billion light-years away. Space itself kept stretching while their light was on its way."
+    },
+    {
+      "id": "drive-to-the-sun",
+      "kind": "FACT",
+      "theme": "Scale and time",
+      "text": "If there were a road to the Sun and you drove it at 100 km/h without a single stop, you would arrive after about 170 years."
+    },
+    {
+      "id": "andromeda-old-light",
+      "kind": "FACT",
+      "theme": "Scale and time",
+      "text": "On a clear, dark night you can see the Andromeda galaxy with your own eyes. The light that reaches you left it 2.5 million years ago, long before there were people like us."
+    },
+    {
+      "id": "sun-loses-weight",
+      "kind": "FACT",
+      "theme": "Physics",
+      "text": "The Sun turns more than four million tonnes of itself into light every second. It has been doing that for over four billion years and has hardly lost any weight."
+    },
+    {
+      "id": "ligo-proton",
+      "kind": "FACT",
+      "theme": "Physics",
+      "text": "In 2015 the crash of two distant black holes shook space itself. To notice it, the detectors on Earth can measure a change ten thousand times smaller than a proton."
+    },
+    {
+      "id": "coldest-place",
+      "kind": "FACT",
+      "theme": "Physics",
+      "text": "The coldest natural place we know is the Boomerang Nebula, one degree above absolute zero. That's colder than empty space: the gas cools itself as it rushes out, like spray from a can."
+    },
+    {
+      "id": "moon-drifts-away",
+      "kind": "FACT",
+      "theme": "Physics",
+      "text": "Laser shots at the Moon show that it moves away from us by 3.8 centimetres a year, about as fast as your fingernails grow."
+    },
+    {
+      "id": "voting-from-orbit",
+      "kind": "FACT",
+      "theme": "Living in space",
+      "text": "Astronauts can vote from orbit. Texas made a law for it in 1997, after one had missed an election, and that year David Wolf cast the first ballot from the space station Mir."
+    },
+    {
+      "id": "taller-in-space",
+      "kind": "FACT",
+      "theme": "Living in space",
+      "text": "Without gravity squeezing the spine, astronauts can grow by up to three per cent, about five centimetres for a tall person. A few months after landing they are back to their old height."
+    },
+    {
+      "id": "saturn-v-pump",
+      "kind": "FACT",
+      "theme": "Engineering",
+      "text": "The pumps that fed just one of the Saturn V's main engines needed 55,000 horsepower. That's more than two whole Formula One grids."
+    },
+    {
+      "id": "shuttle-paint",
+      "kind": "FACT",
+      "theme": "Engineering",
+      "text": "The Space Shuttle's big orange tank was white for its first two flights. Then the engineers left the paint off and saved 270 kilograms."
+    },
+    {
+      "id": "voyager-memory",
+      "kind": "FACT",
+      "theme": "Engineering",
+      "text": "The computers aboard a Voyager have about 68 kilobytes of memory between them. A single photo from your phone is dozens of times as big."
+    },
+    {
+      "id": "philae-bounce",
+      "kind": "FACT",
+      "theme": "Robotic probes",
+      "text": "Philae, the first lander on a comet, was meant to anchor itself with harpoons. They didn't fire. It bounced about a kilometre high, and gravity there is so weak that it took almost two hours to come down again."
+    },
+    {
+      "id": "opportunity-ninety-days",
+      "kind": "FACT",
+      "theme": "Robotic probes",
+      "text": "The Mars rover Opportunity was built to last 90 Martian days. It worked for more than 14 years and covered over 45 kilometres, longer than a marathon."
+    },
+    {
+      "id": "wheels-morse-code",
+      "kind": "FACT",
+      "theme": "Robotic probes",
+      "text": "Curiosity's wheels print Morse code into the dust of Mars. The holes in the tread spell JPL, the laboratory that built it."
+    },
+    {
+      "id": "near-landing",
+      "kind": "FACT",
+      "theme": "Robotic probes",
+      "text": "The probe NEAR was built to circle the asteroid Eros, not to land. At the end of its mission it was set down there anyway, and went on sending for another two weeks."
+    },
+    {
+      "id": "frozen-smoke",
+      "kind": "FACT",
+      "theme": "Robotic probes",
+      "text": "The probe Stardust caught comet dust in blocks of aerogel, a kind of glass foam that is 99.8 per cent nothing. It brakes grains arriving faster than bullets so gently that some survive."
+    },
+    {
+      "id": "lost-tool-bag",
+      "kind": "FACT",
+      "theme": "Mishaps",
+      "text": "In 2008 an astronaut lost a tool bag worth $100,000 on a spacewalk. It went round the Earth on its own for eight months, and an amateur astronomer watched it pass."
+    },
+    {
+      "id": "caroline-herschel-salary",
+      "kind": "FACT",
+      "theme": "People",
+      "text": "In 1787 King George III granted Caroline Herschel 50 pounds a year for her work at the telescope. She was the first woman to earn a living from astronomy."
+    },
+    {
+      "id": "spider-arabella",
+      "kind": "FACT",
+      "theme": "Animals and plants",
+      "text": "In 1973 a school pupil wanted to know whether spiders can spin a web without gravity. The spider Arabella was sent up to the space station Skylab to try. Her first web was patchy, but a day later it was finished."
+    },
+    {
+      "id": "tardigrades",
+      "kind": "FACT",
+      "theme": "Animals and plants",
+      "text": "Tardigrades are tiny water animals and very hard to kill. In 2007 some were dried out and exposed to open space for ten days. Back on Earth they were given water, and many came back to life."
+    },
+    {
+      "id": "six-thousand-worlds",
+      "kind": "FACT",
+      "theme": "Today's missions",
+      "text": "Until the 1990s not a single planet outside our Solar System had been confirmed. By 2025 there were more than 6,000."
+    },
+    {
+      "id": "bennu-life-ingredients",
+      "kind": "FACT",
+      "theme": "Today's missions",
+      "text": "Dust brought back from the asteroid Bennu contains at least 14 of the 20 amino acids that life on Earth builds its proteins from, and all five letters of the genetic code."
+    },
+    {
+      "id": "ingenuity-72-flights",
+      "kind": "FACT",
+      "theme": "Today's missions",
+      "text": "The helicopter Ingenuity was meant to make five flights on Mars. It made 72. Under its solar panel it carries a scrap of cloth from the Wright brothers' first aeroplane."
+    },
+    {
+      "id": "swigert-problem",
+      "kind": "QUOTE",
+      "theme": "Said in flight",
+      "text": "Okay, Houston, we've had a problem here.",
+      "speaker": "Jack Swigert",
+      "role": "astronaut, Apollo 13",
+      "occasion": "just after an oxygen tank had burst",
+      "date": "13 April 1970 (14 April, universal time)"
+    },
+    {
+      "id": "anders-earthrise",
+      "kind": "QUOTE",
+      "theme": "Said in flight",
+      "text": "Oh, my God! Look at that picture over there! Here's the Earth coming up. Wow, is that pretty!",
+      "speaker": "Bill Anders",
+      "role": "astronaut, Apollo 8",
+      "occasion": "the moment before he took the picture Earthrise",
+      "date": "24 December 1968"
+    },
+    {
+      "id": "gagarin-off-we-go",
+      "kind": "QUOTE",
+      "theme": "Said in flight",
+      "text": "Off we go!",
+      "speaker": "Yuri Gagarin",
+      "role": "first person in space",
+      "occasion": "as Vostok 1 lifted off",
+      "date": "12 April 1961"
+    },
+    {
+      "id": "nixon-creation",
+      "kind": "QUOTE",
+      "theme": "On the ground",
+      "text": "This is the greatest week in the history of the world since the Creation.",
+      "speaker": "Richard Nixon",
+      "role": "President of the United States",
+      "occasion": "greeting the Apollo 11 crew through the window of their quarantine trailer",
+      "date": "24 July 1969"
+    },
+    {
+      "id": "goddard-dream-of-yesterday",
+      "kind": "QUOTE",
+      "theme": "On the ground",
+      "text": "It has often proved true that the dream of yesterday is the hope of today and the reality of tomorrow.",
+      "speaker": "Robert Goddard",
+      "role": "rocket pioneer",
+      "occasion": "speech at his high school graduation, aged 21",
+      "date": "1904"
+    },
+    {
+      "id": "van-gogh-stars",
+      "kind": "QUOTE",
+      "theme": "Looking up",
+      "text": "The sight of the stars always makes me dream, as simply as the black dots on a map that stand for towns and villages make me dream.",
+      "speaker": "Vincent van Gogh",
+      "role": "painter",
+      "occasion": "letter to his brother Theo",
+      "date": "9 or 10 July 1888"
+    },
+    {
+      "id": "wilde-gutter",
+      "kind": "QUOTE",
+      "theme": "Looking up",
+      "text": "We are all in the gutter, but some of us are looking at the stars.",
+      "speaker": "Oscar Wilde",
+      "role": "writer",
+      "occasion": "Lady Windermere's Fan, spoken by Lord Darlington",
+      "date": "1892"
     }
   ]
 }

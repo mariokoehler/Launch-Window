@@ -71,10 +71,10 @@ engineering problem or tidbit, note it here the same session.
   exploration in every turn report, in a card of its own (`ui-spec.md` §4.4): a surprising fact in our
   words, or something somebody really said. A separate thing from the history notes, whose moratorium
   (below) stands. From any year, the present included (user, 2026-12-26). It changes nothing in play.
-  - **The entries:** 88 facts and 43 quotes (the user kept them all) in
+  - **The entries:** 119 facts and 50 quotes (the user kept all but one) in
     `assets/content/daily-facts.json`, outside the frozen pack, so corrections and additions reach
     running games. The file is made by `assets-raw/daily/make_daily.py` from `candidates.json` beside it,
-    which holds every entry's sources, rights and notes, and 39 weaker ones in reserve.
+    which holds every entry's sources, rights and notes, and one left out, in reserve.
     `CANDIDATES.md` there is the reading copy. Never rename or reuse an id: reports store it.
   - **The pick** (`content.DailyFacts`): the same entry for everyone in the game, so players can talk
     about it. At each resolution the server draws from those the game has shown least often (read from
