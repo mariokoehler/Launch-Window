@@ -308,3 +308,84 @@
    <sub>[www.gutenberg.org](https://www.gutenberg.org/files/29433/29433-h/29433-h.htm) · The sentence goes on. Corrected in the check: The sentence was cut off with a full stop; the whole of it fits.</sub>
 131. "I came in with Halley's comet in 1835. It is coming again next year, and I expect to go out with it." Mark Twain, writer; in conversation; he died in April 1910, a day after the comet had passed closest to the Sun, 1909  
    <sub>[www.gutenberg.org](https://www.gutenberg.org/files/2988/2988-h/2988-h.htm) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Mark_Twain)</sub>
+
+## In reserve: not in the game (39)
+
+132. Uranus rolls around the Sun lying on its side. For nearly a quarter of its year the Sun shines straight at one pole, and the other half of the planet has a dark winter 21 years long. (1950)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/uranus/facts/) · Corrected in the check: NASA says nearly a quarter.</sub>
+133. Jupiter and its other moons knead the moon Io so hard that rock melts inside it. It has hundreds of volcanoes, and some throw lava fountains dozens of kilometres high. (1979)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/jupiter/jupiter-moons/io/) · Corrected in the check: Io's inside isn't all molten: Juno's flybys ruled out a shallow ocean of magma (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11798835/).</sub>
+134. Mercury is the planet closest to the Sun and reaches 430 °C by day. Even so, there may be water ice at its poles, in deep craters where the Sun never shines. (1991)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/mercury/facts/) · NASA words it carefully, and so do we.</sub>
+135. Most drawings put the Moon far too close. About thirty Earths would fit side by side into the gap between here and there. (1950)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/moon/facts/) · Long known; good in any year of the game. Corrected in the check: "About": the gap from surface to surface is 29.5 Earths on average.</sub>
+136. A sugar cube cut from a neutron star would weigh about a billion tonnes, as much as a mountain. The whole star is only about 20 km across. (1967)  
+   <sub>[imagine.gsfc.nasa.gov](https://imagine.gsfc.nasa.gov/science/objects/neutron_stars1.html)</sub>
+137. The fastest pulsar known is a dead star the size of a city that spins 716 times a second. Its equator may move at almost a quarter of the speed of light. (2006)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/PSR_J1748%E2%88%922446ad) · Corrected in the check: The speed follows from the largest possible radius (16 km), so "may". A second star, 4U 1820-30, may spin just as fast (2024, unconfirmed); no faster one found by December 2026.</sub>
+138. The burnt-out star BPM 37093 is smaller than the Earth but heavier than the Sun. Much of it has turned to crystal, something like a giant diamond. It's nicknamed Lucy, after the Beatles song. (2004)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/BPM_37093) · "Diamond" is a comparison. The name is said to come from the Beatles song. Corrected in the check: "Bigger than the Moon" had no source and is gone; estimates of the crystal part run from 32 to 90 per cent.</sub>
+139. The universe is 13.8 billion years old, yet we can see things that are now 46 billion light-years away. Space itself kept stretching while their light was on its way. (2003)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Observable_universe)</sub>
+140. If there were a road to the Sun and you drove it at 100 km/h without a single stop, you would arrive after about 170 years. (1950)  
+   <sub>[nssdc.gsfc.nasa.gov](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) · Arithmetic checked: 170.7 years.</sub>
+141. On a clear, dark night you can see the Andromeda galaxy with your own eyes. The light that reaches you left it 2.5 million years ago, long before there were people like us. (1953)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/) · In the 1950s the distance was thought to be somewhat smaller.</sub>
+142. The Sun turns more than four million tonnes of itself into light every second. It has been doing that for over four billion years and has hardly lost any weight. (1939)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Sun) · About 0.03 per cent of its mass so far.</sub>
+143. In 2015 the crash of two distant black holes shook space itself. To notice it, the detectors on Earth can measure a change ten thousand times smaller than a proton. (2016)  
+   <sub>[www.ligo.caltech.edu](https://www.ligo.caltech.edu/page/facts)</sub>
+144. The coldest natural place we know is the Boomerang Nebula, one degree above absolute zero. That's colder than empty space: the gas cools itself as it rushes out, like spray from a can. (1997)  
+   <sub>[www.jpl.nasa.gov](https://www.jpl.nasa.gov/news/ghostly-specter-haunts-the-coldest-place-in-the-universe/) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Boomerang_Nebula)</sub>
+145. Laser shots at the Moon show that it moves away from us by 3.8 centimetres a year, about as fast as your fingernails grow. (1973)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Lunar_Laser_Ranging_experiments) · [science.nasa.gov](https://science.nasa.gov/moon/tidal-locking/) · Fingernails: about 3.5 mm a month, a common figure.</sub>
+146. Astronauts can vote from orbit. Texas made a law for it in 1997, after one had missed an election, and that year David Wolf cast the first ballot from the space station Mir. (1997)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Voting_in_space) · [airandspace.si.edu](https://airandspace.si.edu/stories/editorial/how-do-astronauts-vote-space)</sub>
+147. Without gravity squeezing the spine, astronauts can grow by up to three per cent, about five centimetres for a tall person. A few months after landing they are back to their old height. (1973)  
+   <sub>[www.space.com](https://www.space.com/19116-astronauts-taller-space-spines.html) · Corrected in the check: "Up to".</sub>
+148. The pumps that fed just one of the Saturn V's main engines needed 55,000 horsepower. That's more than two whole Formula One grids. (1967)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Rocketdyne_F-1) · A grid of 20 to 22 cars at about 1,000 hp (a common figure): about 22,000. 22 cars since 2026, at a little over 1,000 hp: two grids make about 45,000.</sub>
+149. The Space Shuttle's big orange tank was white for its first two flights. Then the engineers left the paint off and saved 270 kilograms. (1982)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Space_Shuttle_external_tank)</sub>
+150. The computers aboard a Voyager have about 68 kilobytes of memory between them. A single photo from your phone is dozens of times as big. (1977)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/mission/voyager/frequently-asked-questions/) · A photo of 2 to 4 MB is 30 to 60 times as large. Recounted from the word lengths NASA gives: 69.6 KB.</sub>
+151. Philae, the first lander on a comet, was meant to anchor itself with harpoons. They didn't fire. It bounced about a kilometre high, and gravity there is so weak that it took almost two hours to come down again. (2014)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Philae_(spacecraft)) · Corrected in the check: "Bounced off into space" was too much: it rose about 1 km and stayed below escape speed; touchdowns at 15:34 and 17:25.</sub>
+152. The Mars rover Opportunity was built to last 90 Martian days. It worked for more than 14 years and covered over 45 kilometres, longer than a marathon. (2018)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Opportunity_(rover)) · No longer the longest-working rover: NASA reported in December 2026 that Curiosity has passed it. Corrected in the check: Martian days.</sub>
+153. Curiosity's wheels print Morse code into the dust of Mars. The holes in the tread spell JPL, the laboratory that built it. (2012)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Curiosity_(rover))</sub>
+154. The probe NEAR was built to circle the asteroid Eros, not to land. At the end of its mission it was set down there anyway, and went on sending for another two weeks. (2001)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/NEAR_Shoemaker)</sub>
+155. The probe Stardust caught comet dust in blocks of aerogel, a kind of glass foam that is 99.8 per cent nothing. It brakes grains arriving faster than bullets so gently that some survive. (2004)  
+   <sub>[curator.jsc.nasa.gov](https://curator.jsc.nasa.gov/stardust/catalog/attachments/inv/inv-2431/file-90336/Leroux_2012_MAPS.pdf) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Stardust_(spacecraft)) · Corrected in the check: "Without destroying them" was wrong: many grains broke up or partly melted at 6.1 km/s; some came through whole.</sub>
+156. In 2008 an astronaut lost a tool bag worth $100,000 on a spacewalk. It went round the Earth on its own for eight months, and an amateur astronomer watched it pass. (2008)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Heidemarie_Stefanyshyn-Piper) · [en.wikipedia.org](https://en.wikipedia.org/wiki/STS-126)</sub>
+157. In 1787 King George III granted Caroline Herschel 50 pounds a year for her work at the telescope. She was the first woman to earn a living from astronomy. (1787)  
+   <sub>[www.rmg.co.uk](https://www.rmg.co.uk/stories/topics/caroline-herschel-first-paid-female-astronomer)</sub>
+158. In 1973 a school pupil wanted to know whether spiders can spin a web without gravity. The spider Arabella was sent up to the space station Skylab to try. Her first web was patchy, but a day later it was finished. (1973)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Skylab_3) · [airandspace.si.edu](https://airandspace.si.edu/collection-objects/spider-anita-skylab/nasm_A19740484001) · Corrected in the check: The ending added, now that it has a source. The pupil was Judith Miles, 17.</sub>
+159. Tardigrades are tiny water animals and very hard to kill. In 2007 some were dried out and exposed to open space for ten days. Back on Earth they were given water, and many came back to life. (2007)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Tardigrades_in_space) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Tardigrade) · Corrected in the check: They were dried out first, which is what makes it possible. Of those shielded from the Sun's ultraviolet more than two thirds revived, of those in full sunlight hardly any.</sub>
+160. When the shuttle Columbia broke up in 2003, canisters with tiny roundworms fell to the ground with the wreckage. When they were opened almost three months later, there were living worms inside. (2003)  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster) · A fact beside a disaster: the user's call. Corrected in the check: Found alive on 28 April 2003, 86 days after the accident; "weeks" is when the canisters were found.</sub>
+161. Until the 1990s not a single planet outside our Solar System had been confirmed. By 2025 there were more than 6,000. (2025)  
+   <sub>[science.nasa.gov](https://science.nasa.gov/exoplanets/) · Corrected in the check: Some had been suspected before. 6,477 in December 2026.</sub>
+162. Dust brought back from the asteroid Bennu contains at least 14 of the 20 amino acids that life on Earth builds its proteins from, and all five letters of the genetic code. (2025)  
+   <sub>[pubmed.ncbi.nlm.nih.gov](https://pubmed.ncbi.nlm.nih.gov/41284850/) · [en.wikipedia.org](https://en.wikipedia.org/wiki/101955_Bennu) · Corrected in the check: "At least": a study of November 2025 saw signs of a fifteenth.</sub>
+163. The helicopter Ingenuity was meant to make five flights on Mars. It made 72. Under its solar panel it carries a scrap of cloth from the Wright brothers' first aeroplane. (2024)  
+   <sub>[www.jpl.nasa.gov](https://www.jpl.nasa.gov/images/pia24291-swatch-of-wright-brothers-flyer-1-attached-to-mars-helicopter) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Ingenuity_(helicopter)) · [en.wikipedia.org](https://en.wikipedia.org/wiki/Wright_Flyer)</sub>
+164. "Okay, Houston, we've had a problem here." Jack Swigert, astronaut, Apollo 13; just after an oxygen tank had burst, 13 April 1970 (14 April, universal time)  
+   <sub>[apollojournals.org](https://apollojournals.org/afj/ap13fj/08day3-problem.html) · The film made it "Houston, we have a problem". Jim Lovell said "Houston" at the same moment.</sub>
+165. "Oh, my God! Look at that picture over there! Here's the Earth coming up. Wow, is that pretty!" Bill Anders, astronaut, Apollo 8; the moment before he took the picture Earthrise, 24 December 1968  
+   <sub>[apollojournals.org](https://apollojournals.org/afj/ap08fj/16day4_orbit4.html) · The game's archive has a page on Earthrise; it doesn't quote this. NASA's film transcript has "There's the Earth coming up"; we follow the Apollo Flight Journal.</sub>
+166. "Off we go!" Yuri Gagarin, first person in space; as Vostok 1 lifted off, 12 April 1961  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Vostok_1)</sub>
+167. "This is the greatest week in the history of the world since the Creation." Richard Nixon, President of the United States; greeting the Apollo 11 crew through the window of their quarantine trailer, 24 July 1969  
+   <sub>[www.nixonfoundation.org](https://www.nixonfoundation.org/?p=2748) · The sentence goes on. A note of the time in Marist College's archive has the same words.</sub>
+168. "It has often proved true that the dream of yesterday is the hope of today and the reality of tomorrow." Robert Goddard, rocket pioneer; speech at his high school graduation, aged 21, 1904  
+   <sub>[en.wikipedia.org](https://en.wikipedia.org/wiki/Robert_H._Goddard) · [www.clarku.edu](https://www.clarku.edu/magazine/?p=809) · Corrected in the check: The opening words, usually dropped, are back.</sub>
+169. "The sight of the stars always makes me dream, as simply as the black dots on a map that stand for towns and villages make me dream." Vincent van Gogh, painter; letter to his brother Theo, 9 or 10 July 1888  
+   <sub>[dbnl.org](https://dbnl.org/tekst/_sep001201001_01/_sep001201001_01_0004.php) · [vangoghletters.org](https://vangoghletters.org/en/let638) · Corrected in the check: Read in the French original, as printed from the critical edition of 2009; the letters' own site was down. The sentence opens with "Mais" (but).</sub>
+170. "We are all in the gutter, but some of us are looking at the stars." Oscar Wilde, writer; Lady Windermere's Fan, spoken by Lord Darlington, 1892  
+   <sub>[www.gutenberg.org](https://www.gutenberg.org/files/790/790-h/790-h.htm) · Lord Darlington's line starts "No, we are all"; Dumby then repeats it without the "No".</sub>

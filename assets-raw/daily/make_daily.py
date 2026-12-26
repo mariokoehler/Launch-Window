@@ -41,8 +41,8 @@ md = ["# Fact or quote of the day", "",
       f"{len(data['reserve'])} more are under \"reserve\" there and not in the game. The year in brackets is when it "
       "happened or became known.", ""]
 n = 0
-for theme, title in THEMES.items():
-    group = [e for e in entries if e["theme"] == theme]
+groups = [(title, [e for e in entries if e["theme"] == theme]) for theme, title in THEMES.items()]
+for title, group in groups + [("In reserve: not in the game", data["reserve"])]:
     if not group:
         continue
     md += [f"## {title} ({len(group)})", ""]

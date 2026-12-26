@@ -3001,7 +3001,7 @@
       "id": "uranus-winter",
       "kind": "fact",
       "theme": "solar-system",
-      "text": "Uranus rolls around the Sun lying on its side. For a quarter of its year the Sun shines on one pole, and the other half of the planet has a winter night 21 years long.",
+      "text": "Uranus rolls around the Sun lying on its side. For nearly a quarter of its year the Sun shines straight at one pole, and the other half of the planet has a dark winter 21 years long.",
       "knownSince": 1950,
       "sources": [
         {
@@ -3010,14 +3010,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: NASA says nearly a quarter.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/uranus/facts/"
+      }
     },
     {
       "id": "io-lava-fountains",
       "kind": "fact",
       "theme": "solar-system",
-      "text": "Jupiter and its other moons knead the moon Io so hard that its inside melts. It has hundreds of volcanoes, and some throw lava fountains dozens of kilometres high.",
+      "text": "Jupiter and its other moons knead the moon Io so hard that rock melts inside it. It has hundreds of volcanoes, and some throw lava fountains dozens of kilometres high.",
       "knownSince": 1979,
       "sources": [
         {
@@ -3026,8 +3030,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: Io's inside isn't all molten: Juno's flybys ruled out a shallow ocean of magma (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11798835/).",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/jupiter/jupiter-moons/io/"
+      }
     },
     {
       "id": "mercury-ice",
@@ -3043,13 +3051,17 @@
       ],
       "confidence": "high",
       "note": "NASA words it carefully, and so do we.",
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/mercury/facts/"
+      }
     },
     {
       "id": "moon-thirty-earths",
       "kind": "fact",
       "theme": "solar-system",
-      "text": "Most drawings put the Moon far too close. Thirty Earths would fit side by side into the gap between here and there.",
+      "text": "Most drawings put the Moon far too close. About thirty Earths would fit side by side into the gap between here and there.",
       "knownSince": 1950,
       "sources": [
         {
@@ -3058,8 +3070,12 @@
         }
       ],
       "confidence": "high",
-      "note": "Long known; good in any year of the game.",
-      "favourite": false
+      "note": "Long known; good in any year of the game. Corrected in the check: \"About\": the gap from surface to surface is 29.5 Earths on average.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/moon/facts/"
+      }
     },
     {
       "id": "neutron-sugar-cube",
@@ -3075,13 +3091,17 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://imagine.gsfc.nasa.gov/science/objects/neutron_stars1.html"
+      }
     },
     {
       "id": "pulsar-716",
       "kind": "fact",
       "theme": "stars-and-galaxies",
-      "text": "The fastest known pulsar is a dead star the size of a city that spins 716 times a second. Its equator moves at almost a quarter of the speed of light.",
+      "text": "The fastest pulsar known is a dead star the size of a city that spins 716 times a second. Its equator may move at almost a quarter of the speed of light.",
       "knownSince": 2006,
       "sources": [
         {
@@ -3090,14 +3110,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: The speed follows from the largest possible radius (16 km), so \"may\". A second star, 4U 1820-30, may spin just as fast (2024, unconfirmed); no faster one found by December 2026.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/PSR_J1748%E2%88%922446ad"
+      }
     },
     {
       "id": "diamond-star",
       "kind": "fact",
       "theme": "stars-and-galaxies",
-      "text": "The burnt-out star BPM 37093 has largely turned to crystal: carbon and oxygen squeezed into something like a diamond bigger than the Moon. Astronomers call it Lucy.",
+      "text": "The burnt-out star BPM 37093 is smaller than the Earth but heavier than the Sun. Much of it has turned to crystal, something like a giant diamond. It's nicknamed Lucy, after the Beatles song.",
       "knownSince": 2004,
       "sources": [
         {
@@ -3105,9 +3129,13 @@
           "confirms": "crystallised core, radius of the star about 4,000 km, nickname Lucy"
         }
       ],
-      "confidence": "medium",
-      "note": "\"Diamond\" is a comparison. The name is said to come from the Beatles song.",
-      "favourite": false
+      "confidence": "high",
+      "note": "\"Diamond\" is a comparison. The name is said to come from the Beatles song. Corrected in the check: \"Bigger than the Moon\" had no source and is gone; estimates of the crystal part run from 32 to 90 per cent.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/BPM_37093"
+      }
     },
     {
       "id": "universe-wider-than-old",
@@ -3123,7 +3151,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Observable_universe"
+      }
     },
     {
       "id": "drive-to-the-sun",
@@ -3138,8 +3170,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Arithmetic checked: 170.7 years.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+      }
     },
     {
       "id": "andromeda-old-light",
@@ -3155,7 +3191,11 @@
       ],
       "confidence": "high",
       "note": "In the 1950s the distance was thought to be somewhat smaller.",
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/"
+      }
     },
     {
       "id": "sun-loses-weight",
@@ -3170,8 +3210,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "About 0.03 per cent of its mass so far.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Sun"
+      }
     },
     {
       "id": "ligo-proton",
@@ -3187,7 +3231,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.ligo.caltech.edu/page/facts"
+      }
     },
     {
       "id": "coldest-place",
@@ -3203,7 +3251,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.jpl.nasa.gov/news/ghostly-specter-haunts-the-coldest-place-in-the-universe/"
+      }
     },
     {
       "id": "moon-drifts-away",
@@ -3223,7 +3275,11 @@
       ],
       "confidence": "high",
       "note": "Fingernails: about 3.5 mm a month, a common figure.",
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Lunar_Laser_Ranging_experiments"
+      }
     },
     {
       "id": "voting-from-orbit",
@@ -3243,13 +3299,17 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Voting_in_space"
+      }
     },
     {
       "id": "taller-in-space",
       "kind": "fact",
       "theme": "living-in-space",
-      "text": "Without gravity squeezing the spine, astronauts can grow by three per cent, about five centimetres for a tall person. A few months after landing they are back to their old height.",
+      "text": "Without gravity squeezing the spine, astronauts can grow by up to three per cent, about five centimetres for a tall person. A few months after landing they are back to their old height.",
       "knownSince": 1973,
       "sources": [
         {
@@ -3258,8 +3318,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: \"Up to\".",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.space.com/19116-astronauts-taller-space-spines.html"
+      }
     },
     {
       "id": "saturn-v-pump",
@@ -3274,8 +3338,12 @@
         }
       ],
       "confidence": "high",
-      "note": "A grid of 20 to 22 cars at about 1,000 hp (a common figure): about 22,000.",
-      "favourite": false
+      "note": "A grid of 20 to 22 cars at about 1,000 hp (a common figure): about 22,000. 22 cars since 2026, at a little over 1,000 hp: two grids make about 45,000.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Rocketdyne_F-1"
+      }
     },
     {
       "id": "shuttle-paint",
@@ -3291,7 +3359,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Space_Shuttle_external_tank"
+      }
     },
     {
       "id": "voyager-memory",
@@ -3306,14 +3378,18 @@
         }
       ],
       "confidence": "high",
-      "note": "A photo of 2 to 4 MB is 30 to 60 times as large.",
-      "favourite": false
+      "note": "A photo of 2 to 4 MB is 30 to 60 times as large. Recounted from the word lengths NASA gives: 69.6 KB.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/mission/voyager/frequently-asked-questions/"
+      }
     },
     {
       "id": "philae-bounce",
       "kind": "fact",
       "theme": "probes",
-      "text": "Philae, the first lander on a comet, was meant to anchor itself with harpoons. They didn't fire, and it bounced off into space before coming down again.",
+      "text": "Philae, the first lander on a comet, was meant to anchor itself with harpoons. They didn't fire. It bounced about a kilometre high, and gravity there is so weak that it took almost two hours to come down again.",
       "knownSince": 2014,
       "sources": [
         {
@@ -3322,14 +3398,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: \"Bounced off into space\" was too much: it rose about 1 km and stayed below escape speed; touchdowns at 15:34 and 17:25.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Philae_(spacecraft)"
+      }
     },
     {
       "id": "opportunity-ninety-days",
       "kind": "fact",
       "theme": "probes",
-      "text": "The Mars rover Opportunity was built to last 90 days. It worked for more than 14 years and covered over 45 kilometres, longer than a marathon.",
+      "text": "The Mars rover Opportunity was built to last 90 Martian days. It worked for more than 14 years and covered over 45 kilometres, longer than a marathon.",
       "knownSince": 2018,
       "sources": [
         {
@@ -3338,8 +3418,12 @@
         }
       ],
       "confidence": "high",
-      "note": "No longer the longest-working rover: NASA reported in December 2026 that Curiosity has passed it.",
-      "favourite": false
+      "note": "No longer the longest-working rover: NASA reported in December 2026 that Curiosity has passed it. Corrected in the check: Martian days.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Opportunity_(rover)"
+      }
     },
     {
       "id": "wheels-morse-code",
@@ -3355,7 +3439,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Curiosity_(rover)"
+      }
     },
     {
       "id": "near-landing",
@@ -3371,13 +3459,17 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/NEAR_Shoemaker"
+      }
     },
     {
       "id": "frozen-smoke",
       "kind": "fact",
       "theme": "probes",
-      "text": "The probe Stardust caught comet dust in blocks of aerogel, a kind of glass foam that is 99.8 per cent nothing. It stops tiny grains arriving faster than bullets without destroying them.",
+      "text": "The probe Stardust caught comet dust in blocks of aerogel, a kind of glass foam that is 99.8 per cent nothing. It brakes grains arriving faster than bullets so gently that some survive.",
       "knownSince": 2004,
       "sources": [
         {
@@ -3386,8 +3478,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: \"Without destroying them\" was wrong: many grains broke up or partly melted at 6.1 km/s; some came through whole.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://curator.jsc.nasa.gov/stardust/catalog/attachments/inv/inv-2431/file-90336/Leroux_2012_MAPS.pdf"
+      }
     },
     {
       "id": "lost-tool-bag",
@@ -3407,7 +3503,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Heidemarie_Stefanyshyn-Piper"
+      }
     },
     {
       "id": "caroline-herschel-salary",
@@ -3423,13 +3523,17 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.rmg.co.uk/stories/topics/caroline-herschel-first-paid-female-astronomer"
+      }
     },
     {
       "id": "spider-arabella",
       "kind": "fact",
       "theme": "animals",
-      "text": "In 1973 a school pupil wanted to know whether spiders can spin a web without gravity. So the spider Arabella was sent up to the space station Skylab to try.",
+      "text": "In 1973 a school pupil wanted to know whether spiders can spin a web without gravity. The spider Arabella was sent up to the space station Skylab to try. Her first web was patchy, but a day later it was finished.",
       "knownSince": 1973,
       "sources": [
         {
@@ -3438,14 +3542,18 @@
         }
       ],
       "confidence": "high",
-      "note": "She managed it, after a clumsy start; that needs a source before it goes into the text.",
-      "favourite": false
+      "note": "Corrected in the check: The ending added, now that it has a source. The pupil was Judith Miles, 17.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Skylab_3"
+      }
     },
     {
       "id": "tardigrades",
       "kind": "fact",
       "theme": "animals",
-      "text": "Tardigrades are tiny water animals and very hard to kill. In 2007 some were exposed to open space, without air or protection, and part of them came back alive.",
+      "text": "Tardigrades are tiny water animals and very hard to kill. In 2007 some were dried out and exposed to open space for ten days. Back on Earth they were given water, and many came back to life.",
       "knownSince": 2007,
       "sources": [
         {
@@ -3454,14 +3562,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: They were dried out first, which is what makes it possible. Of those shielded from the Sun's ultraviolet more than two thirds revived, of those in full sunlight hardly any.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Tardigrades_in_space"
+      }
     },
     {
       "id": "columbia-worms",
       "kind": "fact",
       "theme": "animals",
-      "text": "When the shuttle Columbia broke up in 2003, canisters with tiny roundworms fell to the ground with the wreckage. Weeks later they were opened: the worms were alive.",
+      "text": "When the shuttle Columbia broke up in 2003, canisters with tiny roundworms fell to the ground with the wreckage. When they were opened almost three months later, there were living worms inside.",
       "knownSince": 2003,
       "sources": [
         {
@@ -3470,14 +3582,18 @@
         }
       ],
       "confidence": "high",
-      "note": "A fact beside a disaster: the user's call.",
-      "favourite": false
+      "note": "A fact beside a disaster: the user's call. Corrected in the check: Found alive on 28 April 2003, 86 days after the accident; \"weeks\" is when the canisters were found.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Space_Shuttle_Columbia_disaster"
+      }
     },
     {
       "id": "six-thousand-worlds",
       "kind": "fact",
       "theme": "today",
-      "text": "Until the 1990s nobody knew of a single planet outside our Solar System. By 2025 more than 6,000 had been confirmed.",
+      "text": "Until the 1990s not a single planet outside our Solar System had been confirmed. By 2025 there were more than 6,000.",
       "knownSince": 2025,
       "sources": [
         {
@@ -3486,14 +3602,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: Some had been suspected before. 6,477 in December 2026.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://science.nasa.gov/exoplanets/"
+      }
     },
     {
       "id": "bennu-life-ingredients",
       "kind": "fact",
       "theme": "today",
-      "text": "Dust brought back from the asteroid Bennu contains 14 of the 20 amino acids that life on Earth is built from, and all five letters of the genetic code.",
+      "text": "Dust brought back from the asteroid Bennu contains at least 14 of the 20 amino acids that life on Earth builds its proteins from, and all five letters of the genetic code.",
       "knownSince": 2025,
       "sources": [
         {
@@ -3502,8 +3622,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: \"At least\": a study of November 2025 saw signs of a fifteenth.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://pubmed.ncbi.nlm.nih.gov/41284850/"
+      }
     },
     {
       "id": "ingenuity-72-flights",
@@ -3523,7 +3647,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.jpl.nasa.gov/images/pia24291-swatch-of-wright-brothers-flyer-1-attached-to-mars-helicopter"
+      }
     },
     {
       "id": "swigert-problem",
@@ -3544,8 +3672,12 @@
         }
       ],
       "confidence": "high",
-      "note": "The film made it \"Houston, we have a problem\".",
-      "favourite": false
+      "note": "The film made it \"Houston, we have a problem\". Jim Lovell said \"Houston\" at the same moment.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://apollojournals.org/afj/ap13fj/08day3-problem.html"
+      }
     },
     {
       "id": "anders-earthrise",
@@ -3566,8 +3698,12 @@
         }
       ],
       "confidence": "high",
-      "note": "The game's archive has a page on Earthrise; it doesn't quote this.",
-      "favourite": false
+      "note": "The game's archive has a page on Earthrise; it doesn't quote this. NASA's film transcript has \"There's the Earth coming up\"; we follow the Apollo Flight Journal.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://apollojournals.org/afj/ap08fj/16day4_orbit4.html"
+      }
     },
     {
       "id": "gagarin-off-we-go",
@@ -3589,7 +3725,11 @@
       ],
       "confidence": "high",
       "note": null,
-      "favourite": false
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Vostok_1"
+      }
     },
     {
       "id": "nixon-creation",
@@ -3610,14 +3750,18 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "The sentence goes on. A note of the time in Marist College's archive has the same words.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.nixonfoundation.org/?p=2748"
+      }
     },
     {
       "id": "goddard-dream-of-yesterday",
       "kind": "quote",
       "theme": "on-the-ground",
-      "text": "The dream of yesterday is the hope of today and the reality of tomorrow.",
+      "text": "It has often proved true that the dream of yesterday is the hope of today and the reality of tomorrow.",
       "speaker": "Robert Goddard",
       "role": "rocket pioneer",
       "occasion": "speech at his high school graduation, aged 21",
@@ -3636,20 +3780,24 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Corrected in the check: The opening words, usually dropped, are back.",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://en.wikipedia.org/wiki/Robert_H._Goddard"
+      }
     },
     {
       "id": "van-gogh-stars",
       "kind": "quote",
       "theme": "looking-up",
-      "text": "The sight of the stars always makes me dream, as simply as the black dots on a map that stand for towns and villages.",
+      "text": "The sight of the stars always makes me dream, as simply as the black dots on a map that stand for towns and villages make me dream.",
       "speaker": "Vincent van Gogh",
       "role": "painter",
       "occasion": "letter to his brother Theo",
-      "date": "July 1888",
-      "originalLanguageText": null,
-      "rights": "public domain; shortened, and the wording to be settled against the letter",
+      "date": "9 or 10 July 1888",
+      "originalLanguageText": "Mais toujours la vue des étoiles me fait rêver aussi simplement que me donnent à rêver les points noirs représentant sur la carte géographique villes & villages.",
+      "rights": "public domain; translation ours",
       "knownSince": 1888,
       "sources": [
         {
@@ -3657,9 +3805,13 @@
           "confirms": "letter 638"
         }
       ],
-      "confidence": "medium",
-      "note": "Known from the search result, the page itself wouldn't open to the script: check the wording there before use.",
-      "favourite": false
+      "confidence": "high",
+      "note": "Corrected in the check: Read in the French original, as printed from the critical edition of 2009; the letters' own site was down. The sentence opens with \"Mais\" (but).",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://dbnl.org/tekst/_sep001201001_01/_sep001201001_01_0004.php"
+      }
     },
     {
       "id": "wilde-gutter",
@@ -3680,8 +3832,12 @@
         }
       ],
       "confidence": "high",
-      "note": null,
-      "favourite": false
+      "note": "Lord Darlington's line starts \"No, we are all\"; Dumby then repeats it without the \"No\".",
+      "favourite": false,
+      "checked": {
+        "date": "2026-12-26",
+        "source": "https://www.gutenberg.org/files/790/790-h/790-h.htm"
+      }
     }
   ]
 }
