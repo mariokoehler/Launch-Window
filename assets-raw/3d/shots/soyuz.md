@@ -92,13 +92,12 @@ its Block I: the same drawn timings) with the 7K-OK, its panels unfolding once c
 The longer durations (levels III to VI) are level II's pictures under their names (`ok_duration_*.py`; the same drawn
 timings), and the suborbital flight's trim (`soyuz-reentry-trim-sub`) is soyuz_space.py's trim (`ok_trim.py`).
 
-The LOK's and the LK-700's injections on the Block D (`bd_lok_tli`, `bd_lk700_tli`) are Zond 5's (the same drawn timings) with
-that craft on the stage (`LW_SOYUZ`; the LK-700 through zond5_flight.py's payload hook); the LK-700's deployment for the Moon
+The LK-700's injection on the Block D (`bd_lk700_tli`) is Zond 5's (the same drawn timings) with
+that craft on the stage (through zond5_flight.py's payload hook); the LK-700's deployment for the Moon
 (`bd_lk700_deploy`) is its own deployment's pictures under the "-tl" name. The stacks in parking orbit before the
 injection (`bd_orbit.py`, `bdo_*.py`) are mercury_space.py's orbit with Zond 5's orbit stack (the Block D and the craft).
-The N1 flight's injection (`bd_n1_tli`) is Zond 5's with lk_crew.py's
-docked LOK and LK on the Block D *(the N1's Blok G, which did the injection, not drawn: the Block D stands in)*; the Block D's
-separation at the Moon (`bd_n1_sep`) is soyuz_space.py's Block D deployment with that pair, the Moon below.
+The N1 flights' release, parking orbit, injection and Block D separation show the N1's own stages since 2027-01-01
+(`n1_space.py`, shots/n1.md).
 
 ## A more detailed Soyuz (2026-11-30; the default since, `LW_SOYUZ_SIMPLE` for the plain one)
 

@@ -44,10 +44,9 @@ go for its landing) is the undocking's story with the whole LK, its legs out. No
 `st_lk700_*_asc.py`, `LW_SOYUZ_ASC`) is soyuz_trip.py's with the landing stage left on the Moon, the return stage's
 engine burning; its reentry preparations (`lk7_prep_asc.py`) soyuz_space.py's, the same.
 
-The N1 flight's LOK and LK (#148): the deployment and Earth orbit (`n1_*.py`) are the crewed LK test's pictures (the pair docked
-as on the N1) under the "-n1" names; the coast, braking burn and lunar orbit (`st_n1_*.py`, soyuz_trip.py's "lok-n1") fly
-lk_crew.py's pair, the LOK's engine leading in the braking (it rides upside down at the pair's far end) *(the N1's Blok G and
-D, which did the injection and the braking, not drawn)*. Not yet: the injection itself (`-tli-n1`).
+The N1 flight's LOK and LK (#148): the release, parking orbit and injection show the N1's own stack (`n1_space.py`, shots/n1.md); the coast, braking burn and lunar orbit (`st_n1_*.py`, soyuz_trip.py's "lok-n1") fly
+lk_crew.py's pair, the LOK's engine leading in the braking (it rides upside down at the pair's far end) *(the N1's Blok D,
+which did the braking, not drawn)*.
 
 **With the user's L3 model (2026-12-06):** `craft_models.lk_model`, `.lok_model`, `.lk_upper` and `.lk_blocki` replace ours
 (`LW_L3_MODEL=` for ours; it needs the R7-Molniya model on).
