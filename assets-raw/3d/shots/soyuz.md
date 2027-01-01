@@ -25,7 +25,8 @@ The LK: shots/lk.md.
 5. **The LOK's launch:** Zond 5's Proton clips (`soyuz-l1-launch-preparations`, `-countdown`, `-launch`, `-ascent`),
    through the look's rules (the LOK hides under the same fairing; its ascent shows the L1 for a moment when the fairing
    goes, small and far). The LK's own launch keeps its rule ahead of them. Its deployment: the LOK on its Block D off the
-   third stage (Zond 5's), then off the Block D (the L1's).
+   third stage (Zond 5's), then off the Block D (the L1's). Since 2027-01-01 only its Earth-orbit tests fly on the Proton;
+   its Moon flights have the N1's clips (shots/n1.md).
 6. **The LOK's jettisons:** the service module with its engine unit after the burn (1.0 s; glitch 2.8; failure: it holds),
    then the orbital module off the nose, drifting ahead (0.8 s; glitch 2.8; failure: it holds and the capsule rocks in
    the air); its deorbit burn turns it base first and burns from 2.2 s (glitch: a cut at 3.4, relit 3.9; failure: cut

@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3|nova|lrv
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3|nova|lrv|n1|n1head|site110
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -126,6 +126,7 @@ import bpy
 from mathutils import Vector
 
 SRC = Path(r"R:\LaunchWindow\3d-models")
+SRC_COLLECTION = Path(r"R:\Space-Race-Collection\sources")     # (the N1, its pad and its head section were built there; read only)
 OUT = Path(r"X:\Video\LaunchWindow\replay-3d\models")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 WHICH = argv[0] if argv else "titan"
@@ -205,6 +206,9 @@ SOURCE, CACHE, ROOT = {
                 "SH3_Root"),
     "mi4": (SRC / "Mil-Mi-4" / "blender" / "Mil-Mi-4.blend", OUT / "mi-4" / "mi4_cache.blend", "MI4_Root"),
     "pioneer10": (SRC / "Pioneer-10" / "blender" / "Pioneer-10.blend", OUT / "pioneer-10" / "pioneer10_cache.blend", "P10_Root"),
+    "n1": (SRC_COLLECTION / "N1" / "blender" / "N1.blend", OUT / "n1" / "n1_cache.blend", "N1_Root"),
+    "n1head": (SRC_COLLECTION / "L3-Lunar-Complex" / "blender" / "L3-Lunar-Complex.blend", OUT / "n1" / "n1_head_cache.blend", "L3_Root"),
+    "site110": (SRC_COLLECTION / "Baikonur-Site-110" / "blender" / "Baikonur-Site-110.blend", OUT / "site110" / "site110_cache.blend", "S110_Root"),
     "site81": (SRC / "Baikonur-Site-81" / "blender" / "Baikonur-Site-81.blend", OUT / "site81" / "site81_cache.blend", "S81_Root"),
     "lc12": (SRC / "Launch-Complex-12" / "blender" / "Launch-Complex-12.blend", OUT / "lc12" / "lc12_cache.blend", "LC12_Root"),
     "lc17": (SRC / "Launch-Complex-17" / "blender" / "Launch-Complex-17.blend", OUT / "lc17" / "lc17_cache.blend", "LC17_Root"),
@@ -215,13 +219,13 @@ SOURCE, CACHE, ROOT = {
     "la3": (SRC / "Wallops-Launch-Area-3" / "blender" / "Wallops-Launch-Area-3.blend", OUT / "la3" / "la3_cache.blend", "LA3A_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k", "nova")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k", "nova", "n1", "n1head")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
-commit = subprocess.run(["git", "-C", str(SRC), "log", "-1", "--format=%h", "--", SOURCE.parent.parent.name],
+commit = subprocess.run(["git", "-C", str(SOURCE.parents[2]), "log", "-1", "--format=%h", "--", SOURCE.parent.parent.name],
                         capture_output=True, text=True).stdout.strip()
-dirty = subprocess.run(["git", "-C", str(SRC), "status", "--short", "--", SOURCE.parent.parent.name],
+dirty = subprocess.run(["git", "-C", str(SOURCE.parents[2]), "status", "--short", "--", SOURCE.parent.parent.name],
                        capture_output=True, text=True).stdout.strip()
 if dirty:
     print("WARNING: uncommitted changes in the source:\n" + dirty)

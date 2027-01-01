@@ -223,7 +223,8 @@ decided alone. Entry scripts (`<prefix>_<which>.py`, a few lines each) set the e
   IIIE and IIIC, `LW_TITAN_TOP`; the Mercury-Atlas, Mercury-Redstone and Gemini-Titan II as its kinds), `proton.py`,
   `proton_pad.py`, `site81.py`, `zond5_flight.py`, `sputnik_*.py` (the R-7's clips for every R-7 mission through `LW_CLIP`
   and `r7.py`'s uppers: Vostok, Voskhod, Molniya, the Soyuz-L with the LK), `biosat_pad.py`, `pegasus_*.py`, `x15.py`,
-  `edwards.py`, `e154.py`.
+  `edwards.py`, `e154.py`; the N1 at Site 110: `n1.py`, `site110.py`, `n1_pad.py`, `n1_ascent.py` (the user's models from the
+  Space Race Collection, `R:\Space-Race-Collection\sources`, read only; shots/n1.md).
 - **The user's own craft models** (2026-12-02; the private `mariokoehler/Launch-Window-3d` repo at `R:\LaunchWindow\3d-models`,
   one folder a model, each with its own README): `make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5` builds a render copy on the NAS from the
   version the user calls ready (read-only, source commit stored on the root, textures halved, below), `craft_models.py`
