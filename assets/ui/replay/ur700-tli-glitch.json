@@ -1,5 +1,5 @@
 {
- "duration": 6.4,
+ "duration": 8.4,
  "revealAt": 3.2,
  "cues": [
   {
@@ -12,6 +12,10 @@
   {
    "at": 3.25,
    "sound": "radio-burn-short"
+  },
+  {
+   "at": 5.2,
+   "sound": "decoupler"
   }
  ]
 }

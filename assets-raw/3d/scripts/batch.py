@@ -1,7 +1,8 @@
 """Render and publish several clips, every variant, one after another; then refresh the index.
 
-    python assets-raw/3d/scripts/batch.py <clip>:<script> [<clip>:<script> ...] [--variants success,glitch,failure]
+    python assets-raw/3d/scripts/batch.py <clip>:<script> [<clip>:<script> ...] [--variants success,glitch,failure] [-j 3]
 
+`-j`: how many Blenders render a clip at once (render_parallel.py's `-j`; 1 beside other work).
 A clip that fails is reported and skipped; the rest go on. The cue check runs first and stops the
 batch if a sidecar names a sound the game doesn't have. The renders live on the shared drive (X:): before each
 clip the batch waits for it to be reachable, and a clip that failed because it went away (the NAS's
@@ -50,6 +51,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("jobs", nargs="+")
     ap.add_argument("--variants", default="success,glitch,failure")
+    ap.add_argument("-j", dest="procs", type=int, default=3)
     a = ap.parse_args()
     if run([str(HERE / "check_cues.py")]):
         sys.exit("cue check failed")
@@ -60,7 +62,7 @@ def main():
             for attempt in (1, 2):
                 wait_for_out()
                 wait_while_paused()
-                ok = not (run([str(HERE / "render_parallel.py"), clip, v, "--script", script]) or
+                ok = not (run([str(HERE / "render_parallel.py"), clip, v, "-j", str(a.procs), "--script", script]) or
                           run([str(HERE / "publish_clip.py"), f"{clip}-{v}"]))
                 if ok or OUT.exists():                 # (a real failure, not the NAS gone: no second try)
                     break

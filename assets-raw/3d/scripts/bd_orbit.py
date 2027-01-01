@@ -1,6 +1,6 @@
 """A Soyuz-family craft on the Block D in its parking orbit, before the injection (shots/soyuz.md): mercury_space.py's orbit
 (the same drawn timings) with zond5_flight.py's orbit stack (the Block D and the craft; the third stage gone), the craft by
-`LW_SOYUZ` and the clip by `LW_BD_CLIP`: `soyuz-l1-earth-orbit-stack`, `lk-700-earth-orbit-tl`.
+`LW_SOYUZ` and the clip by `LW_BD_CLIP`: `soyuz-l1-earth-orbit-stack`.
 
     blender -b --python assets-raw/3d/scripts/bdo_<kind>.py -- <variant> [first last] [--still t] | --sidecars
 """

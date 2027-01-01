@@ -5,7 +5,7 @@ the NAS beside the suit caches. The source commit is stored on the root (`source
 version the user called ready.
 
     blender -b --factory-startup --python assets-raw/3d/scripts/make_craft_cache.py -- titan|lc19|r7|baikonur|saturn|deltag|scout|pioneer4|sputnik2|zond5|\
-        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3|nova|lrv|n1|n1head|site110
+        r7vostok|atlasagena|ranger3|thorable|luna2|atlascentaur|protonk|juno1|lunarorbiter|pioneer2|surveyor|pegasus|juno2|mariner10|r7molniya|luna15|titan3e|luna17|viking|mercury|mercuryatlas|titan3c|saturn5|soyuz7k|luna3|pioneer6|mariner5|pvo|venera15|apollo_csm|apollo_lm|pvm|venera7|mariner6|venera9|mariner9|mars2|mars69|x15|e154|gatv|glp|voskhod|l3|nova|lrv|n1|n1head|site110|ur700
 
 - `titan`: the Titan II GLV + Gemini (Titan-II-Gemini/). The adapter (one mesh in the source) is split at the
   equipment/retro joint (titan_spec.AD_RING_Z = 28.47 m), since the clips drop the equipment section before the
@@ -91,6 +91,7 @@ version the user called ready.
   stack ours (the Gemini-Lunar-Proposals model's).
 - `lrv`: the Lunar Roving Vehicle, Apollo 15's (Lunar-Roving-Vehicle/: `LRV_Root`), as it is: its wheels spin on
   `LRV_Wheel_*` under the steering's `LRV_Steer_*` (axis-angle hinges at 0; apollo_moon.lrv drives them).
+- `ur700`: the UR-700 (UR-700/: `UR7_Root`, without a payload) and its launch table (`UR7_Table_Root`), as they are.
 - `l3`: the L3: the LK, its Soyuz-L adapter and fairing, the LOK (Soyuz-7K-L3-LK/: `LK_Root`, `LK_FairingRoot`,
   `LOK_Root`; saved as the T2K under its fairing). Each hinge's deployed angle is recorded in its `lw_deploy_deg` (the
   LK's legs, braces and dishes from the model's `poses.lunar`, the LOK's booms from `poses.lok_orbit`), the probe's
@@ -209,6 +210,7 @@ SOURCE, CACHE, ROOT = {
     "n1": (SRC_COLLECTION / "N1" / "blender" / "N1.blend", OUT / "n1" / "n1_cache.blend", "N1_Root"),
     "n1head": (SRC_COLLECTION / "L3-Lunar-Complex" / "blender" / "L3-Lunar-Complex.blend", OUT / "n1" / "n1_head_cache.blend", "L3_Root"),
     "site110": (SRC_COLLECTION / "Baikonur-Site-110" / "blender" / "Baikonur-Site-110.blend", OUT / "site110" / "site110_cache.blend", "S110_Root"),
+    "ur700": (SRC / "UR-700" / "blender" / "UR-700.blend", OUT / "ur-700" / "ur700_cache.blend", "UR7_Root"),
     "site81": (SRC / "Baikonur-Site-81" / "blender" / "Baikonur-Site-81.blend", OUT / "site81" / "site81_cache.blend", "S81_Root"),
     "lc12": (SRC / "Launch-Complex-12" / "blender" / "Launch-Complex-12.blend", OUT / "lc12" / "lc12_cache.blend", "LC12_Root"),
     "lc17": (SRC / "Launch-Complex-17" / "blender" / "Launch-Complex-17.blend", OUT / "lc17" / "lc17_cache.blend", "LC17_Root"),
@@ -219,7 +221,7 @@ SOURCE, CACHE, ROOT = {
     "la3": (SRC / "Wallops-Launch-Area-3" / "blender" / "Wallops-Launch-Area-3.blend", OUT / "la3" / "la3_cache.blend", "LA3A_Root"),
 }[WHICH]
 AD_RING_Z = 28.47            # (titan_spec.py) the equipment / retrograde section joint
-TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k", "nova", "n1", "n1head")
+TALL = ("scout", "r7vostok", "atlasagena", "thorable", "atlascentaur", "protonk", "juno1", "juno2", "r7molniya", "titan3e", "titan3c", "mercuryatlas", "saturn5", "soyuz7k", "nova", "n1", "n1head", "ur700")
 MAX_SIDE = {"titan": 2048, "lc19": 2048, **{k: 6144 for k in TALL}}.get(WHICH, 4096)    # (960 x 540 drafts, 1920 x 1080 finals)
 MAX_SHORT = 2048 if WHICH in TALL else 1 << 20
 
@@ -239,7 +241,7 @@ for c in bpy.data.collections:                       # (Saturn's three-stage var
 bpy.context.view_layer.update()
 root = bpy.data.objects[ROOT]
 keep = {root} | set(root.children_recursive)
-for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"], "pioneer10": ["P10_Stage3", "P10_Launch"]}.get(WHICH, []):   # (a second root, kept with its tree)
+for extra in {"surveyor": ["SV_Adapter"], "mariner10": ["M10_Launch"], "luna15": ["KT_AdapterRoot"], "luna17": ["KT_AdapterRoot"], "mercury": ["MC_Root"], "soyuz7k": ["SZ_Ship"], "pvo": ["PVO_Launch"], "venera15": ["V15_AdapterRoot"], "venera7": ["V7_AdapterRoot"], "mariner6": ["M6_Launch"], "venera9": ["V9_AdapterRoot"], "mariner9": ["M9_Launch"], "mars2": ["M2_AdapterRoot"], "mars69": ["M69_AdapterRoot"], "x15": ["NB52_Root"], "e154": ["TU95_Root"], "l3": ["LK_FairingRoot", "LOK_Root"], "glp": ["DA_Root", "EOR_Root", "TUG_Root"], "pioneer10": ["P10_Stage3", "P10_Launch"], "ur700": ["UR7_Table_Root"]}.get(WHICH, []):   # (a second root, kept with its tree)
     keep |= {bpy.data.objects[extra]} | set(bpy.data.objects[extra].children_recursive)
 if WHICH in ("baikonur", "site81"):                  # the steppe's plant sources: outside the root, instanced by its scatter
     for c in bpy.data.collections:                   # (`LC_Scatter`, `S81_Scatter`) from their own collections

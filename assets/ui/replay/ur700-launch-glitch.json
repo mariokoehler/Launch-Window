@@ -1,0 +1,15 @@
+{
+ "duration": 6.7,
+ "revealAt": 3.5,
+ "cues": [
+  {
+   "at": 0.9,
+   "sound": "rocket-roar",
+   "loop": true
+  },
+  {
+   "at": 3.55,
+   "sound": "radio-engine-rough"
+  }
+ ]
+}

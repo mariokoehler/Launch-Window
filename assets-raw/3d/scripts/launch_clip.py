@@ -666,6 +666,7 @@ def restation(clip):
 RECUT = (32.0, 0.72)
 RECUT_OF = {c: (-30.0, 0.88) for c in ("explorer-1-countdown", "juno2-countdown")}
 RECUT_OF["n1-countdown"] = (32.0, 1.0)                                   # (105 m: moved in, its base was cut off)
+RECUT_OF["ur700-countdown"] = (28.0, 1.0)
 RECUT_OF.update({c: (40.0, 1.0) for c in (                                  # per clip, where the default cut off the rocket's top
     "sputnik-1-countdown", "sputnik-2-countdown", "r7-luna-countdown", "r7-luna3-countdown", "r7-molniya-countdown",
     "vostok-countdown", "voskhod-countdown", "soyuz-countdown", "lk-countdown")})
