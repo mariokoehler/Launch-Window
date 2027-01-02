@@ -1,7 +1,8 @@
 # The movie pack: replay clips outside the repo
 
-**Status: built 2026-12-14, not published yet** (the user's plan of 2026-12-09, decided again 2026-12-14). The first
-pack and the client release that names it go out together, with the user's go-ahead. Linked from `design.md` §5, M6.
+**Status: in use.** Pack 1 was published on 2026-12-14 with client v0.2.0, pack 2 on 2027-01-02 (the N1 and UR-700 clips; the
+next client release names it). Publishing needs the user's go-ahead (the user's plan of 2026-12-09, decided again 2026-12-14).
+Linked from `design.md` §5, M6.
 
 ## The idea
 

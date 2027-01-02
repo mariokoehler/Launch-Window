@@ -3633,7 +3633,7 @@ release-branch plan (§5, M6) it can ship during a live game. Durations and coun
   **For the live game** (plan, not built; user, 2026-11-20): a release branch takes the fixes that need no
   data reset and merges into `master`; reset-needing work stays on `master` for a later game
   (`ideas/live-release-branch.md`).
-  **The movie pack** (built 2026-12-14, not published yet; user, 2026-12-09 and 2026-12-14): the replay's videos
+  **The movie pack** (built 2026-12-14; pack 1 published with v0.2.0, pack 2 on 2027-01-02; user, 2026-12-09 and 2026-12-14): the replay's videos
   (the 3D clips, the game's only set) left the repo (no history rewrite), their master copy the renders on X:; players
   get them as one release asset of its own (`movies-<n>`, 1.3 GiB), which `update.cmd` installs, and the installed
   client starts only with exactly the version it was built for (`ideas/movie-pack.md`).
